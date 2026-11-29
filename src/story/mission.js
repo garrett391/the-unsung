@@ -786,7 +786,7 @@ const ME = 'Yard hand';
 // The first javelin on the frontier: one of the line shouts it, in the patrol only (owner, 23 Nov 2026: it was shouted again in later chapters). Returns the unsubscribe.
 // A reminder to lock on, for the player who fights without it (a non-gamer playtester hardly locked at all). A plain hint, never a
 // slowed tip: the first time a blow comes round his raised shield while he isn't locked, or when he takes three blows unlocked within
-// 15 s. At most twice a chapter, 40 s apart, only when no other hint is up; it clears as soon as he locks on, or after 6 s. Only in
+// 15 s. At most twice a chapter, 40 s apart, only when no other hint is up; it clears once he is locked on with his guard up, or after 6 s. Only in
 // the prologue's fights, soon after the lock is taught: by the frontier a player fights the way he fights, and it would only nag.
 // Javelins don't bring it up: the thrower stands off while others close, so locking on him is not the habit to teach mid-melee,
 // and the javelin tip already says to face them. Not under G.auto (the playtest's hints stay the stages' own).
@@ -803,7 +803,7 @@ const ME = 'Yard hand';
     if (k === 'flanked') nudge();
     else if (k === 'struck' && e.result === 'hit' && G.player && !G.player.lock) { const t = G.time; hits = hits.filter((h) => t - h < 15); hits.push(t); if (hits.length >= 3) nudge(); }
   });
-  setInterval(() => { if (ui._hint === NUDGE && (G.player.lock || G.time > until || G.talking || G.cinematic)) ui.hint(''); }, 200);
+  setInterval(() => { if (ui._hint === NUDGE && ((G.player.lock && G.player.guarding) || G.time > until || G.talking || G.cinematic)) ui.hint(''); }, 100); // it asks for two things: it goes once both are done (locked, guard up), not at the lock alone
 }
 const javelins = (who) => G.on((k) => { if (k === 'javelin' && !G.seenJav) { G.seenJav = true; const P = G.player, tip = 'Javelins: face them with your shield up ({b}), or roll clear ({d})'; /* the tip first, with the fight slowed; then the shout */ ui.tip(tip, () => P.guarding || P.state === 'roll').then(() => { if (ui._hint === tip) ui.hint(''); ui.say(who, 'Javelins! Shields up, or get out of the way!', 3.5); }); } });
 // The picket's people (owner, 23 Nov 2026: the camp he keeps coming back to should be lived in; the tents and the rest are in
