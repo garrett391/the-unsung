@@ -18,7 +18,7 @@ A man nobody knows saves the realm, and nobody sees it. Years later he is a guar
 
 **Act I, the first night at the ruins.**
 
-1. **Sparring** with Corin, the squire: strike, block, parry and riposte, shield bash, side roll.
+1. **Sparring** with Corin, the squire: a bout against the boy he taught (the moves are taught earlier, by teaching them to Corin at the well picket and the night before the tracks north).
 2. **The raid**: raiders come through the breach, then bronze shields.
 3. **Holding the Narrows** while the stretchers get through to the sanctum.
 4. **Vessa, the Witches' Hand**, who is driven off and will be back.
@@ -37,9 +37,10 @@ Still to come: the rest of Act I, and gamepad support.
 | Guard (tap just before a hit to parry) | L or Shift | GUARD |
 | Dodge (roll, side roll, backstep) | Space | DODGE |
 | Lock on | F or Tab | LOCK |
+| Throw back a javelin lying near you | R | THROW (shows only then) |
 | Pause (camera sensitivity is in here) | Esc or P | II, top right |
 
-Combos: Strike, Heavy is a shield bash that breaks guards. Strike, Strike, Heavy is a rising cut that launches. Strike after a parry is a riposte. Strike after half a second of running is a leaping slash.
+Combos: Strike, Heavy is a shield bash that breaks guards. Strike, Strike, Heavy is a rising cut that launches. Strike after a parry is a riposte. Strike after half a second of running is a leaping slash. A javelin on the ground (a miss, or one you parried, which drops at your feet) can be picked up and thrown back.
 
 ## Run it
 

@@ -2,15 +2,18 @@ import * as T from 'three';
 import { G } from '../core/game.js';
 import { I } from '../core/input.js';
 import { SFX } from '../core/audio.js';
-import { PI, clamp, lerp, wrap, damp } from '../core/util.js';
+import { PI, clamp, lerp, wrap, damp, sstep } from '../core/util.js';
 import { JI, NJ, PL } from './rig.js';
 import { Char } from './char.js';
 import { CL, stride } from './anim.js';
 import { ATK, LOOKS } from './data.js';
 import { FX, Trail, shock, blood } from '../gfx/fx.js';
 import { cam } from '../world/camera.js';
+import { nearJavelin, takeJavelin, loose, drop } from './missile.js';
 
-const tmpA = new T.Vector3(), tmpB = new T.Vector3();
+const tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpC = new T.Vector3(), aimer = new T.Object3D();
+// Picking up a javelin and throwing it (CL.jt): his hand closes on it at GRAB, and it leaves his hand at LOOSE.
+const GRAB = 0.16, LOOSE = 0.47;
 const LEGS = [[JI.thL, JI.knL, JI.anL, 1], [JI.thR, JI.knR, JI.anR, -1]];
 const RUN = 6.3;
 
@@ -24,6 +27,34 @@ export class Player extends Char {
     this.blockT = -9; this.charge = 0; this.runT = 0; this.dead = false; this.clip = null; this.blend = 1; this.hitDur = 0.4; this.wasBlock = false; this.sideT = -9;
     this.controlEnabled = true; this.place(x, z, face); this.stW = 1; this.leadW = 0; this.wet = 0; this._wet = true;
     this.walk = null; this.calm = false; this.cineTrail = false; this.flashCol = [1, 0.15, 0.1]; this.lookY = 0; this.lookP = 0; this.gait = 1; // cutscene hooks, see stick() and update()
+    this.jav = null; this.rig.wTip.parent.visible = true; // (a javelin in his hand goes with the reset: clearMissiles takes it out of the scene)
+  }
+  // Who a javelin he picks up is for: the foe he is locked on to, or else the one nearest the middle of the view within 24 m
+  // (a thrower before anyone else). With nobody there it goes the way the camera looks.
+  javAim() {
+    const yaw = wrap(cam.yaw + PI);
+    if (this.lock && !this.lock.dead && !this.lock.ally) return { target: this.lock, dir: this.angleTo(this.lock) };
+    let best = null, bs = 1e9;
+    for (const e of G.enemies) {
+      if (e.dead || !e.root.visible || e.state === 'spawn' || e.state === 'flee') continue; const d = this.dist(e); if (d > 24 || d < 0.8) continue;
+      const da = Math.abs(wrap(this.angleTo(e) - yaw)); if (da > 1.1) continue; const sc = da * 5 + d * 0.12 - (e.type.ranged ? 2.5 : 0); if (sc < bs) { bs = sc; best = e; }
+    }
+    return { target: best, dir: best ? this.angleTo(best) : yaw };
+  }
+  // One press: a step to the javelin, a bend for it, a turn to the mark and the throw (owner, 28 Nov 2026). His sword is put out of
+  // sight while the javelin is in his hand: a cheat, but it is over in under a second.
+  startJav(s) { this.state = 'jav'; this.aT = 0; this.charge = 0; this.trailOn = false; this.jav = { s, at: s.at.clone(), mesh: null, from: new T.Vector3(), q0: new T.Quaternion(), target: null, dir: this.face, thrown: false }; this.play(CL.jt, 0.07); }
+  // After the pose is set each frame: the javelin in his fist, held at its middle, turning from how it lay to point a little above
+  // whoever it is for, and kept pointing there as his arm comes through.
+  animate(dt, time) {
+    super.animate(dt, time);
+    const J = this.jav; if (!J || !J.mesh) return;
+    this.root.updateMatrixWorld(true); const h = this.rig.wTip.parent.getWorldPosition(tmpA), t = J.target && !J.target.dead ? J.target : null;
+    if (t) tmpB.set(t.pos.x, t.pos.y + 1.2 * t.scale + 0.5, t.pos.z); else tmpB.set(this.pos.x + Math.sin(J.dir) * 16, this.pos.y + 2.0, this.pos.z + Math.cos(J.dir) * 16);
+    const k = sstep(clamp((this.aT - GRAB) / 0.18, 0, 1)), m = J.mesh; // (the way it points is blended, not its rotation: a blended rotation swung it across his body on the way)
+    tmpB.sub(h).normalize().multiplyScalar(k).add(tmpC.set(0, 0, 1).applyQuaternion(J.q0).multiplyScalar(1 - k)); if (tmpB.lengthSq() < 1e-4) tmpB.set(Math.sin(this.face), 0.3, Math.cos(this.face));
+    aimer.position.copy(h); aimer.lookAt(tmpB.add(h)); m.quaternion.copy(aimer.quaternion);
+    tmpC.set(0, 0, 0.5).applyQuaternion(m.quaternion).add(h); m.position.lerpVectors(J.from, tmpC, sstep(clamp((this.aT - GRAB) / 0.08, 0, 1))); // (the middle of the shaft in his hand)
   }
   wear(name) { if (this.look !== name) { this.look = name; this.dress(LOOKS[name]); } } // 'captain', or one of the prologue's looks (LOOKS in data.js)
   // Body layer over every pose (clips and locomotion), so the weight sits in the legs and hips:
@@ -146,7 +177,7 @@ export class Player extends Char {
       if (e.dead || e.state === 'spawn' || this.hitSet.has(e)) continue;
       const d = this.dist(e); if (d > a.range + e.radius) continue;
       if (d > 1 && Math.abs(wrap(this.angleTo(e) - this.face)) > a.arc) continue;
-      this.hitSet.add(e); e.takeHit(a, this, a.dmg * (a === ATK.hs ? 1 + (this.lastCharge || 0) * 0.3 : 1));
+      this.hitSet.add(e); const r = e.takeHit(a, this, a.dmg * (a === ATK.hs ? 1 + (this.lastCharge || 0) * 0.3 : 1)); G.emit('landed', { enemy: e, atk: a, result: r }); // ('landed': what reached whom, for a lesson to watch)
     }
   }
   update(dt) {
@@ -160,9 +191,10 @@ export class Player extends Char {
     if (!this.controlEnabled) this.buf.a = '';
     const sd = tmpB, mag = this.stick(sd); this.trailOn = false;
     let near = false; if (!this.calm) for (const e of G.targets()) if (!e.dead && this.dist(e) < 9) { near = true; break; } // calm: a script has him lower his guard with a foe still on stage
+    if (this.jav && this.state !== 'jav') { if (this.jav.mesh) drop(this.jav.mesh); this.jav = null; this.rig.wTip.parent.visible = true; } // struck (or taken over by a scene) with a javelin in his hand: he lets it fall
     const S_ = this.state;
     this.stW = damp(this.stW, S_ === 'roll' || S_ === 'back' || S_ === 'dead' ? 0 : 1, 14, dt);
-    this.leadW = damp(this.leadW, S_ === 'atk' || S_ === 'wind' || S_ === 'parry' || (S_ === 'cine' && this.clip) ? 1 : 0, 10, dt);
+    this.leadW = damp(this.leadW, S_ === 'atk' || S_ === 'wind' || S_ === 'parry' || S_ === 'jav' || (S_ === 'cine' && this.clip) ? 1 : 0, 10, dt);
     if (S_ === 'loco') {
       if (blockHeld && !this.wasBlock) this.blockT = now; this.wasBlock = blockHeld;
       const maxSp = blockHeld ? 2.4 : this.lock ? 4.7 : RUN;
@@ -179,6 +211,21 @@ export class Player extends Char {
       if (this.take('d')) { if (this.st >= 12) this.startDodge(); else G.emit('tired'); }
       else if (this.take('l')) { const r = this.ripTarget(); if (r) this.riposte(r); else this.startAtk(this.runT > 0.5 && this.st >= 10 ? 'sa' : 'l1'); }
       else if (this.take('h')) { if (this.st < 8) G.emit('tired'); else { this.state = 'wind'; this.aT = 0; this.charge = 0; this.fullCue = false; this.aim(); this.play(CL.hw, 0.22); } }
+      else if (this.buf.a === 't' && now - this.buf.t < 0.7) { const s = nearJavelin(this.pos); if (s) { this.buf.a = ''; this.startJav(s); } } // (kept a moment: pressed as a parried javelin is still falling, it is taken as it lands)
+    } else if (S_ === 'jav') { // a javelin off the ground and thrown (startJav)
+      const J = this.jav; this.speedN = 0;
+      if (this.aT < GRAB) { // a step to it, if it is not right at his feet, while he reaches down
+        const dx = J.at.x - this.pos.x, dz = J.at.z - this.pos.z, l = Math.hypot(dx, dz) || 0.001, sp = l > 0.7 ? Math.min(7, (l - 0.6) / Math.max(0.04, GRAB - this.aT)) : 0;
+        this.vel.set((dx / l) * sp, 0, (dz / l) * sp); this.turnTo(Math.atan2(dx, dz), 16, dt);
+      } else {
+        this.vel.multiplyScalar(Math.exp(-14 * dt));
+        if (!J.mesh && !J.thrown) { J.mesh = takeJavelin(J.s); J.from.copy(J.mesh.position); J.q0.copy(J.mesh.quaternion); const a = this.javAim(); J.target = a.target; J.dir = a.dir; this.rig.wTip.parent.visible = false; SFX.stick(); }
+        const t = J.target && !J.target.dead && J.target.root.visible ? J.target : null;
+        if (!J.thrown) this.turnTo(t ? this.angleTo(t) : J.dir, 12, dt);
+        if (!J.thrown && this.aT >= LOOSE) { J.thrown = true; const m = J.mesh; J.mesh = null; loose(m, m.position, t || tmpB.set(this.pos.x + Math.sin(J.dir) * 16, this.pos.y + 1.3, this.pos.z + Math.cos(J.dir) * 16)); }
+      }
+      if (this.aT >= 0.64) this.rig.wTip.parent.visible = true; // (his sword back in his hand as the arm comes down)
+      if (this.aT >= CL.jt.dur) { this.state = 'loco'; this.stop(0.14); this.jav = null; }
     } else if (S_ === 'atk') {
       const a = this.at, f = this.fwd(tmpA); let sp = this.aT >= a.move[0] && this.aT < a.move[1] ? a.move[2] : 0;
       // Don't drive through whoever is directly ahead.
@@ -189,7 +236,7 @@ export class Player extends Char {
       if (this.aT >= a.act[0] && this.aT <= a.act[1]) this.doHits(a);
       if (a.aoe && !this.aoeDone && this.aT >= a.act[0] + 0.06) {
         this.aoeDone = true; const c = tmpB.copy(this.pos).addScaledVector(f, 1.7); shock(c, a.aoe); SFX.boom(); G.shake = 0.55;
-        for (const e of G.targets()) { if (e.dead || this.hitSet.has(e) || e.state === 'spawn') continue; if (e.pos.distanceTo(c) < a.aoe + e.radius) { this.hitSet.add(e); e.takeHit(a, this, a.dmg * 0.6); } }
+        for (const e of G.targets()) { if (e.dead || this.hitSet.has(e) || e.state === 'spawn') continue; if (e.pos.distanceTo(c) < a.aoe + e.radius) { this.hitSet.add(e); const r = e.takeHit(a, this, a.dmg * 0.6); G.emit('landed', { enemy: e, atk: a, result: r, wave: true }); } }
       }
       if (this.aT >= a.cancel) {
         if (a.next.l && this.take('l', 0.45)) this.startAtk(a.next.l);

@@ -7,7 +7,7 @@ import { initRenderer } from './gfx/renderer.js';
 import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
 import { initFx, updateFx, clearBlood } from './gfx/fx.js';
 import { buildLevel, confine } from './world/level.js';
-import { updateMissiles, clearMissiles } from './actors/missile.js';
+import { updateMissiles, clearMissiles, throwJavelin } from './actors/missile.js';
 import { cam, updateCamera } from './world/camera.js';
 import { Player } from './actors/player.js';
 import { Enemy } from './actors/enemy.js';
@@ -43,7 +43,7 @@ G.enlist = (o) => { const a = new Ally(o); G.allies.push(a); return a; }; // a s
 G.resetWorld = (o) => {
   G.clearEnemies(); if (G.stretchers) { G.stretchers.dispose(); G.stretchers = null; } player.wear(o.look || 'captain'); player.reset(...o.player); G.blunt = false; G.spar = !!o.spar; G.boss = null; G.hold = null; G.freezeAI = false; G.cinematic = false; G.hitstop = G.slow = G.hurt = 0; G.focus = 0; clearBlood();
   ui.holdBar(false); ui.objective(''); ui.hint(''); ui.thought(''); ui.hideDialogue(); ui.cinematic(false); level.marker(null); level.setSite(o.site || 'ruins', o); level.setDawn(0); level.flare = 0; level.setGate(o.gate || 'sanctum');
-  if (o.corin) { corin.setVisible(true); corin.place(o.corin[0], o.corin[1], o.corin[2]); corin.setMode(o.corin[3]); } else corin.setVisible(false);
+  if (o.corin) { corin.setVisible(true); corin.wear(o.corinLook, o.corinScale); corin.place(o.corin[0], o.corin[1], o.corin[2]); corin.setMode(o.corin[3]); } else corin.setVisible(false); // (corinLook, corinScale: the boy he is in Act I; the squire of the first night otherwise)
 };
 
 // Saved progress: the latest checkpoint reached, kept in this browser under the stage's
@@ -58,7 +58,7 @@ const loadReached = () => { const r = new Set([STAGES[0].name]); try { for (cons
 const reached = loadReached();
 const writeSave = (k) => { reached.add(STAGES[k].name); try { localStorage.setItem(SAVE, STAGES[k].name); localStorage.setItem(REACHED, JSON.stringify([...reached])); } catch (_) { /* storage blocked: play on without saving */ } if (G.drawChapters) G.drawChapters(); };
 G.finish = () => { if (G.auto) return; try { localStorage.removeItem(SAVE); } catch (_) { /* storage blocked */ } }; // chapters reached are kept
-const LESSONS = { taughtStrike: 'forecourt', taughtDoor: 'halls', taughtWay: 'waystation' }; // which chapter teaches what
+const LESSONS = { taughtStrike: 'forecourt', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'picket', taughtCrowd: 'tracks' }; // which chapter teaches what (the last two by teaching Corin)
 const LABEL = { forecourt: 'the forecourt', halls: 'the halls', door: 'the Glass Door', waystation: 'the waystation', muster: 'the muster', patrol: 'the patrol', beacon: 'the beacon', picket: 'the well picket', caravan: 'the lost caravan', tracks: 'the tracks north', spar: 'the ruins', raid: 'the raid', hold: 'the Narrows', vessa: 'Vessa' };
 
 // Play the stages in order starting at i. Retrying a checkpoint calls this again.
@@ -136,8 +136,8 @@ G.warm = () => {
 
 // title screen
 const rows = coarse
-  ? [['Left thumb', 'Move'], ['Drag right side', 'Camera'], ['STRIKE', 'Tap up to three times'], ['HEAVY', 'Hold to charge, or finish a combo'], ['GUARD', 'Hold to block; tap late to parry'], ['DODGE', 'Roll, side roll, backstep'], ['LOCK', 'Target an enemy']]
-  : [['W A S D', 'Move'], ['J / Click', 'Strike, up to three'], ['K / Right-click', 'Heavy: hold to charge, or finish a combo'], ['L / Shift', 'Guard: tap late to parry'], ['Space', 'Dodge: roll, side roll, backstep'], ['F / Tab', 'Lock on'], ['Q E / Mouse', 'Camera']];
+  ? [['Left thumb', 'Move'], ['Drag right side', 'Camera'], ['STRIKE', 'Tap up to three times'], ['HEAVY', 'Hold to charge, or finish a combo'], ['GUARD', 'Hold to block; tap late to parry'], ['DODGE', 'Roll, side roll, backstep'], ['LOCK', 'Target an enemy'], ['THROW', 'Shows by a javelin on the ground']]
+  : [['W A S D', 'Move'], ['J / Click', 'Strike, up to three'], ['K / Right-click', 'Heavy: hold to charge, or finish a combo'], ['L / Shift', 'Guard: tap late to parry'], ['Space', 'Dodge: roll, side roll, backstep'], ['F / Tab', 'Lock on'], ['R', 'Throw a javelin lying near you'], ['Q E / Mouse', 'Camera']];
 const help = rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('') + (coarse ? '' : '<dt>Esc / P</dt><dd>Pause</dd>');
 $('phelp').innerHTML = help;
 $('dmore').textContent = coarse ? 'TAP \u25B8' : 'SPACE / CLICK \u25B8';
@@ -158,7 +158,7 @@ function leave(from) {
 }
 // Replaying a chapter plays it as if for the first time: the cutscenes and lessons that a retry skips are shown again.
 // (Its own lessons, that is: runFrom marks the earlier chapters' as learned. Picking the Glass Door used to teach lock, strike and shield over again.)
-const fresh = () => { G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenTracks = G.taughtStrike = G.taughtDoor = G.taughtWay = false; };
+const fresh = () => { G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenTracks = G.taughtStrike = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtCrowd = false; };
 // The list is grouped by act, numbered, and quiet: rows of text, not a column of boxed buttons. A chapter not yet reached
 // shows no name (some are spoilers); the one being played is marked (on the title, the one CONTINUE goes to).
 const ACTS = [['Prologue', ['forecourt', 'halls', 'door']], ['The years between', ['waystation', 'muster']], ['The Western Watch', ['patrol', 'beacon', 'picket', 'caravan', 'tracks']], ['The first night', ['spar', 'raid', 'hold', 'vessa']]], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
@@ -257,5 +257,5 @@ requestAnimationFrame(frame);
 Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 1500))]).then(() => $('title').classList.remove('loading'));
 
 // handles for the headless playtest and for poking at things in the console
-Object.assign(G, { step, begin, I, keys, press, cam, CL, PZ, C, director, STAGES, opts, Extra, LOOKS });
+Object.assign(G, { step, begin, I, keys, press, cam, CL, PZ, C, director, STAGES, opts, Extra, LOOKS, throwJavelin });
 window.G = G; G.ui = ui;

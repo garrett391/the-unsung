@@ -23,7 +23,7 @@ const load = (who, self) => { let n = 0; for (const e of G.enemies) if (e !== se
 
 export class Enemy extends Char {
   constructor(kind, x, z, o = {}) {
-    const t = TYPES[kind]; super(t.look, t.scale);
+    const t = TYPES[kind]; super(o.look || t.look, o.scale || t.scale); // (o.look, o.scale: one of a kind dressed as himself, e.g. Hale in a drill)
     this.kind = kind; this.type = t; this.hp = this.maxHp = t.hp * (o.hpMul || 1); this.pos.set(x, 0, z); this.guard = 1;
     this.state = o.rise || o.vault ? 'spawn' : 'chase'; this.yoff = o.rise ? -2 : 0; this.st = 0;
     // vault: { to: [x, z], h }: he crouches on a wall top (x, z, at height h), then jumps down to `to` and comes on (the waystation's wall)
@@ -32,7 +32,7 @@ export class Enemy extends Char {
     this.hitDone = false; this.stagDur = 0.45; this.mv = t.moves[0]; this.phase2 = false;
     this.spare = !!o.spare; // a spared foe can't be killed: the stage script ends the fight when hp reaches 1
     this.trail = new Trail(t.trail ? t.trail : t.boss ? 0xb48cff : t.heavy ? 0xff6a40 : 0xffb070); this.trail.life = 0.12;
-    this.face = Math.atan2(G.player.pos.x - x, G.player.pos.z - z); this.eyeBase = new T.Color(t.look.eye);
+    this.face = Math.atan2(G.player.pos.x - x, G.player.pos.z - z); this.eyeBase = new T.Color((o.look || t.look).eye);
     if (t.hurt) this.layer = this.hurtLayer;
     this.animate(0, G.time); // place the figure now: it is created after this frame's animation pass, and would be drawn once at the world origin
   }
@@ -45,7 +45,7 @@ export class Enemy extends Char {
   // soldier takes at most two. He asks again every few seconds while he is circling or closing; one the captain has just
   // cut stays on the captain for a while (`mineT`). The captain always keeps the first two: the fight is still his.
   share() {
-    if (this.marked() || this.post || this.type.heavy || this.type.boss || G.time < (this.mineT || 0)) return; // (the big ones are his)
+    if (this.marked() || this.post || this.puppet || this.type.heavy || this.type.boss || G.time < (this.mineT || 0)) return; // (the big ones are his)
     const P = G.player; let best = null, bs = 1e9;
     const onP = load(P, this), dP = this.dist(P);
     for (const a of G.allies) {
@@ -107,7 +107,7 @@ export class Enemy extends Char {
     }
     if (from === G.player) { this.mark = null; this.mineT = G.time + 6; }
     const wasOpen = this.open; dmg *= wasOpen && !a.crit ? 1.5 : 1; this.hp -= dmg; if (this.spare && this.hp < 1) this.hp = 1; this.flashCol = WHITE; this.flash = 1;
-    (a.heavy || a.crit ? SFX.big : SFX.hit)();
+    (a.missile ? SFX.pierce : a.heavy || a.crit ? SFX.big : SFX.hit)(); // (a javelin he threw is not a sword's cut)
     FX.sparks.emit(hp, a.crit ? 34 : a.heavy ? 20 : 11, a.crit ? 8 : 5.5, a.crit ? 0xffe890 : 0xfff4d0, 0.32, { vx: dir.x * 3, vz: dir.z * 3, up: 1, boost: 1.6 });
     if (!a.quiet) { G.hitstop = Math.max(G.hitstop, a.stop || 0.05); G.shake = Math.max(G.shake, a.crit ? 0.5 : a.heavy ? 0.35 : 0.16); } if (a.crit) G.slow = 0.4; // quiet: a soldier's blow beside him, which must not stop the game's clock or shake his camera
     this.vel.copy(dir).multiplyScalar((a.knock || 2) / (this.scale * this.scale));
@@ -155,6 +155,18 @@ export class Enemy extends Char {
     }
     if ((this.state === 'chase' || this.state === 'circle') && G.time > (this.shareT || 0)) { this.shareT = G.time + rnd(1.6, 3); this.share(); }
     if (t.ranged && !this.dead) this.rig.wTip.parent.visible = !(this.thrown && (this.state === 'strike' || this.state === 'recover')); // the javelin leaves his hand; he draws another from his back
+    // A puppet (a soldier of the line standing in for a foe in a drill: Corin's lessons) moves and strikes only as the stage
+    // script says: he stands facing whoever he is set on ('stand'), or gives ground as that one comes at him ('back', staying
+    // within about 7 m of `home`), and swings or throws when the script starts a move (startMove). His moves run as anyone's.
+    if (this.puppet && (this.state === 'chase' || this.state === 'circle')) {
+      this.turnTo(ang, 7, dt); if (!this.home) this.home = [this.pos.x, this.pos.z];
+      if (this.puppet === 'back' && d < 8) { const ox = this.pos.x - this.home[0], oz = this.pos.z - this.home[1], out = Math.hypot(ox, oz), sp = speed * 0.8 * clamp((8 - d) / 2, 0, 1);
+        let vx = -dx / d, vz = -dz / d; if (out > 7) { vx -= (ox / out) * (out - 7); vz -= (oz / out) * (out - 7); } const l = Math.hypot(vx, vz) || 1; // (away from him, but held inside his ring)
+        this.vel.x = damp(this.vel.x, (vx / l) * sp, 6, dt); this.vel.z = damp(this.vel.z, (vz / l) * sp, 6, dt); }
+      else { const hx = this.home[0] - this.pos.x, hz = this.home[1] - this.pos.z, hl = Math.hypot(hx, hz); // 'stand': back to his mark (each throw carries him a step toward whoever he throws at: over a long lesson he ended up beside them)
+        if (hl > 0.25) { const sp = Math.min(1.8, hl * 3); this.vel.x = damp(this.vel.x, (hx / hl) * sp, 6, dt); this.vel.z = damp(this.vel.z, (hz / hl) * sp, 6, dt); } else brake(8); }
+      this.setLoco(4, dt); return;
+    }
     switch (t.ranged && (this.state === 'chase' || this.state === 'circle') && G.time > (this.standT || 0) ? 'skirmish' : this.state) {
       // A thrower (`ranged`) keeps his distance: he closes to throwing range, drifts sideways in it, gives ground when
       // the target comes in, and throws when his wait runs out (no more than two javelins in the air's wind-up at once).
@@ -207,7 +219,7 @@ export class Enemy extends Char {
       case 'strike': {
         const sp = this.st < 0.15 ? m.lunge : 0; this.vel.x = damp(this.vel.x, f.x * sp, 25, dt); this.vel.z = damp(this.vel.z, f.z * sp, 25, dt); this.trailOn = this.st < 0.2 && !m.throw; eye = 2.6;
         if (m.leap) this.yoff = Math.sin(PI * clamp((0.2 + this.st) / 0.42, 0, 1)) * 1.5;
-        if (m.throw) { if (!this.hitDone && this.st > 0.05) { this.hitDone = true; this.thrown = true; this.trailOn = false; if (!P_.dead) throwJavelin(this, P_, t.ranged.dmg); } }
+        if (m.throw) { if (!this.hitDone && this.st > 0.05) { this.hitDone = true; this.thrown = true; this.trailOn = false; if (!P_.dead) throwJavelin(this, P_, t.ranged.dmg, this.jSp); } } // (jSp: a softer throw, in a drill)
         else if (!this.hitDone && this.st > 0.04 && this.st < 0.17 && d < m.range && Math.abs(wrap(ang - this.face)) < 0.95) { this.hitDone = true; G.emit('struck', { enemy: this, result: P_.receive(this, m.dmg * (this.dmgK == null ? 1 : this.dmgK), m.rush) }); } // dmgK: a stage script can pull his blows (a lesson)
         if (m.slam && !this.slam && this.st > 0.1) {
           this.slam = true; const c = tmpB.copy(this.pos).addScaledVector(f, 1.6 * this.scale); shock(c, m.slam, t.boss ? 0xc79bff : 0xffe2a0); SFX.boom(); G.shake = Math.max(G.shake, 0.3);

@@ -46,6 +46,16 @@ PZ.hs=B({hips:[.34,.05,0],pos:[0,-.3,.06],spine:[.4,.2,0],chest:[.1,.1,0],neck:[
 PZ.hs2=P({pos:[0,-.36,.06],shR:[-.55,0,.12]},PZ.hs);
 // leap (sprint attack)
 PZ.leap=B({hips:[.15,0,0],pos:[0,.55,0],spine:[-.25,0,0],neck:[.2,0,0],thL:[-1.5,0,.1],knL:[1.7],thR:[.2,0,-.1],knR:[1.5],shR:[-3.0,0,-.25],elR:[-.9],haR:[.6],shL:[-1.6,0,.5],elL:[-.6]});
+// a javelin off the ground and thrown (Player 'jav', owner 28 Nov 2026): a bend to take it, the arm cocked behind the head with
+// the body turned away and the shield arm out at the mark, the throw as the hips come round, and the follow-through
+PZ.jg=B({hips:[.4,-.3,0],pos:[0,-.28,0],spine:[.35,.15,0],chest:[.1,0,0],neck:[-.4,-.15,0],thL:[-1.15,.3,.1],knL:[1.3],anL:[-.2],thR:[-.2,-.1,-.1],knR:[1.1],anR:[-.45],
+  shR:[-1.3,0,-.15],elR:[-.3],haR:[.4],shL:[-.5,0,.45],elL:[-1.0]});
+PZ.jw=B({hips:[-.08,-.8,0],pos:[0,-.04,0],spine:[-.18,-.4,0],chest:[-.06,-.35,0],neck:[.1,1.05,0],thL:[-.7,.3,.1],knL:[.35],anL:[-.1],thR:[.35,-.1,-.12],knR:[.55],anR:[-.5],
+  shR:[-2.75,0,-.55],elR:[-1.35],haR:[.2],shL:[-1.45,0,.05],elL:[-.35]});
+PZ.jr=B({hips:[.2,.25,0],pos:[0,-.14,.05],spine:[.25,.35,0],chest:[.05,.3,0],neck:[-.25,-.6,0],thL:[-1.0,.3,.1],knL:[.75],anL:[-.15],thR:[.5,-.1,-.1],knR:[.25],anR:[-.6],
+  shR:[-2.1,0,-.15],elR:[-.25],haR:[.6],shL:[.35,0,.5],elL:[-1.1]});
+PZ.jf=B({hips:[.32,.3,0],pos:[0,-.22,.06],spine:[.42,.3,0],chest:[.1,.2,0],neck:[-.45,-.45,0],thL:[-1.05,.3,.1],knL:[1.05],anL:[-.2],thR:[.55,-.1,-.1],knR:[.35],anR:[-.6],
+  shR:[-.9,0,.1],elR:[-.1],haR:[1.0],shL:[.45,0,.5],elL:[-1.0]});
 // roll
 PZ.r0=P({hips:[.9,0,0],pos:[0,-.42,0],spine:[.75],chest:[.3],neck:[.5],thL:[-1.7,0,.1],knL:[2.1],thR:[-1.5,0,-.1],knR:[2.1],shL:[-.7,0,.25],elL:[-1.7],shR:[-.5,0,-.35],elR:[-1.6],haR:[.9]});
 PZ.r1=P({hips:[3.3,0,0],pos:[0,-.28,0]},PZ.r0);
@@ -86,6 +96,7 @@ export const CL={
   hs:C(.62,[0,PZ.hw],[.11,PZ.hs,'i'],[.3,PZ.hs2,'o'],[.62,PZ.guard]),
   sa:C(.72,[.1,PZ.leap],[.24,PZ.leap],[.34,PZ.hs,'i'],[.5,PZ.hs2,'o'],[.72,PZ.guard]),
   rp:C(.9,[.14,PZ.thw],[.22,PZ.ths,'i'],[.55,PZ.ths],[.9,PZ.guard]),
+  jt:C(.84,[.13,PZ.jg],[.2,PZ.jg],[.38,PZ.jw],[.49,PZ.jr,'o'],[.62,PZ.jf],[.84,PZ.guard]), // the hand closes on the javelin at .16 and lets it go at .47 (player.js: GRAB, LOOSE)
   roll:C(.56,[.06,PZ.r0],[.24,PZ.r1,'l'],[.42,PZ.r2,'l'],[.56,PZ.r3,'l']),
   back:C(.36,[.08,PZ.bk],[.26,PZ.bk2],[.36,PZ.guard]),
   hit:C(.4,[.06,PZ.hit,'o'],[.4,PZ.guard]),

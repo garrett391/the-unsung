@@ -121,6 +121,16 @@ export const TYPES = {
   // The bout has two rounds (owner, Nov 2026: it was a few blows and over). First one of the line: no shield work, plain cuts.
   trooper: { name: 'SOLDIER OF THE LINE', hp: 96, speed: 3.3, poise: 2, scale: 1.0, tele: 0xfff0c0, look: SOLDIER,
     moves: [{ style: 'slash', wind: 0.6, rec: 0.75, dmg: 11, range: 2.4, lunge: 6.5, chain: 0.3, then: 1 }, { style: 'thrust', wind: 0.5, rec: 0.85, dmg: 11, range: 2.7, lunge: 8, follow: true }] },
+  // Soldiers of the line standing in for foes while Corin is taught (owner, 28 Nov 2026: the player learns a move by showing it
+  // to him). A stage drives them (Enemy.puppet) with blunted steel (G.blunt): their blows and practice javelins (the heads off)
+  // do nothing, and they can't be beaten (spare). `drill` throws, `drillman` stands to be cut at, `drillshield` keeps his shield up.
+  drill: { name: 'SOLDIER OF THE LINE', hp: 900, speed: 3.9, poise: 1, scale: 1, ranged: { min: 6.5, max: 14, dmg: 0 }, tele: 0xfff0c0,
+    look: { ...SOLDIER, shield: undefined, weapon: 'javelin', blade: 1.05, quiver: 1 },
+    moves: [{ style: 'slash', wind: 0.6, rec: 0.8, dmg: 0, range: 2.4, lunge: 6 }, { style: 'over', wind: 0.85, rec: 0.75, dmg: 0, range: 0, lunge: 0, throw: true, follow: true }] },
+  drillman: { name: 'SOLDIER OF THE LINE', hp: 900, speed: 3.3, poise: 1, scale: 1, tele: 0xfff0c0, look: { ...SOLDIER, shield: undefined },
+    moves: [{ style: 'slash', wind: 0.7, rec: 0.8, dmg: 0, range: 2.4, lunge: 6 }] },
+  drillshield: { name: 'SOLDIER OF THE LINE', hp: 900, speed: 3.0, poise: 2, scale: 1, shield: true, guard: 4, tele: 0xfff0c0, look: SOLDIER,
+    moves: [{ style: 'thrust', wind: 0.7, rec: 0.85, dmg: 0, range: 2.6, lunge: 6 }] },
   // Then the sergeant, who is harder: more of him, a cut that can run on into a thrust, and a shield rush
   // (`rush`: a raised shield does not stop it, so it has to be rolled or parried; `follow` keeps it out of his
   // own choice of moves: the muster's script calls for it).

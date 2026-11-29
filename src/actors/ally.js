@@ -23,16 +23,20 @@ const LINE = { dmg: 7, knock: 2, poise: 0.5, quiet: true };
 // A soldier can be marked by an enemy (Enemy.mark), which then fights him and not the captain. He stops most
 // blows; enough of them put him on one knee (`out`) until a script calls rally(), or until he has been down 14 s with
 // nobody standing over him. Nobody on his side dies here.
+// Corin as the squire of the first night: polished steel over a navy gambeson, white Third Company tabard, open-faced helm with a
+// crimson crest: younger and brighter than the captain, and readable at a glance beside him.
+const SQUIRE = { ...LOOKS.soldier, eye: undefined, plume: 0xb0283c };
 export class Ally extends Char {
   constructor(o = {}) {
-    // Corin: polished steel over a navy gambeson, white Third Company tabard, open-faced helm with a
-    // crimson crest: younger and brighter than the captain, and readable at a glance beside him.
-    super(o.look || { ...LOOKS.soldier, eye: undefined, plume: 0xb0283c }, o.scale || 0.93);
+    super(o.look || SQUIRE, o.scale || 0.93);
     this.ally = true; this.soldier = !!o.soldier; this.type = { name: o.name || 'CORIN' }; this.hp = this.maxHp = o.soldier ? 90 : 1; this.mode = o.soldier ? 'battle' : 'idle'; this.want = null; this.st = 0; this.cd = rnd(0.8, 1.8); this.foe = null;
     this.trail = new Trail(0xb0d0ff); this.trail.life = 0.12; this.hitDone = false; this.guard = 1; this.slot = o.slot || [1.6, 0.8]; this.post = null; this.out = false; this.hitK = o.soldier ? LINE : HIT;
     if (o.at) { this.place(o.at[0], o.at[1], o.at[2] || 0); this.animate(0, G.time); }
   }
   set(s) { this.state = s; this.st = 0; }
+  // What Corin wears, and how tall he is: the same figure grows up over the chapters (a LOOKS name, or null for the squire of the
+  // first night; resetWorld's corinLook and corinScale). The rig is only rebuilt when the look changes.
+  wear(name = null, scale) { const s = scale || (name ? this.scale : 0.93); if (name !== (this.lookName || null)) { this.lookName = name; this.dress(name ? LOOKS[name] : SQUIRE); } if (s !== this.scale) { this.scale = s; this.root.scale.setScalar(s); this.radius = 0.44 * s; } }
   setMode(m, want) { this.mode = m; this.want = want || null; this.set('loco'); this.stop(0.2); this.open = false; this.cd = 1.0; this.trailOn = false; }
   parried() { this.set('parried'); this.open = true; this.play(CL.stun, 0.06); this.vel.set(0, 0, 0); this.trailOn = false; G.emit('spar', { kind: 'playerParried' }); }
   // An enemy's blow arrives (a soldier only: Corin is never anyone's mark). Mostly it is stopped.
@@ -62,6 +66,8 @@ export class Ally extends Char {
     if (this.want === 'bash' && a.bash) return land('bash');
     if (this.want === 'flank' && (!front || G.time - from.sideT < 1.3)) return land('flank');
     if (this.want === 'charged' && a.aoe) return land('charged');
+    if (this.want === 'rollcut' && a.key === 'ra') return land('rollcut'); // a cut out of a roll or a step back
+    if (this.want === 'any' && (a.bash || a.aoe || a.key === 'ra' || !front || G.time - from.sideT < 1.3)) return land('through'); // any way through his guard
     SFX.clang(); FX.sparks.emit(hp, 9, 4, 0xffe0a0, 0.25, { boost: 1.5 }); G.hitstop = Math.max(G.hitstop, 0.05); G.shake = Math.max(G.shake, 0.1);
     this.vel.addScaledVector(dir, 2.5); this.recoil = 1; G.emit('spar', { kind: 'blocked' }); return 'block';
   }
@@ -82,6 +88,7 @@ export class Ally extends Char {
   }
   update(dt) {
     this.st += dt; const P_ = G.player, f = this.fwd(tmpA); const brake = (k) => this.vel.multiplyScalar(Math.exp(-k * dt));
+    if (this.mode === 'cine') { this.blockW = damp(this.blockW, this.cineBlock ? 1 : 0, 14, dt); this.trailOn = !!this.cineTrail; this.setLoco(4.6, dt); return; } // a stage script moves him and plays his clips (his own tries in a lesson)
     this.blockW = damp(this.blockW, (this.mode === 'guard' && this.state === 'loco') || this.blockT > G.time ? 1 : 0, 14, dt);
     if (this.state === 'out') { brake(8); this.trailOn = false; // a soldier who has been down a while gets up again on his own once nobody is standing over him (there are more of them on the field than there were)
       if (this.soldier && this.st > 14 && !G.enemies.some((e) => !e.dead && e.state !== 'spawn' && this.dist(e) < 4)) this.rally(); }

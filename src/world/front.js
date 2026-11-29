@@ -442,7 +442,8 @@ export function buildFront(scene, kit) {
   { const blades = []; for (let k = 0; k < 9; k++) { const b = new T.ConeGeometry(0.03, 0.6, 3); b.translate(0, 0.3, 0); b.rotateZ(0.2 + (k % 3) * 0.16); b.rotateY(k * 0.7); blades.push(b); }
     const tuft = mergeGeometries(blades), n = 420, im = new T.InstancedMesh(tuft, mScrub, n), im2 = new T.InstancedMesh(tuft, mScrubD, n); let a = 0, b = 0;
     for (let i = 0; i < n * 2; i++) { const x = Q(-70, 70), z = Q(-75, 80), e = outside(x, z); if (e > 26 || (e < -1.5 && q() < 0.75)) continue;
-      if (Math.max(gauss(x, z, 0, -42, 9), gauss(x, z, 16, -44, 6), gauss(x, z, -14, -39, 6)) > 0.35 + 0.3 * q()) continue; // trodden bare in the picket const s = Q(0.5, 1.5) * (e < 0 ? 0.7 : 1); pv.set(x, hl(x, z) - 0.04, z); qt.setFromEuler(eu.set(0, Q(0, 6.3), 0)); sv.set(s, s * Q(0.7, 1.4), s);
+      if (Math.max(gauss(x, z, 0, -42, 9), gauss(x, z, 16, -44, 6), gauss(x, z, -14, -39, 6)) > 0.35 + 0.3 * q()) continue; // trodden bare in the picket
+      const s = Q(0.5, 1.5) * (e < 0 ? 0.7 : 1); pv.set(x, hl(x, z) - 0.04, z); qt.setFromEuler(eu.set(0, Q(0, 6.3), 0)); sv.set(s, s * Q(0.7, 1.4), s);
       if (i % 2) { if (a < n) im.setMatrixAt(a++, M4.compose(pv, qt, sv)); } else if (b < n) im2.setMatrixAt(b++, M4.compose(pv, qt, sv)); }
     im.count = a; im2.count = b; im.receiveShadow = im2.receiveShadow = true; g.add(im, im2); }
   // pebbles and small stones, everywhere

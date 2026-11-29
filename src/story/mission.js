@@ -16,7 +16,7 @@ import { coarse, opts } from '../core/input.js';
 import { makeStretchers } from './stretchers.js';
 import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
-import { LOOKS, TYPES } from '../actors/data.js';
+import { LOOKS, TYPES, ATK } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
 // the waystation, the muster), then Act I: the frontier (patrol, beacon, picket), the lost caravan, the tracks north, and the first night at the ruins. Stage names are what saves store, so don't rename a checkpoint. A stage's run() is its script. setup() puts
@@ -783,7 +783,7 @@ const SEATS = {
 const SEAT = (scale = 1, kind = 'lean') => pose({ pos: [0, 0.53 / scale - 0.9, -0.04], ...SEATS[kind] });
 // What he goes by on the frontier (owner, 16 Nov 2026: he answers his own people; asked his name, he gives his old job). His speaker label too, until he is made captain.
 const ME = 'Yard hand';
-// The first javelin on the frontier: one of the line shouts it, in the patrol only (owner, 23 Nov 2026: it was shouted again in later chapters). Returns the unsubscribe.
+// The first javelin on the frontier: a slowed tip, then one of the line shouts it, in the patrol only (owner, 23 Nov 2026: it was shouted again in later chapters). Returns its stop. (Defined after the lock reminder, below.)
 // A reminder to lock on, for the player who fights without it (a non-gamer playtester hardly locked at all). A plain hint, never a
 // slowed tip: the first time a blow comes round his raised shield while he isn't locked, or when he takes three blows unlocked within
 // 15 s. At most twice a chapter, 40 s apart, only when no other hint is up; it clears once he is locked on with his guard up, or after 6 s. Only in
@@ -805,7 +805,11 @@ const ME = 'Yard hand';
   });
   setInterval(() => { if (ui._hint === NUDGE && ((G.player.lock && G.player.guarding) || G.time > until || G.talking || G.cinematic)) ui.hint(''); }, 100); // it asks for two things: it goes once both are done (locked, guard up), not at the lock alone
 }
-const javelins = (who) => G.on((k) => { if (k === 'javelin' && !G.seenJav) { G.seenJav = true; const P = G.player, tip = 'Javelins: face them with your shield up ({b}), or roll clear ({d})'; /* the tip first, with the fight slowed; then the shout */ ui.tip(tip, () => P.guarding || P.state === 'roll').then(() => { if (ui._hint === tip) ui.hint(''); ui.say(who, 'Javelins! Shields up, or get out of the way!', 3.5); }); } });
+const javelins = (d, who) => d.every(() => { // (owner, 28 Nov 2026: it used to come up at the first javelin thrown at anyone, often while he was fighting someone else; now only as a thrower's arm goes back at him)
+  const P = G.player; if (G.seenJav || !P.controlEnabled || G.cinematic || G.talking || !G.enemies.some((e) => !e.dead && !e.mark && e.state === 'wind' && e.mv && e.mv.throw)) return;
+  G.seenJav = true; const tip = 'A javelin: face it with your shield up ({b}), or roll aside ({d})';
+  ui.tip(tip, () => P.guarding || P.state === 'roll').then(() => { ui.say(who, 'Javelins! Shields up!', 2.6); return d.wait(5); }).then(() => { if (ui._hint === tip) ui.hint(''); }, () => {});
+});
 // The picket's people (owner, 23 Nov 2026: the camp he keeps coming back to should be lived in; the tents and the rest are in
 // front.js). Who is about depends on the hour:
 //   'day'    the cook at his hearth, two at dice between the tents, one at the whetstone, the lookout at his stones, and one
@@ -892,27 +896,41 @@ stage('patrol', {
     cam.shot(fr3(2.4, 1.6, -41.6), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z]); cam.shot(fr3(2.2, 1.6, -41.9), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z], 5);
     await d.talk([['Hale', "Him, Sergeant? He's been with us nine days."], ['Sergeant', 'And he put the both of you on your knees on the first one. Go.']]);
     G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = 0; cam.behind(); P.controlEnabled = true; G.freezeAI = false;
-    ui.objective('Go north, over the rise'); L.marker(...fr(8, -15));
-    // The rise. They are under the sand on its far side, out of sight of the picket, and get up as he comes over the top.
-    await d.until(() => P.pos.z > FRONT.z - 12.5); L.marker(null); // (owner, 23 Nov 2026: it used to start a few metres past the stakes, in sight of the camp: now over the crest)
-    const offJ = javelins('Brann');
-    const w1 = ambush([['raider', 24, -13], ['raider', 33, -15], ['raider', 6, -6], ['runner', 36, -12], ['raider', 3, -3], ['skirmisher', 42, -13]], [null, hale, brann]); // (owner, Nov 2026: more of them; the rest find their own fights, Enemy.share)
-    G.freezeAI = true; actOne(true); SFX.tele(); ui.say('Brann', "The sand! They're coming up out of the sand!", 3.5);
-    await glance(d, ...fr(24, -11), { hold: 1.7 }); G.freezeAI = false; for (const e of w1) e.cd = rnd(0.8, 2);
+    // A place is reached inside its pillar of light (owner, 28 Nov 2026: the next thing used to start a few metres past it), or
+    // on going by it (`past`).
+    const reach = (x, z, past, r = 2.6) => d.until(() => Math.hypot(P.pos.x - FRONT.x - x, P.pos.z - FRONT.z - z) < r || (past && past()));
+    ui.objective('Go north, over the rise'); L.marker(...fr(8, -12.5));
+    // The top of the rise, where the ways part: the riverbed north, the open shelf east. He won't take them into the riverbed
+    // with the high ground unlooked at (owner's idea, 28 Nov 2026: use the side ground first, and meet the javelins there, alone,
+    // so the tip about them comes when one is really aimed at him). Said in passing: nothing to tap.
+    await reach(8, -12.5, () => P.pos.z > FRONT.z - 9); L.marker(null);
+    ui.say('Hale', "Riverbed's the quick way up.", 2.4); d.wait(2.7).then(() => { if (!G.talking && !live()) ui.say(ME, 'And the narrow one. The high ground first.', 3.0); }, () => {});
+    ui.objective('Look over the high ground to the east'); L.marker(...fr(30, -15.5));
+    await reach(30, -15.5, () => P.pos.x > FRONT.x + 33 || P.pos.z > FRONT.z - 1); L.marker(null); // (or he went down the riverbed anyway: they get up all the same, and come to him)
+    const offJ = javelins(d, 'Brann');
+    const w0 = ambush([['skirmisher', 44, -9], ['skirmisher', 41.5, -17.5]]);
+    G.freezeAI = true; actOne(true); SFX.tele(); ui.say('Brann', 'Up there! In the sand!', 2.6);
+    await glance(d, ...fr(43, -13), { hold: 1.6 }); G.freezeAI = false; for (const e of w0) e.cd = rnd(1.2, 2);
+    ui.objective('Run the throwers down');
+    await d.until(() => live() === 0); await d.wait(0.9); rallyAll();
+    // and the rest of them, between the patrol and the riverbed
+    const w1 = ambush([['raider', 24, -13], ['raider', 18, -18], ['raider', 6, -6], ['runner', 14, -12], ['raider', 3, -3]], [null, hale, brann]); // (the rest find their own fights, Enemy.share)
+    G.freezeAI = true; SFX.tele(); ui.say('Brann', "Behind us! They're coming up out of the sand!", 3.2);
+    await glance(d, ...fr(16, -13), { hold: 1.7 }); G.freezeAI = false; for (const e of w1) e.cd = rnd(0.8, 2);
     ui.objective('Cut them down');
     await d.until(() => live() === 0); await d.wait(0.9); rallyAll();
-    ui.say('Hale', 'They were lying in wait. For us, or for whoever came along?', 4.5);
+    ui.say('Hale', 'They were waiting on that beacon. For whoever came.', 3.6);
     ui.objective('Follow the dry riverbed north'); L.marker(...fr(-9, 4));
     // The riverbed. Both ends at once, and out of the pocket on its west bank.
-    await d.until(() => P.pos.z > FRONT.z + 5.5 && P.pos.x < FRONT.x - 5); L.marker(null);
+    await reach(-9, 4, () => P.pos.z > FRONT.z + 5.5 && P.pos.x < FRONT.x - 5); L.marker(null);
     const w2 = ambush([['raider', -16.5, 19], ['bulwark', -14.5, 23.5], ['runner', -3, -1.5], ['runner', -24.5, 10], ['raider', -27, 8], ['raider', -5, -4], ['skirmisher', -22, 13], ['skirmisher', -12, 26]], [brann, hale]);
     G.freezeAI = true; SFX.tele(); ui.say('Hale', "They're at both ends! Back to back!", 3.5);
     await glance(d, ...fr(-15.5, 21), { hold: 1.7 }); G.freezeAI = false; for (const e of w2) e.cd = rnd(0.8, 2.2);
     ui.objective('Cut your way out of the riverbed');
     await d.until(() => live() === 0); await d.wait(0.9); rallyAll();
-    ui.say('Brann', "Both ends of it. They knew someone would come about that beacon. ...I'm sticking close to him.", 5.5);
+    ui.say('Brann', "...I'm sticking close to him.", 3.0);
     ui.objective('Go on, to the beacon'); L.marker(...fr(-6, 31));
-    await d.until(() => P.pos.z > FRONT.z + 29); L.marker(null);
+    await reach(-6, 31, () => P.pos.z > FRONT.z + 31.5, 3); L.marker(null);
     offJ(); G.carry = { hale, brann, run: G.runId };
   },
 });
@@ -1007,6 +1025,46 @@ stage('beacon', {
 // of the beacon wound, propped against the trough in the fire's light; he gives his kid brother to the man who held the rock.
 // Then the morning: the boy at the stakes, looking north, and neither of them wanting the other. No fighting. He can walk up
 // to Hale, Brann and Wren, who each say a line (this is where they start to be people to him). All lines are drafts.
+// ---- Teaching Corin (owner, 28 Nov 2026: the player learns a move by teaching it to Corin, which builds the mentorship, so that
+// losing him costs more). A lesson: the move's name, an objective that says what to show him, a hint with the buttons, and the
+// player does it on a drill partner, one of the line with blunted steel (TYPES.drill*, Enemy.puppet, G.blunt), or on Corin himself
+// (the same Ally as the squire of the first night, dressed as the boy he is: Ally.wear). After some of them Corin has a go of his
+// own, scripted (Ally 'cine'): wrong the first time, now and then, and right in the end. Moves are taught, never unlocked: all of
+// them work from the start. The picket's sunrise teaches the javelin lessons, the night before the tracks north the ones for a crowd.
+const drillWith = (kind, title, look, scale, at, face) => { const e = G.spawn(kind, ...at, { spare: true, look, scale }); e.title = title; e.puppet = 'stand'; e.face = face; e.animate(0, G.time); return e; };
+// Every lesson opens the same way (owner, 28 Nov 2026: they felt rushed, and unlike each other): the move's name and how it is done,
+// held up as a tip with the drill slowed behind it until it has been read (ui.tip); then a breath after it is done.
+// The name heads the tip itself (`.mv` in index.html): as a banner it lay behind the tip's own box.
+async function teach(d, name, objective, hint, done) { SFX.learn(); ui.objective(objective); ui.tip(`<span class="mv">${name}</span>${hint}`, done); await d.until(done); await d.wait(0.7); ui.hint(''); ui.objective(''); }
+// Lines that go by themselves, one after another (the banter of a drill: testers skipped it when each line had to be tapped through).
+async function banter(d, run) { for (const [who, text, hold] of run) { const dur = hold || 1.3 + text.length * 0.05; ui.say(who, text, dur); await d.wait(dur + 0.25); } ui.hideDialogue(); }
+// Run a figure to a point under a script (it sets his velocity, so his legs take real steps), at most `max` seconds.
+function runTo(d, c, x, z, sp = 4.2, max = 4) {
+  const t0 = G.time, stop = d.every(() => { const dx = x - c.pos.x, dz = z - c.pos.z, l = Math.hypot(dx, dz); if (l < 0.2) { c.vel.set(0, 0, 0); return; } c.face = Math.atan2(dx, dz); c.vel.set((dx / l) * sp, 0, (dz / l) * sp); });
+  return d.until(() => Math.hypot(x - c.pos.x, z - c.pos.z) < 0.3 || G.time - t0 > max).then(() => { stop(); c.vel.set(0, 0, 0); }, (e) => { stop(); throw e; });
+}
+// Knocked flat on his back, and up again (Corin, the first time he tries to roll out of a javelin's way).
+const FLAT = C(0.8, [0.08, PZ.hit, 'o'], [0.4, PZ.d1], [0.8, PZ.down, 'i']), UPAGAIN = C(1.1, [0, PZ.down], [0.5, PZ.d1], [1.1, PZ.guard]);
+// A shot from beside the line between two figures, with both in it: from whichever side (and at whichever of two distances) has
+// the ground clear between the camera and them (on a slope a dune filled the frame) and nothing standing where the camera goes.
+const beside = (a, b, dist = 6.5, h = 2.0) => {
+  const L = G.level, mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2, my = L.height(mx, mz) + 1.0, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1;
+  let best = null, bs = -1e9;
+  for (const s of [1, -1]) for (const k of [1, 0.72]) {
+    const x = mx + (dz / l) * dist * k * s, z = mz - (dx / l) * dist * k * s, y = Math.max(L.height(x, z) + h, my + 0.4);
+    let clear = 9; for (let u = 0.1; u < 0.95; u += 0.1) clear = Math.min(clear, y + (my - y) * u - L.height(x + (mx - x) * u, z + (mz - z) * u)); // the line of sight over the ground
+    const room = OBSTACLES.reduce((m, o) => Math.min(m, Math.hypot(x - o.x, z - o.z) - o.r), 9), sc = Math.min(clear, 1.2) * 4 + Math.min(room, 2.5) + k;
+    if (sc > bs) { bs = sc; best = [[x, y, z], [mx, my, mz]]; }
+  }
+  return best;
+};
+// Over one figure's shoulder at another (a, b: who; ha: the camera's height above a's ground; hb: the height looked at on b).
+// Well back and out to the side, so a big man in armour doesn't fill the frame and hide a boy behind him.
+const ots = (a, b, ha = 1.7, hb = 1.5) => {
+  const L = G.level, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, x = a.pos.x - ux * 2.2 - uz * 1.5, z = a.pos.z - uz * 2.2 + ux * 1.5;
+  return [[x, L.height(x, z) + ha, z], [b.pos.x, L.height(b.pos.x, b.pos.z) + hb, b.pos.z]];
+};
+
 stage('picket', {
   checkpoint: true,
   async run(d) {
@@ -1024,7 +1082,7 @@ stage('picket', {
       return stop;
     };
     const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); L.marker(null); ui.hideDialogue(); };
-    const give = () => { G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true; };
+    const give = () => { G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(); P.controlEnabled = true; };
 
     // ---- the night
     ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'night', look: 'ranker', player: [...fr(3.6, -23.5), PI], corin: null }); G.carry = null; G.freezeAI = true; take();
@@ -1087,8 +1145,8 @@ stage('picket', {
       ['Sergeant', "We lost him before the light came. We've put him under the palms."],
       ['Sergeant', "The boy's yours now."],
       [ME, "I don't know what I can give him."],
-      ['Sergeant', "He isn't asking you for anything. You're the one his brother picked. He doesn't want you yet, and he'll make sure you know it. Out here that's as good a start as anybody gets."],
-      ['Sergeant', "The boy went out past the stakes. Up the rise, I'd guess, where he can see the beacon. Go and find him."],
+      ['Sergeant', "He isn't asking you for anything. You're the one his brother picked."],
+      ['Sergeant', "He went out past the stakes. Up the rise, I'd guess, where he can see the beacon."],
     ]);
     give(); ui.objective('Find Corin'); L.goal(...fr(...K)); // the HUD's pointer after 20 s, as everywhere (friends' note); the beam still waits 40
     { const t0 = G.time; let shown = false; const late = d.every(() => { if (!shown && G.time - t0 > 40) { shown = true; L.marker(...K.map((v, i) => v + (i ? FRONT.z : FRONT.x))); } }); // no marker at first: the sergeant has said where; it comes if he is still looking after a while
@@ -1102,6 +1160,139 @@ stage('picket', {
     await d.talk([['Corin', "...He was better than you. With a sword. With everything."], [ME, "He probably was."]]);
     await d.wait(1.4); kid.watch = P; kid.lookP = -0.12; // he turns round, at last (and has to look up at him)
     await d.talk([['Corin', "I fetch the water at sunrise. If you want any, be up."]]);
+    await d.wait(0.8); ui.fade(1, 1.8); await d.wait(2.0);
+
+    // ---- the next sunrise (owner, 28 Nov 2026: the player learns by teaching Corin). He is up when the boy comes for the water, as
+    // he was told to be. He means to teach him to look after himself; the boy wants javelins, which is what killed his brother.
+    // On the pan past the stakes, with Hale throwing practice javelins (the heads off) and Brann looking on: rolling out of a
+    // javelin's way, knocking one down and sending it back, running a thrower down; then, against the boy's own sword, turning a
+    // cut and striking back, and coming up out of a roll cutting. Corin tries some of it himself. All lines are drafts.
+    G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(0.2, -43.6), 1.9], corin: null }); G.freezeAI = true; take();
+    L.front.camp({ grave: true }); camp(d, 'night'); // (the men still asleep at their doors, the lookout at his stones, one up early by the cook's fire)
+    await d.chronicle('The well picket', ['<em>The next sunrise.</em>'], TAP); ui.chronClose();
+    playMusic('well', { cross: 3, fade: 3, over: true }); // (the corporal's own music is his alone: the waystation's theme, as at the picket's fire in the tracks north)
+    const young = new Extra(BOY, ...fr(9.4, -43.4), -PI / 2, { scale: BOY_SCALE, name: 'CORIN' });
+    { const b = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), new T.MeshToonMaterial({ color: 0x5c4028 })); b.position.set(0, -0.2, 0.02); b.castShadow = true; young.rig.J.haR.add(b); } // the bucket
+    cam.shot(fr3(4.6, 2.2, -40.2), fr3(-0.6, 0.9, -45.0)); cam.shot(fr3(4.3, 2.0, -40.5), fr3(-0.6, 0.9, -45.0), 10); ui.fade(0, 2.2); // the well at sunrise, and him at it
+    young.go(...fr(2.1, -44.2), 1.3); await d.until(() => !young.to); young.watch = P; await turnTo(d, P, P.angleTo(young), 0.5); await d.wait(0.5);
+    cam.shot(...ots(P, young, 1.75, 1.05)); cam.shot(...ots(P, young, 1.7, 1.05), 7);
+    await d.talk([['Corin', "...You're up."], [ME, 'You said to be.']]);
+    cam.shot(...ots(young, P, 1.25, 1.55)); cam.shot(...ots(young, P, 1.2, 1.55), 7);
+    await d.talk([[ME, "Leave the bucket. Get a shield. I can't always be in front of you."]]);
+    cam.shot(...ots(P, young, 1.75, 1.05)); await d.wait(1.0); young.lookP = 0.15;
+    await d.talk([['Corin', "...Then teach me javelins. That's what killed him."]]);
+    cam.shot(...ots(young, P, 1.25, 1.55)); await d.wait(0.6);
+    await d.talk([[ME, 'Past the stakes.']]);
+    await d.wait(0.5); ui.fade(1, 1.2); await d.wait(1.4);
+
+    // ---- on the pan
+    G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(3.6, -28.6), 0.1], corin: [...fr(1.2, -29.4), 0.5, 'idle'], corinLook: 'lad', corinScale: BOY_SCALE, spar: true });
+    G.blunt = true; take(); L.front.camp({ grave: true }); camp(d, 'night');
+    const Co = G.corin, H = drillWith('drill', 'HALE', { ...TYPES.drill.look, hair: 0x4a3424 }, 1.0, fr(4.6, -19.0), PI); H.jSp = 13.5;
+    const brann = new Extra({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, ...fr(-0.6, -26.4), 1.6, { scale: 0.96, name: 'BRANN' }); brann.watch = P; brann.live = { k: 0.6, seed: 2.2 };
+    const THROW = TYPES.drill.moves[1];
+    let hold = true, gap = 3.0, next = 0, wait = () => false;
+    // Hale throws at him every few seconds while a lesson wants it (not while anyone is talking, and not, when `wait` says so)
+    d.every(() => { if (hold || G.talking || G.cinematic || !P.controlEnabled || wait()) { next = Math.max(next, G.time + 1.0); return; } if (G.time > next && (H.state === 'chase' || H.state === 'circle')) { H.startMove(THROW); next = G.time + gap; } });
+    const javAt = (c) => G.missiles.find((j) => !j.spent && j.at === c), ready = () => d.until(() => H.state === 'chase' || H.state === 'circle'); // (ready: a throw asked for while he recovers from the last is lost)
+    cam.shot(fr3(-1.4, 2.4, -32.6), fr3(4.0, 1.2, -22.0)); cam.shot(fr3(-1.0, 2.3, -32.0), fr3(4.0, 1.2, -22.0), 8); ui.fade(0, 1.4); // the pan, Hale out on it with his bundle of javelins
+    await d.wait(1.2); await banter(d, [['Hale', 'The heads are off them. Mostly.'], ['Brann', "Don't hit the boy, Hale."]]);
+
+    // Three for javelins, with Hale throwing; then two against the boy's own sword. Each goes the same way: the corporal shows it
+    // (the player), then the boy has his go. Nothing between has to be tapped through.
+    // 1. the side roll: out of a javelin's way, keeping the thrower in front of him
+    G.freezeAI = false; give(); P.lock = H; hold = false; next = G.time + 1.4;
+    let rolled = false, plain = false;
+    const rollWatch = d.every(() => { if (P.state !== 'roll' || P.aT > 0.05) return; const live = javAt(P) || (H.state === 'wind' && H.mv.throw);
+      if (G.time - P.sideT < 0.1) { if (live) rolled = true; } else if (!plain) { plain = true; ui.hint('Stay locked on and roll sideways: hold left or right, then {d}'); } });
+    await teach(d, 'SIDE ROLL', "Show Corin: roll out of a javelin's way", 'As his arm goes back, hold left or right and press {d}', () => rolled);
+    rollWatch(); hold = true; await d.until(() => !javAt(P) && H.state !== 'wind' && H.state !== 'strike'); await settled(d, 1.2);
+    // Corin's go: the first time too late, and knocked flat; the second time gone from under it
+    take(); P.lock = null; P.inv = 30; G.freezeAI = false; Co.setMode('cine');
+    const mark = fr(2.2, -26.6); await Promise.all([stroll(d, ...fr(-1.2, -28.6), 1.8, 3), runTo(d, Co, ...mark, 2.2, 3)]); Co.face = Co.angleTo(H); P.face = P.angleTo(Co);
+    cam.shot(...beside(Co, H, 7.5, 2.2)); await banter(d, [[ME, 'Your turn.']]);
+    H.mark = Co; H.startMove(THROW); let t0 = G.time;
+    await d.until(() => { const j = javAt(Co); return (j && Math.hypot(j.pos.x - Co.pos.x, j.pos.z - Co.pos.z) < 0.8) || G.time - t0 > 4; });
+    { const j = javAt(Co); if (j) { j.spent = true; j.vel.set(-j.vel.x * 0.15 + rnd(-1, 1), 2.4, -j.vel.z * 0.15 + rnd(-1, 1)); j.spin = 12; } } // it takes him on the buckler and glances off
+    SFX.clang(); SFX.hit(); G.shake = 0.15; FX.sparks.emit(new T.Vector3(Co.pos.x, Co.pos.y + 1.0, Co.pos.z), 12, 4, 0xffe0a0, 0.3, { boost: 1.5 }); Co.play(FLAT, 0.05);
+    { const f = Co.fwd(new T.Vector3()); Co.vel.set(-f.x * 2.6, 0, -f.z * 2.6); await d.tween(0.5, () => { Co.vel.multiplyScalar(0.9); }); Co.vel.set(0, 0, 0); }
+    await d.wait(0.7); await banter(d, [['Brann', 'Ooh.', 1.2], ['Corin', "...I'm all right.", 1.6]]);
+    Co.play(UPAGAIN, 0.1); await d.wait(1.1); Co.stop(0.3); Co.face = Co.angleTo(H);
+    await banter(d, [[ME, 'Watch his arm, not the point.']]);
+    await ready(); H.startMove(THROW); t0 = G.time;
+    await d.until(() => (H.state === 'strike' && H.st > 0.12) || G.time - t0 > 4); // as it leaves his hand
+    { const f = Co.face + PI / 2, sx = Math.sin(f), sz = Math.cos(f); Co.play(CL.sideL, 0.06); SFX.roll(); await d.tween(0.56, (u) => { const sp = u < 0.64 ? 7 : lerp(7, 1.5, (u - 0.64) / 0.36); Co.vel.set(sx * sp, 0, sz * sp); }); Co.vel.set(0, 0, 0); Co.stop(0.12); }
+    await d.wait(0.9); await banter(d, [['Hale', "That's the one."]]);
+
+    // 2. the parry: knocked down at his feet, and thrown back
+    Co.setMode('idle'); give(); P.inv = 0; P.lock = H; hold = false; gap = 3.4; next = G.time + 1.6;
+    let parried = false, back = false, hitHale = false, laidT = 0;
+    wait = () => { const s = G.stuck.some((x) => Math.hypot(x.at.x - P.pos.x, x.at.z - P.pos.z) < 2.4); if (!s) laidT = 0; else if (!laidT) laidT = G.time; return s && G.time - laidT < 7; }; // (he waits while a javelin lies at the corporal's feet, so there is time to pick it up)
+    const offP = G.on((k, e) => { if (k === 'javParried') parried = true; else if (k === 'throwback' && parried) back = true; else if (k === 'landed' && e.enemy === H && e.atk.key === 'jav') hitHale = true; });
+    const H2 = 'Now pick it up and throw it back: {t}';
+    const pHint = d.every(() => { if (parried && !back && ui._hint !== H2) ui.hint(H2); });
+    await teach(d, 'PARRY', 'Show Corin: knock a javelin down, and throw it back', 'Tap {b} just as it reaches you, to knock it down at your feet', () => back);
+    pHint(); hold = true; wait = () => false; await d.until(() => !G.missiles.some((j) => j.friendly && !j.spent)); offP(); await settled(d, 1.2);
+    // Corin's go (owner, 28 Nov 2026: he used to pass on this one, which read as the lesson being skipped): he knocks one down. The throw can wait.
+    take(); P.lock = null; P.inv = 30; Co.setMode('cine');
+    await Promise.all([stroll(d, ...fr(-1.2, -28.6), 1.8, 3), runTo(d, Co, ...mark, 2.6, 3)]); Co.face = Co.angleTo(H); P.face = P.angleTo(Co);
+    cam.shot(...beside(Co, H, 7.5, 2.2)); await banter(d, hitHale ? [['Hale', '...All right. All right.'], [ME, 'Your turn. Just knock it down.']] : [[ME, 'Your turn. Just knock it down.']]);
+    await ready(); H.mark = Co; H.startMove(THROW); t0 = G.time;
+    const off = (j) => Math.hypot(j.pos.x - Co.pos.x, j.pos.z - Co.pos.z);
+    await d.until(() => { const j = javAt(Co); return (j && off(j) < 2.6) || G.time - t0 > 4; }); Co.play(CL.par, 0.05);
+    await d.until(() => { const j = javAt(Co); return !j || off(j) < 0.9 || G.time - t0 > 4; });
+    { const j = javAt(Co); if (j) { // down at his feet, point first, as the corporal's was
+      const f = Co.fwd(new T.Vector3()), tx = Co.pos.x + f.x * 1.0 + f.z * 0.35, tz = Co.pos.z + f.z * 1.0 - f.x * 0.35, t = 0.5;
+      j.spent = true; j.up = true; j.vel.set((tx - j.pos.x) / t, (L.height(tx, tz) - j.pos.y + 0.5 * 13 * t * t) / t, (tz - j.pos.z) / t);
+      SFX.parry(); G.hitstop = 0.08; FX.sparks.emit(new T.Vector3(Co.pos.x + f.x * 0.5, Co.pos.y + 1.1, Co.pos.z + f.z * 0.5), 18, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 }); } }
+    await d.wait(0.7); Co.stop(0.3); H.mark = null;
+    await banter(d, [['Brann', 'Ha! First go!'], ['Corin', '...Can I throw it back?'], ['Hale', 'No.', 1.4]]);
+
+    // 3. the leaping cut: running a thrower down, who gives ground (he backs off within his ring as the corporal comes)
+    Co.setMode('idle'); give(); P.inv = 0; P.lock = null; H.puppet = 'back'; H.home = [H.pos.x, H.pos.z];
+    let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; });
+    await teach(d, 'LEAPING CUT', "Show Corin: run a thrower down before he's ready", 'Without locking on, run straight at him and strike ({l}) on the run', () => leapt);
+    offL(); H.puppet = 'stand'; await settled(d, 1.2); { const t1 = G.time; await d.until(() => H.state === 'chase' || H.state === 'circle' || G.time - t1 > 3); } await d.wait(0.6); // (Hale back on his feet)
+    // Corin's go: he lands it, and Hale goes down
+    take(); P.inv = 30; Co.setMode('cine');
+    // (he gave ground up the rise: everyone is put back on the flat of the pan as the shot changes, Hale at his mark, Corin 8 m off him, the corporal aside)
+    H.place(...H.home, PI); H.set('circle'); H.stop(0.1); Co.place(...fr(3.0, -27.3), 0); P.place(...fr(-0.6, -27.6), 0.6); P.state = 'loco'; P.stop(0.1);
+    { const dx = Co.pos.x - H.pos.x, dz = Co.pos.z - H.pos.z, l = Math.hypot(dx, dz) || 1, sx = H.pos.x + (dx / l) * 8.5, sz = H.pos.z + (dz / l) * 8.5; Co.place(sx, sz, Co.angleTo(H)); Co.face = Co.angleTo(H); P.face = P.angleTo(Co); }
+    cam.shot(...beside(Co, H, 7.5, 2.0)); await d.wait(0.8);
+    { const dx = H.pos.x - Co.pos.x, dz = H.pos.z - Co.pos.z, l = Math.hypot(dx, dz) || 1; await runTo(d, Co, H.pos.x - (dx / l) * 3.6, H.pos.z - (dz / l) * 3.6, 6.2, 3);
+      Co.face = Co.angleTo(H); Co.play(CL.sa, 0.06); SFX.swing(0.7); await d.tween(0.34, (u) => { const sp = u < 0.9 ? 8 : 2; Co.vel.set((dx / l) * sp, 0, (dz / l) * sp); }); Co.vel.set(0, 0, 0); Co.cineTrail = true; }
+    SFX.big(); G.shake = 0.2; H.set('air'); H.yv = 5; H.yoff = 0.02; H.play(CL.air, 0.08); { const f = Co.fwd(new T.Vector3()); H.vel.set(f.x * 3, 0, f.z * 3); }
+    await d.wait(0.5); Co.cineTrail = false; Co.stop(0.25); await d.wait(1.0);
+    await banter(d, [['Brann', "Ha! He's got you, Hale."], ['Hale', '...Lucky.', 1.6]]);
+
+    // ---- and with steel: the javelins are done, and Hale stands down. One tapped line marks the change.
+    await d.until(() => H.state === 'chase' || H.state === 'circle'); hold = true;
+    Co.stop(0.2); { const f = P.angleTo(Co), x = P.pos.x + Math.sin(f) * 3.2, z = P.pos.z + Math.cos(f) * 3.2; await runTo(d, Co, x, z, 2.6, 3); Co.face = Co.angleTo(P); P.face = P.angleTo(Co); }
+    cam.shot(...ots(P, Co, 1.75, 1.05)); cam.shot(...ots(P, Co, 1.7, 1.05), 6);
+    await d.talk([[ME, "That's javelins. Now a sword. Come at me."]]);
+    // 4. the riposte: the boy cuts; the corporal turns it and strikes back
+    Co.setMode('attack'); give(); P.inv = 0; P.lock = Co;
+    let rip = false; const offR = G.on((k, e) => { if (k === 'spar' && e.kind === 'riposte') rip = true; });
+    await teach(d, 'RIPOSTE', 'Show Corin: turn his cut, and strike back', 'Tap {b} just as his sword lands, then strike ({l}) while he reels', () => rip);
+    offR(); await settled(d, 1.2);
+    // Corin's go: the corporal cuts, slowly, and the boy turns it
+    take(); Co.setMode('cine'); Co.stop(0.2); P.lock = null;
+    { const f = P.angleTo(Co), x = P.pos.x + Math.sin(f) * 2.1, z = P.pos.z + Math.cos(f) * 2.1; await runTo(d, Co, x, z, 2.0, 2); Co.face = Co.angleTo(P); P.face = P.angleTo(Co); }
+    cam.shot(...beside(P, Co, 4.4, 1.7)); await banter(d, [[ME, "Your turn. I'll go slow."]]);
+    P.state = 'cine'; P.cineTrail = true; P.play(C(1.15, [0.42, PZ.l1w], [0.64, PZ.l1s, 'o'], [0.82, PZ.l1f], [1.15, PZ.guard]), 0.2);
+    await d.wait(0.5); Co.play(CL.par, 0.06); await d.wait(0.12);
+    SFX.parry(); G.hitstop = 0.1; FX.sparks.emit(new T.Vector3((P.pos.x + Co.pos.x) / 2, Co.pos.y + 1.2, (P.pos.z + Co.pos.z) / 2), 22, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 });
+    P.cineTrail = false; P.play(CL.stun, 0.05); await d.wait(0.8); P.stop(0.3); Co.stop(0.3); P.state = 'loco';
+    await d.wait(0.3); await banter(d, [['Corin', '...I did it.', 1.8]]);
+
+    // 5. the rolling cut: out of a roll, past his buckler, and cutting as he comes up
+    Co.setMode('guard', 'rollcut'); give(); P.lock = Co;
+    let rc = false; const offC = G.on((k, e) => { if (k === 'spar' && e.kind === 'rollcut') rc = true; });
+    await teach(d, 'ROLLING CUT', 'Show Corin: get round a raised shield', 'Roll ({d}) past his buckler, and strike ({l}) as you come up', () => rc);
+    offC(); await settled(d, 1.2); G.taughtJav = true;
+    take(); Co.setMode('cine'); Co.stop(0.2); Co.face = Co.angleTo(P); P.lock = null;
+    cam.shot(...ots(P, Co, 1.75, 1.05)); cam.shot(...ots(P, Co, 1.7, 1.05), 6); await d.wait(0.6);
+    await d.talk([['Corin', 'Same again tomorrow?'], [ME, 'At sunrise. Fetch the water after.']]);
     await d.wait(0.8); ui.fade(1, 1.8); await d.wait(2.0);
   },
 });
@@ -1439,18 +1630,15 @@ stage('tracks', {
       at(fire.hale, fire.drover); at(fire.brann, fire.drover); at(fire.corin, fire.drover);
       cam.shot(fr3(5.4, 1.2, -38.75), eye(fire.drover, 1.05)); cam.shot(fr3(5.5, 1.18, -38.6), eye(fire.drover, 1.05), 8); // the drover, across the corner of the fire
       await d.talk([
-        ['Drover', "The raiders were clan people. I could tell you whose by their wraps. I've sold salt to their fathers."],
-        ['Drover', "The ones in white, I can't tell you anything. No clan dresses like that. And no clan I ever traded with went into a fight without a sound."],
+        ['Drover', "The raiders were clan people. I've sold salt to their fathers."],
+        ['Drover', 'The ones in white, no. No clan dresses like that, or fights without a sound.'],
       ]);
-      cam.shot(fr3(4.9, 2.1, -39.2), fr3(8.1, 0.9, -37.6)); cam.shot(fr3(5.0, 2.05, -39.1), fr3(8.1, 0.9, -37.6), 8); // the far log, over the flames
-      at(fire.hale, fire.brann); at(fire.brann, fire.hale);
-      await d.talk([['Hale', "Raiders run when it goes against them. Those never even looked like it."], ['Brann', 'And they get up.']]);
       // the boy
       at(fire.hale, fire.corin); at(fire.brann, fire.corin);
       cam.shot(fr3(5.4, 1.2, -38.75), eye(fire.drover, 1.05)); cam.shot(fr3(5.5, 1.18, -38.6), eye(fire.drover, 1.05), 8);
       await d.talk([['Drover', 'Your boy, though. Two of those came at him by the rocks, and he never took a step off me.']]);
       cam.shot(fr3(4.9, 2.1, -39.2), fr3(8.1, 0.9, -37.6)); cam.shot(fr3(5.0, 2.05, -39.1), fr3(8.1, 0.9, -37.6), 8);
-      await d.talk([['Hale', "I saw it. I thought we'd be carrying him home."], ['Brann', "His brother was the same. Wouldn't shift for anybody."]]);
+      await d.talk([['Brann', "His brother was the same. Wouldn't shift for anybody."]]);
       at(fire.corin, P);
       cam.shot(fr3(4.3, 1.5, -38.0), eye(fire.corin, 1.0)); cam.shot(fr3(4.4, 1.45, -37.95), eye(fire.corin, 1.0), 7); // Corin, from beside the corporal
       await d.talk([['Corin', 'You said whatever happens. So I stayed.']]);
@@ -1465,7 +1653,6 @@ stage('tracks', {
       await d.talk([
         ['Wren', "There's this. I brought back a piece of the one that broke. It isn't steel, Corporal. It's glass, right through."],
         ['Hale', 'Who makes a sword out of glass?'],
-        ['Brann', 'Who makes one that cuts like that?'],
       ]);
       for (const k of ['hale', 'brann', 'drover', 'corin']) at(fire[k], P); fire.wren.lookP = 0; fire.wren.watch = null; at(fire.wren, P);
       cam.shot(fr3(4.3, 1.5, -38.0), eye(fire.corin, 1.0)); cam.shot(fr3(4.4, 1.45, -37.95), eye(fire.corin, 1.0), 7);
@@ -1474,6 +1661,64 @@ stage('tracks', {
       cam.shot(fr3(5.55, 1.05, -37.5), eye(P, 1.55)); cam.shot(fr3(5.5, 1.05, -37.55), eye(P, 1.6), 6);
       await d.wait(1.4);
       await d.talk([[CPL, '...Break it, Wren.']]); // (owner, 22 Nov 2026: just that; the fire and the burying meant nothing)
+      // ---- the drill by the fire (owner, 28 Nov 2026: "come on, you need to learn some more"). It was two at the rocks today;
+      // it won't be two again. Three things for a crowd: the shield bash on Brann's shield, the rising cut that lifts Hale off his
+      // feet, and the full heavy blow that clears both at once. The drover and Wren look on from the fire. Lines are drafts.
+      await d.wait(1.0);
+      await d.talk([[CPL, 'Corin. Get your shield.'], ['Corin', '...Now?'], [CPL, "It was two today. It won't be two again."]]);
+      at(fire.hale, P); at(fire.brann, P);
+      cam.shot(fr3(4.9, 2.1, -39.2), fr3(8.1, 0.9, -37.6)); cam.shot(fr3(5.0, 2.05, -39.1), fr3(8.1, 0.9, -37.6), 8); // the far log
+      await d.talk([[CPL, 'Hale. Brann. You too.'], ['Hale', "...I knew he'd say that."]]);
+      ui.fade(1, 1.0); await d.wait(1.2);
+      for (const k of ['hale', 'brann', 'corin']) { fire[k].setVisible(false); fire[k].dead = true; } // (up off the logs, and armed)
+      G.spar = true; G.blunt = true; G.freezeAI = false;
+      const Co = G.corin; Co.wear('lad', 0.86); Co.setVisible(true); Co.place(...fr(3.5, -35.1), PI); Co.setMode('idle');
+      const B = drillWith('drillshield', 'BRANN', { ...TYPES.drillshield.look, skin: 0xb98a66, hair: 0x1e1814 }, 0.96, fr(1.3, -36.4), 0), Hm = drillWith('drillman', 'HALE', { ...TYPES.drillman.look, hair: 0x4a3424 }, 1.0, fr(1.0, -39.6), 0);
+      P.place(...fr(3.9, -37.6), -PI / 2); P.state = 'loco'; P.stop(0.1); B.face = B.angleTo(P); Hm.face = Hm.angleTo(P); Hm.hold = true; // (Hale waits his turn)
+      let bashed = false, launched = false; const waved = new Set();
+      const offD = G.on((k, e) => { if (k !== 'landed') return; if (e.enemy === B && e.atk.bash && e.result !== 'block') bashed = true; if (e.enemy === Hm && e.atk.launch) launched = true; if (e.wave) waved.add(e.enemy); });
+      cam.shot(fr3(6.2, 1.8, -36.0), fr3(1.6, 1.0, -37.8)); ui.fade(0, 1.0); await d.wait(1.0);
+      // the shield bash
+      give(); P.lock = B;
+      await teach(d, 'SHIELD BASH', 'Show Corin: go through a shield', 'Strike ({l}), then heavy ({h}) straight after', () => bashed);
+      await settled(d, 1.2); { const t1 = G.time; await d.until(() => B.state === 'chase' || B.state === 'circle' || G.time - t1 > 3); }
+      // Corin's go: the first one doesn't move him; leaning into it, the second does
+      take(); P.lock = null; Co.setMode('cine');
+      { const f = B.angleTo(P), x = B.pos.x + Math.sin(f) * 1.9, z = B.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 3.0, 3); Co.face = Co.angleTo(B); }
+      cam.shot(...beside(Co, B, 4.6, 1.7)); await banter(d, [[CPL, 'Your turn.']]);
+      const shove = async (k) => { Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.f1, 0.05); await d.wait(0.17);
+        if (k) B.takeHit(ATK.f1, Co, 0); else { SFX.clang(); B.vel.addScaledVector(Co.fwd(new T.Vector3()), 1.1); B.recoil = 1; } await d.wait(0.5); Co.stop(0.25); };
+      await shove(false); await d.wait(0.4);
+      await banter(d, [['Brann', 'Was that it?'], [CPL, 'Your legs behind it, not your arm.']]);
+      await shove(true); await d.wait(0.6);
+      await banter(d, [['Brann', '...Better.', 1.6]]);
+      // the rising cut
+      Co.setMode('idle'); { const t1 = G.time; await d.until(() => B.state === 'chase' || B.state === 'circle' || G.time - t1 > 3); } B.hold = true; Hm.hold = false;
+      give(); P.lock = Hm;
+      await teach(d, 'RISING CUT', 'Show Corin: lift one out of the crowd', 'Strike twice ({l}), then heavy ({h}), to throw him off his feet', () => launched);
+      { const t1 = G.time; await d.until(() => Hm.state === 'chase' || Hm.state === 'circle' || G.time - t1 > 4); } await settled(d, 1.2);
+      take(); P.lock = null;
+      // Corin's go: Hale is too big for him to lift
+      Co.setMode('cine');
+      { const f = Hm.angleTo(P), x = Hm.pos.x + Math.sin(f) * 1.9, z = Hm.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 3.0, 3); Co.face = Co.angleTo(Hm); }
+      cam.shot(...beside(Co, Hm, 4.6, 1.7)); await banter(d, [['Hale', "...I didn't ask for this."], [CPL, 'Your turn.']]);
+      Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.l2, 0.06); SFX.swing(1.1); await d.wait(0.3); Co.play(CL.f2, 0.06); SFX.swing(0.85); await d.wait(0.23);
+      Hm.takeHit({ dmg: 0, knock: 3, poise: 9, stop: 0.06 }, Co, 0); await d.wait(0.6); Co.stop(0.25); await d.wait(0.5);
+      await banter(d, [['Hale', "You'll want to grow a bit first."], ['Corin', '...I will.', 1.6]]);
+      // the full heavy blow: the two of them close round him, and he clears them both
+      Co.setMode('idle'); B.hold = false; Hm.hold = false;
+      { const f = P.face, a = [P.pos.x + Math.sin(f - 0.7) * 2.0, P.pos.z + Math.cos(f - 0.7) * 2.0], b = [P.pos.x + Math.sin(f + 0.7) * 2.0, P.pos.z + Math.cos(f + 0.7) * 2.0]; B.home = a; Hm.home = b; /* (a puppet goes back to its mark: these are their marks now) */ await Promise.all([runTo(d, B, ...a, 2.2, 3), runTo(d, Hm, ...b, 2.2, 3)]); B.face = B.angleTo(P); Hm.face = Hm.angleTo(P); }
+      give(); P.lock = null;
+      await teach(d, 'FULL BLOW', 'Show Corin: clear them off you', 'Hold {h} until the blade flares, then let go', () => waved.size > 0);
+      await d.wait(0.9); await settled(d, 1.2); offD(); G.taughtCrowd = true;
+      take(); Co.setMode('cine'); Co.face = Co.angleTo(P);
+      cam.shot(...beside(B, Hm, 5.2, 1.8)); await d.wait(0.6);
+      await d.talk([['Brann', '...Where does a yard hand learn that?'], ['Corin', "He won't say. I've asked."]]);
+      ui.fade(1, 1.0); await d.wait(1.2);
+      for (const e of [B, Hm]) e.gone = true; Co.setVisible(false); G.spar = false; G.blunt = false; G.freezeAI = true;
+      for (const k of ['hale', 'brann', 'corin']) { fire[k].setVisible(true); fire[k].dead = false; }
+      P.place(...fr(...STAND), toFire(...STAND)); P.state = 'loco'; P.stop(0.1); P.calm = true;
+      ui.fade(0, 1.0);
       // he goes out to the stakes, and they watch him go
       cam.shot(fr3(8.6, 1.4, -40.4), fr3(4.0, 1.2, -35.0)); cam.shot(fr3(8.4, 1.45, -40.2), fr3(3.6, 1.3, -33.5), 7);
       P.walk = { x: FRONT.x + 3.4, z: FRONT.z - 32.6, sp: 1.6 }; const follow = d.every(() => { for (const k in fire) at(fire[k], P); });
@@ -1631,32 +1876,24 @@ stage('spar', {
     actOne(); forgetMusic(); preloadMusic('granite'); // the earlier tracks are no longer needed; the fighting's is on its way
     G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true; // talk() holds him still, then hands control back
     await d.talk([
-      ['Corin', 'Captain! You promised me one lesson before the night watch.'],
-      ['Corin', "I've been drilling the guard you showed me. Try to get through it."],
+      ['Corin', 'Captain! You promised me one bout before the night watch.'],
+      ['Corin', "I've been drilling everything you ever showed me. Try to get through it."],
     ]);
     // (Owner, Nov 2026: no tips here for moving, locking on or striking. The prologue has taught them.)
+    // (Owner, 28 Nov 2026: the moves are taught earlier now, by teaching them to Corin at the well picket and the night before the
+    // tracks north. So this is a bout, not a lesson: any way the player likes through the guard of the boy he taught.)
     await lesson("Strike Corin's shield", '', 'blocked', 3, 'guard');
     await d.talk([['Corin', 'Ha! Not a scratch on me. My turn.']]);
     await lesson("Block Corin's swings", '', 'playerBlocked', 2, 'attack');
-    await d.talk([['Corin', 'Anyone can hide behind a shield.'], ['Captain', 'Then stop hiding. Meet the blade as it lands.']]);
-    SFX.learn(); ui.banner('PARRY', 1.6);
-    await lesson('Parry a swing, then strike back', 'Tap {b} just before his sword lands, then {l} while he reels', 'riposte', 1, 'attack');
-    await d.talk([['Corin', 'Ow. All right. So how do you get through a guard like mine?'], ['Captain', "You don't go around a shield. You go through it."]]);
-    SFX.learn(); ui.banner('SHIELD BASH', 1.6);
-    await lesson('Break his guard with a shield bash', '{l}, then {h}', 'bash', 1, 'guard', 'bash');
-    await d.talk([['Corin', "Oof. But a real shield wall won't stand still for that."], ['Captain', "Then don't stand where they're looking."]]);
-    SFX.learn(); ui.banner('SIDE ROLL', 1.6);
-    await lesson('Roll to his flank and strike', 'Locked on: {d} while moving sideways, then {l}', 'flank', 1, 'guard', 'flank');
+    await d.talk([['Corin', 'Anyone can hide behind a shield.'], ['Captain', 'And anyone can get round one. Guard.']]);
+    await lesson('Get through his guard', 'A shield bash, a roll to his side, a full heavy blow: any you taught him', 'through', 1, 'guard', 'any');
     ui.objective(''); C.setMode('idle'); P.lock = null;
+    // (Owner, 28 Nov 2026: the lesson he won't teach, and the move Corin isn't ready for, were the proof of concept's: out of the story.)
     await d.talk([
       ['Corin', '...Captain. Where did you learn all this?'],
       ['Captain', "A long time ago. Somewhere that isn't there anymore."],
-      ['Corin', 'Then teach me what you did on the beacon rock.'],
-      ['Captain', 'Not that one.'],
-      ['Corin', 'Why not?'],
-      ['Captain', 'Anyone can stand in a gap. Knowing who it is for is the skill.'],
-      ['Corin', 'Then teach me that part.'],
-      ['Captain', 'Tomorrow.'],
+      ['Corin', "One day you'll tell me."],
+      ['Captain', '...One day.'],
     ]);
     G.spar = false; G.shake = 0.12; ui.banner('Raiders in the dunes', 2.6); playMusic('granite', { cross: 1.5, fade: 2.5 });
     await d.wait(2.8);

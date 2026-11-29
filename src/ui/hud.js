@@ -1,9 +1,10 @@
 import { Vector3 } from 'three';
 import { G } from '../core/game.js';
 import { $ } from '../core/util.js';
-import { label, coarse } from '../core/input.js';
+import { label, coarse, I } from '../core/input.js';
 import { route } from '../world/level.js';
 import { SFX } from '../core/audio.js';
+import { nearJavelin } from '../actors/missile.js';
 
 // DOM overlay: bars, objective, hints, dialogue, the chronicle screens, fades.
 let lastHp = -1, lastT = null, lastThp = -1, lastL = null, lastLhp = -1, typing = null;
@@ -119,6 +120,17 @@ function threats() {
   for (let i = n; i < tpool.length; i++) if (tpool[i]._d !== 0) { tpool[i]._d = 0; tpool[i].style.display = 'none'; }
 }
 
+// A javelin lying within his reach (owner, 28 Nov 2026): a prompt stands over it ("R THROW"), and on a touch screen the THROW
+// button comes up beside the guard. Only while one is in reach and he is free to take it.
+const gb = { on: null };
+function grab() {
+  const P = G.player, el = $('grab'), s = live() && (P.state === 'loco' || P.state === 'parry') ? nearJavelin(P.pos) : null, on = !!s;
+  if (on !== gb.on) { gb.on = on; el.style.opacity = on ? 1 : 0; $('bT').classList.toggle('show', on); if (on) el.innerHTML = I.touch || coarse ? 'THROW' : `<b>${label('t')}</b>THROW`; }
+  if (!on) return;
+  cv.set(s.at.x, s.at.y + 1.15, s.at.z).project(G.camera);
+  el.style.transform = `translate(${((cv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - cv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+}
+
 // The tip the fight is slowed for (ui.tip), if one is up.
 let tipS = null;
 function unfocus() { if (!G.focus && !tipS) return; G.focus = 0; $('hint').classList.remove('tip'); $('hud').classList.remove('focus'); const s = tipS; tipS = null; if (s) s.res(); }
@@ -138,7 +150,7 @@ export const ui = {
     if (l !== lastL) { lastL = l; $('lk').style.opacity = l ? 1 : 0; if (l) $('lname').textContent = l.title || l.type.name; lastLhp = -1; }
     if (l) { const h = frac(l); if (h !== lastLhp) { lastLhp = h; bar('lhp', h); } }
     if (G.hold) bar('holdp', G.hold.progress);
-    plates(); wayPoint(); ring(); threats(); focus();
+    plates(); wayPoint(); ring(); threats(); grab(); focus();
   },
   // A new objective or hint arrives with a short gold flash and a soft cue, so it is seen (a count ticking up inside one is not new).
   objective(text) { const el = $('obj'), key = (text || '').replace(/\d+/g, ''); el.textContent = text || ''; el.style.opacity = text ? 1 : 0; if (key && key !== ui._obj) arrive(el); ui._obj = key; },

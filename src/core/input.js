@@ -26,7 +26,7 @@ export function showTouch() {
 export function label(a) {
   const t = I.touch || coarse;
   return { move: t ? 'the left thumb' : 'W A S D', l: t ? 'STRIKE' : 'J / click', h: t ? 'HEAVY' : 'K / right-click', b: t ? 'GUARD' : 'L / Shift',
-    d: t ? 'DODGE' : 'Space', k: t ? 'LOCK' : 'F' }[a];
+    d: t ? 'DODGE' : 'Space', k: t ? 'LOCK' : 'F', t: t ? 'THROW' : 'R' }[a];
 }
 
 export function initInput(canvas, cam) {
@@ -46,6 +46,7 @@ export function initInput(canvas, cam) {
     else if (e.code === 'KeyK') press('h');
     else if (e.code === 'Space') press('d');
     else if (e.code === 'KeyF' || e.code === 'Tab') toggleLock();
+    else if (e.code === 'KeyR') press('t'); // throw a javelin lying in reach (E is the camera's)
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; syncShift(e); });
   addEventListener('blur', releaseAll);
@@ -118,7 +119,7 @@ export function initInput(canvas, cam) {
       e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       b.classList.add('on');
       if (a === 'p') { G.togglePause?.(); return; }
-      if (a === 'l') press('l'); else if (a === 'h') { tHeavy = true; press('h'); } else if (a === 'd') press('d');
+      if (a === 'l') press('l'); else if (a === 'h') { tHeavy = true; press('h'); } else if (a === 'd') press('d'); else if (a === 't') press('t');
       else if (a === 'b') mBlock = true; else if (a === 'k') toggleLock();
     });
     const up = () => { b.classList.remove('on'); if (a === 'h') tHeavy = false; if (a === 'b') mBlock = false; };
