@@ -549,11 +549,28 @@ stage('waystation', {
     if (!G.taughtWay) {
       const foe = R[0]; for (const e of R) e.hold = e !== foe; foe.spare = true; foe.cd = 1.0; // (he can't be cut down until both have come back, so each is the objective in its turn)
       const back = async (name, thought) => { SFX.learn(); ui.banner(name, 2.2); ui.hint(''); ui.thought(thought, 4.5); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; G.slow = Math.max(G.slow, 0.5); shock(P.pos, 2, 0xffe2a0); await d.wait(1.1); P.flashCol = [1, 0.15, 0.1]; };
+      // (Owner, 29 Nov 2026: the slowed tip came up the moment the sword was in his hand, before anyone had swung, so it read
+      // as being told to roll before the fight had started.) Each tip now waits for the moment it is about. The objective
+      // comes first and alone; the roll's tip comes as the raider winds up his first swing at him (the fight slows as the
+      // blade comes, and lifts when he rolls); the heavy blow's as the raider is left open after a swing (recovering, or
+      // parried). Either is a plain hint if its moment has not come in 12 s. Doing the thing untold passes too.
       // (Owner, Nov 2026.) Only a roll counts: a step back used to pass for one. A step back gets a nudge instead.
-      ui.objective('Remember how to get clear of a blade'); ui.tip('Roll: hold a direction and press {d}', () => P.state === 'roll'); let stepped = false;
-      const nudge = d.every(() => { if (P.state === 'back' && !stepped) { stepped = true; ui.hint('That was a step back. To roll, hold a direction and press {d}'); } });
-      await d.until(() => P.state === 'roll'); nudge(); await back('THE ROLL', 'I know this. ...My feet never forgot it.');
-      ui.objective('Remember how to end it in one blow'); ui.tip('Hold {h} to wind up a heavy blow, then let go', () => P.state === 'wind' && P.charge > 0); await d.until(() => P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0); await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
+      const ROLL = 'Roll: hold a direction and press {d}', rolled = () => P.state === 'roll';
+      ui.objective('Remember how to get clear of a blade'); let swung = false, rHint = false, stepped = false; const t0 = G.time;
+      const rollWatch = d.every(() => {
+        if (!swung && foe.state === 'wind' && P.state !== 'roll') { swung = true; ui.tip(ROLL, rolled); } // the blade is coming
+        else if (!swung && !rHint && G.time - t0 > 12) { rHint = true; ui.hint(ROLL); } // (he has kept the raider from swinging at all)
+        if (P.state === 'back' && !stepped) { stepped = true; const s = 'That was a step back. To roll, hold a direction and press {d}'; if (G.focus) ui.tip(s, rolled); else ui.hint(s); } // (still slowed, if the blade is still coming)
+      });
+      await d.until(rolled); rollWatch(); await back('THE ROLL', 'I know this. ...My feet never forgot it.');
+      const HEAVY = 'Hold {h} to wind up a heavy blow, then let go', heaving = () => P.state === 'wind' || (P.state === 'atk' && P.at && P.at.heavy); // (the fight comes back to speed as he starts it, so it lands in the opening)
+      ui.objective('Remember how to end it in one blow'); let opened = false, hHint = false; const t1 = G.time;
+      const openWatch = d.every(() => {
+        const open = (foe.state === 'recover' || foe.state === 'parried') && (P.state === 'loco' || P.state === 'parry') && P.dist(foe) < 4.5;
+        if (!opened && open && G.time - t1 > 2) { opened = true; ui.tip(HEAVY, heaving); } // (not on top of the roll's banner and thought)
+        else if (!opened && !hHint && G.time - t1 > 12) { hHint = true; ui.hint(HEAVY); }
+      });
+      await d.until(() => P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0); openWatch(); await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
       G.taughtWay = true; foe.spare = false; for (const e of R) e.hold = false;
     }
     ui.objective('Drive the raiders out of the yard');
