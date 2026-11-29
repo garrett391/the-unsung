@@ -1242,6 +1242,7 @@ stage('picket', {
     await d.wait(0.9); await banter(d, [['Hale', "That's the one."]]);
 
     // 2. the parry: knocked down at his feet, and thrown back
+    H.mark = null; // (Corin's go at the side roll set Hale on him: left there, every javelin of this lesson went at the boy and the corporal never had one to parry)
     Co.setMode('idle'); give(); P.inv = 0; P.lock = H; hold = false; gap = 3.4; next = G.time + 1.6;
     let parried = false, back = false, hitHale = false, laidT = 0;
     wait = () => { const s = G.stuck.some((x) => Math.hypot(x.at.x - P.pos.x, x.at.z - P.pos.z) < 2.4); if (!s) laidT = 0; else if (!laidT) laidT = G.time; return s && G.time - laidT < 7; }; // (he waits while a javelin lies at the corporal's feet, so there is time to pick it up)
