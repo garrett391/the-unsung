@@ -27,7 +27,7 @@ await page.evaluate(() => {
 });
 for (const [place, js] of Object.entries(PLACES).filter(([k]) => !process.env.PLACE || k === process.env.PLACE)) {
   await page.evaluate((js) => (0, eval)(js), js); await run(0.6);
-  for (const [n, text] of [['one', '...A door.'], ['two', 'Gone. ...The Door, then.'], ['three', 'He will not stay dead. ...The Door. It has to be at the Door.']]) {
+  for (const [n, text] of [['one', '...A door.'], ['two', 'Gone. ...The Door, then.'], ['three', 'Gone. ...The Door. It has to be at the Door.']]) {
     await page.evaluate((text) => { G.ui.thought(text, 9); clearTimeout(G.ui._th); }, text);
     await run(0.8, "(i) => { G.keys.KeyW = i < 20; }"); await page.evaluate(() => { G.keys.KeyW = false; });
     await page.waitForTimeout(900);

@@ -324,8 +324,8 @@ stage('door', {
     // Round two (owner, Nov 2026): he gets up as often as he is cut down. The knight said what holds him:
     // it ends only if he is brought down on the ward before the Door. Anywhere else the glass has him up
     // again, in play, with less left in him. A thought says so, the objective names the Door and the ward pulses.
-    ui.objective('Bring the Usurper down before the Glass Door'); let bt = 1.5; const beat = d.every((dt) => { if ((bt -= dt) <= 0) { bt = 2.6; shock(new T.Vector3(0, 0, -24), 2.0, 0x9ff0e0); } }); // a ring runs out over the ward every few seconds (the waypoint beam would hide him and the Door)
-    ui.thought('He will not stay dead. ...The Door. It has to be at the Door.', 6);
+    ui.objective('Bring him down at the Door'); let bt = 1.5; const beat = d.every((dt) => { if ((bt -= dt) <= 0) { bt = 2.6; shock(new T.Vector3(0, 0, -24), 2.0, 0x9ff0e0); } }); // a ring runs out over the ward every few seconds (the waypoint beam would hide him and the Door)
+    ui.thought("He won't stay down. ...The Door.", 5);
     for (let ups = 0; ; ups++) {
       await d.until(() => U.hp <= 1); if (U.pos.z < -20.8) break;
       U.open = false; U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; U.set('down'); U.st = -1e6; U.hurtAmt = 0.3; U.play(CL.kneel, 0.25); G.slow = Math.max(G.slow, 0.5); // to his knees again
