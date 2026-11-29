@@ -149,7 +149,7 @@ stage('halls', {
       let n = 0; const off = G.on((k, e) => { if (k === 'struck' && (e.result === 'block' || e.result === 'parry')) n++; });
       F.hold = false; F.cd = 1.0; // the shield stops blows from the front only, so a player not yet locked is told to lock as well
       if (P.lock === F) ui.tip('Hold {b} to raise your shield', () => P.guarding);
-      else ui.tip('Lock on ({k}) and hold {b} to raise your shield. It only stops blows from the front.', () => P.guarding && P.lock === F);
+      else ui.tip('Lock on ({k}) and hold {b} to raise your shield', () => P.guarding && P.lock === F);
       await d.until(() => n >= 2 || beaten()); off(); G.taughtDoor = true;
       const tip = 'Every blow your shield stops costs stamina'; if (n >= 2) ui.tip(tip); else ui.hint(''); d.wait(6).then(() => { if (ui._hint === tip) ui.hint(''); }, () => {}); // (not shown if he was beaten down without a block)
     }
@@ -791,7 +791,7 @@ const ME = 'Yard hand';
 // Javelins don't bring it up: the thrower stands off while others close, so locking on him is not the habit to teach mid-melee,
 // and the javelin tip already says to face them. Not under G.auto (the playtest's hints stay the stages' own).
 {
-  const NUDGE = 'Lock on ({k}) to keep him in front of your shield', IN = ['halls', 'waystation', 'muster'];
+  const NUDGE = 'Lock on ({k}) to face the enemy. Hold {b} to raise your shield.', IN = ['halls', 'waystation', 'muster'];
   let chap = -1, shown = 0, last = -1e9, hits = [], until = 0;
   const nudge = () => {
     const P = G.player, s = STAGES[G.stage]; if (!P || !s || !IN.includes(s.name)) return;
