@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { G } from '../core/game.js';
 import { $ } from '../core/util.js';
-import { label, coarse, I, opts } from '../core/input.js';
+import { label, coarse, I } from '../core/input.js';
 import { route } from '../world/level.js';
 import { SFX } from '../core/audio.js';
 import { nearJavelin } from '../actors/missile.js';
@@ -131,25 +131,14 @@ function grab() {
   el.style.transform = `translate(${((cv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - cv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
 }
 
-// Where a thought is drawn (on trial, owner, 29 Nov 2026: under the objective it was hard to read). The styles that follow him
-// ('head', 'veil', 'words': over his head; 'shoulder': beside it) are placed here each frame; 'sub' and 'under' stay put (CSS).
-// Kept on the screen, below the objective; if he is off screen or hidden (a cutscene's cut-away), it waits a little above the middle.
-const FOLLOW = ['head', 'veil', 'words', 'shoulder'];
+// Where a thought is drawn: over his head, followed each frame (owner's pick, 29 Nov 2026). Kept on the screen, below the objective
+// and above a phone's buttons; if he is off screen or hidden (a cutscene's cut-away), it waits a little above the middle.
 let thS = null;
 function thoughtAt() {
-  const s = thS; if (!s) return; const el = $('thought'), P = G.player, cam = G.camera, W = innerWidth, H = innerHeight, k = P.scale || 1, sh = s.st === 'shoulder';
-  cv.set(P.pos.x, P.pos.y + (sh ? 1.78 : 1.98) * k, P.pos.z).project(cam);
-  let x = W / 2, y = H * 0.36, px = 26;
-  if (P.root.visible && cv.z < 1 && Math.abs(cv.x) < 1.1 && Math.abs(cv.y) < 1.1) {
-    x = (cv.x + 1) / 2 * W; y = (1 - cv.y) / 2 * H;
-    if (sh) { const e = cam.matrixWorld.elements; pv.set(P.pos.x + e[0] * 0.3 * k, P.pos.y + 1.78 * k, P.pos.z + e[2] * 0.3 * k).project(cam); px = Math.max(14, Math.abs((pv.x - cv.x) / 2 * W)) + 10; }
-  }
-  let l, t;
-  if (sh) { // beside his head, on the side with more room (chosen when it comes, kept unless it would run off the screen)
-    if (!s.side || (s.side > 0 && x + px + s.w > W - 10) || (s.side < 0 && x - px - s.w < 10)) { s.side = x < W * 0.58 ? 1 : -1; el.classList.toggle('left', s.side < 0); }
-    l = s.side > 0 ? x + px : x - px - s.w; t = y - s.h / 2;
-  } else { l = x - s.w / 2; t = y - s.h; }
-  l = Math.max(10, Math.min(W - s.w - 10, l)); t = Math.max(coarse ? 104 : 80, Math.min(H - s.h - (coarse ? 190 : 90), t));
+  const s = thS; if (!s) return; const el = $('thought'), P = G.player, W = innerWidth, H = innerHeight;
+  cv.set(P.pos.x, P.pos.y + 1.98 * (P.scale || 1), P.pos.z).project(G.camera);
+  const on = P.root.visible && cv.z < 1 && Math.abs(cv.x) < 1.1 && Math.abs(cv.y) < 1.1, x = on ? (cv.x + 1) / 2 * W : W / 2, y = on ? (1 - cv.y) / 2 * H : H * 0.36;
+  const l = Math.max(10, Math.min(W - s.w - 10, x - s.w / 2)), t = Math.max(coarse ? 104 : 80, Math.min(H - s.h - (coarse ? 190 : 90), y - s.h));
   if (s.snap || Math.hypot(l - s.x, t - s.y) > 160) { s.x = l; s.y = t; s.snap = false; } else { const a = 1 - Math.exp(-16 * (G.rdt || 0.016)); s.x += (l - s.x) * a; s.y += (t - s.y) * a; }
   el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`;
 }
@@ -187,19 +176,17 @@ export const ui = {
     return new Promise((res) => { tipS = { text, done, t: 0, dur: Math.min(7.5, 2 + text.replace(/<[^>]*>|[{}]/g, '').length * 0.055), res }; });
   },
   hint(text, keep) { if (!keep || !text) unfocus(); const el = $('hint'); if (text) el.innerHTML = fill(text); el.style.opacity = text ? 1 : 0; if (text && text !== ui._hint) arrive(el); ui._hint = text || ''; },
-  // What the captain thinks: a plain line of italic text above the hint, no box. It stays only as long as it takes to read (dur is a ceiling), stops nothing and gives way to dialogue.
+  // What the captain thinks: soft italic text over his head, no box. It stays only as long as it takes to read (dur is a ceiling), stops nothing and gives way to dialogue.
   // A bystander's line, said as he comes near: the dialogue box, but it stops nothing, asks for no click and goes by itself.
   // It looks different from a line that waits for a tap (owner, Nov 2026: in play it wasn't clear which was which): no prompt, lighter, and a bar that runs down to show it goes by itself.
   say(who, text, dur = 4.5) { ui.showLine(who, text, dur); ui._say = setTimeout(() => { if (!G.talking) ui.hideDialogue(); }, dur * 1000); },
+  // A sentence to a line ("Gone. ...The Door, then." is two), so it stacks short over his head instead of running wide.
   thought(text, dur = 5) {
-    const el = $('thought'), st = opts.thought; clearTimeout(ui._th); el.classList.remove('on', 'out'); if (!text) return;
-    el.className = `th-${st}${FOLLOW.includes(st) ? ' follow' : ''}`; el.style.transform = '';
-    const words = text.split(/\s+/), sp = document.createElement('span');
-    if (st === 'words') words.forEach((w, i) => { const e = document.createElement('i'); e.className = 'w'; e.textContent = w; e.style.animationDelay = (i * 0.13).toFixed(2) + 's'; sp.append(e, ' '); }); else sp.textContent = text;
-    el.replaceChildren(sp); thS = FOLLOW.includes(st) ? { st, w: el.offsetWidth, h: el.offsetHeight, snap: true, x: 0, y: 0, side: 0 } : null;
+    const el = $('thought'); clearTimeout(ui._th); el.classList.remove('on', 'out'); if (!text) return;
+    const sp = document.createElement('span'); text.split(/(?<=[.!?])\s+/).forEach((line, i) => { if (i) sp.append(document.createElement('br')); sp.append(line); });
+    el.replaceChildren(sp); thS = { w: el.offsetWidth, h: el.offsetHeight, snap: true, x: 0, y: 0 }; thoughtAt();
     void el.offsetWidth; el.classList.add('on');
-    const read = Math.min(dur, 1.4 + text.length * 0.045) + (st === 'words' ? words.length * 0.13 : 0);
-    ui._th = setTimeout(() => { el.classList.remove('on'); el.classList.add('out'); }, read * 1000);
+    ui._th = setTimeout(() => { el.classList.remove('on'); el.classList.add('out'); }, Math.min(dur, 1.4 + text.length * 0.045) * 1000);
   },
   holdBar(on) { $('hold').style.display = on ? 'block' : 'none'; },
   banner(text, dur = 2) { const b = $('banner'); b.textContent = text; b.classList.toggle('long', text.length > 16); b.style.opacity = 1; clearTimeout(ui._bh); ui._bh = setTimeout(() => (b.style.opacity = 0), dur * 1000); },

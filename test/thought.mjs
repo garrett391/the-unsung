@@ -1,4 +1,4 @@
-// Stills of a thought in each of the styles on trial (opts.thought), on open sand by day and in the halls.
+// Stills of a thought over his head, on open sand by day and in the halls.
 //   npm run build && node test/thought.mjs        (writes test/shots/thought-*.png; W=390 H=780 for a phone, as thought-phone-*.png)
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -16,7 +16,6 @@ page.on('pageerror', (e) => console.log(e.stack || e.message));
 await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
 await page.goto(`http://localhost:${server.address().port}/`); await page.waitForTimeout(800);
 const run = (sec, js) => page.evaluate(async ([sec, js]) => { const f = js && (0, eval)(js); for (let i = 0; i < sec * 60; i++) { G.player.hp = 100; if (f) f(i); G.step(1 / 60, i < sec * 60 - 1); for (let k = 0; k < 8; k++) await null; } }, [sec, js]);
-const STYLES = (process.env.ONLY || 'head,veil,words,shoulder,sub,under').split(',');
 const PLACES = {
   sand: "G.resetWorld({ site: 'front', sky: 'day', look: 'ranker', corin: null, player: [260, -204, 0] }); G.spawn('raider', 263, -194); G.spawn('raider', 256, -195); G.freezeAI = true; G.player.setVisible(true); G.player.controlEnabled = true; G.cam.behind(); G.ui.objective('Run the throwers down');",
   halls: "G.resetWorld({ site: 'halls', look: 'captain', corin: null, player: [-110, -12, Math.PI] }); G.player.setVisible(true); G.player.controlEnabled = true; G.cam.behind(); G.ui.objective('Find the way down');",
@@ -28,11 +27,11 @@ await page.evaluate(() => {
 });
 for (const [place, js] of Object.entries(PLACES).filter(([k]) => !process.env.PLACE || k === process.env.PLACE)) {
   await page.evaluate((js) => (0, eval)(js), js); await run(0.6);
-  for (const st of STYLES) {
-    await page.evaluate((st) => { G.opts.thought = st; G.ui.thought('...Their blades. Glass. I have seen this before.', 9); clearTimeout(G.ui._th); }, st);
-    await run(st === 'words' ? 1.6 : 0.8, "(i) => { G.keys.KeyW = i < 20; }"); await page.evaluate(() => { G.keys.KeyW = false; });
-    await page.waitForTimeout(st === 'words' ? 1400 : 700);
-    await page.screenshot({ path: join(shots, `thought-${phone ? 'phone-' : ''}${place}-${st}.png`) }); console.log(place, st);
+  for (const [n, text] of [['one', '...A door.'], ['two', 'Gone. ...The Door, then.'], ['three', 'He will not stay dead. ...The Door. It has to be at the Door.']]) {
+    await page.evaluate((text) => { G.ui.thought(text, 9); clearTimeout(G.ui._th); }, text);
+    await run(0.8, "(i) => { G.keys.KeyW = i < 20; }"); await page.evaluate(() => { G.keys.KeyW = false; });
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: join(shots, `thought-${phone ? 'phone-' : ''}${place}-${n}.png`) }); console.log(place, n);
   }
 }
 await browser.close(); server.close();

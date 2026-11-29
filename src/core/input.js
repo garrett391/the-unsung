@@ -6,12 +6,8 @@ export const I = { mx: 0, my: 0, block: false, heavy: false, touch: false };
 export const keys = {};
 export const coarse = matchMedia('(pointer:coarse)').matches;
 // Camera sensitivity, 0.25..2, kept between visits where storage allows.
-export const opts = { sens: 1, blood: true, model: false, thought: 'head' };
+export const opts = { sens: 1, blood: true, model: false };
 try { const v = +localStorage.getItem('unsung.sens'); if (v >= 0.25 && v <= 2) opts.sens = v; if (localStorage.getItem('unsung.blood') === 'off') opts.blood = false; if (localStorage.getItem('unsung.model') === 'on') opts.model = true; } catch (_) { /* no storage */ }
-// Where his thoughts are drawn, on trial (owner, 29 Nov 2026): ?thought=<style> in the address, else the pick in Trials, else over his head.
-export const THOUGHTS = ['head', 'veil', 'words', 'shoulder', 'sub', 'under'];
-try { const q = new URLSearchParams(location.search).get('thought'), v = q || localStorage.getItem('unsung.thought'); if (THOUGHTS.includes(v)) opts.thought = v; } catch (_) { /* no storage */ }
-export function setThought(v) { opts.thought = v; try { localStorage.setItem('unsung.thought', v); } catch (_) { /* no storage */ } }
 export function setModel(on) { opts.model = on; try { localStorage.setItem('unsung.model', on ? 'on' : 'off'); } catch (_) { /* no storage */ } }
 export function setBlood(on) { opts.blood = on; try { localStorage.setItem('unsung.blood', on ? 'on' : 'off'); } catch (_) { /* no storage */ } }
 export function setSens(v) { opts.sens = v; try { localStorage.setItem('unsung.sens', String(v)); } catch (_) { /* no storage */ } }

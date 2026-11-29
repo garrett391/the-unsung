@@ -2,7 +2,7 @@ import * as T from 'three';
 import { G } from './core/game.js';
 import { PI, $ } from './core/util.js';
 import { initAudio, playMusic, stopMusic } from './core/audio.js';
-import { I, keys, press, initInput, pollInput, coarse, showTouch, opts, setSens, setBlood, setModel, setThought, THOUGHTS, releaseAll } from './core/input.js';
+import { I, keys, press, initInput, pollInput, coarse, showTouch, opts, setSens, setBlood, setModel, releaseAll } from './core/input.js';
 import { initRenderer } from './gfx/renderer.js';
 import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
 import { initFx, updateFx, clearBlood } from './gfx/fx.js';
@@ -221,10 +221,6 @@ G.setModel = async (on) => {
   if (player.look === 'captain') player.dress(LOOKS.captain);
 };
 modelLabel(); modelBtn.addEventListener('click', () => G.setModel(!opts.model)); if (opts.model) G.setModel(true);
-// Where his thoughts are drawn, on trial (owner, 29 Nov 2026). The button steps through the styles and shows a sample thought in the new one.
-const TH = { head: 'OVER HIS HEAD', veil: 'OVER HIS HEAD, SHADED', words: 'WORD BY WORD', shoulder: 'AT HIS SHOULDER', sub: 'SUBTITLE', under: 'UNDER THE OBJECTIVE (OLD)' };
-const thBtn = $('pthought'), thLabel = () => (thBtn.textContent = `THOUGHTS: ${TH[opts.thought]}`);
-thLabel(); thBtn.addEventListener('click', () => { setThought(THOUGHTS[(THOUGHTS.indexOf(opts.thought) + 1) % THOUGHTS.length]); thLabel(); ui.thought('...This is what he thinks looks like.', 4); });
 // Graphics tier (gfx/quality.js): AUTO, or one the player picks. The button steps through them and the pick takes effect
 // half a second after the last press, so stepping past a tier doesn't run it. The note says what AUTO is running, and why if it is lower than usual.
 const gfxBtn = $('pgfx'), gfxNote = $('pgfxn'), GFX = ['auto', ...TIERS]; let gfxWant = gfx.pick, gfxT = 0;
