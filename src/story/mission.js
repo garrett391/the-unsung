@@ -786,10 +786,12 @@ const ME = 'Yard hand';
 // The first javelin on the frontier: one of the line shouts it, in the patrol only (owner, 23 Nov 2026: it was shouted again in later chapters). Returns the unsubscribe.
 // A reminder to lock on, for the player who fights without it (a non-gamer playtester hardly locked at all). A plain hint, never a
 // slowed tip: the first time a blow comes round his raised shield while he isn't locked, or when he takes three blows unlocked within
-// 15 s. At most twice a chapter, 40 s apart, only in the chapters listed, only when no other hint is up; it clears as soon as he
-// locks on, or after 6 s. Not under G.auto (the playtest's hints stay the stages' own).
+// 15 s. At most twice a chapter, 40 s apart, only when no other hint is up; it clears as soon as he locks on, or after 6 s. Only in
+// the prologue's fights, soon after the lock is taught: by the frontier a player fights the way he fights, and it would only nag.
+// Javelins don't bring it up: the thrower stands off while others close, so locking on him is not the habit to teach mid-melee,
+// and the javelin tip already says to face them. Not under G.auto (the playtest's hints stay the stages' own).
 {
-  const NUDGE = 'Lock on ({k}) to keep him in front of your shield', IN = ['halls', 'waystation', 'muster', 'patrol', 'beacon', 'caravan', 'tracks'];
+  const NUDGE = 'Lock on ({k}) to keep him in front of your shield', IN = ['halls', 'waystation', 'muster'];
   let chap = -1, shown = 0, last = -1e9, hits = [], until = 0;
   const nudge = () => {
     const P = G.player, s = STAGES[G.stage]; if (!P || !s || !IN.includes(s.name)) return;
