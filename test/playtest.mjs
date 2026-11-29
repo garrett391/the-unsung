@@ -29,9 +29,20 @@ const shot = (n) => page.screenshot({ timeout: 120000, path: join(shots, (phone 
 await shot('00-title');
 
 // Simulate `sec` seconds. The bot locks the nearest foe, closes in and swings; `god` keeps it alive.
-const play = (sec, o = {}) => page.evaluate(async ({ sec, o }) => {
-  const p = G.player; let f = 0;
+// THOUGHTS=1: stop at every thought he has, shoot it as thought-<n>-<stage>, and go on (to see where each lands in its shot).
+const THINK = !!process.env.THOUGHTS; let thoughts = 0;
+const play = async (sec, o = {}) => {
+  for (;;) {
+    const r = await play0(sec, o); if (!r.thought) return r;
+    sec -= r.t; await page.evaluate(() => clearTimeout(G.ui._th)); await play0(0.7, {}); await page.waitForTimeout(800);
+    await shot(`thought-${++thoughts}-${r.stage}`); console.log('thought', thoughts, r.stage, JSON.stringify(r.text));
+    await page.evaluate(() => { const el = document.getElementById('thought'); el.classList.remove('on'); el.classList.add('out'); });
+  }
+};
+const play0 = (sec, o = {}) => page.evaluate(async ({ sec, o, THINK }) => {
+  const p = G.player; let f = 0; const th0 = G.thoughtAt;
   for (let i = 0; i < sec * 60; i++) {
+    if (THINK && G.thoughtAt !== th0) return { thought: true, t: i / 60, stage: G.STAGES[G.stage].name, text: document.getElementById('thought').textContent };
     if (o.bot && p.controlEnabled) {
       const foes = G.targets().filter((e) => !e.dead && e.root.visible && (!o.home || Math.hypot(e.pos.x - o.home[0], e.pos.z - o.home[1]) < 8)); let e = null, bd = 1e9;
       for (const x of foes) { const d = p.dist(x); if (d < bd) { bd = d; e = x; } }
@@ -50,7 +61,7 @@ const play = (sec, o = {}) => page.evaluate(async ({ sec, o }) => {
   }
   G.keys.KeyW = G.keys.KeyA = G.keys.KeyL = G.keys.KeyK = false;
   return { stage: G.STAGES[G.stage].name, hp: p.hp | 0, enemies: G.enemies.filter((e) => !e.dead).length, state: p.state, hold: G.hold && +G.hold.progress.toFixed(2), boss: G.boss && (G.boss.hp | 0), pos: [p.pos.x.toFixed(1), p.pos.z.toFixed(1)], foes: G.enemies.map((e) => [e.kind, e.state, e.pos.x.toFixed(1), e.pos.z.toFixed(1)]).slice(0, 4) };
-}, { sec, o });
+}, { sec, o, THINK });
 const stageIs = (n) => `G.STAGES[G.stage].name==='${n}'`;
 const log = (label, r) => console.log(label.padEnd(18), JSON.stringify(r));
 

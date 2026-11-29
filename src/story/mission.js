@@ -178,7 +178,7 @@ stage('halls', {
     await d.wait(0.7);
     await d.talk([['Knight', 'Go. They are coming back up.']]);
     K.play(C(1.6, [1.6, PZ.sitDead]), 0.2);
-    cam.shot(hx3(1.4, 1.7, -21.8), hx3(0, 1.4, -33)); cam.shot(hx3(1.2, 1.6, -22.6), hx3(0, 1.4, -33), 2.5);
+    { const x = P.pos.x + 0.7, z = P.pos.z + 5.75; cam.shot([x, 3.3, z], hx3(0, 0.6, -33)); cam.shot([x + 0.1, 3.25, z - 0.4], hx3(0, 0.6, -33), 2.5); } // from behind him and above, down to the rotunda: he is in the shot, low on the left, so the thought that follows is over his head (owner, 29 Nov 2026)
     await d.wait(1.3); ui.thought('Gone. ...The Door, then.', 4.5); await d.wait(1.5); // what he thinks (owner, Nov 2026: a thought, so it is plain she has died)
     G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = PI; cam.behind(); P.controlEnabled = true; ui.objective('Cut your way down to the vault');
     await d.until(() => left() === 0);

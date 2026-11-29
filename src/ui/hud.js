@@ -132,14 +132,19 @@ function grab() {
 }
 
 // Where a thought is drawn: over his head, followed each frame (owner's pick, 29 Nov 2026). Kept on the screen, below the objective
-// and above a phone's buttons; if he is off screen or hidden (a cutscene's cut-away), it waits a little above the middle.
+// and above a phone's buttons. If his head is just out of the top of the shot but his body is in it, it sits at the top over him.
+// (Owner, 29 Nov 2026, from a phone: in a cutscene shot without him it floated in the middle of the room, over nothing.) With him
+// out of the shot it goes where a line of dialogue goes instead (low in the middle on a desktop, high on a phone), as an unseen speaker's would.
 let thS = null;
+const inShot = (v) => v.z < 1 && Math.abs(v.x) < 0.98 && Math.abs(v.y) < 0.98;
 function thoughtAt() {
-  const s = thS; if (!s) return; const el = $('thought'), P = G.player, W = innerWidth, H = innerHeight;
-  cv.set(P.pos.x, P.pos.y + 1.98 * (P.scale || 1), P.pos.z).project(G.camera);
-  const on = P.root.visible && cv.z < 1 && Math.abs(cv.x) < 1.1 && Math.abs(cv.y) < 1.1, x = on ? (cv.x + 1) / 2 * W : W / 2, y = on ? (1 - cv.y) / 2 * H : H * 0.36;
-  const l = Math.max(10, Math.min(W - s.w - 10, x - s.w / 2)), t = Math.max(coarse ? 104 : 80, Math.min(H - s.h - (coarse ? 190 : 90), y - s.h));
-  if (s.snap || Math.hypot(l - s.x, t - s.y) > 160) { s.x = l; s.y = t; s.snap = false; } else { const a = 1 - Math.exp(-16 * (G.rdt || 0.016)); s.x += (l - s.x) * a; s.y += (t - s.y) * a; }
+  const s = thS; if (!s) return; const el = $('thought'), P = G.player, W = innerWidth, H = innerHeight, k = P.scale || 1;
+  cv.set(P.pos.x, P.pos.y + 1.98 * k, P.pos.z).project(G.camera); pv.set(P.pos.x, P.pos.y + 1.2 * k, P.pos.z).project(G.camera);
+  const top = coarse ? 104 : 80, seen = P.root.visible && (inShot(cv) || (inShot(pv) && cv.z < 1)); let l, t;
+  if (seen) { l = (cv.x + 1) / 2 * W - s.w / 2; t = Math.max(top, Math.min(H - s.h - (coarse ? 190 : 90), (1 - cv.y) / 2 * H - s.h)); }
+  else { l = (W - s.w) / 2; t = coarse ? top : H - s.h - 64; }
+  l = Math.max(10, Math.min(W - s.w - 10, l));
+  if (s.snap || s.seen !== seen || Math.hypot(l - s.x, t - s.y) > 160) { s.x = l; s.y = t; s.snap = false; s.seen = seen; } else { const a = 1 - Math.exp(-16 * (G.rdt || 0.016)); s.x += (l - s.x) * a; s.y += (t - s.y) * a; }
   el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`;
 }
 
@@ -184,7 +189,7 @@ export const ui = {
   thought(text, dur = 5) {
     const el = $('thought'); clearTimeout(ui._th); el.classList.remove('on', 'out'); if (!text) return;
     const sp = document.createElement('span'); text.split(/(?<=[.!?])\s+/).forEach((line, i) => { if (i) sp.append(document.createElement('br')); sp.append(line); });
-    el.replaceChildren(sp); thS = { w: el.offsetWidth, h: el.offsetHeight, snap: true, x: 0, y: 0 }; thoughtAt();
+    el.replaceChildren(sp); thS = { w: el.offsetWidth, h: el.offsetHeight, snap: true, x: 0, y: 0 }; thoughtAt(); G.thoughtAt = G.clock;
     void el.offsetWidth; el.classList.add('on');
     ui._th = setTimeout(() => { el.classList.remove('on'); el.classList.add('out'); }, Math.min(dur, 1.4 + text.length * 0.045) * 1000);
   },
