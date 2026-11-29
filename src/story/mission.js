@@ -147,7 +147,9 @@ stage('halls', {
     const beaten = () => F.hp <= 1;
     if (!G.taughtDoor) {
       let n = 0; const off = G.on((k, e) => { if (k === 'struck' && (e.result === 'block' || e.result === 'parry')) n++; });
-      F.hold = false; F.cd = 1.0; ui.tip('Hold {b} to raise your shield when he swings', () => P.guarding);
+      F.hold = false; F.cd = 1.0; // the shield stops blows from the front only, so a player not yet locked is told to lock as well
+      if (P.lock === F) ui.tip('Hold {b} to raise your shield', () => P.guarding);
+      else ui.tip('Lock on ({k}) and hold {b} to raise your shield. It only stops blows from the front.', () => P.guarding && P.lock === F);
       await d.until(() => n >= 2 || beaten()); off(); G.taughtDoor = true;
       const tip = 'Every blow your shield stops costs stamina'; if (n >= 2) ui.tip(tip); else ui.hint(''); d.wait(6).then(() => { if (ui._hint === tip) ui.hint(''); }, () => {}); // (not shown if he was beaten down without a block)
     }
@@ -782,6 +784,25 @@ const SEAT = (scale = 1, kind = 'lean') => pose({ pos: [0, 0.53 / scale - 0.9, -
 // What he goes by on the frontier (owner, 16 Nov 2026: he answers his own people; asked his name, he gives his old job). His speaker label too, until he is made captain.
 const ME = 'Yard hand';
 // The first javelin on the frontier: one of the line shouts it, in the patrol only (owner, 23 Nov 2026: it was shouted again in later chapters). Returns the unsubscribe.
+// A reminder to lock on, for the player who fights without it (a non-gamer playtester hardly locked at all). A plain hint, never a
+// slowed tip: the first time a blow comes round his raised shield while he isn't locked, or when he takes three blows unlocked within
+// 15 s. At most twice a chapter, 40 s apart, only in the chapters listed, only when no other hint is up; it clears as soon as he
+// locks on, or after 6 s. Not under G.auto (the playtest's hints stay the stages' own).
+{
+  const NUDGE = 'Lock on ({k}) to keep him in front of your shield', IN = ['halls', 'waystation', 'muster', 'patrol', 'beacon', 'caravan', 'tracks'];
+  let chap = -1, shown = 0, last = -1e9, hits = [], until = 0;
+  const nudge = () => {
+    const P = G.player, s = STAGES[G.stage]; if (!P || !s || !IN.includes(s.name)) return;
+    if (G.stage !== chap) { chap = G.stage; shown = 0; last = -1e9; }
+    if (G.auto || G.talking || G.cinematic || G.focus || G.spar || P.dead || P.lock || !P.controlEnabled || ui._hint || shown >= 2 || G.time - last < 40) return;
+    shown++; last = G.time; until = G.time + 6; hits = []; ui.hint(NUDGE);
+  };
+  G.on((k, e) => {
+    if (k === 'flanked') nudge();
+    else if (k === 'struck' && e.result === 'hit' && G.player && !G.player.lock) { const t = G.time; hits = hits.filter((h) => t - h < 15); hits.push(t); if (hits.length >= 3) nudge(); }
+  });
+  setInterval(() => { if (ui._hint === NUDGE && (G.player.lock || G.time > until || G.talking || G.cinematic)) ui.hint(''); }, 200);
+}
 const javelins = (who) => G.on((k) => { if (k === 'javelin' && !G.seenJav) { G.seenJav = true; const P = G.player, tip = 'Javelins: face them with your shield up ({b}), or roll clear ({d})'; /* the tip first, with the fight slowed; then the shout */ ui.tip(tip, () => P.guarding || P.state === 'roll').then(() => { if (ui._hint === tip) ui.hint(''); ui.say(who, 'Javelins! Shields up, or get out of the way!', 3.5); }); } });
 // The picket's people (owner, 23 Nov 2026: the camp he keeps coming back to should be lived in; the tents and the rest are in
 // front.js). Who is about depends on the hour:
