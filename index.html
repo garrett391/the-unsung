@@ -185,6 +185,31 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
   @keyframes objin{0%{transform:translateX(-12px) scale(1.05);color:#ffe7a0;text-shadow:0 0 16px #e9c15a,0 1px 3px #000}12%,55%{transform:scale(1.05);color:#ffe7a0;text-shadow:0 0 16px #e9c15a,0 1px 3px #000}} /* long objectives ran off a phone's edge at 1.16 */
   #thought,#tgt.boss~#thought{left:34px;right:16px;bottom:auto;top:75px;width:auto;max-width:520px;text-align:left;font-size:14px;line-height:1.3;transform:translateY(-5px)}
   #thought.on,#tgt.boss~#thought.on{transform:none}}
+/* Thoughts on trial (owner, 29 Nov 2026: under the objective it was hard to read). th-under is the old placing above.
+   The following styles are placed by ui.frame (thoughtAt): the box at the top-left, moved by transform; the text inside fades. */
+#hud #thought.follow{left:0;top:0;right:auto;bottom:auto;width:max-content;max-width:min(76vw,400px);text-align:center;font-size:17px;line-height:1.35;opacity:1;transition:none;will-change:transform}
+#hud #thought>span{display:inline-block}
+#hud #thought.follow>span{opacity:0}
+#hud #thought.follow.on>span{animation:thin .4s ease-out forwards}
+#hud #thought.follow.out>span{animation:thout 1s ease-in forwards}
+@keyframes thin{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:none}}
+@keyframes thout{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+/* veil: over his head on a soft patch of shadow, so it reads on bright sand */
+#hud #thought.th-veil>span{padding:12px 30px;background:radial-gradient(closest-side,rgba(6,6,12,.6),rgba(6,6,12,.42) 55%,rgba(6,6,12,0))}
+/* words: over his head, a word at a time, as if being thought */
+#thought .w{font-style:inherit;opacity:0;animation:wdin .5s ease-out forwards}
+@keyframes wdin{0%{opacity:0;filter:blur(3px)}100%{opacity:1;filter:none}}
+/* shoulder: beside his head, a margin note with a faint rule on his side */
+#hud #thought.th-shoulder{text-align:left;font-size:16px;max-width:min(44vw,280px)}
+#hud #thought.th-shoulder>span{border-left:1px solid rgba(232,226,244,.45);padding:2px 0 2px 10px}
+#hud #thought.th-shoulder.left{text-align:right}
+#hud #thought.th-shoulder.left>span{border-left:0;border-right:1px solid rgba(232,226,244,.45);padding:2px 10px 2px 0}
+/* sub: a subtitle low in the middle, on a soft band */
+#hud #thought.th-sub{bottom:92px;font-size:19px}
+#hud #thought.th-sub>span{padding:7px 64px;background:linear-gradient(90deg,rgba(6,6,12,0),rgba(6,6,12,.55) 22%,rgba(6,6,12,.55) 78%,rgba(6,6,12,0))}
+@media (pointer:coarse){#hud #thought.follow{font-size:15px;max-width:min(74vw,320px)}#hud #thought.th-shoulder{font-size:14px;max-width:min(42vw,220px)}
+  #hud #thought.th-sub{left:50%;right:auto;top:118px;bottom:auto;width:max-content;max-width:94vw;text-align:center;font-size:16px;transform:translate(-50%,6px)}
+  #hud #thought.th-sub.on{transform:translate(-50%,0)}#hud #thought.th-sub>span{padding:6px 34px}}
 </style>
 </head>
 <body>
@@ -257,6 +282,7 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
   <details name="pgrp" id="ptrial"><summary>Trials</summary>
     <p class="note">Things being tried out. They may look unfinished.</p>
     <button class="btn small" id="pmodel"></button>
+    <button class="btn small" id="pthought" style="margin-top:10px"></button>
   </details>
   <details name="pgrp" id="pchapg"><summary>Chapters</summary><div class="chaps" id="pchap"></div></details>
 </div>
