@@ -2,5 +2,3 @@ node_modules/
 dist/
 test/shots/
 assets/models/
-# Audio rendered for listening, not part of the game
-audio-preview/
