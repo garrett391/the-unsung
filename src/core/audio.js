@@ -139,6 +139,18 @@ function noise(dur, vol, f0, f1, ft, q) {
     s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   } catch (e) { /* ignore */ }
 }
+// Noise that builds and then falls away (noise() only decays): rise seconds up to vol, then fall seconds down, the filter
+// sweeping from f0 to f1 over the whole.
+function swell(rise, fall, vol, f0, f1, ft, q) {
+  if (!AC) return;
+  try {
+    const t = AC.currentTime, s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    s.buffer = nbuf; s.loop = true; fl.type = ft || 'bandpass'; fl.Q.value = q || 1;
+    fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + rise + fall);
+    g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(vol, t + rise); g.gain.exponentialRampToValueAtTime(0.0008, t + rise + fall);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + rise + fall + 0.02);
+  } catch (e) { /* ignore */ }
+}
 // Steel on steel: a noise scrape plus a few inharmonic partials that die fast, so it
 // reads as metal rather than a musical ping.
 function steel(base, vol, ring) {
@@ -164,6 +176,11 @@ export const SFX = {
   // The heavy blow is wound up full: the blade turning in the hand, a soft rising hiss of steel with a faint inharmonic ring
   // that dies fast. (Owner, 19 Nov 2026: the old rising triangle tone sounded like a 16-bit game; no pitched sweep now.)
   charged: () => { noise(0.32, 0.1, 1800, 5200, 'bandpass', 1.6); noise(0.12, 0.08, 300, 900, 'bandpass', 0.8); steel(1240, 0.018, 0.28); },
+  // The killing blow over the Usurper, raised and held (owner, 30 Nov 2026: the charged cue's little ring of steel at the
+  // top read as a cheesy ding). A low rush that gathers through the raise, a breath of steel under it, no pitched ring;
+  // at the top (top()) a dull weight settles. Synthesized, unheard.
+  gather: (sec = 1) => { swell(sec, 0.5, 0.32, 70, 260, 'lowpass', 0.8); swell(sec * 0.9, 0.35, 0.035, 1400, 3200, 'bandpass', 1.2); },
+  top: () => { noise(0.45, 0.32, 260, 60, 'lowpass', 0.8); tone(58, 0.5, 'sine', 0.3, 40); },
   quake: () => long('quake', 1.6), // the vault shaking; the file is normalized to -16 LUFS, quieter than the blows, so it is lifted here
   boom: () => { noise(0.55, 0.7, 500, 50, 'lowpass', 0.7); tone(74, 0.5, 'sine', 0.6, 30); },
   die: () => noise(0.7, 0.22, 2600, 160, 'bandpass', 0.5),
