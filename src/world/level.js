@@ -114,13 +114,14 @@ const inAny = (x, z, m) => ALL_AREA.some((R) => (R.r ? Math.hypot(x - R.x, z - R
 // straight down. First try keeping its distance and shifting it sideways into the hall, clear of the half-columns (HM off the
 // wall faces), so long as that spot still sees him down open floor and isn't on top of him; only then pull in as before.
 const HM = 0.9;
+export const indoors = () => INDOOR;
 function hallCam(p, look) {
   if (inAny(p.x, p.z, HM)) return true;
   const want = Math.max(2.6, Math.hypot(p.x - look.x, p.z - look.z)), now = G.camera ? G.camera.position : p;
   let bx = 0, bz = 0, bs = 1e9;
   const tryAt = (x, z) => {
     const d = Math.hypot(x - p.x, z - p.z); if (d > 9 || Math.hypot(x - look.x, z - look.z) < 2.6) return;
-    const sc = d + 0.5 * Math.hypot(x - now.x, z - now.z); if (sc >= bs) return; // the side the camera is already on wins a near tie, so it doesn't flip across him
+    const sc = d + 2 * Math.hypot(x - now.x, z - now.z); if (sc >= bs) return; // the side the camera is already on wins a near tie, so it doesn't flip across him
     for (let k = 1; k < 10; k++) if (!inAny(lerp(x, look.x, k / 10), lerp(z, look.z, k / 10), 0.05)) return; // it must see him down open floor
     bx = x; bz = z; bs = sc;
   };

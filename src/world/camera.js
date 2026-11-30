@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, wrap, damp, rnd, sstep, lerp } from '../core/util.js';
-import { clampCamera } from './level.js';
+import { clampCamera, indoors } from './level.js';
 
 // Third-person camera: free orbit that drifts behind the runner, a lock-on
 // framing that keeps both fighters in view, and fixed shots for cutscenes.
@@ -44,6 +44,9 @@ export function updateCamera(dt, snap) {
   dist *= cam.zoom; const cp = Math.cos(cam.pitch);
   cDes.set(cLook.x + Math.sin(cam.yaw) * cp * dist, cLook.y + Math.sin(cam.pitch) * dist, cLook.z + Math.cos(cam.yaw) * cp * dist);
   clampCamera(cDes, cLook);
-  cam.pos.lerp(cDes, snap ? 1 : 1 - Math.exp(-11 * dt)); cam.look.lerp(cLook, snap ? 1 : 1 - Math.exp(-13 * dt));
+  // Indoors the camera sometimes has to cross over to his other side (his back to a wall, and the spot it held no longer
+  // fits): it goes over his head, and a little slower, instead of whipping through him in a tenth of a second.
+  let rate = 11; if (indoors() && !snap) { const gap = Math.hypot(cDes.x - cam.pos.x, cDes.z - cam.pos.z); if (gap > 2.5) { cDes.y += Math.min(1.2, (gap - 2.5) * 0.25); rate = 6; } }
+  cam.pos.lerp(cDes, snap ? 1 : 1 - Math.exp(-rate * dt)); cam.look.lerp(cLook, snap ? 1 : 1 - Math.exp(-13 * dt));
   camera.position.set(cam.pos.x + rnd(-sh, sh), Math.max(0.35 + (G.level ? G.level.height(cam.pos.x, cam.pos.z) : 0), cam.pos.y + rnd(-sh, sh)), cam.pos.z + rnd(-sh, sh)); camera.lookAt(cam.look);
 }
