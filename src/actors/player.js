@@ -113,7 +113,7 @@ export class Player extends Char {
     const k = Math.min(1, (m - 0.18) / 0.72) / m, sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
     out.set(cy * I.mx * k - sy * I.my * k, 0, -sy * I.mx * k - cy * I.my * k); return Math.min(1, (m - 0.18) / 0.72);
   }
-  toggleLock() { this.lock = this.lock ? null : pickLock(false); }
+  toggleLock() { if (this.lock) { this.lock = null; return; } this.lock = pickLock(false); if (!this.lock) cam.recenter(); }
   // Snap toward the lock target, or the best enemy near where the stick points.
   aim() {
     if (this.lock) { this.face = this.angleTo(this.lock); return; }
