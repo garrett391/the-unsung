@@ -72,6 +72,7 @@ if (!only) {
   log('sentry', await play(60, { bot: true, god: true, until: "G.taughtStrike" })); await shot('0000c-lesson');
   log('from the doors', await play(60, { bot: true, god: true, until: "G.cinematic" })); await play(2.2); await shot('0000d-doors');
   log('court cleared', await play(120, { bot: true, god: true, until: "document.getElementById('obj').textContent.startsWith('Go in')" })); await shot('0000e-cleared');
+  await play(2.2); console.log('camera tip'.padEnd(18), JSON.stringify(await page.evaluate(() => G.ui._hint))); await shot('0000e2-camtip'); // (it comes a beat after the objective)
   log('in', await play(40, { bot: true, god: true, to: [-150, 44.6], until: stageIs('halls') }));
 }
 if (at('halls')) {

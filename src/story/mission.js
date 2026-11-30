@@ -109,8 +109,13 @@ stage('forecourt', {
     // (Owner, 30 Nov 2026.) The lock button with nobody to lock on to brings the camera round behind him (cam.recenter): said once,
     // here, where the court is clear and he has just learned the button. It goes when he tries it, after a while, or at the doors.
     const CAMTIP = 'With nobody to lock on to, {k} brings the camera round behind you';
-    if (!G.taughtCam) { G.taughtCam = true; ui.hint(CAMTIP); const t0 = G.time; d.until(() => cam.swing || G.time - t0 > 9 || P.pos.z < FORE.z - 11).then(() => d.wait(cam.swing ? 1.2 : 0)).then(() => { if (ui._hint === CAMTIP) ui.hint(''); }, () => {}); }
-    await d.until(() => P.pos.z < FORE.z - 12.0 && Math.abs(P.pos.x - FORE.x) < 1.6); // at the pillar of light, in the mouth of the doorway (it used to wait until he was well inside the passage)
+    // (Owner, 30 Nov 2026: it never seemed to come. It did, but the last sentries come out of the doors, so he usually ends the
+    // fight within a few metres of them, and "near the doors" cleared it the same frame it was shown.) Now it comes a beat after
+    // the objective, not on top of it, and stays until he tries it or ten seconds pass; reaching the doorway ends the stage,
+    // which clears it there.
+    let inside = false;
+    if (!G.taughtCam) { G.taughtCam = true; let t0 = 0; d.wait(1.6).then(() => { if (inside) return; ui.hint(CAMTIP); t0 = G.time; return d.until(() => cam.swing || inside || G.time - t0 > 10); }).then(() => d.wait(cam.swing ? 1.2 : 0)).then(() => { if (ui._hint === CAMTIP) ui.hint(''); }, () => {}); }
+    await d.until(() => P.pos.z < FORE.z - 12.0 && Math.abs(P.pos.x - FORE.x) < 1.6); inside = true; // at the pillar of light, in the mouth of the doorway (it used to wait until he was well inside the passage)
     if (ui._hint === CAMTIP) ui.hint(''); L.marker(null); ui.objective(''); P.controlEnabled = false; ui.fade(1, 1.3); await d.wait(1.5);
   },
 });
