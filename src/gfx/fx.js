@@ -123,12 +123,15 @@ class Stains {
   // `dir` (optional) lays a streak along the way the blood was thrown.
   add(x, z, size, life = 20, grow = 0, dir = null) {
     const s = this.sets[dir ? 3 : (Math.random() * 3) | 0], k = (s.i = (s.i + 1) % s.n), d = s.d[k];
-    d.x = x; d.z = z; d.age = 0; d.life = life; d.grow = grow; d.y = 0; d.q = null;
+    d.x = x; d.z = z; d.age = 0; d.life = life; d.grow = grow; d.y = 0; d.q = null; d.take = 0;
     if (GY) { d.y = GY(x, z); d.q = new T.Quaternion().setFromUnitVectors(UPV, tmpS.set(GY(x - 0.3, z) - GY(x + 0.3, z), 0.6, GY(x, z - 0.3) - GY(x, z + 0.3)).normalize()); } // on a slope it lies along the slope
     if (dir) { d.sx = size * rnd(0.3, 0.5); d.sz = size * rnd(0.9, 1.4); d.r = Math.atan2(dir.x, dir.z) + rnd(-0.35, 0.35); }
     else { d.sx = size * rnd(1.3, 1.9); d.sz = size * rnd(1.3, 1.9); d.r = rnd(0, PI * 2); }
   }
   clear() { for (const s of this.sets) for (const d of s.d) if (d.age <= d.life) d.age = d.life; }
+  // Where the blood lies now, and fading it all out over `sec` (the seal draws it into the Door: taken, not run backwards).
+  spots() { const o = []; for (const s of this.sets) for (const d of s.d) if (d.age <= d.life) o.push(d); return o; }
+  take(sec) { for (const s of this.sets) for (const d of s.d) if (d.age <= d.life) { d.take = sec; d.takeT = 0; } }
   update(dt) {
     for (const s of this.sets) {
       let any = false; const t = s.tint.array;
@@ -139,7 +142,8 @@ class Stains {
         const f = d.grow ? 0.25 + 0.75 * EASE_OUT(Math.min(1, a / d.grow)) : 0.5 + 0.5 * EASE_OUT(Math.min(1, a / 0.14));
         tmpM.makeRotationY(d.r).scale(tmpS.set(d.sx * f, 1, d.sz * f)); if (d.q) tmpM.premultiply(tmpN.makeRotationFromQuaternion(d.q)); tmpM.setPosition(d.x, d.y + s.y + k * 0.0002, d.z); s.mesh.setMatrixAt(k, tmpM);
         const dry = Math.min(1, a / (7 + d.grow * 2)); tmpC.copy(FRESH).lerp(DRIED, dry * dry * (3 - 2 * dry));
-        t[j] = tmpC.r; t[j + 1] = tmpC.g; t[j + 2] = tmpC.b; t[j + 3] = 0.86 * Math.min(1, (L - a) / 4);
+        let k2 = 1; if (d.take) { d.takeT += dt; k2 = 1 - d.takeT / d.take; if (k2 <= 0) { d.age = L + 1; d.take = 0; s.mesh.setMatrixAt(k, ZERO); t[j + 3] = 0; continue; } }
+        t[j] = tmpC.r; t[j + 1] = tmpC.g; t[j + 2] = tmpC.b; t[j + 3] = 0.86 * Math.min(1, (L - a) / 4) * k2;
       }
       if (any) { s.mesh.instanceMatrix.needsUpdate = true; s.tint.needsUpdate = true; }
     }

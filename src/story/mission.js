@@ -106,8 +106,12 @@ stage('forecourt', {
     await glance(d, ...fx(0, -13.2), { from: fx3(3.4, 2.3, -5.6), y: 1.5, hold: 2.3 });
     await d.until(() => live() === 0);
     ui.objective('Go in through the doors'); L.marker(...fx(0, -12.2));
+    // (Owner, 30 Nov 2026.) The lock button with nobody to lock on to brings the camera round behind him (cam.recenter): said once,
+    // here, where the court is clear and he has just learned the button. It goes when he tries it, after a while, or at the doors.
+    const CAMTIP = 'With nobody to lock on to, {k} brings the camera round behind you';
+    if (!G.taughtCam) { G.taughtCam = true; ui.hint(CAMTIP); const t0 = G.time; d.until(() => cam.swing || G.time - t0 > 9 || P.pos.z < FORE.z - 11).then(() => d.wait(cam.swing ? 1.2 : 0)).then(() => { if (ui._hint === CAMTIP) ui.hint(''); }, () => {}); }
     await d.until(() => P.pos.z < FORE.z - 12.0 && Math.abs(P.pos.x - FORE.x) < 1.6); // at the pillar of light, in the mouth of the doorway (it used to wait until he was well inside the passage)
-    L.marker(null); ui.objective(''); P.controlEnabled = false; ui.fade(1, 1.3); await d.wait(1.5);
+    if (ui._hint === CAMTIP) ui.hint(''); L.marker(null); ui.objective(''); P.controlEnabled = false; ui.fade(1, 1.3); await d.wait(1.5);
   },
 });
 
@@ -202,8 +206,8 @@ stage('halls', {
 // is left is to put him behind the glass. No hints here: the forecourt and the halls teach the basics.
 // Two things are shown (docs/story.md, The Usurper and the Glass Door; the second is now also said, as the Door shuts): he can't
 // be killed (the captain cuts him down, takes it for the end and walks away; the vault shakes and
-// he gets up), and the seal takes the years he took in with him (the vault runs backwards: the
-// blood lifts, the captain is unmarked).
+// he gets up), and the seal takes the years he took in with him: whatever was his doing is taken out of the world, not run
+// backwards (the blood is drawn into the glass, the captain is unmarked, the court above stands whole at the same hour).
 const VAULT = -14.5; // the captain can't back out of the vault: its wall is at the canyon mouth
 stage('door', {
   checkpoint: true,
@@ -345,16 +349,18 @@ stage('door', {
     FX.sparks.emit(at, 140, 8, 0x9ff0e0, 1.4, { grav: -1, spread: 1.2, boost: 2 });
     U.gone = true; G.boss = null;
     cam.shot([0.6, 1.6, -20.5], [0, 3.1, -27.8], 4);
-    // What the seal costs: the vault runs backwards. Motes stream into the glass, the blood
-    // lifts off the floor and is gone, and the captain is left clean and unhurt.
-    let rt = 0; const hp0 = P.hp, rev = d.every((dt) => {
+    // What the seal costs: everything of his goes in with him. It is not run backwards (owner, 30 Nov 2026: it must not read
+    // as time rewinding): motes stream into the glass, the blood is drawn off the floor into it and the stains fade where
+    // they lie, and the captain's wounds, which were his doing, go too, so he is left clean and unhurt.
+    let rt = 0; const hp0 = P.hp, spots = FX.stains.spots(), from = new T.Vector3(); FX.stains.take(1.6); const rev = d.every((dt) => {
       rt += dt; P.hp = lerp(hp0, 100, Math.min(1, rt / 1.6)); P.wet = Math.max(0, P.wet - dt);
       FX.sparks.emit(new T.Vector3(rnd(-2.6, 2.6), rnd(0.2, 4), rnd(-25, -17)), 2, 0.4, 0x9ff0e0, 0.9, { grav: 0, vz: -7, spread: 0.1 });
-      if (opts.blood && rt < 1.3) FX.blood.emit(new T.Vector3(rnd(-2.4, 2.4), 0.06, rnd(-26, -16)), 3, 0.2, 0x5e0a0e, 1.1, { grav: -4, spread: 0.02 });
+      if (opts.blood && rt < 1.5 && spots.length) for (let i = 0; i < 3; i++) { const s = spots[(Math.random() * spots.length) | 0]; from.set(s.x + rnd(-0.15, 0.15), 0.08, s.z + rnd(-0.15, 0.15));
+        FX.blood.emit(from, 1, 0.15, 0x5e0a0e, 1.0, { grav: -0.8, vz: -6.5, spread: 0.05 }); FX.sparks.emit(from, 1, 0.2, 0x9ff0e0, 1.1, { grav: -0.6, vz: -6.5, spread: 0.05 }); } // off the floor and away into the glass, not back up into the wounds
     });
-    await d.wait(1.1); clearBlood();
+    await d.wait(1.7); clearBlood();
     FX.sparks.emit(new T.Vector3(last.pos.x, 0.4, last.pos.z), 70, 1.2, 0x9ff0e0, 1.5, { grav: -1.2, vz: -3, spread: 0.7, boost: 1.8 }); last.setVisible(false); // and the one he cut down as the captain came in goes with the rest: motes, into the glass
-    await d.wait(1.1); rev(); P.hp = 100; P.wet = 0;
+    await d.wait(0.5); rev(); P.hp = 100; P.wet = 0;
     // He says what it has cost, from behind the glass (owner, Nov 2026: "Only you will remember this" alone was too vague; this replaces
     // the rule that the prologue never says it). A draft.
     cam.shot([0.3, 1.5, -22.2], [0, 2.9, -27.8], 9);
@@ -363,11 +369,12 @@ stage('door', {
       ['The Usurper', 'My war. My years. Everyone who stood against me in them.'],
       ['The Usurper', 'Out there, none of it will have happened. ...Only you will remember this.'],
     ]);
-    // And it is shown (owner, Nov 2026: how shutting him in turned time back). Above, the court he fought across: the
-    // war lifts off it in motes that go in at the doors, the sky runs back from smoke and a red evening to a clear day,
-    // and under a wash of the glass's light the dead, the fires and the barricade are gone and the place stands whole.
+    // And it is shown (owner, Nov 2026; second pass 30 Nov 2026: what he took is taken out of the world, not run backwards, so
+    // the hour does not change). Above, the court he fought across: the war lifts off it in motes that go in at the doors,
+    // the smoke drains out of the same evening sky, and under a wash of the glass's light the dead, the fires and the
+    // barricade are gone and the place stands whole, at the same hour, as if none of it had ever been.
     await d.wait(0.6); ui.fade(1, 1.4, PALE); await d.wait(1.5);
-    G.resetWorld({ site: 'fore', sky: ['ember', 'clear'], player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
+    G.resetWorld({ site: 'fore', sky: ['ember', 'evening'], player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
     cam.shot(fx3(2.2, 5.4, 12.2), fx3(-0.4, 4.6, -13)); cam.shot(fx3(1.2, 4.6, 7.4), fx3(-0.2, 4.2, -13), 13); ui.fade(0, 1.6, PALE);
     const mote = new T.Vector3(), lift = d.every((dt) => { for (let i = 0; i < 7; i++) if (Math.random() < dt * 60) FX.sparks.emit(mote.set(FORE.x + rnd(-10, 10), rnd(0.1, 1.4), FORE.z + rnd(-12, 13)), 1, 0.4, 0x9ff0e0, 1.9, { grav: -1.6, vz: -5.5, spread: 0.1, boost: 2.6 }); });
     await d.wait(1.8); SFX.flame(); shock(new T.Vector3(FORE.x, 0, FORE.z - 11.5), 5, 0x9ff0e0);
@@ -401,7 +408,7 @@ stage('ascent', {
     await glance(d, ...hx(-2.95, -25.2), { from: hx3(0.9, 1.5, -22.0), y: 0.7, hold: 3.2 }); // where she sat: bare stone
     await d.until(() => P.pos.z > HALLS.z - 1.4);
     P.controlEnabled = false; ui.fade(1, 2.2); await d.wait(2.4); motes();
-    G.resetWorld({ site: 'fore', after: true, sky: 'clear', player: [...fx(0, -15.4), 0], corin: null });
+    G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [...fx(0, -15.4), 0], corin: null });
     G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true;
     // (Owner, Nov 2026.) He can walk up to them. Nobody looks at him until he does; then they turn to him and go back to
     // their day. Second pass (owner, 17 Nov 2026): not "sir". Nobody knows his badge (the order was born in the taken
@@ -415,7 +422,7 @@ stage('ascent', {
       ? [['Gate watch', "Hang on. Where'd you come from? I've had this gate since sunrise."], [HIM, 'From below.'], ['Gate watch', "...Huh. Could've sworn nobody went in."]]
       : [['Gate watch', "That's a lot of steel for a day this warm."], [HIM, "Where's the glass army?"], ['Gate watch', "The what? Glass army? ...You feeling all right?"]]);
     const walk = async (e, pts, sp) => { for (;;) for (const [x, z, rest] of pts) { e.go(...fx(x, z), sp); await d.until(() => e.fixed && !e.stopped); await d.wait(rest); } }; // someone going to and fro on an errand
-    walk(person(new Extra(LOOKS.line, ...fx(-9.4, 8.6), 2.2), [['Sentry', "Don't know that badge. Whose are you?"], [HIM, '...Mine.'], ['Sentry', 'Right. Well. Mind how you go.']]), [[-9.2, -8.5, 3.5], [-9.4, 8.6, 3.5]], 1.3).catch(() => {}); // a sentry pacing the west wall
+    walk(person(new Extra(LOOKS.line, ...fx(-9.4, 8.6), 2.2), [['Sentry', "Don't know that badge. Whose are you?"], [HIM, 'The knights. We held this court.'], ['Sentry', "Knights? Never heard of them. ...Mind how you go."]]), [[-9.2, -8.5, 3.5], [-9.4, 8.6, 3.5]], 1.3).catch(() => {}); // a sentry pacing the west wall
     walk(person(new Extra(LOOKS.scribe, ...fx(7.4, -10.8), 0), [['Clerk', 'You look a bit lost, friend.'], [HIM, 'The door down there. The glass one.'], ['Clerk', "That old thing? It's been shut as long as anyone remembers. Nobody even knows what it's for."]]), [[7.0, 11.2, 5], [7.4, -10.8, 6]], 1.5).catch(() => {}); // a clerk between the east wing and the gate
     person(new Extra(LOOKS.carter, ...fx(8.2, -5.4), 0.6), [['Carter', "Mind the sacks. ...Rough night? Looks like you slept in all that."]]); // unloading the cart under the east wall
     { const off = { ...LOOKS.line, shield: undefined, weapon: 'none' }; // two of the watch off duty, talking

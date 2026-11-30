@@ -165,7 +165,10 @@ const EMBER = { zen: 0x1a1014, hor: 0xb5502e, fog: 0x5a3028, hemiS: 0xc89a8c, he
 // The same court afterwards (the walk back up): a clear day, the sun high in the south-west: he comes out of the
 // building's shadow into it, and the gate he walks toward stands in the light.
 const CLEAR = { zen: 0x4a80c4, hor: 0xe8d8b6, fog: 0xdccba8, hemiS: 0xfff4e0, hemiG: 0x9a7c58, hemiI: 1.75, sun: 0xffe4b4, sunI: 3.4, sunP: [-18, 36, -18], warm: 0.3, stars: 0, moon: 0, fire: 0.3, fogF: 110 };
-const SKIES = { clear: CLEAR, ember: EMBER, night: NIGHT, dawn: DAWN, day: DAY, late: LATE, dusk: DUSK, morning: MORN };
+// The same evening with the war taken out of it (owner, 30 Nov 2026: the seal must not read as time running back, so the
+// hour stays): EMBER's sun, low in the west, in a clear sky; no smoke, gold light instead of red.
+const EVENING = { zen: 0x3b5f9c, hor: 0xefb784, fog: 0xd8ad8c, hemiS: 0xffe4c8, hemiG: 0x8c6a4c, hemiI: 1.75, sun: 0xffc287, sunI: 3.3, sunP: [-22, 24, 14], warm: 0.55, stars: 0, moon: 0, fire: 0.3, fogF: 110 };
+const SKIES = { evening: EVENING, clear: CLEAR, ember: EMBER, night: NIGHT, dawn: DAWN, day: DAY, late: LATE, dusk: DUSK, morning: MORN };
 
 export function buildLevel() {
   const scene = G.scene, r = rng(1234), R = (a, b) => a + r() * (b - a);
