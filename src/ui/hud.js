@@ -14,6 +14,10 @@ const bar = (id, v) => { $(id).style.transform = `scaleX(${Math.max(0, Math.min(
 // "{l}" in a hint becomes the right button name for this device.
 const fill = (s) => s.replace(/\{(\w+)\}/g, (_, a) => `<b>${label(a)}</b>`);
 const arrive = (el) => { el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); if (!G.auto) SFX.cue(); };
+// 'new' comes off once the arrival has played, so `#hud.focus>#obj.new` (index.html) keeps an objective that has only just arrived
+// out of a slowed tip's dimming (owner, 30 Nov 2026: at the waystation the objective, the roll's tip and his thought came together,
+// and the tip dimmed the objective before it had been read).
+document.getElementById('obj')?.addEventListener('animationend', (e) => e.target.classList.remove('new'));
 
 
 // Nameplates (owner, 16 Nov 2026: the soldiers who grow with him and die need their names over their health in a fight).
