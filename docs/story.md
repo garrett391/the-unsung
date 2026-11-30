@@ -25,7 +25,7 @@ Tone (owner, Nov 2026): brutal, in the manner of the *Red Rising* books. Charact
 ## The Usurper and the Glass Door
 
 - Before the game begins, the Usurper tried to take the realm, and the hero stopped him in a vault under a court far from the frontier, sealing him behind the Glass Door.
-- **The Door is his.** It is an instrument that holds years. The dying knight in the halls says so ("It is his. It is what he came down here for."). He came down to it to make his reign permanent: to hold the years he had taken so they could never be taken back. The hero turned it on him. (Owner liked this, Nov 2026.)
+- **The Door is his.** It is an instrument that holds years. The dying knight in the halls says so ("The Door below is his. It is what he came down here for."). He came down to it to make his reign permanent: to hold the years he had taken so they could never be taken back. The hero turned it on him. (Owner liked this, Nov 2026.)
 - **He can't be killed, only shut out of time.** The Door doesn't hold a body; it holds the years he took. Sealing him puts those years behind the glass with him.
 - **So the world doesn't forget it: it never lived it.** The hero walks out into the realm as it was before the Usurper rose. There was no usurpation for anyone to remember.
 - **Who exists afterwards (settled, Nov 2026).** Everyone who stood against him went behind the glass with him, whole: they do not exist in the world the hero walks out into. The knight who dies in the halls is not alive somewhere as a stranger; she is gone. The hero is the only one who stood against the Usurper and is still outside. That is why nobody knows his name: everyone who did is behind the Door.

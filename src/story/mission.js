@@ -164,13 +164,12 @@ stage('halls', {
     await stroll(d, ...hx(-1.5, kz + 1.25 * s), 1.6, 5); await turnTo(d, P, P.angleTo(K), 0.4);
     await d.talk([
       ['Knight', 'You came. ...Then one of us can still reach him.'],
-      ['Knight', 'We cut him. All of us. He bled like a man, and he got up like something else.'],
-      ['Knight', 'He does not die. I watched him not die three times.'],
+      ['Knight', 'We all cut him. He bled like a man, and got up again. Three times I watched him not die.'],
     ]);
     cam.shot(hx3(-0.5, 1.0, kz - 1.0 * s), hx3(-2.85, 0.9, kz)); cam.shot(hx3(-0.8, 0.95, kz - 0.8 * s), hx3(-2.85, 0.9, kz), 6); // close on her
     await d.talk([
-      ['Knight', 'The Door, below. It is his. It is what he came down here for.'],
-      ['Knight', 'Put him through it, and shut it. It is the only thing that will hold him.'],
+      ['Knight', 'The Door below is his. It is what he came down here for.'],
+      ['Knight', 'Put him through it and shut it. Nothing else will hold him.'],
     ]);
     // Below them the glass answers, and the guard come back up.
     SFX.boom(); G.shake = 0.2; L.flare = 0.55;
