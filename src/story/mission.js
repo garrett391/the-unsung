@@ -570,13 +570,18 @@ stage('waystation', {
       });
       await d.until(rolled); rollWatch(); await back('THE ROLL', 'I know this. ...My feet never forgot it.'); await d.wait(1.6); // the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
       const HEAVY = 'Hold {h} to wind up a heavy blow, then let go', heaving = () => P.state === 'wind' || (P.state === 'atk' && P.at && P.at.heavy); // (the fight comes back to speed as he starts it, so it lands in the opening)
-      ui.objective('Remember how to end it in one blow'); let opened = false, hHint = false; const t1 = G.time;
+      // (Owner, 30 Nov 2026: the tip often came up mid-combo, so in the slow motion he was still swinging strikes and holding
+      // Heavy did nothing.) The tip waits until he has stopped striking for a moment, drops any strike still queued, and for
+      // the length of the lesson (G.wantHeavy, player.js) Heavy pressed mid-combo is not turned into the bash and a Heavy
+      // held as a strike ends starts the wind-up.
+      ui.objective('Remember how to end it in one blow'); let opened = false, hHint = false, struck = -9; const t1 = G.time; G.wantHeavy = true;
       const openWatch = d.every(() => {
-        const open = (foe.state === 'recover' || foe.state === 'parried') && (P.state === 'loco' || P.state === 'parry') && P.dist(foe) < 4.5;
-        if (!opened && open && G.time - t1 > 2) { opened = true; ui.tip(HEAVY, heaving); } // (not on top of the roll's banner and thought)
+        if (P.state === 'atk' || (P.buf.a === 'l' && G.time - P.buf.t < 0.3)) struck = G.time;
+        const open = (foe.state === 'recover' || foe.state === 'parried') && (P.state === 'loco' || P.state === 'parry') && P.dist(foe) < 4.5 && G.time - struck > 0.35;
+        if (!opened && open && G.time - t1 > 2) { opened = true; if (P.buf.a === 'l') P.buf.a = ''; ui.tip(HEAVY, heaving); } // (not on top of the roll's banner and thought)
         else if (!opened && !hHint && G.time - t1 > 12) { hHint = true; ui.hint(HEAVY); }
       });
-      await d.until(() => P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0); openWatch(); await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
+      await d.until(() => P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0); openWatch(); G.wantHeavy = false; await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
       G.taughtWay = true; foe.spare = false; for (const e of R) e.hold = false; await d.wait(1.6); // (as above)
     }
     ui.objective('Drive the raiders out of the yard');

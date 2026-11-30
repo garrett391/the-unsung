@@ -210,7 +210,7 @@ export class Player extends Char {
       if (this.speedN > 0.75 && Math.sin(this.phase) * Math.sin(this.phase - dt * 11) < 0) FX.dust.emit(this.pos, 1, 0.5, 0xb8a37c, 0.35, { flat: 1, grav: -1.2, up: 0.3 });
       if (this.take('d')) { if (this.st >= 12) this.startDodge(); else G.emit('tired'); }
       else if (this.take('l')) { const r = this.ripTarget(); if (r) this.riposte(r); else this.startAtk(this.runT > 0.5 && this.st >= 10 ? 'sa' : 'l1'); }
-      else if (this.take('h')) { if (this.st < 8) G.emit('tired'); else { this.state = 'wind'; this.aT = 0; this.charge = 0; this.fullCue = false; this.aim(); this.play(CL.hw, 0.22); } }
+      else if (this.take('h') || (G.wantHeavy && I.heavy && this.controlEnabled)) { if (this.st < 8) G.emit('tired'); else { this.state = 'wind'; this.aT = 0; this.charge = 0; this.fullCue = false; this.aim(); this.play(CL.hw, 0.22); } }
       else if (this.buf.a === 't' && now - this.buf.t < 0.7) { const s = nearJavelin(this.pos); if (s) { this.buf.a = ''; this.startJav(s); } } // (kept a moment: pressed as a parried javelin is still falling, it is taken as it lands)
     } else if (S_ === 'jav') { // a javelin off the ground and thrown (startJav)
       const J = this.jav; this.speedN = 0;
@@ -240,7 +240,7 @@ export class Player extends Char {
       }
       if (this.aT >= a.cancel) {
         if (a.next.l && this.take('l', 0.45)) this.startAtk(a.next.l);
-        else if (a.next.h && this.take('h', 0.45)) this.startAtk(a.next.h);
+        else if (a.next.h && !G.wantHeavy && this.take('h', 0.45)) this.startAtk(a.next.h); // (while the heavy blow is being taught, G.wantHeavy, Heavy pressed mid-combo is kept for the wind instead of the bash: see the waystation stage)
         else if (this.take('d', 0.3)) { if (this.st >= 12) this.startDodge(); else G.emit('tired'); }
         else if (this.take('l', 0.2) && this.aT >= a.dur - 0.12) this.startAtk('l1');
       }
