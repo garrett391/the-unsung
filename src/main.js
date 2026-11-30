@@ -58,7 +58,7 @@ const loadReached = () => { const r = new Set([STAGES[0].name]); try { for (cons
 const reached = loadReached();
 const writeSave = (k) => { reached.add(STAGES[k].name); try { localStorage.setItem(SAVE, STAGES[k].name); localStorage.setItem(REACHED, JSON.stringify([...reached])); } catch (_) { /* storage blocked: play on without saving */ } if (G.drawChapters) G.drawChapters(); };
 G.finish = () => { if (G.auto) return; try { localStorage.removeItem(SAVE); } catch (_) { /* storage blocked */ } }; // chapters reached are kept
-const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'forecourt', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'picket', taughtCrowd: 'tracks' }; // which chapter teaches what (the last two by teaching Corin)
+const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'ascent', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'picket', taughtCrowd: 'tracks' }; // which chapter teaches what (the last two by teaching Corin)
 const LABEL = { forecourt: 'the forecourt', halls: 'the halls', door: 'the Glass Door', waystation: 'the waystation', muster: 'the muster', patrol: 'the patrol', beacon: 'the beacon', picket: 'the well picket', caravan: 'the lost caravan', tracks: 'the tracks north', spar: 'the ruins', raid: 'the raid', hold: 'the Narrows', vessa: 'Vessa' };
 
 // Play the stages in order starting at i. Retrying a checkpoint calls this again.

@@ -72,7 +72,6 @@ if (!only) {
   log('sentry', await play(60, { bot: true, god: true, until: "G.taughtStrike" })); await shot('0000c-lesson');
   log('from the doors', await play(60, { bot: true, god: true, until: "G.cinematic" })); await play(2.2); await shot('0000d-doors');
   log('court cleared', await play(120, { bot: true, god: true, until: "document.getElementById('obj').textContent.startsWith('Go in')" })); await shot('0000e-cleared');
-  await play(2.2); console.log('camera tip'.padEnd(18), JSON.stringify(await page.evaluate(() => G.ui._hint))); await shot('0000e2-camtip'); // (it comes a beat after the objective)
   log('in', await play(40, { bot: true, god: true, to: [-150, 44.6], until: stageIs('halls') }));
 }
 if (at('halls')) {
@@ -110,6 +109,7 @@ if (at('door')) {
   await play(30, { until: "G.player.controlEnabled" }); await play(10, { bot: true, to: [-110, 0.5], until: "G.player.pos.z>-8" }); await shot('00i-after-gallery');
   log('out', await play(40, { bot: true, to: [-110, 0.5], until: "G.level.site==='fore'" }));
   await play(4); await page.waitForTimeout(4500); await shot('00j-the-court-after'); await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('00k-the-court-after');
+  await play(2); console.log('camera tip'.padEnd(18), JSON.stringify(await page.evaluate(() => G.ui._hint))); await shot('00k2-camera-tip'); // (a beat after control in the restored court)
   await play(20, { bot: true, to: [-150, 78], until: "G.player.pos.z>66" }); await shot('00l-to-the-gate'); await play(20, { bot: true, to: [-150, 78], until: "document.getElementById('dlg').style.display==='block'" }); await play(0.8); await shot('00l2-the-watch-speaks');
   log('the gate', await play(40, { bot: true, to: [-150, 78], until: stageIs('road') }));
   log('road', await play(30, { tap: true, until: stageIs('waystation') }));
