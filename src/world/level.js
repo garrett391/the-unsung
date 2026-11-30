@@ -42,7 +42,7 @@ const SITES = { ruins: { at: [0, 0], player: [COURT, NARROWS], all: [COURT, NARR
   wash: { at: [WASH.x, WASH.z], player: WAREA, all: WAREA, obs: [], sky: ['day', 'day'], shadow: 56, open: true, fogNear: 40, fogFar: 200 },
   // the hollow in the deep desert where the caravan's tracks end (world/hollow.js): open country again
   hollow: { at: [HOLLOW.x, HOLLOW.z], player: HAREA, all: HAREA, obs: [], sky: ['late', 'late'], shadow: 56, open: true, fogNear: 36, fogFar: 190 } }; // (and it is seen a long way off: the haze is thinner than a yard's dust) // the forecourt before them (world/forecourt.js), where the game opens
-let PLAYER_AREA = SITES.ruins.player, ALL_AREA = SITES.ruins.all;
+let PLAYER_AREA = SITES.ruins.player, ALL_AREA = SITES.ruins.all, INDOOR = false;
 export const OBSTACLES = []; // the current site's
 
 // Keep a circle inside the walkable rectangles, then out of round obstacles.
@@ -109,9 +109,36 @@ export function route(p, t) {
 }
 const inAny = (x, z, m) => ALL_AREA.some((R) => (R.r ? Math.hypot(x - R.x, z - R.z) <= R.r - m : x >= R.x0 + m && x <= R.x1 - m && z >= R.z0 + m && z <= R.z1 - m));
 // Pull the camera toward its target until it is no longer inside a wall.
+// Indoors (the halls; owner, 30 Nov 2026: the camera felt crowded there): the walls are the walkable strip's own edges, so a camera
+// that ran out of it used to be pulled in along the line to his head, and with his back to a wall it ended up over him looking
+// straight down. First try keeping its distance and shifting it sideways into the hall, clear of the half-columns (HM off the
+// wall faces), so long as that spot still sees him down open floor and isn't on top of him; only then pull in as before.
+const HM = 0.9;
+function hallCam(p, look) {
+  if (inAny(p.x, p.z, HM)) return true;
+  const want = Math.max(2.6, Math.hypot(p.x - look.x, p.z - look.z)), now = G.camera ? G.camera.position : p;
+  let bx = 0, bz = 0, bs = 1e9;
+  const tryAt = (x, z) => {
+    const d = Math.hypot(x - p.x, z - p.z); if (d > 9 || Math.hypot(x - look.x, z - look.z) < 2.6) return;
+    const sc = d + 0.5 * Math.hypot(x - now.x, z - now.z); if (sc >= bs) return; // the side the camera is already on wins a near tie, so it doesn't flip across him
+    for (let k = 1; k < 10; k++) if (!inAny(lerp(x, look.x, k / 10), lerp(z, look.z, k / 10), 0.05)) return; // it must see him down open floor
+    bx = x; bz = z; bs = sc;
+  };
+  for (const R of ALL_AREA) {
+    if (R.r || R.x1 - R.x0 < HM * 2 || R.z1 - R.z0 < HM * 2) continue;
+    const ax = R.x0 + HM, bxx = R.x1 - HM, az = R.z0 + HM, bzz = R.z1 - HM, x = clamp(p.x, ax, bxx), z = clamp(p.z, az, bzz);
+    tryAt(x, z);
+    // shifted in, it may be beside him rather than behind: slide it along the room until it is back at its distance
+    const ez = Math.sqrt(Math.max(0, want * want - (x - look.x) ** 2)), ex = Math.sqrt(Math.max(0, want * want - (z - look.z) ** 2));
+    for (const sg of [-1, 1]) { tryAt(x, clamp(look.z + sg * ez, az, bzz)); tryAt(clamp(look.x + sg * ex, ax, bxx), z); }
+  }
+  if (bs === 1e9) return false;
+  p.x = bx; p.z = bz; return true;
+}
 export function clampCamera(p, look) {
   if (G.level && G.level.doorMode && p.z > -11.7) p.z = -11.7; // the vault's far wall stands inside the Narrows' walkable strip
   if (G.level && G.level.ground) { const h = G.level.ground(p.x, p.z) + 0.7; if (p.y < h) p.y = h; return; } // open country: nothing to keep it inside, only the ground to stay above
+  if (INDOOR && hallCam(p, look)) return;
   if (inAny(p.x, p.z, 0.35)) return;
   for (let k = 1; k <= 12; k++) {
     const u = 1 - k / 12, x = lerp(look.x, p.x, u), z = lerp(look.z, p.z, u);
@@ -611,7 +638,7 @@ export function buildLevel() {
   // Which place the game is in: 'ruins' (the camp, the Narrows and the vault) or 'way' (the
   // waystation). o.sky overrides the site's pair of skies with one; o.muster adds the muster's dressing.
   W.setSite = (name, o = {}) => {
-    site = SITES[name]; W.site = name; PLAYER_AREA = site.player; ALL_AREA = site.all; way.group.visible = name === 'way'; way.muster.visible = !!o.muster; hallsG.visible = name === 'halls'; foreG.visible = name === 'fore'; frontG.visible = name === 'front'; washG.visible = name === 'wash'; hollowG.visible = name === 'hollow'; hollow.reset(); for (const m of [...farW, ...farF, ...farS, ...farH]) m.visible = !((name === 'fore' && farW.includes(m)) || (name === 'front' && farF.includes(m)) || (name === 'wash' && farS.includes(m)) || (name === 'hollow' && farH.includes(m))); W.ground = site.ground || null; setGround(W.ground); front.reset(); W.after = !!o.after; warG.visible = fore.war.visible = !W.after; fore.whole.visible = W.after; // after: the halls as they are once the Usurper is sealed and his years never happened
+    site = SITES[name]; W.site = name; PLAYER_AREA = site.player; ALL_AREA = site.all; INDOOR = !!site.indoor; way.group.visible = name === 'way'; way.muster.visible = !!o.muster; hallsG.visible = name === 'halls'; foreG.visible = name === 'fore'; frontG.visible = name === 'front'; washG.visible = name === 'wash'; hollowG.visible = name === 'hollow'; hollow.reset(); for (const m of [...farW, ...farF, ...farS, ...farH]) m.visible = !((name === 'fore' && farW.includes(m)) || (name === 'front' && farF.includes(m)) || (name === 'wash' && farS.includes(m)) || (name === 'hollow' && farH.includes(m))); W.ground = site.ground || null; setGround(W.ground); front.reset(); W.after = !!o.after; warG.visible = fore.war.visible = !W.after; fore.whole.visible = W.after; // after: the halls as they are once the Usurper is sealed and his years never happened
     halls.day.material.color.setRGB(...(W.after ? [2.2, 1.8, 1.3] : [0.62, 0.2, 0.09])); halls.stairL.color.setHex(W.after ? 0xffe2b8 : 0xff7a40); halls.stairL.intensity = W.after ? 12 : 16; // the head of the stair he came down: firelight from the forecourt, or daylight
     halls.glow.material.color.setRGB(...(W.after ? [0.07, 0.065, 0.06] : [0.2, 0.62, 0.56]));
     OBSTACLES.length = 0; OBSTACLES.push(...(name === 'fore' && W.after ? fore.obsWhole : site.obs), ...(o.muster ? way.obsMuster : [])); // (the forecourt afterwards has no barricade or rubble to walk round)
