@@ -5,7 +5,7 @@ import { initAudio, playMusic, stopMusic } from './core/audio.js';
 import { I, keys, press, initInput, pollInput, coarse, showTouch, opts, setSens, setBlood, setModel, releaseAll } from './core/input.js';
 import { initRenderer } from './gfx/renderer.js';
 import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
-import { initFx, updateFx, clearBlood } from './gfx/fx.js';
+import { initFx, updateFx, clearBlood, FX } from './gfx/fx.js';
 import { buildLevel, confine } from './world/level.js';
 import { updateMissiles, clearMissiles, throwJavelin } from './actors/missile.js';
 import { cam, updateCamera } from './world/camera.js';
@@ -258,4 +258,4 @@ Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => s
 
 // handles for the headless playtest and for poking at things in the console
 Object.assign(G, { step, begin, I, keys, press, cam, CL, PZ, C, director, STAGES, opts, Extra, LOOKS, throwJavelin });
-window.G = G; G.ui = ui;
+window.G = G; G.ui = ui; G.fx = FX; // (FX for tests: stills of particles and stains)
