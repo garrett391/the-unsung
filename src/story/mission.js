@@ -377,7 +377,10 @@ stage('door', {
     const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u)));
     await d.wait(2.9); ui.fade(1, 0.5, PALE); await d.wait(0.55);
     G.level.setAfter(true); lift(); ui.fade(0, 1.6, PALE);
-    new Extra(LOOKS.scribe, FORE.x + 6.4, FORE.z - 9.6, 0).go(FORE.x - 6.8, FORE.z - 8.8, 1.4); new Extra(LOOKS.line, FORE.x - 2.6, FORE.z - 11.6, 0.5); // somebody crossing before the doors, and one of the watch standing easy by them
+    // somebody crossing before the doors, and one of the watch standing easy by them. Extras walk straight lines and don't
+    // avoid obstacles, so the clerk's line runs between the cypress tubs (x ±3.5, z -9) and the braziers by the doors
+    // (x ±2.9, z -12.3), along the runner's foot (owner, 1 Dec 2026: he used to walk through the tubs); the soldier stands clear of it.
+    new Extra(LOOKS.scribe, FORE.x + 6.2, FORE.z - 10.7, -PI / 2).go(FORE.x - 6.6, FORE.z - 10.7, 1.4); new Extra(LOOKS.line, FORE.x - 1.9, FORE.z - 12.1, 0.5);
     await sky; await d.wait(3.2);
     ui.fade(1, 1.8); await d.wait(2.0); P.setVisible(true);
   },

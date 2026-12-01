@@ -228,7 +228,7 @@ export function buildFore(scene, kit) {
   // the watch's post by the gate (spears racked, a table, a trough and rail for horses), beds of green along the front.
   // Its own random numbers, so the war's layout stays as it was. Kept clear of where the watch and the clerk walk (mission.js).
   only(whole, () => { const w = rng(977), WQ = (a, b) => a + w() * (b - a);
-    const mCloth = toon(0x8a2228), mGilt = toon(0xc9a24a), mCanvas = toon(0xd9cdae), mSack = toon(0xb09a70), mLeaf = toon(0x4c6a34), mBed = toon(0x3a2c22), mClay = toon(0xa8623c), mWater = toon(0x35546a);
+    const mCloth = toon(0x8a2228), mGilt = toon(0xc9a24a), mCanvas = toon(0xd9cdae), mSack = toon(0xb09a70), mBed = toon(0x3a2c22), mClay = toon(0xa8623c), mWater = toon(0x35546a);
     const hang = (x, y, z, ry, bw, bh) => { const b = new T.Mesh(new T.PlaneGeometry(bw, bh, 1, 4), mBanner); b.position.set(X(x), y, Z(z)); b.rotation.y = ry; b.castShadow = true; scene.add(b); };
     for (const sd of [-1, 1]) { for (const z of [-6.5, 0.5, 7.5]) { hang(sd * (XW - 1.12), 3.0, z, -sd * PI / 2, 1.0, 2.6); box(0.08, 0.08, 1.2, mWood, sd * (XW - 1.14), 4.34, z); }
       hang(sd * 3.5, 6.2, ZN - 1.23, PI, 1.2, 3.2); box(1.5, 0.08, 0.08, mWood, sd * 3.5, 7.84, ZN - 1.25); }
@@ -251,13 +251,52 @@ export function buildFore(scene, kit) {
     box(1.9, 0.5, 0.62, mWood, 6.6, 0.3, 13.7); box(1.74, 0.02, 0.46, mWater, 6.6, 0.56, 13.7); for (const x of [5.4, 7.8]) { box(0.1, 1.1, 0.1, mWood, x, 0.55, 12.8); block(x, 12.8, 0.2); } box(2.6, 0.08, 0.08, mWood, 6.6, 1.02, 12.8); block(6.1, 13.7, 0.6); block(7.1, 13.7, 0.6);
     // beds along the foot of the wings: clipped green, and a little colour in it
     for (const sd of [-1, 1]) { box(5.6, 0.3, 0.8, mTrim, sd * 7.3, 0.15, -13.0); box(5.4, 0.06, 0.6, mBed, sd * 7.3, 0.31, -13.0);
-      for (let i = 0; i < 7; i++) { const x = sd * (4.95 + i * 0.78), r = WQ(0.28, 0.42); put(new T.SphereGeometry(r, 9, 6), mLeaf, x, 0.34 + r * 0.7, -13.0 + WQ(-0.06, 0.06)); for (let k = 0; k < 4; k++) { const a = WQ(0, 6.3), e = WQ(0.2, 1.0); put(new T.IcosahedronGeometry(0.05, 0), [mCloth, mGilt, mCanvas][(i + k) % 3], x + Math.sin(a) * Math.sin(e) * r, 0.34 + r * 0.7 + Math.cos(e) * r, -13.0 + Math.cos(a) * Math.sin(e) * r); } }
+      for (let k = 0; k < 70; k++) w(); // (the draws the old round bushes took, so the wear below lands where it did; the plants are built after this block, with their own numbers)
       for (let i = 0; i < 4; i++) block(sd * (5.3 + i * 1.3), -13.0, 0.55); }
     // wear: water spilt round the tubs and the trough, and the tracks of a day's coming and going through the gate
     { const damp = decals(DECAL.soft, 0x4a3c30, 0.6), prints = decals(DECAL.prints, 0x3a2e26, 0.55);
       for (const sd of [-1, 1]) for (const z of [-9, -4.5, 0, 9.6]) damp.at(X(sd * 3.5 + WQ(-0.2, 0.2)), Z(z + WQ(-0.2, 0.2)), 1.7, 1.5, WQ(0, 6.3)); damp.at(X(6.5), Z(13.0), 3.0, 1.8, 0.1); damp.at(X(8.6), Z(-3.6), 2.4, 2.0, 0.8);
       for (const [x, z, r] of [[0.5, 10.5, 0], [-0.6, 7.2, PI], [0.3, 3.0, 0.1], [-0.4, -2.5, PI], [1.2, 12.6, 0.3], [5.0, 9.6, -0.9], [-4.6, 10.8, 0.8]]) prints.at(X(x), Z(z), 0.9, 3.4, r, 0.036);
       damp.done(scene); prints.done(scene); }
+  });
+
+  // The beds' planting (owner, 1 Dec 2026: much more detail; each bush was a green ball with a few beads on it). Five
+  // shrubs to a bed, each a dark lumpy heart under a coat of leaf cards (quads cut out by a painted spray of
+  // leaves, drawn both ways round, every card's normal pointing out from the bush so it shades as one rounded mass, the
+  // top ones a lighter, newer green), and between them, a little forward, clumps of strap leaves with flowers on
+  // stems: crimson and cream, the realm's colours, each flower five cupped petals round a gold eye, turned up to the
+  // court. Its own random numbers, so nothing else in the court moves.
+  only(whole, () => { const b = rng(983), BQ = (a, c) => a + b() * (c - a), tv = new T.Vector3(), tm = new T.Matrix4(), M2 = new T.Matrix4(), te = new T.Euler(), ZERO = V(0, 0, 0), UP = V(0, 1, 0);
+    const sprig = canvasTex(128, (g, n) => { g.clearRect(0, 0, n, n); // a spray of small pointed leaves, thinning toward the edge so the card's outline breaks up
+      for (let i = 0; i < 46; i++) { const a = b() * 6.3, d = Math.sqrt(b()) * n * 0.37, L = BQ(8, 14), W = L * BQ(0.36, 0.5), v = BQ(0.72, 1.22);
+        g.save(); g.translate(n / 2 + Math.cos(a) * d, n / 2 + Math.sin(a) * d); g.rotate(a + BQ(-0.9, 0.9));
+        g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(0, -W * 1.6, L, 0); g.quadraticCurveTo(0, W * 1.6, -L, 0);
+        g.fillStyle = `rgb(${Math.min(255, 92 * v) | 0},${Math.min(255, 134 * v) | 0},${Math.min(255, 62 * v) | 0})`; g.fill();
+        g.strokeStyle = 'rgba(22,38,16,0.65)'; g.lineWidth = 1.3; g.stroke();
+        g.strokeStyle = `rgba(210,230,170,${0.25 + b() * 0.2})`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-L * 0.8, 0); g.lineTo(L * 0.7, 0); g.stroke(); g.restore(); } });
+    const mHeart = toon(0x324a26), mFol = toon(0xffffff, { map: sprig, alphaTest: 0.5 }), mFolTop = toon(new T.Color(1.14, 1.16, 0.9), { map: sprig, alphaTest: 0.5 });
+    const mStalk = toon(0x3e5a2a), mStrap = toon(0x4d6c33), mRed = toon(0xa3232f), mCream = toon(0xeee2c2), mEye = toon(0xd8a73c);
+    const QD = [[-0.5, -0.5, 0, 0], [0.5, -0.5, 1, 0], [0.5, 0.5, 1, 1], [-0.5, 0.5, 0, 1]], TRI = [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]];
+    const cards = () => ({ P: [], N: [], U: [] }), geo = (c) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(c.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(c.N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(c.U, 2)); return g; };
+    const shrub = (x, z, r) => { const cy = 0.34 + r * 0.66, ph = BQ(0, 6.3), sq = BQ(0.8, 0.9);
+      const core = new T.IcosahedronGeometry(r * 0.7, 2), cp = core.attributes.position, cn = core.attributes.normal; // lumpy, flattened, sitting in the soil
+      for (let i = 0; i < cp.count; i++) { tv.fromBufferAttribute(cp, i); tv.multiplyScalar(1 + 0.11 * Math.sin(tv.x * 9 + ph) * Math.cos(tv.z * 8 - ph) + 0.06 * Math.sin(tv.y * 15 + ph)); tv.y = Math.max(tv.y * sq, 0.36 - cy); cp.setXYZ(i, tv.x, tv.y, tv.z); tv.normalize(); cn.setXYZ(i, tv.x, tv.y, tv.z); }
+      put(core, mHeart, x, cy, z);
+      const lo = cards(), hi = cards(), n = Math.round(170 * r / 0.4), s0 = 0.14 + r * 0.22;
+      // each card faces out of the bush, give or take, so they cover it instead of lying edge-on
+      for (let i = 0; i < n; i++) { const u = BQ(-0.3, 1), a = BQ(0, 6.3), sr = Math.sqrt(1 - u * u), rr = r * BQ(0.68, 1.04), c = V(Math.cos(a) * sr * rr, u * rr * sq, Math.sin(a) * sr * rr), on = V(Math.cos(a) * sr, u + 0.35, Math.sin(a) * sr).normalize(), s = s0 * BQ(0.8, 1.2);
+        tm.lookAt(on, ZERO, UP).multiply(M2.makeRotationFromEuler(te.set(BQ(-0.7, 0.7), BQ(-0.7, 0.7), BQ(0, 6.3)))); const vs = QD.map(([qx, qy]) => V(qx * s, qy * s, 0).applyMatrix4(tm).add(c)), into = u > 0.5 ? hi : lo;
+        for (const t of TRI) for (const j of t) { into.P.push(vs[j].x, vs[j].y, vs[j].z); into.N.push(on.x, on.y, on.z); into.U.push(QD[j][2], QD[j][3]); } }
+      put(geo(lo), mFol, x, cy, z); if (hi.P.length) put(geo(hi), mFolTop, x, cy, z); };
+    const flower = (hx, hy, hz, mPet, s) => { const tilt = BQ(0.25, 0.6), turn = BQ(-0.6, 0.6);
+      for (let k = 0; k < 5; k++) { const g = new T.SphereGeometry(0.05 * s, 6, 3); g.scale(1, 0.24, 0.56); g.translate(0.048 * s, 0, 0); g.rotateZ(0.42); g.rotateY(k * 2 * PI / 5 + BQ(-0.15, 0.15)); g.rotateX(tilt); g.rotateY(turn); put(g, mPet, hx, hy, hz); }
+      put(new T.SphereGeometry(0.022 * s, 6, 4), mEye, hx, hy + 0.012, hz); };
+    const clump = (x, z, mPet) => { for (let i = 0; i < 11; i++) { const L = BQ(0.24, 0.4), g = new T.ConeGeometry(0.032, L, 4); g.scale(1, 1, 0.3); g.translate(0, L / 2, 0); g.rotateZ(BQ(0.25, 0.75)); put(g, mStrap, x + BQ(-0.06, 0.06), 0.33, z + BQ(-0.06, 0.06), BQ(0, 6.3)); } // strap leaves, arching out
+      for (let i = 0; i < 6; i++) { const a = BQ(0, 6.3), lean = BQ(0.05, 0.3), h = BQ(0.3, 0.52), hx = x + Math.sin(a) * h * Math.sin(lean), hz = z + 0.04 + Math.cos(a) * h * Math.sin(lean), hy = 0.34 + h * Math.cos(lean);
+        const st = new T.CylinderGeometry(0.007, 0.01, h, 4); st.translate(0, h / 2, 0); st.rotateX(lean); st.rotateY(a); put(st, mStalk, x, 0.34, z + 0.04); // leaning out the way its head was placed
+        flower(hx, hy, hz, mPet, BQ(0.85, 1.15)); } };
+    for (const sd of [-1, 1]) { for (let i = 0; i < 5; i++) shrub(sd * (5.08 + i * 1.18), -13.06 + BQ(-0.04, 0.04), BQ(0.33, 0.43));
+      for (let i = 0; i < 4; i++) clump(sd * (5.67 + i * 1.18), -12.82, (i + (sd > 0 ? 1 : 0)) % 2 ? mCream : mRed); }
   });
 
   // ---- colours: the realm's, hanging on the front; one has come down
