@@ -14,7 +14,7 @@ const build = (look) => (look.model && MODELS[look.model] ? buildModel(look) : b
 
 // Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and
 // not at all past STEP_FAR, and only so many at once (a crowd on a phone). Levels are first guesses: the owner's ear decides.
-const STEP_VOL = 0.2, STEP_RUN = 0.27, STEP_OTHER = 0.4, STEP_FAR = 10; // (owner, 30 Nov 2026: the first levels, 0.5 / 0.68 / 0.55 / 16, were too loud and distracting)
+const STEP_VOL = 0.2, STEP_RUN = 0.27, STEP_OTHER = 0.7, STEP_FAR = 12; // (owner, 30 Nov 2026: the first levels, 0.5 / 0.68 / 0.55 / 16, were too loud and distracting; then others' at 0.4 / 10 m could not be heard)
 let stepBusy = 0, stepT = 0;
 function footstep(c) {
   if (!c.root.visible || G.paused || c.quietFeet) return;
@@ -25,7 +25,7 @@ function footstep(c) {
     const p = G.player; if (!p) return;
     const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d > STEP_FAR) return;
     if (G.time - stepT > 0.2) { stepT = G.time; stepBusy = 0; } if (++stepBusy > 2) return; // at most two others' steps in a fifth of a second
-    vol *= STEP_OTHER * (1 - d / STEP_FAR) ** 1.5;
+    vol *= STEP_OTHER * (1 - d / STEP_FAR);
   }
   if (hard && run) vol *= 1.1;
   SFX.step(kind, vol, 1 / Math.sqrt(c.scale || 1)); // big figures a little lower, small ones (the boy) a little higher
