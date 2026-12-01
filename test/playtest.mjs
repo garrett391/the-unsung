@@ -105,7 +105,7 @@ if (at('door')) {
   log('sealed', await play(8, { until: stageIs('ascent') })); await page.evaluate(() => { G.auto = false; });
   await play(4); await page.waitForTimeout(4500); await shot('00e-after'); await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('00f-after-descent');
   await play(30, { bot: true, to: [-110, -20], until: "G.player.pos.z>-40" }); await shot('00g-after-rotunda');
-  await play(30, { bot: true, to: [-110, -20], until: "G.cinematic" }); await play(1.6); await shot('00h-she-is-gone');
+  await play(30, { bot: true, to: [-110, -20], until: "G.player.pos.z>-26.8" }); await play(0.8); await shot('00h-she-is-gone'); // (a thought by the column; no pan to it any more)
   await play(30, { until: "G.player.controlEnabled" }); await play(10, { bot: true, to: [-110, 0.5], until: "G.player.pos.z>-8" }); await shot('00i-after-gallery');
   log('out', await play(40, { bot: true, to: [-110, 0.5], until: "G.level.site==='fore'" }));
   await play(4); await page.waitForTimeout(4500); await shot('00j-the-court-after'); await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('00k-the-court-after');

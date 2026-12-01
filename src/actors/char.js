@@ -14,7 +14,7 @@ const build = (look) => (look.model && MODELS[look.model] ? buildModel(look) : b
 
 // Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and
 // not at all past STEP_FAR, and only so many at once (a crowd on a phone). Levels are first guesses: the owner's ear decides.
-const STEP_VOL = 0.5, STEP_RUN = 0.68, STEP_OTHER = 0.55, STEP_FAR = 16;
+const STEP_VOL = 0.2, STEP_RUN = 0.27, STEP_OTHER = 0.4, STEP_FAR = 10; // (owner, 30 Nov 2026: the first levels, 0.5 / 0.68 / 0.55 / 16, were too loud and distracting)
 let stepBusy = 0, stepT = 0;
 function footstep(c) {
   if (!c.root.visible || G.paused || c.quietFeet) return;
@@ -24,7 +24,7 @@ function footstep(c) {
   if (c !== G.player) {
     const p = G.player; if (!p) return;
     const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d > STEP_FAR) return;
-    if (G.time - stepT > 0.2) { stepT = G.time; stepBusy = 0; } if (++stepBusy > 4) return; // at most four others' steps in a fifth of a second
+    if (G.time - stepT > 0.2) { stepT = G.time; stepBusy = 0; } if (++stepBusy > 2) return; // at most two others' steps in a fifth of a second
     vol *= STEP_OTHER * (1 - d / STEP_FAR) ** 1.5;
   }
   if (hard && run) vol *= 1.1;
@@ -70,8 +70,8 @@ export class Char {
     this.strafe = sa; this.strafeS = damp(this.strafeS, f, 12, dt); this.phase += (sp * 1.72 * dt * bk * (this.gait || 1)) / this.scale; // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
     // A foot lands at each end of the stride (sin(phase) at +1 or -1): that is when a step sounds.
     const k = Math.floor((this.phase - PI / 2) / PI);
-    if (k !== this.stepK && this.stepK != null && this.speedN > 0.12) footstep(this);
-    this.stepK = k;
+    if (k !== this.footK && this.footK != null && this.speedN > 0.12) footstep(this); // (footK, not stepK: Extra has a stepK of its own)
+    this.footK = k;
   }
   animate(dt, time) {
     this.pos.y = G.level && G.level.ground ? G.level.ground(this.pos.x, this.pos.z) : 0; // pos.y is the ground under him: zero everywhere but in open country

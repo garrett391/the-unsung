@@ -400,8 +400,7 @@ stage('ascent', {
     G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true;
     await d.until(() => P.pos.z > HALLS.z - 43.5); ui.thought('The glass is gone. ...And the dead.', 5); // as he comes out into the rotunda
     await d.until(() => P.pos.z > HALLS.z - 27.2);
-    ui.thought('She was here. ...She died here.', 5); // (owner, Nov 2026: a thought, so the look at an empty column has a reason; a draft)
-    await glance(d, ...hx(-2.95, -25.2), { from: hx3(0.9, 1.5, -22.0), y: 0.7, hold: 3.2 }); // where she sat: bare stone
+    ui.thought('She was here. ...She died here.', 5); // by the column where she sat (owner, 30 Nov 2026: no pan to it; he just thinks it; a draft)
     await d.until(() => P.pos.z > HALLS.z - 1.4);
     P.controlEnabled = false; ui.fade(1, 2.2); await d.wait(2.4); motes();
     G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [...fx(0, -15.4), 0], corin: null });
