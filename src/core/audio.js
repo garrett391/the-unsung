@@ -98,8 +98,13 @@ export function forgetMusic() { for (const k of [...bufs.keys()]) if (!(mus && m
 // kind has a few takes; one is picked at random, never the same twice running, at a slightly
 // varied pitch. Until they have loaded, or if they fail to, the synthesized versions play.
 const TAKES = { hit: 5, big: 3, clang: 4, parry: 4 }, takes = {}, lastTake = {};
+// Footsteps (docs/music.md has the sources): cut from two of Nox_Sound's recordings, one step to a file, evened out.
+// 'sand' is a walk, 'run' a run on the same sand, 'gravel' a walk on gravel (also standing in for stone, until there is a stone recording).
+const STEPS = { sand: 10, run: 9, gravel: 6 };
 function loadTakes() {
-  for (const k in TAKES) { takes[k] = []; for (let i = 1; i <= TAKES[k]; i++) fetch(`${BASE}sfx/${k}${i}.wav`).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then((buf) => takes[k].push(buf)).catch(() => {}); }
+  const get = (k, url) => fetch(url).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then((buf) => takes[k].push(buf)).catch(() => {});
+  for (const k in TAKES) { takes[k] = []; for (let i = 1; i <= TAKES[k]; i++) get(k, `${BASE}sfx/${k}${i}.wav`); }
+  for (const k in STEPS) { takes['step-' + k] = []; for (let i = 1; i <= STEPS[k]; i++) get('step-' + k, `${BASE}sfx/step-${k}${i}.mp3`); }
 }
 // Longer recorded effects that a scene starts and stops: SFX.quake() returns a stop(fade).
 const LONG = { quake: 'sfx/quake.mp3' }, longs = {};
@@ -165,6 +170,8 @@ export const SFX = {
   shatter: () => { noise(0.55, 0.2, 9000, 3200, 'highpass', 0.9); steel(2300, 0.09, 0.5); steel(3400, 0.07, 0.38); steel(1650, 0.07, 0.7); }, // a glass blade breaking (synthesized, unheard)
   parry: () => { if (!take('parry', 1.0, 1.06)) { steel(560, 0.13, 0.32); noise(0.28, 0.16, 6000, 2200, 'bandpass', 1.2); } tone(140, 0.16, 'triangle', 0.22, 70); },
   roll: () => noise(0.26, 0.14, 250, 800, 'bandpass', 0.8),
+  // A foot landing (kind: 'sand', 'run' or 'gravel'; no synthesized fallback: until they load, steps are silent).
+  step: (kind, vol, rate = 1) => take('step-' + kind, vol, rate),
   // The captain is struck: a dull blow to the body and a shiver of mail. No pitched tone (owner, Nov 2026: the old falling sawtooth sounded like an 8-bit game).
   hurt: () => { noise(0.2, 0.6, 420, 80, 'lowpass', 0.9); noise(0.1, 0.1, 5600, 3200, 'bandpass', 1.4); },
   // A javelin striking home: the point knocking on plate (a recorded clang, pitched well down and quiet) over a hard short thud.

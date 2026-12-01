@@ -116,6 +116,21 @@ In use (Nov 2026): **20 Sword Sound Effects (Attacks and Clashes)** by StarNinja
 - Chosen by measurement (length, onset, decay), not by ear: the session can't listen. If a take sounds wrong, delete its file and lower the count in `TAKES`.
 - `quake.mp3`: the vault shaking in the false ending, supplied by the owner (Nov 2026; source not recorded). Loudness-normalized to -16 LUFS, true peak -1.5 dB (two-pass `loudnorm`, linear), 24 kHz, 128 kbps. Twelve seconds: it hits at about 0.5 s and holds; `SFX.quake()` starts it with the first tremor and the scene fades it over 1.2 s when the Usurper lands. Its level (1.6 in `SFX.quake`) is unheard.
 
+### Footsteps (1 Dec 2026)
+
+Two recordings by Nox_Sound on Freesound, both CC0, found and downloaded by the owner:
+
+- "Footsteps_Mountain_Boots_Wet_Sand_Sequence_Mono.wav": https://freesound.org/people/Nox_Sound/sounds/564893/
+- "Footsteps_Mountain_Boots_Gravel_Mono.wav": https://freesound.org/people/Nox_Sound/sounds/556002/
+
+They were cut into single steps (each found where its loudness rises sharply), with a 4 ms fade in, a fade out over the last 45% and a high-pass at 45 Hz. Each step's first 150 ms was evened out to the same level (-22 dB RMS, peaks under -1 dB), and saved as mono 44.1 kHz VBR MP3s, about 8 KB each (200 KB in all).
+
+- `step-sand1-10`: the walk at the start of the sand recording (0 to 20 s), which the owner liked best. 0.5 s each.
+- `step-run1-9`: its run section (27.6 to 34.4 s), 0.34 s each, since run steps come 0.38 s apart.
+- `step-gravel1-6`: the gravel walk (0 to 12 s). The run in that recording is a continuous crunch with no separate steps, and its later section is louder scuffs and scrapes, so neither was used.
+
+`SFX.step(kind, vol, rate)` plays them, and `footstep()` in `src/actors/char.js` calls it as each foot lands: at either end of the stride, when sin(phase) reaches ±1. Sand is used on the frontier, the wash, the hollow and the ruins' court; gravel in the waystation yard, the forecourt, the halls and the vault. Gravel stands in for stone there until a stone recording is found. The captain's steps are at full level. Anyone else's fall away with distance from him and stop at 16 m, with at most four in any fifth of a second. Bigger figures are pitched a little lower. The levels (`STEP_VOL`, `STEP_RUN`, `STEP_OTHER` in `char.js`) are first guesses, unheard. Still wanted: stone footsteps, and a mail or armour jingle to layer under a run.
+
 Other sources, not yet used:
 
 - Medieval Sound Effects: Weapon Impacts (CC0, real blade and haft clashes): https://opengameart.org/node/146863

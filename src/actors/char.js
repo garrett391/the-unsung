@@ -6,10 +6,30 @@ import { buildModel, MODELS } from './model.js';
 import { sample, locoPose } from './anim.js';
 import { TEX } from '../gfx/materials.js';
 import { drip } from '../gfx/fx.js';
+import { SFX } from '../core/audio.js';
 
 const tmpA = new T.Vector3(), tmpB = new T.Vector3(), GORE = new T.Color(0x470a0d);
 // A look that names an authored model wears it once it has loaded (actors/model.js); until then, and otherwise, the figure is built in code.
 const build = (look) => (look.model && MODELS[look.model] ? buildModel(look) : buildHumanoid(look));
+
+// Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and
+// not at all past STEP_FAR, and only so many at once (a crowd on a phone). Levels are first guesses: the owner's ear decides.
+const STEP_VOL = 0.5, STEP_RUN = 0.68, STEP_OTHER = 0.55, STEP_FAR = 16;
+let stepBusy = 0, stepT = 0;
+function footstep(c) {
+  if (!c.root.visible || G.paused || c.quietFeet) return;
+  const L = G.level, site = L && L.site, hard = site === 'way' || site === 'halls' || site === 'fore' || (site === 'ruins' && L.doorMode); // packed earth and stone (gravel stands in for stone)
+  const run = c.speedN > 0.72, kind = hard ? 'gravel' : run ? 'run' : 'sand';
+  let vol = (run ? STEP_RUN : STEP_VOL) * Math.min(1, 0.45 + c.speedN * 0.7);
+  if (c !== G.player) {
+    const p = G.player; if (!p) return;
+    const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d > STEP_FAR) return;
+    if (G.time - stepT > 0.2) { stepT = G.time; stepBusy = 0; } if (++stepBusy > 4) return; // at most four others' steps in a fifth of a second
+    vol *= STEP_OTHER * (1 - d / STEP_FAR) ** 1.5;
+  }
+  if (hard && run) vol *= 1.1;
+  SFX.step(kind, vol, 1 / Math.sqrt(c.scale || 1)); // big figures a little lower, small ones (the boy) a little higher
+}
 
 // Shared body: transform, pose blending, locomotion phase, trail and hit flash.
 export class Char {
@@ -48,6 +68,10 @@ export class Char {
       this.pvx = this.vel.x; this.pvz = this.vel.z; this.pface = this.face;
     }
     this.strafe = sa; this.strafeS = damp(this.strafeS, f, 12, dt); this.phase += (sp * 1.72 * dt * bk * (this.gait || 1)) / this.scale; // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
+    // A foot lands at each end of the stride (sin(phase) at +1 or -1): that is when a step sounds.
+    const k = Math.floor((this.phase - PI / 2) / PI);
+    if (k !== this.stepK && this.stepK != null && this.speedN > 0.12) footstep(this);
+    this.stepK = k;
   }
   animate(dt, time) {
     this.pos.y = G.level && G.level.ground ? G.level.ground(this.pos.x, this.pos.z) : 0; // pos.y is the ground under him: zero everywhere but in open country
