@@ -11,7 +11,7 @@ import { FRONT } from '../world/front.js';
 import { WASH, WAGONS, CASKS, WAREA } from '../world/wash.js';
 import { HOLLOW, HAREA, HDOOR, glassMan, onTrack } from '../world/hollow.js';
 import { PZ, C, P as pose, eClip } from '../actors/anim.js';
-import { FX, shock, clearBlood, blood } from '../gfx/fx.js';
+import { FX, shock, clearBlood, blood, beam } from '../gfx/fx.js';
 import { coarse, opts } from '../core/input.js';
 import { makeStretchers } from './stretchers.js';
 import { CL } from '../actors/anim.js';
@@ -287,7 +287,7 @@ stage('door', {
     if (!floorCam) floorCam = [hall(body[0] + 2), 0.42, deep(body[1])];
     const floorLook = [lerp(body[0], tx, 0.4), 0.95, lerp(body[1], tz, 0.4)];
     cam.shot(floorCam, floorLook); cam.shot([lerp(floorCam[0], body[0], 0.1), 0.4, lerp(floorCam[2], body[1], 0.1)], [lerp(body[0], tx, 0.5), 0.9, lerp(body[1], tz, 0.5)], 5);
-    P.state = 'loco'; go(tx, tz, 1.3, 6).catch(() => {});
+    P.state = 'loco'; go(tx, tz, 1.3, 6).then(() => { if (P.calm && !P.walk) return turn(P, PI, 0.5); }).catch(() => {}); // (and if he gets there, he stands facing it)
     await d.wait(2.7); // a few steps
     // The vault shakes: a tremor more than a jolt (owner: keep the camera steadier). He stops and
     // looks about him, at the wall beside him and then up into the roof, in two closer shots.
@@ -304,28 +304,38 @@ stage('door', {
       SFX.boom(); quake = 0.11;
       const c2 = pick(rel(1.0, -1.7 * sd, 0.75), rel(1.0, 1.7 * sd, 0.75), rel(1.9, 0, 0.75)), up = [P.pos.x, 2.2, P.pos.z]; cam.shot(c2, up); cam.shot([c2[0], 0.7, c2[2]], [P.pos.x, 2.5, P.pos.z], 2.4);
       await look(-0.55 * sd, -0.5, 0.6); await d.wait(1.0); } // from low at his other side: up at the roof, grit coming down past him
-    // Back on the floor behind the body: he has his back to it, and the glass in it lights.
+    // The Door answers (owner, 2 Dec 2026: it wasn't clear why it opened, coming after he was already up). Now it is the Door
+    // that gets him up, and is seen to: the seal strains and breaks in front of the captain, the leaves draw apart, and a
+    // shaft of its light goes down the hall to the body. The glass in him lights where it touches; it hauls him up by it.
+    // So what has to be done with him is plain: back through there. No swoosh or chime on any of it (owner): the vault's
+    // rumble carries it, with a dull blow as the seal goes.
+    const SEAL = new T.Vector3(0, 3.3, -27.55), chest = (v) => v.set(U.pos.x, U.pos.y + U.yoff + 1.15 * U.scale, U.pos.z);
+    const doorFrom = (x) => new T.Vector3(clamp(x, -1.5, 1.5), 3.3, -27.9); // where in the doorway a shaft starts: on the body's side of the captain, and high, so it goes by him, not through him
+    look(0, 0, 0.5).catch(() => {}); turn(P, PI, 0.6).catch(() => {});
+    { const sd = side(P.pos.x, 1.2), cz = deep(Math.min(P.pos.z + 3.4, -19.5)); cam.shot([hall(P.pos.x + 1.2 * sd), 1.95, cz], [0, 2.9, -27.5]); cam.shot([hall(P.pos.x + 1.0 * sd), 2.0, cz - 0.7], [0, 3.2, -27.5], 3.4); }
+    quake = 0.13; await d.tween(0.9, (u) => { G.level.flare = Math.max(G.level.flare, 0.25 + u * 0.5); if (Math.random() < 0.3 + u * 0.6) FX.sparks.emit(SEAL, 1, 1.5 + u * 2, 0xffe2a0, 0.5, { boost: 2 }); }); // the seal strains
+    SFX.boom(); G.shake = 0.3; G.level.flare = 1; P.calm = false; FX.sparks.emit(SEAL, 60, 5, 0xffe2a0, 0.9, { boost: 2 }); FX.grit.emit(SEAL, 30, 4, 0x9a8a58, 1.2); // and goes: the chains fall away
+    d.tween(1.5, (u) => G.level.sealBreak(u * 1.5)).catch(() => {});
+    await d.wait(0.25);
+    await d.tween(1.7, (u) => { G.level.doorOpen(u); if (Math.random() < 0.6) FX.sparks.emit(new T.Vector3(rnd(-1.8, 1.8), rnd(0.3, 6), -27.5), 1, 0.5, 0x9ff0e0, 1.2, { grav: -0.5, vz: 1.5, spread: 0.3, boost: 2 }); });
+    await d.wait(0.35);
+    // From the floor behind the body again: the light comes down the hall past him and finds it.
+    const bx = body[0] + (body[0] - P.pos.x >= 0 ? 1.1 : -1.1), ray = beam(doorFrom(bx), new T.Vector3(body[0], 0.3, body[1])), tip = new T.Vector3();
     cam.shot(floorCam, [floorLook[0], 0.8, floorLook[2]]); cam.shot([floorCam[0], 0.46, floorCam[2] + 0.3], floorLook, 3);
-    look(0, 0, 0.5).catch(() => {}); await d.wait(0.5);
-    SFX.flame(); lit = true; U.flash = 1; shock(U.pos, 2.6, 0x9ff0e0); FX.sparks.emit(new T.Vector3(U.pos.x, 0.4, U.pos.z), 50, 3, 0x9ff0e0, 1.3, { grav: -2, spread: 0.6, boost: 2 });
+    await d.tween(0.4, (u) => { ray.u = u * u; });
+    SFX.top(); lit = true; U.flash = 1; G.shake = Math.max(G.shake, 0.2); shock(U.pos, 2.6, 0x9ff0e0); FX.sparks.emit(new T.Vector3(U.pos.x, 0.4, U.pos.z), 50, 3, 0x9ff0e0, 1.3, { grav: -2, spread: 0.6, boost: 2 });
     d.tween(1.2, (u) => { U.eyeK = u * 2.4; }).catch(() => {});
     await d.wait(1.3);
-    // He turns. Over his shoulder: the Usurper is hauled up off the floor by the glass in him, hangs, and drops onto his feet.
-    P.calm = false;
+    // He turns. Over his shoulder: the Usurper is hauled up off the floor on the light, hangs, and drops onto his feet.
     { const ax = (U.pos.x - P.pos.x) / (flat(P, U) || 1), az = (U.pos.z - P.pos.z) / (flat(P, U) || 1), sd = side(P.pos.x - ax * 2.1, -az * 0.9);
       const cx = hall(P.pos.x - ax * 2.1 - az * 0.9 * sd), cz = deep(P.pos.z - az * 2.1 + ax * 0.9 * sd); cam.shot([cx, 1.7, cz], [U.pos.x, 0.7, U.pos.z]); cam.shot([cx + ax * 0.5, 1.65, cz + az * 0.5], [U.pos.x, 1.7, U.pos.z], 3.2); }
     turn(P, P.angleTo(U), 0.8).catch(() => {});
-    U.face = U.angleTo(P); U.play(CL.rise, 0.3);
-    await d.tween(2.4, (u) => { U.yoff = 0.34 * U.scale * Math.sin(Math.min(1, u / 0.85) * PI / 2); U.hp = Math.max(U.hp, U.maxHp * 0.6 * u); if (Math.random() < 0.5) FX.sparks.emit(new T.Vector3(U.pos.x + rnd(-0.9, 0.9), 0.1, U.pos.z + rnd(-0.9, 0.9)), 1, 0.6, 0x9ff0e0, 0.9, { grav: -3.5, spread: 0.1 }); });
-    await d.tween(0.2, (u) => { U.yoff = 0.34 * U.scale * (1 - u * u); });
+    U.face = U.angleTo(P); U.play(CL.rise, 0.3); const t0y = ray.to.y;
+    await d.tween(2.4, (u) => { U.yoff = 0.34 * U.scale * Math.sin(Math.min(1, u / 0.85) * PI / 2); U.hp = Math.max(U.hp, U.maxHp * 0.6 * u); const e = Math.min(1, u / 0.6); chest(tip); ray.to.set(lerp(body[0], tip.x, e), lerp(t0y, tip.y, e), lerp(body[1], tip.z, e)); // the shaft comes up with him, to his breast
+      if (Math.random() < 0.5) FX.sparks.emit(new T.Vector3(U.pos.x + rnd(-0.9, 0.9), 0.1, U.pos.z + rnd(-0.9, 0.9)), 1, 0.6, 0x9ff0e0, 0.9, { grav: -3.5, spread: 0.1 }); });
+    ray.end(0.5); await d.tween(0.2, (u) => { U.yoff = 0.34 * U.scale * (1 - u * u); }); // it lets him go, and he drops
     U.yoff = 0; quake = 0; G.shake = 0.3; SFX.boom(); hush(1.2); playMusic('blade', { fade: 0.4, cross: 0.2 }); shock(U.pos, 3.4, 0x9ff0e0); FX.dust.emit(U.pos, 16, 2.6, 0x8a93a6, 0.7, { flat: 1, grav: -1 }); G.level.flare = 0.7; // he lands
     await d.wait(0.75); rumble();
-    // And the Door answers him: the seal breaks, the chains go, and the leaves slide apart into the stone. Now he can be put through it.
-    { const near = Math.max(P.pos.z, U.pos.z), cx = P.pos.x + U.pos.x >= 0 ? -1.7 : 1.7; cam.shot([cx, 2.0, deep(near + 4.5)], [0, 2.9, -27.4]); cam.shot([cx * 0.8, 2.1, deep(near + 3.8)], [0, 3.1, -27.4], 3); }
-    await d.wait(0.5); const sealAt = new T.Vector3(0, 3.3, -27.55);
-    SFX.shatter(); SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(sealAt, 60, 5, 0xffe2a0, 0.9, { boost: 2 }); FX.grit.emit(sealAt, 30, 4, 0x9a8a58, 1.2); G.level.doorOpen(0.001);
-    await d.tween(1.7, (u) => { G.level.doorOpen(u); if (Math.random() < 0.6) FX.sparks.emit(new T.Vector3(rnd(-1.8, 1.8), rnd(0.3, 6), -27.5), 1, 0.5, 0x9ff0e0, 1.2, { grav: -0.5, vz: 1.5, spread: 0.3, boost: 2 }); });
-    await d.wait(0.6);
     U.stop(0.3); U.set('circle'); U.hurtAmt = 0.55; U.eyeK = 1.5; U.phase2 = true; U.cd = 1.3; U.hp = Math.max(U.hp, U.maxHp * 0.6); // up again, straighter, and angrier
     P.face = P.angleTo(U); wall = Math.max(VAULT, P.pos.z + 0.05);
     G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true; P.inv = 0; G.freezeAI = false; G.boss = U;
@@ -333,16 +343,17 @@ stage('door', {
     // it ends only if he is brought down on the ward before the Door. Anywhere else the glass has him up
     // again, in play, with less left in him. A thought says so, the objective names the Door and the ward pulses.
     // (Dec 2026) Now that it is open he keeps away from it: while he is not being pressed (no blow of the captain's reaching him for
-    // 1.2 s) he edges back out of the ward, the deeper in the quicker, so he has to be driven onto it, not just fought where he stands.
+    // 1.2 s) he steps back out of the ward, the deeper in the quicker, so he has to be driven onto it, not just fought where he stands.
     let hitT = -9; const offHit = G.on((k, e) => { if (k === 'landed' && e.enemy === U) hitT = G.time; });
-    const shy = d.every((dt) => { if (G.freezeAI || (U.state !== 'circle' && U.state !== 'chase') || G.time - hitT < 1.2) return; const k = clamp((-19.6 - U.pos.z) / 2.2, 0, 1); if (k > 0) U.pos.z += dt * 1.1 * k; });
+    const shy = d.every((dt) => { if (G.freezeAI || (U.state !== 'circle' && U.state !== 'chase') || G.time - hitT < 1.2) return; const k = clamp((-19.6 - U.pos.z) / 2.2, 0, 1); if (k > 0) U.vel.z += dt * 6.6 * k; }); // (into his velocity, which his own footwork damps at 6 a second: about 1.1 m/s at the deepest, and he steps it, where moving him outright slid him)
     ui.objective('Drive him through the Door'); let bt = 1.5; const beat = d.every((dt) => { if ((bt -= dt) <= 0) { bt = 2.6; shock(new T.Vector3(0, 0, -24), 2.0, 0x9ff0e0); } }); // a ring runs out over the ward every few seconds (the waypoint beam would hide him and the Door)
     ui.thought("He won't stay down. ...Through the Door, then.", 5);
     for (let ups = 0; ; ups++) {
       await d.until(() => U.hp <= 1); if (U.pos.z < -20.8) break;
       U.open = false; U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; U.set('down'); U.st = -1e6; U.hurtAmt = 0.3; U.play(CL.kneel, 0.25); G.slow = Math.max(G.slow, 0.5); // to his knees again
       await d.wait(1.4); if (!ups) ui.thought('Not here. Into the Door.', 4.5);
-      SFX.flame(); U.flash = 1; G.shake = Math.max(G.shake, 0.15); G.level.flare = Math.max(G.level.flare, 0.5); shock(U.pos, 2.6, 0x9ff0e0); FX.sparks.emit(new T.Vector3(U.pos.x, 0.4, U.pos.z), 36, 3, 0x9ff0e0, 1.1, { grav: -2, spread: 0.6, boost: 2 });
+      const again = beam(doorFrom(U.pos.x), chest(new T.Vector3())); await d.tween(0.3, (u) => { again.u = u * u; }); d.wait(1.1).then(() => again.end(0.5)).catch(() => again.end(0.1)); // the Door's light finds him again, wherever he is
+      SFX.top(); U.flash = 1; G.shake = Math.max(G.shake, 0.15); G.level.flare = Math.max(G.level.flare, 0.5); shock(U.pos, 2.6, 0x9ff0e0); FX.sparks.emit(new T.Vector3(U.pos.x, 0.4, U.pos.z), 36, 3, 0x9ff0e0, 1.1, { grav: -2, spread: 0.6, boost: 2 });
       U.stop(0.9); await d.tween(1.0, (u) => { U.hp = Math.max(U.hp, U.maxHp * 0.35 * u); }); // and the glass has him up
       U.set('circle'); U.hurtAmt = 0.55; U.cd = 0.8;
     }
@@ -351,16 +362,19 @@ stage('door', {
     playMusic('sealed', { loop: false, cross: 2, fade: 1.2 }); // it opens very quietly and builds through the sealing and the cards that follow
     U.stagDur = 99; U.open = false; U.set('stagger'); U.play(CL.stun, 0.08); U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; G.slow = 1.0; G.shake = 0.25;
     cam.shot([P.pos.x * 0.5 + 1.9, 1.7, Math.min(-19, U.pos.z + 5)], [0, 2.4, -27.6], 1.1);
-    // The last blow drives him back through the open Door (Dec 2026: he used to be drawn up to the shut glass and vanish at it).
-    const x0 = U.pos.x, z0 = U.pos.z; U.face = 0; U.unbound = true; // (past the vault's walkable floor, into the doorway)
-    await d.tween(1.5, (u) => { U.pos.x = lerp(x0, 0, u); U.pos.z = lerp(z0, -27.95, u * u); });
+    // The last blow sends him reeling back onto the ward, and the Door takes him: its light has him by the breast, his heels
+    // leave the floor, and it draws him in through the doorway. (Dec 2026: he used to slide to the glass upright and vanish at it.)
+    const x0 = U.pos.x, z0 = U.pos.z, hold = new T.Vector3(), pull = beam(new T.Vector3(0, 2.7, -28.3), chest(hold)); U.face = 0; U.unbound = true; // (past the vault's walkable floor, into the doorway)
+    await d.tween(0.3, (u) => { pull.u = u * u; }); U.flash = 0.6; G.shake = Math.max(G.shake, 0.2);
+    await d.tween(1.5, (u) => { const e = u * u; U.pos.x = lerp(x0, 0, Math.min(1, u * 1.6)); U.pos.z = lerp(z0, -27.95, e); U.yoff = 0.22 * U.scale * Math.sin(Math.min(1, u * 2.5) * PI / 2); chest(pull.to); G.level.flare = Math.max(G.level.flare, 0.3 + e * 0.5);
+      if (Math.random() < 0.7) FX.sparks.emit(hold.set(U.pos.x + rnd(-0.4, 0.4), rnd(0.2, 1.8), U.pos.z), 1, 0.5, 0x9ff0e0, 0.8, { grav: 0, vz: -4, spread: 0.2, boost: 2 }); });
     const at = new T.Vector3(0, 2.6, -27.6);
-    SFX.flame(); SFX.boom(); G.shake = 0.4; G.level.flare = 1; shock(new T.Vector3(0, 0, -26.4), 4.5, 0x9ff0e0);
+    SFX.boom(); G.shake = 0.4; G.level.flare = 1; shock(new T.Vector3(0, 0, -26.4), 4.5, 0x9ff0e0);
     FX.sparks.emit(at, 140, 8, 0x9ff0e0, 1.4, { grav: -1, spread: 1.2, boost: 2 });
-    U.gone = true; G.boss = null; U.setVisible(false);
+    U.gone = true; G.boss = null; U.setVisible(false); U.yoff = 0; pull.end(0.25);
     await d.wait(0.35); // and it shuts on him: the leaves slide back together and the seal is whole again
     await d.tween(1.0, (u) => G.level.doorOpen(1 - u * u)); G.level.doorOpen(0);
-    SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(new T.Vector3(0, 3.3, -27.55), 50, 3, 0xffe2a0, 0.7, { boost: 2 });
+    SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(SEAL, 50, 3, 0xffe2a0, 0.7, { boost: 2 });
     cam.shot([0.6, 1.6, -20.5], [0, 3.1, -27.8], 4);
     // What the seal costs: everything of his goes in with him. It is not run backwards (owner, 30 Nov 2026: it must not read
     // as time rewinding): motes stream into the glass, the blood is drawn off the floor into it and the stains fade where
@@ -390,7 +404,7 @@ stage('door', {
     G.resetWorld({ site: 'fore', sky: ['ember', 'evening'], player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
     cam.shot(fx3(2.2, 5.4, 12.2), fx3(-0.4, 4.6, -13)); cam.shot(fx3(1.2, 4.6, 7.4), fx3(-0.2, 4.2, -13), 13); ui.fade(0, 1.6, PALE);
     const mote = new T.Vector3(), lift = d.every((dt) => { for (let i = 0; i < 7; i++) if (Math.random() < dt * 60) FX.sparks.emit(mote.set(FORE.x + rnd(-10, 10), rnd(0.1, 1.4), FORE.z + rnd(-12, 13)), 1, 0.4, 0x9ff0e0, 1.9, { grav: -1.6, vz: -5.5, spread: 0.1, boost: 2.6 }); });
-    await d.wait(1.8); SFX.flame(); shock(new T.Vector3(FORE.x, 0, FORE.z - 11.5), 5, 0x9ff0e0);
+    await d.wait(1.8); shock(new T.Vector3(FORE.x, 0, FORE.z - 11.5), 5, 0x9ff0e0);
     const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u)));
     await d.wait(2.9); ui.fade(1, 0.5, PALE); await d.wait(0.55);
     G.level.setAfter(true); lift(); ui.fade(0, 1.6, PALE);

@@ -151,7 +151,7 @@ class Stains {
 }
 const ZERO = new T.Matrix4().makeScale(0, 0, 0), tmpM = new T.Matrix4(), tmpN = new T.Matrix4(), tmpC = new T.Color(), UPV = new V3(0, 1, 0);
 const tmpS = new V3();
-export const FX = { sparks: null, dust: null, blood: null, gouts: null, stains: null, puff: null, grit: null, shocks: [] };
+export const FX = { sparks: null, dust: null, blood: null, gouts: null, stains: null, puff: null, grit: null, shocks: [], beams: [] };
 export function initFx() {
   FX.sparks = new Parts(500, 0.22, true); FX.dust = new Parts(320, 0.5, false);
   FX.puff = new Parts(200, 2.5, false, 0.9, TEX.glow, true); // big soft billows that thin out (a raider bursting up out of the sand)
@@ -206,7 +206,26 @@ export function poof(p, k = 1) {
   FX.dust.emit(tmpP.set(p.x, gy + 0.1, p.z), Math.round(16 * k), 3.4 * k, SAND, 0.7, { flat: 1, grav: -1, up: 0.4, spread: 0.3 });
   FX.grit.emit(tmpP.set(p.x, gy + 0.2, p.z), Math.round(30 * k), 2.8 * k, GRIT, 1.1, { up: 3.6 * k, spread: 0.3 });
 }
+// A shaft of light from one point to another (the Glass Door reaching for what is its own): a thin hot core in two soft
+// sleeves, additive, shivering a little. `b.u` is how far along it has reached (0 to 1), `b.k` how bright; move `b.to`
+// to keep it on something. `b.end(sec)` fades it out and removes it. clearBeams() drops any left (resetWorld).
+const BEAM_G = new T.CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, 0.5, 0), tmpQ = new T.Quaternion();
+export function beam(from, to, color = 0x9ff0e0) {
+  const g = new T.Group(), c = new T.Color(color), mats = [[0.035, 2.2, 1], [0.13, 0.8, 0.45], [0.42, 0.5, 0.2]].map(([r, gain, op]) => {
+    const m = new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(1, 1, 1), r < 0.05 ? 0.6 : 0).multiplyScalar(gain), transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
+    const mesh = new T.Mesh(BEAM_G, m); mesh.scale.set(r, 1, r); mesh.userData = { r, op }; mesh.frustumCulled = false; g.add(mesh); return m; });
+  const b = { g, mats, from: from.clone(), to: to.clone(), u: 0, k: 1, t: 0, out: 0, end(sec = 0.5) { b.out = Math.max(0.01, sec); b.k0 = b.k; } };
+  G.scene.add(g); FX.beams.push(b); return b;
+}
+export const clearBeams = () => { for (const b of FX.beams) { G.scene.remove(b.g); for (const m of b.mats) m.dispose(); } FX.beams.length = 0; };
 export function updateFx(dt) {
+  for (let i = FX.beams.length - 1; i >= 0; i--) {
+    const b = FX.beams[i]; b.t += dt; if (b.out) { b.k -= (b.k0 / b.out) * dt; if (b.k <= 0) { G.scene.remove(b.g); for (const m of b.mats) m.dispose(); FX.beams.splice(i, 1); continue; } }
+    tmpD.subVectors(b.to, b.from); const len = tmpD.length() * b.u; b.g.visible = len > 0.01; if (!b.g.visible) continue;
+    b.g.position.copy(b.from); b.g.quaternion.copy(tmpQ.setFromUnitVectors(UPV, tmpD.normalize()));
+    const fl = 0.85 + 0.1 * Math.sin(b.t * 31) + 0.05 * Math.sin(b.t * 67 + 1);
+    for (const m of b.g.children) { const w = m.userData.r * (0.9 + 0.1 * Math.sin(b.t * 9 + m.userData.r * 40)); m.scale.set(w, len, w); m.material.opacity = m.userData.op * b.k * fl; }
+  }
   FX.sparks.update(dt); FX.dust.update(dt); FX.puff.update(dt); FX.grit.update(dt); FX.blood.update(dt); FX.gouts.update(dt); FX.stains.update(dt);
   for (let i = FX.shocks.length - 1; i >= 0; i--) {
     const s = FX.shocks[i]; s.t += dt; const u = s.t / 0.45;

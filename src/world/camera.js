@@ -37,13 +37,17 @@ export function updateCamera(dt, snap) {
   } else {
     const sp = Math.hypot(p.vel.x, p.vel.z), sw = cam.swing;
     if (sw && cam.manualT > sw.t) cam.swing = null;
+    else if (sw && G.time - sw.t > 0.8) cam.swing = null; // (against a wall it can't get all the way round)
     else if (sw) { const df = wrap(sw.yaw - cam.yaw); cam.yaw += df * (1 - Math.exp(-14 * dt)); cam.pitch = damp(cam.pitch, 0.3, 14, dt); if (Math.abs(df) < 0.01) cam.swing = null; }
     else if (sp > 1.5 && G.time - cam.manualT > 1.1 && p.state === 'loco') { const df = wrap(Math.atan2(p.vel.x, p.vel.z) + PI - cam.yaw); if (Math.abs(df) < 2.5) cam.yaw += df * (1 - Math.exp(-1.5 * dt)); }
     cLook.set(p.pos.x, 1.3 + p.pos.y, p.pos.z);
   }
   dist *= cam.zoom; const cp = Math.cos(cam.pitch);
   cDes.set(cLook.x + Math.sin(cam.yaw) * cp * dist, cLook.y + Math.sin(cam.pitch) * dist, cLook.z + Math.cos(cam.yaw) * cp * dist);
-  clampCamera(cDes, cLook);
+  const ax = cDes.x - cLook.x, az = cDes.z - cLook.z; clampCamera(cDes, cLook, snap);
+  // Indoors a wall may have turned the camera aside (hallCam). The yaw follows where it really is, so the mouse always starts
+  // from what is on screen: turning away from the wall moves the camera at once, and turning into it is a soft stop.
+  if (indoors() && !p.lock && !cam.swing && (cDes.x - cLook.x !== ax || cDes.z - cLook.z !== az)) { const df = wrap(Math.atan2(cDes.x - cLook.x, cDes.z - cLook.z) - cam.yaw); cam.yaw += df * (snap ? 1 : 1 - Math.exp(-6 * dt)); }
   // Indoors the camera sometimes has to cross over to his other side (his back to a wall, and the spot it held no longer
   // fits): it goes over his head, and a little slower, instead of whipping through him in a tenth of a second.
   let rate = 11; if (indoors() && !snap) { const gap = Math.hypot(cDes.x - cam.pos.x, cDes.z - cam.pos.z); if (gap > 2.5) { cDes.y += Math.min(1.2, (gap - 2.5) * 0.25); rate = 6; } }

@@ -115,31 +115,32 @@ const inAny = (x, z, m) => ALL_AREA.some((R) => (R.r ? Math.hypot(x - R.x, z - R
 // wall faces), so long as that spot still sees him down open floor and isn't on top of him; only then pull in as before.
 const HM = 0.9;
 export const indoors = () => INDOOR;
-function hallCam(p, look) {
+// (Owner, 2 Dec 2026: at either end of the halls, where he comes in, the first version put the camera in front of him and the
+// mouse did nothing: it picked from a few fixed spots and held to the one it was on.) Now it looks round him from the way the
+// camera was asked to face: the nearest direction, either side, down which it can stand off at least MINR with open floor
+// between, as far out as the walls allow. So the camera goes on answering the mouse along a wall, and with his back to an end
+// wall it sits off his shoulder, not before his face. `fresh` (a cut, not a move): no leaning toward where the camera was.
+const MINR = 1.5;
+function hallCam(p, look, fresh) {
   if (inAny(p.x, p.z, HM)) return true;
-  const want = Math.max(2.6, Math.hypot(p.x - look.x, p.z - look.z)), now = G.camera ? G.camera.position : p;
-  let bx = 0, bz = 0, bs = 1e9;
-  const tryAt = (x, z) => {
-    const d = Math.hypot(x - p.x, z - p.z); if (d > 9 || Math.hypot(x - look.x, z - look.z) < 2.6) return;
-    const sc = d + 2 * Math.hypot(x - now.x, z - now.z); if (sc >= bs) return; // the side the camera is already on wins a near tie, so it doesn't flip across him
-    for (let k = 1; k < 10; k++) if (!inAny(lerp(x, look.x, k / 10), lerp(z, look.z, k / 10), 0.05)) return; // it must see him down open floor
-    bx = x; bz = z; bs = sc;
-  };
-  for (const R of ALL_AREA) {
-    if (R.r || R.x1 - R.x0 < HM * 2 || R.z1 - R.z0 < HM * 2) continue;
-    const ax = R.x0 + HM, bxx = R.x1 - HM, az = R.z0 + HM, bzz = R.z1 - HM, x = clamp(p.x, ax, bxx), z = clamp(p.z, az, bzz);
-    tryAt(x, z);
-    // shifted in, it may be beside him rather than behind: slide it along the room until it is back at its distance
-    const ez = Math.sqrt(Math.max(0, want * want - (x - look.x) ** 2)), ex = Math.sqrt(Math.max(0, want * want - (z - look.z) ** 2));
-    for (const sg of [-1, 1]) { tryAt(x, clamp(look.z + sg * ez, az, bzz)); tryAt(clamp(look.x + sg * ex, ax, bxx), z); }
+  const want = Math.max(2.6, Math.hypot(p.x - look.x, p.z - look.z)), a0 = Math.atan2(p.x - look.x, p.z - look.z), now = G.camera ? G.camera.position : p;
+  const ac = fresh ? a0 : Math.atan2(now.x - look.x, now.z - look.z);
+  let ba = 0, br = 0, bs = 1e9;
+  for (let k = 0; k <= 36; k++) {
+    const off = ((k + 1) >> 1) * (PI / 18), a = a0 + (k & 1 ? off : -off), sx = Math.sin(a), sz = Math.cos(a); let r = 0;
+    for (let q = 0.2; q <= want + 0.01; q += 0.2) { const x = look.x + sx * q, z = look.z + sz * q; if (!inAny(x, z, 0.05)) break; if (inAny(x, z, HM)) r = q; } // out along open floor; the furthest place clear of the walls
+    if (r < MINR) continue;
+    if (!k && r >= 2.6) { ba = a; br = r; bs = 0; break; } // the way it was asked to face will do: take it, however much more room there is to one side (or it would creep round him)
+    const da = Math.abs(Math.atan2(Math.sin(a - ac), Math.cos(a - ac))), sc = 1.4 * off + 0.4 * (want - r) + 0.15 * da + (r < 2.6 ? (2.6 - r) * 0.5 : 0); // near the asked-for direction, far out, and not across him from where it is
+    if (sc < bs) { bs = sc; ba = a; br = r; }
   }
   if (bs === 1e9) return false;
-  p.x = bx; p.z = bz; return true;
+  p.x = look.x + Math.sin(ba) * br; p.z = look.z + Math.cos(ba) * br; p.y = look.y + (p.y - look.y) * clamp(br / want, 0.45, 1); return true; // nearer, it comes down with the distance, so it keeps its angle on him and doesn't end up overhead
 }
-export function clampCamera(p, look) {
+export function clampCamera(p, look, fresh) {
   if (G.level && G.level.doorMode && p.z > -11.7) p.z = -11.7; // the vault's far wall stands inside the Narrows' walkable strip
   if (G.level && G.level.ground) { const h = G.level.ground(p.x, p.z) + 0.7; if (p.y < h) p.y = h; return; } // open country: nothing to keep it inside, only the ground to stay above
-  if (INDOOR && hallCam(p, look)) return;
+  if (INDOOR && hallCam(p, look, fresh)) return;
   if (inAny(p.x, p.z, 0.35)) return;
   for (let k = 1; k <= 12; k++) {
     const u = 1 - k / 12, x = lerp(look.x, p.x, u), z = lerp(look.z, p.z, u);
@@ -271,10 +272,18 @@ export function buildLevel() {
       ch.rotation.z = -Math.atan2(b.x - a.x, b.y - a.y); box(0.2, 0.2, 0.12, mIron, b.x, b.y, b.z);
     }
     for (const m of scene.children.slice(n1)) sealG.add(m);
-    const mBeyond = new T.MeshBasicMaterial({ color: new T.Color(1.5, 2.6, 2.4), map: gateMat.map, transparent: true, opacity: 0, depthWrite: false, fog: false });
+    const mBeyond = new T.MeshBasicMaterial({ color: new T.Color(0.8, 1.3, 1.2), map: gateMat.map, transparent: true, opacity: 0, depthWrite: false, fog: false });
     const beyond = new T.Mesh(new T.PlaneGeometry(3.8, 6.4), mBeyond); beyond.position.set(0, 3.3, -28.38); beyond.visible = false;
     scene.add(...leaves, sealG, beyond);
-    W.doorOpen = (u) => { W.doorU = u = clamp(u, 0, 1); const e = u * u * (3 - 2 * u); for (const lf of leaves) lf.position.x = lf.userData.s * 1.95 * e; sealG.visible = u <= 0; beyond.visible = u > 0; mBeyond.opacity = Math.min(1, u * 3); };
+    W.doorOpen = (u) => { W.doorU = u = clamp(u, 0, 1); const e = u * u * (3 - 2 * u); for (const lf of leaves) lf.position.x = lf.userData.s * 1.95 * e; if (u <= 0) W.sealBreak(null); sealG.visible = u <= 0 || W.sealT != null; beyond.visible = u > 0; mBeyond.opacity = Math.min(1, u * 3); };
+    // The seal breaking: `sealBreak(t)` throws its pieces (ring, lozenge, the four chains and their staples) out from the middle
+    // and down, t seconds on; they come to rest flat on the floor before the Door and lie there until it shuts (doorOpen(0)
+    // puts the seal back whole). null undoes it.
+    { const g71 = rng(71), Q = (a, b) => a + g71() * (b - a); // (its own numbers: the Door's crystals below are laid from g7)
+    sealG.children.forEach((c, i) => { const h = c.position.clone(), dx = h.x, dy = h.y - 3.3, l = Math.hypot(dx, dy) || 1; c.userData = { h, rz: c.rotation.z, v: [(dx / l) * 1.3 + Q(-0.5, 0.5), (dy / l) * 1.2 + Q(0.6, 1.8), Q(0.9, 2.0)], spin: Q(-3, 3), rest: 0.04 + (i % 5) * 0.012 };
+      const v = c.userData.v; c.userData.tl = (v[1] + Math.sqrt(v[1] * v[1] + 19.6 * (h.y - c.userData.rest))) / 9.8; }); }
+    W.sealBreak = (t) => { W.sealT = t; for (const c of sealG.children) { const d = c.userData; if (t == null) { c.position.copy(d.h); c.rotation.set(0, 0, d.rz); continue; }
+      const q = Math.min(t, d.tl), k = q / d.tl; c.position.set(d.h.x + d.v[0] * q, Math.max(d.rest, d.h.y + d.v[1] * q - 4.9 * q * q), d.h.z + d.v[2] * q); c.rotation.set((PI / 2) * k * k, 0, d.rz + d.spin * q); } };
     W.doorSeal = sealG;
     // Glass that has crept out of the Door into the stone around it: six-sided crystals, shaded
     // dark at the root and bright at the point, each face a slightly different tone.
@@ -684,7 +693,7 @@ export function buildLevel() {
     W.flare = Math.max(0, (W.flare || 0) - dt * 0.5); // the Door sealing: ward and glass burn bright, then settle
     W.ward.opacity = Math.min(1, 0.55 + Math.sin(t * 2.2 - 0.8) * 0.25 + W.flare);
     if (W.doorMode) {
-      const fl = W.flare, pulse = 0.5 + Math.sin(t * 1.3) * 0.12 + Math.sin(t * 2.9 + 1) * 0.05; gateL.intensity = 12 + fl * 30 + (W.doorU || 0) * 16; sun.intensity = 2.3 + fl * 3; // (wider still when the Door stands open)
+      const fl = W.flare, pulse = 0.5 + Math.sin(t * 1.3) * 0.12 + Math.sin(t * 2.9 + 1) * 0.05; gateL.intensity = 12 + fl * 30 + (W.doorU || 0) * 7; sun.intensity = 2.3 + fl * 3; // (wider still when the Door stands open)
       for (const m of W.vault.veined) m.emissiveIntensity = pulse + fl * 3.2; W.vault.glass.color.setScalar(0.9 + pulse * 0.25 + fl * 1.6); for (const l of W.vault.lights) l.intensity = l.userData.base * (0.85 + pulse * 0.3 + fl * 4);
     }
     if (site.indoor) halls.update(t); if (site === SITES.fore) fore.update(t);
