@@ -255,13 +255,27 @@ export function buildLevel() {
     gateMat.map = new T.CanvasTexture(cv); gateMat.map.colorSpace = T.SRGBColorSpace;
     const g7 = rng(7), Q = (a, b) => a + g7() * (b - a);
     const zf = -27.68;
-    for (const x of [-0.64, 0.64]) box(0.07, 6.4, 0.06, mIron, x, 3.3, zf); for (const y of [1.55, 5.05]) box(3.8, 0.07, 0.06, mIron, 0, y, zf);
+    // The Door opens (the `door` stage, owner's idea, Dec 2026): it is shut and sealed while he is fought the first time, and when
+    // the glass gets him up again the seal breaks and the two leaves slide apart into the stone, so he can be put through it.
+    // Each leaf carries its half of the glowing glass and of the iron grid; the seal and its chains are one group, which breaks.
+    // Behind, where the leaves were, a deeper light. `W.doorOpen(u)` sets how far open (0 shut, 1 open); `setGate` shuts it.
+    gate.visible = false; const leaves = [], halfGeo = (s) => { const g = new T.PlaneGeometry(1.9, 6.4), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (s > 0 ? 0.5 : 0)); return g; };
+    for (const s of [-1, 1]) { const lf = new T.Group(), pane = new T.Mesh(halfGeo(s), gateMat); pane.position.set(s * 0.95, 3.3, -27.75); lf.add(pane);
+      for (const m of [box(0.07, 6.4, 0.06, mIron, s * 0.64, 3.3, zf), box(1.9, 0.07, 0.06, mIron, s * 0.95, 1.55, zf), box(1.9, 0.07, 0.06, mIron, s * 0.95, 5.05, zf), box(0.05, 6.4, 0.07, mIron, s * 0.03, 3.3, zf)]) lf.add(m); // (the last: the meeting stile down the middle)
+      lf.userData.s = s; leaves.push(lf); }
+    const sealG = new T.Group(), n1 = scene.children.length;
     add(new T.TorusGeometry(0.86, 0.07, 8, 28), mGold, 0, 3.3, zf + 0.05); add(new T.TorusGeometry(0.6, 0.03, 6, 24), mGold, 0, 3.3, zf + 0.05);
     box(0.44, 0.44, 0.08, mGold, 0, 3.3, zf + 0.05).rotation.z = PI / 4; box(0.2, 0.2, 0.1, mIron, 0, 3.3, zf + 0.07).rotation.z = PI / 4;
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) { // chains from the seal to the corners, with a staple at each end
       const a = V(sx * 0.62, 3.3 + sy * 0.62, zf + 0.05), b = V(sx * 1.84, 3.3 + sy * 3.0, zf + 0.05), ch = box(0.06, a.distanceTo(b), 0.06, mIron, (a.x + b.x) / 2, (a.y + b.y) / 2, a.z);
       ch.rotation.z = -Math.atan2(b.x - a.x, b.y - a.y); box(0.2, 0.2, 0.12, mIron, b.x, b.y, b.z);
     }
+    for (const m of scene.children.slice(n1)) sealG.add(m);
+    const mBeyond = new T.MeshBasicMaterial({ color: new T.Color(1.5, 2.6, 2.4), map: gateMat.map, transparent: true, opacity: 0, depthWrite: false, fog: false });
+    const beyond = new T.Mesh(new T.PlaneGeometry(3.8, 6.4), mBeyond); beyond.position.set(0, 3.3, -28.38); beyond.visible = false;
+    scene.add(...leaves, sealG, beyond);
+    W.doorOpen = (u) => { W.doorU = u = clamp(u, 0, 1); const e = u * u * (3 - 2 * u); for (const lf of leaves) lf.position.x = lf.userData.s * 1.95 * e; sealG.visible = u <= 0; beyond.visible = u > 0; mBeyond.opacity = Math.min(1, u * 3); };
+    W.doorSeal = sealG;
     // Glass that has crept out of the Door into the stone around it: six-sided crystals, shaded
     // dark at the root and bright at the point, each face a slightly different tone.
     const xtal = (() => {
@@ -374,7 +388,7 @@ export function buildLevel() {
     for (const s of [-1, 1]) { box(0.3, 0.06, 0.3, mIron, s * 1.95, 3.3, -27.0); box(0.16, 0.26, 0.16, mLamp, s * 1.95, 3.1, -27.0); box(0.22, 0.05, 0.22, mIron, s * 1.95, 2.95, -27.0); box(0.05, 0.05, 0.3, mIron, s * 1.95, 3.34, -27.1); }
     for (const m of scene.children.slice(n0)) sanctumG.add(m);
   }
-  W.setGate = (kind) => { const door = kind === 'door'; doorG.visible = door; sanctumG.visible = !door; W.doorMode = door; if (W.applyGate) W.applyGate(); gateL.color.setHex(door ? 0x7fe0d0 : 0xffb070); gateL.intensity = door ? 12 : 9; narrowsG.visible = !door; };
+  W.setGate = (kind) => { const door = kind === 'door'; doorG.visible = door; if (W.doorOpen) W.doorOpen(0); sanctumG.visible = !door; W.doorMode = door; if (W.applyGate) W.applyGate(); gateL.color.setHex(door ? 0x7fe0d0 : 0xffb070); gateL.intensity = door ? 12 : 9; narrowsG.visible = !door; };
   W.setGate('sanctum');
 
   // columns, tents, crates, banners
@@ -670,7 +684,7 @@ export function buildLevel() {
     W.flare = Math.max(0, (W.flare || 0) - dt * 0.5); // the Door sealing: ward and glass burn bright, then settle
     W.ward.opacity = Math.min(1, 0.55 + Math.sin(t * 2.2 - 0.8) * 0.25 + W.flare);
     if (W.doorMode) {
-      const fl = W.flare, pulse = 0.5 + Math.sin(t * 1.3) * 0.12 + Math.sin(t * 2.9 + 1) * 0.05; gateL.intensity = 12 + fl * 30; sun.intensity = 2.3 + fl * 3;
+      const fl = W.flare, pulse = 0.5 + Math.sin(t * 1.3) * 0.12 + Math.sin(t * 2.9 + 1) * 0.05; gateL.intensity = 12 + fl * 30 + (W.doorU || 0) * 16; sun.intensity = 2.3 + fl * 3; // (wider still when the Door stands open)
       for (const m of W.vault.veined) m.emissiveIntensity = pulse + fl * 3.2; W.vault.glass.color.setScalar(0.9 + pulse * 0.25 + fl * 1.6); for (const l of W.vault.lights) l.intensity = l.userData.base * (0.85 + pulse * 0.3 + fl * 4);
     }
     if (site.indoor) halls.update(t); if (site === SITES.fore) fore.update(t);

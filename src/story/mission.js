@@ -274,13 +274,16 @@ stage('door', {
     { const t0 = G.time; await d.until(() => P.ct >= 1.25 || G.time - t0 > 2); }
     P.cineTrail = false; P.calm = true; P.stop(1.0); // he straightens up over the body. It's done.
     await d.wait(2.4);
-    // He walks away, seen from the floor behind the body.
-    const tz = Math.min(P.pos.z + 4.2, -14.3), tx = hall(U.pos.z > P.pos.z + 0.3 ? U.pos.x + (P.pos.x >= U.pos.x ? 1.5 : -1.5) : P.pos.x * 0.5);
+    // He walks away from the body to the Door, seen from the floor behind the body. (Owner, Dec 2026: the knight in the halls told
+    // him to put the Usurper through the Door and shut it; he goes to do it, and it is shut fast. It opens only when the glass gets
+    // him up again, which is why bringing him down before it the first time could not finish it.) He used to walk off toward the stair.
+    const tz = Math.max(-25.2, Math.min(P.pos.z - 2.5, -24.6)); let tx = hall(P.pos.x * 0.5);
+    if (U.pos.z < P.pos.z - 0.3 && Math.abs(U.pos.x - tx) < 1.4) { tx = hall(U.pos.x + (P.pos.x >= U.pos.x ? 1.5 : -1.5)); if (Math.abs(tx - U.pos.x) < 1.2) tx = hall(U.pos.x - Math.sign(tx - U.pos.x || 1) * 1.5); } // round the body, if it lies across his way
     // (Owner, Nov 2026: the camera often sat at the body's feet, looking up between its legs.) He fell forward, along the way he
     // faced: the camera goes down on the floor at his flank, never the feet end, on whichever side leaves the captain walking away beyond him.
     const bf = [Math.sin(U.face), Math.cos(U.face)], body = [U.pos.x + bf[0] * 0.9 * U.scale, U.pos.z + bf[1] * 0.9 * U.scale]; let floorCam = null, fs = -1e9;
     for (let k = 0; k < 24; k++) { const a = (k / 24) * PI * 2, x = hall(body[0] + Math.sin(a) * 2.5), z = deep(body[1] + Math.cos(a) * 2.5), dx = x - body[0], dz = z - body[1], l = Math.hypot(dx, dz); if (l < 1.5) continue;
-      const along = (dx * bf[0] + dz * bf[1]) / l, sc = Math.min(-dz / l, 0.5) - Math.max(0, -along - 0.3) * 3 - Math.max(0, along - 0.6) + l * 0.1 - (Math.hypot(x - tx, z - tz) < 2 ? 2 : 0); if (sc > fs) { fs = sc; floorCam = [x, 0.42, z]; } }
+      const along = (dx * bf[0] + dz * bf[1]) / l, sc = Math.min(dz / l, 0.5) - Math.max(0, -along - 0.3) * 3 - Math.max(0, along - 0.6) + l * 0.1 - (Math.hypot(x - tx, z - tz) < 2 ? 2 : 0); if (sc > fs) { fs = sc; floorCam = [x, 0.42, z]; } }
     if (!floorCam) floorCam = [hall(body[0] + 2), 0.42, deep(body[1])];
     const floorLook = [lerp(body[0], tx, 0.4), 0.95, lerp(body[1], tz, 0.4)];
     cam.shot(floorCam, floorLook); cam.shot([lerp(floorCam[0], body[0], 0.1), 0.4, lerp(floorCam[2], body[1], 0.1)], [lerp(body[0], tx, 0.5), 0.9, lerp(body[1], tz, 0.5)], 5);
@@ -317,33 +320,47 @@ stage('door', {
     await d.tween(0.2, (u) => { U.yoff = 0.34 * U.scale * (1 - u * u); });
     U.yoff = 0; quake = 0; G.shake = 0.3; SFX.boom(); hush(1.2); playMusic('blade', { fade: 0.4, cross: 0.2 }); shock(U.pos, 3.4, 0x9ff0e0); FX.dust.emit(U.pos, 16, 2.6, 0x8a93a6, 0.7, { flat: 1, grav: -1 }); G.level.flare = 0.7; // he lands
     await d.wait(0.75); rumble();
+    // And the Door answers him: the seal breaks, the chains go, and the leaves slide apart into the stone. Now he can be put through it.
+    { const near = Math.max(P.pos.z, U.pos.z), cx = P.pos.x + U.pos.x >= 0 ? -1.7 : 1.7; cam.shot([cx, 2.0, deep(near + 4.5)], [0, 2.9, -27.4]); cam.shot([cx * 0.8, 2.1, deep(near + 3.8)], [0, 3.1, -27.4], 3); }
+    await d.wait(0.5); const sealAt = new T.Vector3(0, 3.3, -27.55);
+    SFX.shatter(); SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(sealAt, 60, 5, 0xffe2a0, 0.9, { boost: 2 }); FX.grit.emit(sealAt, 30, 4, 0x9a8a58, 1.2); G.level.doorOpen(0.001);
+    await d.tween(1.7, (u) => { G.level.doorOpen(u); if (Math.random() < 0.6) FX.sparks.emit(new T.Vector3(rnd(-1.8, 1.8), rnd(0.3, 6), -27.5), 1, 0.5, 0x9ff0e0, 1.2, { grav: -0.5, vz: 1.5, spread: 0.3, boost: 2 }); });
+    await d.wait(0.6);
     U.stop(0.3); U.set('circle'); U.hurtAmt = 0.55; U.eyeK = 1.5; U.phase2 = true; U.cd = 1.3; U.hp = Math.max(U.hp, U.maxHp * 0.6); // up again, straighter, and angrier
     P.face = P.angleTo(U); wall = Math.max(VAULT, P.pos.z + 0.05);
     G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true; P.inv = 0; G.freezeAI = false; G.boss = U;
     // Round two (owner, Nov 2026): he gets up as often as he is cut down. The knight said what holds him:
     // it ends only if he is brought down on the ward before the Door. Anywhere else the glass has him up
     // again, in play, with less left in him. A thought says so, the objective names the Door and the ward pulses.
-    ui.objective('Bring him down at the Door'); let bt = 1.5; const beat = d.every((dt) => { if ((bt -= dt) <= 0) { bt = 2.6; shock(new T.Vector3(0, 0, -24), 2.0, 0x9ff0e0); } }); // a ring runs out over the ward every few seconds (the waypoint beam would hide him and the Door)
-    ui.thought("He won't stay down. ...The Door.", 5);
+    // (Dec 2026) Now that it is open he keeps away from it: while he is not being pressed (no blow of the captain's reaching him for
+    // 1.2 s) he edges back out of the ward, the deeper in the quicker, so he has to be driven onto it, not just fought where he stands.
+    let hitT = -9; const offHit = G.on((k, e) => { if (k === 'landed' && e.enemy === U) hitT = G.time; });
+    const shy = d.every((dt) => { if (G.freezeAI || (U.state !== 'circle' && U.state !== 'chase') || G.time - hitT < 1.2) return; const k = clamp((-19.6 - U.pos.z) / 2.2, 0, 1); if (k > 0) U.pos.z += dt * 1.1 * k; });
+    ui.objective('Drive him through the Door'); let bt = 1.5; const beat = d.every((dt) => { if ((bt -= dt) <= 0) { bt = 2.6; shock(new T.Vector3(0, 0, -24), 2.0, 0x9ff0e0); } }); // a ring runs out over the ward every few seconds (the waypoint beam would hide him and the Door)
+    ui.thought("He won't stay down. ...Through the Door, then.", 5);
     for (let ups = 0; ; ups++) {
       await d.until(() => U.hp <= 1); if (U.pos.z < -20.8) break;
       U.open = false; U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; U.set('down'); U.st = -1e6; U.hurtAmt = 0.3; U.play(CL.kneel, 0.25); G.slow = Math.max(G.slow, 0.5); // to his knees again
-      await d.wait(1.4); if (!ups) ui.thought('Not here. At the Door.', 4.5);
+      await d.wait(1.4); if (!ups) ui.thought('Not here. Into the Door.', 4.5);
       SFX.flame(); U.flash = 1; G.shake = Math.max(G.shake, 0.15); G.level.flare = Math.max(G.level.flare, 0.5); shock(U.pos, 2.6, 0x9ff0e0); FX.sparks.emit(new T.Vector3(U.pos.x, 0.4, U.pos.z), 36, 3, 0x9ff0e0, 1.1, { grav: -2, spread: 0.6, boost: 2 });
       U.stop(0.9); await d.tween(1.0, (u) => { U.hp = Math.max(U.hp, U.maxHp * 0.35 * u); }); // and the glass has him up
       U.set('circle'); U.hurtAmt = 0.55; U.cd = 0.8;
     }
     // the sealing
-    keep(); beat(); ui.objective(''); ui.thought(''); P.controlEnabled = false; P.lock = null; G.freezeAI = true; G.cinematic = true; ui.cinematic(true);
+    keep(); beat(); shy(); offHit(); ui.objective(''); ui.thought(''); P.controlEnabled = false; P.lock = null; G.freezeAI = true; G.cinematic = true; ui.cinematic(true);
     playMusic('sealed', { loop: false, cross: 2, fade: 1.2 }); // it opens very quietly and builds through the sealing and the cards that follow
     U.stagDur = 99; U.open = false; U.set('stagger'); U.play(CL.stun, 0.08); U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; G.slow = 1.0; G.shake = 0.25;
     cam.shot([P.pos.x * 0.5 + 1.9, 1.7, Math.min(-19, U.pos.z + 5)], [0, 2.4, -27.6], 1.1);
-    const x0 = U.pos.x, z0 = U.pos.z; U.face = 0;
-    await d.tween(1.5, (u) => { U.pos.x = lerp(x0, 0, u); U.pos.z = lerp(z0, -26.2, u * u); });
-    const at = new T.Vector3(0, 2.6, -27.2);
+    // The last blow drives him back through the open Door (Dec 2026: he used to be drawn up to the shut glass and vanish at it).
+    const x0 = U.pos.x, z0 = U.pos.z; U.face = 0; U.unbound = true; // (past the vault's walkable floor, into the doorway)
+    await d.tween(1.5, (u) => { U.pos.x = lerp(x0, 0, u); U.pos.z = lerp(z0, -27.95, u * u); });
+    const at = new T.Vector3(0, 2.6, -27.6);
     SFX.flame(); SFX.boom(); G.shake = 0.4; G.level.flare = 1; shock(new T.Vector3(0, 0, -26.4), 4.5, 0x9ff0e0);
     FX.sparks.emit(at, 140, 8, 0x9ff0e0, 1.4, { grav: -1, spread: 1.2, boost: 2 });
-    U.gone = true; G.boss = null;
+    U.gone = true; G.boss = null; U.setVisible(false);
+    await d.wait(0.35); // and it shuts on him: the leaves slide back together and the seal is whole again
+    await d.tween(1.0, (u) => G.level.doorOpen(1 - u * u)); G.level.doorOpen(0);
+    SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(new T.Vector3(0, 3.3, -27.55), 50, 3, 0xffe2a0, 0.7, { boost: 2 });
     cam.shot([0.6, 1.6, -20.5], [0, 3.1, -27.8], 4);
     // What the seal costs: everything of his goes in with him. It is not run backwards (owner, 30 Nov 2026: it must not read
     // as time rewinding): motes stream into the glass, the blood is drawn off the floor into it and the stains fade where

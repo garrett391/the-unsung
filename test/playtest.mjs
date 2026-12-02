@@ -96,6 +96,7 @@ if (at('door')) {
   await play(60, { until: "G.enemies[0].state==='down'" }); await play(0.5); await shot('00b5-the-blow'); await play(2.6); await shot('00b6-done');
   await play(60, { until: "G.player.calm&&G.player.walk" }); await play(1.5); await shot('00b7-walks-away'); await play(0.45); await shot('00b7b-walks-away');
   await play(60, { until: "G.level.flare>0.15" }); await play(1.2); await shot('00b8a-looks-round'); await play(1.7); await shot('00b8b-looks-up'); await play(2.3); await shot('00b8c-the-glass-lights'); await play(3.2); await shot('00b9-rises');
+  await play(60, { until: "G.level.doorU>0.6" }); await shot('00b9b-door-opens'); // the Door answers him: the leaves slide apart
   log('round two', await play(60, { until: "G.player.controlEnabled" })); await play(0.3); await page.waitForTimeout(1000); await shot('00b10-up-again');
   log('sealing', await play(240, { bot: true, god: true, home: [0, -25.5], until: "G.level.flare>0.9" })); // he only stays down on the ward before the Door, so the bot fights there
   await play(0.9); await shot('00c-sealing'); // the blood drawn off the floor into the glass
