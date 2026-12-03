@@ -2,6 +2,8 @@
 
 Working draft, Nov 2026. Original setting only (see `CLAUDE.md`). This is a direction to build from, not a final script.
 
+**How firm this is (owner, 3 Dec 2026).** Everything up to the sergeant turned to glass in the tracks north is thought out and solid. What comes after it here (the camp scene, excursion 2, the midpoint, Acts II and III, the epilogue, who dies after him and when, and above all how the hero ends it and how it ends) is initial ideas and pointers: open to debate, and a new idea does not need to be bent to fit it. The first night at the ruins is built and stands until the owner changes it.
+
 ## The heart of it
 
 A man who has lost his identity, who happens to be a terrifying fighter, going through a war.
@@ -186,6 +188,13 @@ The first night follows. Its card shrinks to what is left to tell: time passing,
 - **A sliver of the Door.** A shard lodged in his face at the sealing: his only proof the war happened, a reason to keep his face covered, and it lights as the Door cracks. (Replaces the eye wound, which is dropped.)
 - **The offer at the Door.** Open it, and everyone who stood with him comes back: the knight, his people, his name. The war comes back with them. It comes right after he has lost Corin, when it is most tempting. He refuses, this time knowing the price. The Usurper speaks his name to tempt him; he answers "Captain will do", the name the living gave him.
 - **The next keeper.** Hourglasses run out. The recruit in the epilogue is whoever turns it next time.
+- **The broken sword (owner, 3 Dec 2026).** The owner's idea, after breaking a mason jar and finding pieces of it for hours afterwards: the Usurper's glass sword is shattered and its pieces scattered across the land. The hero goes after them, the enemy is waiting on every road, and a glassblower binds the sword again. (Owner: that it echoes other games' broken-sword quests is not a concern.)
+  - **Every shard is an eye** (owner likes this). Anything turned to glass is the Usurper's to see and speak through, and a shard of his sword is a piece of him left in this world. Carrying them, the hero is seen: the more he holds, the better the Usurper sees him, and the harder each road gets. The Witches may be gathering them too.
+  - **How it broke and scattered:** open. One idea: it breaks on the threshold at the Door (he raises it for one last blow before the kick), so it is the one thing of his left outside when the Door shuts, and over the drifting years people pick the pieces up, trade them and wear them (glass that is cold to the touch and never dulls). The midpoint's raid leader's charm could be the first one found.
+  - **The glassblower** (owner likes this; "maybe as the boss of a boss"). A first reading: the glassblower made the Door, the crown and the sword, and the Usurper only used them, which would answer who made the Door. Then the only one who can bind the sword is the maker of everything the hero fights.
+  - **What the bound sword is for** (owner: either): the weapon that can kill the Usurper, or the one thing that can break the Glass Door. They could be one: he can't be killed because his years are kept in the Door (what he came down to it for); break the Door and he can die. What comes out of a broken Door (his war, everyone who stood against him, everyone who knew the hero's name) is then the question for the ending.
+  - **The jar:** you never get all of it. One piece could stay missing, or turn up years later.
+  - Open: whether the "kingdoms" are other realms or parts of this one; when the hunt begins (it would fit the long road back to the Door, but everything after the tracks north is open now).
 
 ## Open questions
 
