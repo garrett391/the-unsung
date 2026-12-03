@@ -136,6 +136,10 @@ Tried and dropped: a recorded tick of struck steel for `SFX.cue` (the fourth hit
 
 Candidates in the same folders for the cues still synthesized, not yet cut: swings ("SWSH_Woodstick Swish 03", four quick swishes with a 20 ms attack, which would keep the swing's timing; the MeleeSwingsPack takes peak 175 ms in), a body falling on a kill ("RL_bodyfall_Dirt_M4_Close_Stereo_Hard_Impact_10", "ARMOR Body Drop Chain Leather Short 02"), a shield block ("WEAPArmr_Metal Shield Block Hits", five takes). The swing is part of how the fighting feels: change it only on the owner's word.
 
+### Birds in the restored court (2 Dec 2026)
+
+`public/sfx/birds.mp3`: 42.5 s from 50.5 s of "MOROCCO Desert Camp Morning Birds 2.wav" (Sonniss GDC 2019 picks, ambience), mono, 32 kHz, high-passed twice at 700 Hz to take out the rumble, raised 38 dB (the recording is very quiet), then denoised hard (`afftdn=nr=30:nf=-25`: the owner heard hiss after the first, light pass) and low-passed at 10 kHz. Played by `SFX.amb('birds', 0.3, 5)` in the `ascent` stage once he is out in the court, looped with a 2.5 s crossfade made in the browser. The level is a guess for the owner's ear.
+
 ### Footsteps (1 Dec 2026)
 
 Two recordings by Nox_Sound on Freesound, both CC0, found and downloaded by the owner:

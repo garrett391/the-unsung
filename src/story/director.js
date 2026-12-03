@@ -28,7 +28,8 @@ export class Director {
   confirmed() { if (G.auto) return true; if (G.confirm) { G.confirm = false; return true; } return false; }
   async talk(lines) {
     const p = G.player, was = p.controlEnabled; p.controlEnabled = false; G.talking = true;
-    for (const [who, text] of lines) {
+    for (const [who, text, pre] of lines) { // pre: a function run as the line comes up (a cut to whoever says it)
+      if (typeof pre === 'function') pre();
       ui.showLine(who, text); SFX.blip(); G.confirm = false;
       if (G.auto) { await this.wait(0.03); continue; }
       await this.wait(0.15);

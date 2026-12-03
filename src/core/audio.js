@@ -22,7 +22,7 @@ document.addEventListener('visibilitychange', () => {
 // A new context in place of one that will not wake. Decoded buffers carry over; the track that was wanted starts again from its top.
 function rebuild() {
   const old = AC, w = want; try { old.close(); } catch (e) { /* ignore */ }
-  AC = null; mus = null; quietAt = 0; makeContext(); if (!AC) return;
+  AC = null; mus = null; amb = null; for (const k in ambs) delete ambs[k]; quietAt = 0; makeContext(); if (!AC) return;
   try { AC.resume().catch(() => {}); } catch (e) { /* ignore */ }
   if (w) { want = { ...w, at: 0, fade: 1.5 }; AC.addEventListener('statechange', startMusic); loadTrack(w.name).then(startMusic); }
 }
@@ -117,6 +117,27 @@ function long(name, vol) {
     return (fade = 1) => { try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05); } catch (e) { /* ignore */ } };
   } catch (e) { return none; }
 }
+// A bed of sound under a place (SFX.amb('birds', vol, fade); SFX.amb(null, 0, fade) to end it): one at a time, fetched when
+// first asked for, looped. The loop is made here from the decoded samples (the tail faded over the head), since an mp3's
+// padding would leave a gap. resetWorld ends it.
+const AMB = { birds: 'sfx/birds.mp3' }, ambs = {}; let amb = null, ambWant = null;
+function looped(buf, x = 2.5) {
+  const sr = buf.sampleRate, cut = (0.1 * sr) | 0, X = (x * sr) | 0, src = buf.getChannelData(0), n = src.length - cut * 2 - X; if (n < X * 2) return buf;
+  const out = AC.createBuffer(1, n, sr), d = out.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = src[cut + i];
+  for (let i = 0; i < X; i++) { const u = i / X; d[i] = d[i] * Math.sqrt(u) + src[cut + n + i] * Math.sqrt(1 - u); } // the end runs on under the start
+  return out;
+}
+function ambience(name, vol = 0.3, fade = 3) {
+  if (amb && AC) { const { s, g } = amb; amb = null; try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05); } catch (e) { /* ignore */ } }
+  ambWant = name || null; if (!name) return; makeContext(); if (!AC) return;
+  const start = () => {
+    if (ambWant !== name || amb || !ambs[name] || !ambs[name].getChannelData) return;
+    try { const s = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime; s.buffer = ambs[name]; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + fade); s.connect(g); g.connect(master); s.start(); amb = { s, g }; } catch (e) { /* ignore */ }
+  };
+  if (!ambs[name]) ambs[name] = fetch(BASE + AMB[name]).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then((buf) => { ambs[name] = looped(buf); start(); }).catch(() => { delete ambs[name]; });
+  else start();
+}
 function take(kind, vol, rate = 1, jit = 0.06) { // jit: how far the pitch may wander either way (0 for a cue that should always sound the same)
   const list = takes[kind]; if (!AC || !list || !list.length) return false;
   try {
@@ -176,10 +197,11 @@ export const SFX = {
   // A foot landing (kind: 'sand', 'run' or 'gravel'; no synthesized fallback: until they load, steps are silent).
   step: (kind, vol, rate = 1) => take('step-' + kind, vol, rate),
   // The captain is struck: a recorded heavy blade into a body. No pitched tone (owner, Nov 2026: the old falling sawtooth
-  // sounded like an 8-bit game). low: he is under a quarter of his health, and only then a man's short grunt goes under it,
-  // quiet, at most every 1.6 s (owner, 2 Dec 2026: on every blow the grunts felt out of place).
-  hurt: (low) => {
-    if (!take('hurt', 0.75)) { noise(0.2, 0.6, 420, 80, 'lowpass', 0.9); noise(0.1, 0.1, 5600, 3200, 'bandpass', 1.4); }
+  // sounded like an 8-bit game). low: he is under 35 hp, and only then a man's short grunt goes under it,
+  // quiet, at most every 1.6 s (owner, 2 Dec 2026: on every blow the grunts felt out of place). heavy: a heavy blow; a light
+  // one is quieter (owner, 2 Dec 2026: the wet of it was a little much for light hits, and right for heavy ones).
+  hurt: (low, heavy) => {
+    if (!take('hurt', heavy ? 0.75 : 0.5)) { noise(0.2, 0.6, 420, 80, 'lowpass', 0.9); noise(0.1, 0.1, 5600, 3200, 'bandpass', 1.4); }
     if (low && AC && AC.currentTime - gruntAt > 1.6 && take('grunt', 0.38, 1, 0.04)) gruntAt = AC.currentTime;
   },
   // A javelin striking home: a recorded arrow's hit, pitched down for the heavier shaft.
@@ -199,7 +221,8 @@ export const SFX = {
   quake: () => long('quake', 1.6), // the vault shaking; the file is normalized to -16 LUFS, quieter than the blows, so it is lifted here
   boom: () => { noise(0.55, 0.7, 500, 50, 'lowpass', 0.7); tone(74, 0.5, 'sine', 0.6, 30); },
   die: () => noise(0.7, 0.22, 2600, 160, 'bandpass', 0.5),
-  cue: () => { tone(587, 0.3, 'sine', 0.05); tone(880, 0.45, 'sine', 0.04, null, 0.1); }, // a new objective or hint: two soft notes (owner, 2 Dec 2026: kept over a recorded tick of steel, which was a downgrade; a struck gong or cymbal might do, and the Sonniss picks have none)
+  amb: ambience,
+  cue: () => { tone(587, 0.34, 'sine', 0.13); tone(880, 0.5, 'sine', 0.105, null, 0.1); }, // a new objective or hint: two soft notes (owner, 2 Dec 2026: louder; it was hard to hear) (owner, 2 Dec 2026: kept over a recorded tick of steel, which was a downgrade; a struck gong or cymbal might do, and the Sonniss picks have none)
   blip: () => noise(0.035, 0.05, 1800, 1400, 'bandpass', 1.5),
   learn: () => { tone(98, 0.9, 'triangle', 0.16, 96); tone(147, 0.9, 'triangle', 0.08, 145, 0.04); noise(0.3, 0.12, 200, 90, 'lowpass'); },
   fall: () => { [294, 247, 196, 147].forEach((f, i) => tone(f, 0.8, 'triangle', 0.1, null, i * 0.22)); },

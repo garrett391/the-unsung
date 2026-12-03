@@ -157,7 +157,7 @@ let tipS = null;
 function unfocus() { if (!G.focus && !tipS) return; G.focus = 0; $('hint').classList.remove('tip'); $('hud').classList.remove('focus'); const s = tipS; tipS = null; if (s) s.res(); }
 function focus() {
   const s = tipS; if (!s) return; s.t += G.rdt || 0; const p = G.player;
-  if (!G.focus || s.t > s.dur || (s.t > 0.8 && s.done && s.done()) || G.talking || G.cinematic || (p && p.dead) || ui._hint !== s.text) unfocus();
+  if (!G.focus || s.t > s.dur || (s.t > s.min && s.done && s.done()) || G.talking || G.cinematic || (p && p.dead) || ui._hint !== s.text) unfocus();
 }
 export const ui = {
   frame() {
@@ -179,10 +179,12 @@ export const ui = {
   // up the screen, with the fight at a tenth speed and the picture dimmed and soft behind it (G.focus, main.js). It lifts when
   // `done()` says the player has done the thing (not in the first 0.8 s), or when the time to read it is up, or when a scene takes
   // over; the text then stays as an ordinary hint until the stage clears it. Resolves when it lifts. The test bot (G.auto) gets a plain hint.
-  tip(text, done) {
+  // min: how long it stays up at the least, even if the thing is done at once (owner, 2 Dec 2026: the halls' shield tip felt
+  // rushed, gone the moment the shield came up).
+  tip(text, done, min = 0.8) {
     ui.hint(text, true); if (!text || G.auto) return Promise.resolve();
     $('hint').classList.add('tip'); $('hud').classList.add('focus'); G.focus = 1;
-    return new Promise((res) => { tipS = { text, done, t: 0, dur: Math.min(7.5, 2 + text.replace(/<[^>]*>|[{}]/g, '').length * 0.055), res }; });
+    return new Promise((res) => { tipS = { text, done, min, t: 0, dur: Math.min(7.5, 2 + text.replace(/<[^>]*>|[{}]/g, '').length * 0.055), res }; });
   },
   hint(text, keep) { if (!keep || !text) unfocus(); const el = $('hint'); if (text) el.innerHTML = fill(text); el.style.opacity = text ? 1 : 0; if (text && text !== ui._hint) arrive(el); ui._hint = text || ''; },
   // What the captain thinks: soft italic text over his head, no box. It stays only as long as it takes to read (dur is a ceiling), stops nothing and gives way to dialogue.

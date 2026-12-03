@@ -44,8 +44,20 @@ export class Extra extends Char {
     const t = this.to;
     if (t) {
       const dx = t.x - this.pos.x, dz = t.z - this.pos.z, l = Math.hypot(dx, dz);
-      if (l < 0.15) { this.to = null; this.faceTo = t.face; }
-      else { this.turnTo(Math.atan2(dx, dz), 7, dt); const f = this.fwd(tmp), sp = Math.min(t.sp, l * 3 + 0.3); this.vel.x = damp(this.vel.x, f.x * sp, 8, dt); this.vel.z = damp(this.vel.z, f.z * sp, 8, dt); }
+      // Round anyone standing or kneeling in the way (owner, 2 Dec 2026: at the muster a soldier whose way lay through the
+      // kneeling sergeant walked in place against him). He heads for a point beside the nearest such figure on his line,
+      // keeping to the side he chose for a second; if the figure is on the very spot he is going to, he stops short of it.
+      let a = Math.atan2(dx, dz), hit = null, hf = 1e9, hl = 0, hR = 0; const ux = dx / (l || 1), uz = dz / (l || 1);
+      for (const o of [...G.enemies, ...G.extras]) {
+        if (o === this || !o.fixed || (o.dead && !o.solid) || o.gone || (o.root && o.root.visible === false)) continue;
+        const ox = o.pos.x - this.pos.x, oz = o.pos.z - this.pos.z, f = ox * ux + oz * uz, lat = ox * uz - oz * ux, R = this.radius + o.radius + 0.25;
+        if (f > -0.15 && f < Math.min(l, 2.6) + R && Math.abs(lat) < R && f < hf) { hit = o; hf = f; hl = lat; hR = R; }
+      }
+      if (hit && Math.hypot(t.x - hit.pos.x, t.z - hit.pos.z) < hR) { if (l < hR + 0.5) { this.to = null; this.faceTo = t.face; } hit = null; }
+      if (hit) { if (!(G.time < this.sideT)) this.side = hl > 0 ? -1 : 1; this.sideT = G.time + 1; a = Math.atan2(hit.pos.x + uz * this.side * (hR + 0.2) - this.pos.x, hit.pos.z - ux * this.side * (hR + 0.2) - this.pos.z); }
+      if (!this.to) { /* stopped short */ }
+      else if (l < 0.15) { this.to = null; this.faceTo = t.face; }
+      else { this.turnTo(a, 7, dt); const f = this.fwd(tmp), sp = Math.min(t.sp, l * 3 + 0.3); this.vel.x = damp(this.vel.x, f.x * sp, 8, dt); this.vel.z = damp(this.vel.z, f.z * sp, 8, dt); }
       this.gait = t.sp < 2.5 ? 2.4 : 1; // a walk takes real steps (see Char.setLoco)
     }
     let turn = 0, wheel = false; // how far he still has to turn, standing; and whether the feet are stepping round

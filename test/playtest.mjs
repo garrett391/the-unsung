@@ -138,6 +138,9 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
 }
 if (at('muster')) {
   await play(3.2); await shot('0p-muster');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('blunt steel')" }); await play(1.0); await shot('0p2-sergeant-asks'); // each line on whoever says it
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Do it')" }); await play(1.0); await shot('0p3-lieutenant');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Whenever')" }); await play(1.0); await shot('0p4-soldier');
   log('bout', await play(40, { tap: true, until: "G.player.controlEnabled" })); await play(0.5); await shot('0q-bout');
   await play(6, { bot: true, god: true }); await shot('0q2-bout');
   log('round two', await play(180, { bot: true, god: true, heavy: true, tap: true, until: "G.enemies.some(e=>e.kind==='sergeant')&&G.player.controlEnabled&&!G.talking" })); await play(1.0); await shot('0q3-sergeant'); // the soldier yields, and the sergeant takes the ring
@@ -145,7 +148,8 @@ if (at('muster')) {
   log('round three', await play(240, { bot: true, god: true, heavy: true, tap: true, until: "G.enemies.filter(e=>e.kind==='trooper').length===2&&G.player.controlEnabled&&!G.talking" })); await play(1.0); await shot('0q5-three'); // he calls two of the line into the ring
   log('yields', await play(300, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(2.0); await shot('0r-yields');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Then he is')" }); await play(1.5); await shot('0r2-officer'); // the officer answers the sergeant
-  await play(30, { tap: true, until: "G.player.walk" }); await play(40, { until: "G.talking" }); await play(1.2); await shot('0s-clerk');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Posting')" }); await play(1.2); await shot('0s-clerk');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('on the wells')" }); await play(1.2); await shot('0s2-posting');
   log('to act one', await play(60, { tap: true, until: stageIs('patrol') }));
 }
 // The drills (Corin's lessons, owner 28 Nov 2026): the bot really does each move, so the lessons and the javelin throw-back are
@@ -166,7 +170,7 @@ const walk = async (pts, until) => { let r; for (const [x, z] of pts) { r = awai
 const clear = "!G.enemies.some(e=>!e.dead)", foes = "G.enemies.some(e=>!e.dead)";
 if (at('patrol')) {
   log('picket', await play(60, { tap: true, until: "G.talking" })); await play(1.2); await page.waitForTimeout(2500); await shot('0t-picket');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('grow old')" }); await play(1.5); await page.waitForTimeout(2500); await shot('0t1-asks'); // he asks what has been going on out here
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Take the yard hand')" }); await play(1.5); await page.waitForTimeout(2500); await shot('0t1-sent'); // the sergeant sends the three of them
   await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0t2-sets-out');
   log('the rise', await walk([[3, -30], [8, -17], [8, -12.5], [20, -17], [30, -15.5], [36, -14]], foes)); await play(1.5); await shot('0u-throwers'); // the top of the rise, then east along the high ground: two throwers get up
   await play(20, { until: "G.player.controlEnabled" });
