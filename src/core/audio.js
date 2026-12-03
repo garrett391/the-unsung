@@ -185,7 +185,7 @@ export const SFX = {
   charged: () => { noise(0.32, 0.1, 1800, 5200, 'bandpass', 1.6); noise(0.12, 0.08, 300, 900, 'bandpass', 0.8); steel(1240, 0.018, 0.28); },
   // The killing blow over the Usurper, raised and held (owner, 30 Nov 2026: the charged cue's little ring of steel at the
   // top read as a cheesy ding). A low rush that gathers through the raise, a breath of steel under it, no pitched ring;
-  // at the top (top()) a dull weight settles. Synthesized, unheard.
+  // at the top (top()) a dull weight settles. Synthesized.
   gather: (sec = 1) => { swell(sec, 0.5, 0.32, 70, 260, 'lowpass', 0.8); swell(sec * 0.9, 0.35, 0.035, 1400, 3200, 'bandpass', 1.2); },
   top: () => { noise(0.45, 0.32, 260, 60, 'lowpass', 0.8); tone(58, 0.5, 'sine', 0.3, 40); },
   quake: () => long('quake', 1.6), // the vault shaking; the file is normalized to -16 LUFS, quieter than the blows, so it is lifted here

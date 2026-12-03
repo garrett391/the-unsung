@@ -33,11 +33,11 @@ Owner's direction: melancholy over adventurous. Instrumental only, no singing.
 ## Act I, the fighting: "The Weight of Granite"
 
 - File: `public/music/granite.mp3` (the owner's track, 128 kbps; the 2.3 s of silence at the end was cut: 2 min 58.7 s, looped). `actOne(true)` in `src/story/mission.js` plays it.
-- Comes in when the "Raiders in the dunes" banner shows at the end of the spar and runs through the raid, the fall back, the hold and Vessa; "Beneath the Flagstones" returns at dawn. So the camp's theme is now only the quiet before and after. The cue points are unheard: the owner's ear decides.
+- Comes in when the "Raiders in the dunes" banner shows at the end of the spar and runs through the raid, the fall back, the hold and Vessa; "Beneath the Flagstones" returns at dawn. So the camp's theme is now only the quiet before and after.
 
 ## The waystation and the muster (Nov 2026)
 
-Three tracks the owner made from the prompts below (Gemini), in the prompts' order. Each had about 2 s of silence at the end, cut so it loops (with a 60 ms fade against a click), and was re-encoded at 128 kbps. Their loudness already matched the others (about -12 LUFS), so the levels were left alone. All unheard: the owner's ear decides.
+Three tracks the owner made from the prompts below (Gemini), in the prompts' order. Each had about 2 s of silence at the end, cut so it loops (with a 60 ms fade against a click), and was re-encoded at 128 kbps. Their loudness already matched the others (about -12 LUFS), so the levels were left alone.
 
 - "Twilight at the Well" (`well`, 62.4 s, looped): the yard. It comes in with the opening shot of the waystation, returns under the officer's column after the fight, and plays through the muster's talk and the clerk's table and on under the Act I cards, where "Beneath the Flagstones" takes over.
 - "Iron Hinges, Silent" (`hinges`, 57.5 s, looped): not used (owner, Nov 2026: the switch from the yard's theme was unnecessary; "Twilight at the Well" now runs on until his hand closes on the sword). It used to play from about three seconds after the horn until the sword. The prompt asked for a slow tightening; the measured loudness is nearly flat (about -15 dB throughout, a little up past the halfway mark), so it is a held tension, not a build.
@@ -114,7 +114,7 @@ In use (Nov 2026): **20 Sword Sound Effects (Attacks and Clashes)** by StarNinja
 - `SFX.hit`, `big`, `clang` and `parry` play a random take (never the same twice running, pitch varied a little) over a low synthesized thump; the old synthesized versions remain as the fallback until the files load. Everything else (swings, rolls, the boom) is still synthesized.
 - The war horn: removed (owner, 19 Nov 2026: it didn't sound good). `horn.mp3` and `SFX.horn()` are gone; the waystation, the beacon and the end of the spar play no horn. It was "Nordic warhorns sound effects" by fronbondi_skegs on Pixabay.
 - Chosen by measurement (length, onset, decay), not by ear: the session can't listen. If a take sounds wrong, delete its file and lower the count in `TAKES`.
-- `quake.mp3`: the vault shaking in the false ending, supplied by the owner (Nov 2026; source not recorded). Loudness-normalized to -16 LUFS, true peak -1.5 dB (two-pass `loudnorm`, linear), 24 kHz, 128 kbps. Twelve seconds: it hits at about 0.5 s and holds; `SFX.quake()` starts it with the first tremor and the scene fades it over 1.2 s when the Usurper lands. Its level (1.6 in `SFX.quake`) is unheard.
+- `quake.mp3`: the vault shaking in the false ending, supplied by the owner (Nov 2026; source not recorded). Loudness-normalized to -16 LUFS, true peak -1.5 dB (two-pass `loudnorm`, linear), 24 kHz, 128 kbps. Twelve seconds: it hits at about 0.5 s and holds; `SFX.quake()` starts it with the first tremor and the scene fades it over 1.2 s when the Usurper lands. Its level is 1.6 in `SFX.quake`.
 
 ### Footsteps (1 Dec 2026)
 
@@ -129,7 +129,7 @@ They were cut into single steps (each found where its loudness rises sharply), w
 - `step-run1-9`: its run section (27.6 to 34.4 s), 0.34 s each, since run steps come 0.38 s apart.
 - `step-gravel1-6`: the gravel walk (0 to 12 s). The run in that recording is a continuous crunch with no separate steps, and its later section is louder scuffs and scrapes, so neither was used. Second pass (owner, 2 Dec 2026: in the opening scene they sounded like Minecraft's): each gravel step pitched down by a fifth (resampled at 0.8, so about four semitones lower and a quarter longer), low-passed at 3.2 kHz with a 4 dB cut above 2 kHz to take the clicky top off the crunch, a 3 dB lift under 180 Hz for weight, and set back to the old level (about -26.5 dB mean). Sand and run steps are unchanged.
 
-`SFX.step(kind, vol, rate)` plays them, and `footstep()` in `src/actors/char.js` calls it as each foot lands: at either end of the stride, when sin(phase) reaches ±1. Sand is used on the frontier, the wash, the hollow and the ruins' court; gravel in the waystation yard, the forecourt, the halls and the vault. Gravel stands in for stone there until a stone recording is found. The captain's steps are at full level. Anyone else's fall away with distance from him and stop at 16 m, with at most four in any fifth of a second. Bigger figures are pitched a little lower. The levels (`STEP_VOL`, `STEP_RUN`, `STEP_OTHER` in `char.js`) are first guesses, unheard. Still wanted: stone footsteps, and a mail or armour jingle to layer under a run.
+`SFX.step(kind, vol, rate)` plays them, and `footstep()` in `src/actors/char.js` calls it as each foot lands: at either end of the stride, when sin(phase) reaches ±1. Sand is used on the frontier, the wash, the hollow and the ruins' court; gravel in the waystation yard, the forecourt, the halls and the vault. Gravel stands in for stone there until a stone recording is found. The captain's steps are at full level. Anyone else's fall away with distance from him and stop at 16 m, with at most four in any fifth of a second. Bigger figures are pitched a little lower. The levels are `STEP_VOL`, `STEP_RUN` and `STEP_OTHER` in `char.js`. Still wanted: stone footsteps, and a mail or armour jingle to layer under a run.
 
 Other sources, not yet used:
 
