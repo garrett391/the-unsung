@@ -1907,7 +1907,7 @@ stage('tracks', {
     await d.talk([['Corin', 'Sergeant? ...Sergeant!'], ['Wren', "Don't touch him. He's gone. He's like the rest of them now."], ['Brann', "That wasn't his voice. Corporal, who was he talking to?"], ['Corin', 'He was talking to you.']]);
     cam.shot(ho3(-2.4, 1.5, 0.9), eye(P, 1.55)); cam.shot(ho3(-2.2, 1.5, 1.1), eye(P, 1.55), 8); await d.wait(1.5);
     await d.talk([[CPL, 'Break it. The door. Every piece of it.'], [CPL, 'Then we carry him home.']]);
-    await d.wait(0.5); ui.fade(1, 1.6); await d.wait(1.9); SFX.shatter(); L.hollow.door.visible = false; await d.wait(1.6);
+    await d.wait(0.5); ui.fade(1, 1.6); await d.wait(1.9); SFX.shatter(true); L.hollow.door.visible = false; await d.wait(1.6);
   },
 });
 

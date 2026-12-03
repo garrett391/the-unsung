@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G } from './core/game.js';
 import { PI, $ } from './core/util.js';
-import { initAudio, playMusic, stopMusic } from './core/audio.js';
+import { initAudio, playMusic, stopMusic, SFX } from './core/audio.js';
 import { I, keys, press, initInput, pollInput, coarse, showTouch, opts, setSens, setBlood, setModel, releaseAll } from './core/input.js';
 import { initRenderer } from './gfx/renderer.js';
 import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
@@ -258,4 +258,4 @@ Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => s
 
 // handles for the headless playtest and for poking at things in the console
 Object.assign(G, { step, begin, I, keys, press, cam, CL, PZ, C, director, STAGES, opts, Extra, LOOKS, throwJavelin });
-window.G = G; G.ui = ui; G.fx = FX; // (FX for tests: stills of particles and stains)
+window.G = G; G.ui = ui; G.fx = FX; G.sfx = SFX; // (FX and SFX for tests: stills of particles and stains, test/sfx.mjs)

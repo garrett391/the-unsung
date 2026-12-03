@@ -111,10 +111,30 @@ In use (Nov 2026): **20 Sword Sound Effects (Attacks and Clashes)** by StarNinja
 
 - Sixteen of the twenty takes are in `public/sfx/` as short mono WAVs (24 kHz; WAV because older iPhones can't decode Ogg, and it has no encoder delay). Each was cut to start 35 ms before its strike and end where it dies away, so the sound lands with the blow.
 - `hit1-5` (sword 1, 2, 3, 4, 7): a blow landing. `big1-3` (sword 5, 8, 10): heavy blows and ripostes. `clang1-4` (clash 2, 3, 4, 5): a block. `parry1-4` (clash 1, 6, 8, 10): a parry.
-- `SFX.hit`, `big`, `clang` and `parry` play a random take (never the same twice running, pitch varied a little) over a low synthesized thump; the old synthesized versions remain as the fallback until the files load. Everything else (swings, rolls, the boom) is still synthesized.
+- `SFX.hit`, `big`, `clang` and `parry` play a random take (never the same twice running, pitch varied a little) over a low synthesized thump; the old synthesized versions remain as the fallback until the files load. Everything else (swings, rolls, the boom) is still synthesized, apart from the cues listed below.
 - The war horn: removed (owner, 19 Nov 2026: it didn't sound good). `horn.mp3` and `SFX.horn()` are gone; the waystation, the beacon and the end of the spar play no horn. It was "Nordic warhorns sound effects" by fronbondi_skegs on Pixabay.
 - Chosen by measurement (length, onset, decay), not by ear: the session can't listen. If a take sounds wrong, delete its file and lower the count in `TAKES`.
 - `quake.mp3`: the vault shaking in the false ending, supplied by the owner (Nov 2026; source not recorded). Loudness-normalized to -16 LUFS, true peak -1.5 dB (two-pass `loudnorm`, linear), 24 kHz, 128 kbps. Twelve seconds: it hits at about 0.5 s and holds; `SFX.quake()` starts it with the first tremor and the scene fades it over 1.2 s when the Usurper lands. Its level is 1.6 in `SFX.quake`.
+
+### Recorded cues from the Sonniss bundles (2 Dec 2026)
+
+Five cues that were synthesized are now recordings, cut from the Sonniss #GameAudioGDC bundles (2019, 2020, 2023, 2024: royalty-free, commercial use, no credit required; never resold as they are or used to train AI). The picks were made from the owner's 162 flagged files by measurement (onset, length, decay, spectrum, voice pitch), not by ear: the session can't listen. `test/sounds.html` plays every take (open it in a browser). If a take sounds wrong, delete its file and lower its count in `TAKES` in `audio.js`; the synthesized version of each cue is still there as the fallback until the files load.
+
+| Cue | Files | Cut from | What was done |
+|---|---|---|---|
+| `SFX.hurt` (the captain struck) | `hurt1-4` | Justsoundeffects, Melee Weapons: "WEAPAxe_Long Two-Handed Axe Flesh Hit" (hits at 2.4, 7.2, 9.6, 4.8 s) | 0.6 s each, low-passed at 7 kHz |
+| the grunt under it | `grunt1-2` | Articulated Sounds, Fight Vocalizations: "EMOTE Joshua, Man, Pain Hurt Grunt Big 03"; 344 Audio, British Soldier Voices: "Grunts 16" | pitched down a tenth (both are high, strained cries); played quietly, at most once every 1.6 s, and only when he is under a quarter of his health (owner, 2 Dec 2026: on every blow they felt out of place) |
+| `SFX.pierce` (a javelin strikes someone) | `pierce1` | SmartSoundFX, Medieval: "BOW Arrow Hit 05" | pitched down by 0.87 for the heavier shaft |
+| `SFX.stick` (a javelin into sand) | `stick1-4` | TheWorkRoom Audio Post, Digging: "DIG002" (a spade going into sand, at 8.5, 43.4, 4.6, 30.8 s), over Neoprene Wet: "NEOW003" (gear set down on sand, at 3.7, 9.4, 15.0, 24.6 s) | the thud low-passed at 1.8 kHz and 7 dB under the spade, its peak 20 ms after the spade's onset |
+| `SFX.charged` (the heavy blow wound up full) | `charged1-4` | 344 Audio, Medieval Battle: "Sword Scrapes Multiple, Battle, Metal, Slash, Draw" (its four scrapes) | 0.5 s each; a noisy scrape that rises and stops, with no ring |
+| `SFX.shatter` (a glass blade breaks) | `shatter1-3` | Mechanical Wave, Glass: "GLASBrk_Glass Break Hit_04"; BluezoneCorp, Broken Glass: "glass_impact_break_002" and "glass_impact_break_small_014" | |
+| `SFX.shatter(true)` (the door in the sand) | `pane1` | Airborne Sound, Elements Glass: "Glass,Plate Glass,Thick,Break,Topple,Schoeps" | 1.5 s; played with one of the three above, quieter |
+
+All are mono 16-bit WAV like the sword takes, each cut to start 10 to 35 ms before its onset, faded out over its tail, high-passed at 45 Hz and set to a peak of -1 dB. The glass and the scrapes are 44.1 kHz (most of their sound is above 3 kHz); the rest are 24 kHz. Nineteen files, 0.85 MB.
+
+Tried and dropped: a recorded tick of struck steel for `SFX.cue` (the fourth hit of Pole Position's "Spade - HIT - Drumstick - Ring - Mute", a fourth down). Owner, 2 Dec 2026: a downgrade from the two soft notes; a struck gong or cymbal might do, and the picks have none (the bowed cymbal and the dark chimes are long swells, not strikes). Levels in `audio.js` are guesses.
+
+Candidates in the same folders for the cues still synthesized, not yet cut: swings ("SWSH_Woodstick Swish 03", four quick swishes with a 20 ms attack, which would keep the swing's timing; the MeleeSwingsPack takes peak 175 ms in), a body falling on a kill ("RL_bodyfall_Dirt_M4_Close_Stereo_Hard_Impact_10", "ARMOR Body Drop Chain Leather Short 02"), a shield block ("WEAPArmr_Metal Shield Block Hits", five takes). The swing is part of how the fighting feels: change it only on the owner's word.
 
 ### Footsteps (1 Dec 2026)
 

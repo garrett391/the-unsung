@@ -97,7 +97,8 @@ export function forgetMusic() { for (const k of [...bufs.keys()]) if (!(mus && m
 // Recorded steel for the blows that land or are stopped (docs/music.md has the source). Each
 // kind has a few takes; one is picked at random, never the same twice running, at a slightly
 // varied pitch. Until they have loaded, or if they fail to, the synthesized versions play.
-const TAKES = { hit: 5, big: 3, clang: 4, parry: 4 }, takes = {}, lastTake = {};
+const TAKES = { hit: 5, big: 3, clang: 4, parry: 4, hurt: 4, grunt: 2, pierce: 1, stick: 4, charged: 4, shatter: 3, pane: 1 }, takes = {}, lastTake = {};
+// (hurt to pane, cue excepted: cut from the Sonniss GDC bundles, Dec 2026; docs/music.md says which recording each is. Chosen by measurement, unheard.)
 // Footsteps (docs/music.md has the sources): cut from two of Nox_Sound's recordings, one step to a file, evened out.
 // 'sand' is a walk, 'run' a run on the same sand, 'gravel' a walk on gravel (also standing in for stone, until there is a stone recording).
 const STEPS = { sand: 10, run: 9, gravel: 6 };
@@ -116,11 +117,11 @@ function long(name, vol) {
     return (fade = 1) => { try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05); } catch (e) { /* ignore */ } };
   } catch (e) { return none; }
 }
-function take(kind, vol, rate = 1) {
+function take(kind, vol, rate = 1, jit = 0.06) { // jit: how far the pitch may wander either way (0 for a cue that should always sound the same)
   const list = takes[kind]; if (!AC || !list || !list.length) return false;
   try {
     let i = (Math.random() * list.length) | 0; if (list.length > 1 && i === lastTake[kind]) i = (i + 1) % list.length; lastTake[kind] = i;
-    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = list[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.12); g.gain.value = vol;
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = list[i]; s.playbackRate.value = rate * (1 - jit + Math.random() * jit * 2); g.gain.value = vol;
     s.connect(g); g.connect(master); s.start(); return true;
   } catch (e) { return false; }
 }
@@ -162,27 +163,34 @@ function steel(base, vol, ring) {
   noise(0.06, vol * 1.4, 4200, 1800, 'bandpass', 0.9);
   [1, 2.76, 5.4, 8.9].forEach((m, i) => tone(base * m, ring / (1 + i * 0.7), 'triangle', vol / (1 + i * 1.3), base * m * 0.985));
 }
+let gruntAt = -9;
 export const SFX = {
   swing: (p = 1) => noise(0.17, 0.22, 700 * p, 3000 * p, 'bandpass', 1.4),
   hit: () => { if (!take('hit', 0.85)) noise(0.11, 0.5, 2400, 400, 'bandpass', 0.7); tone(120, 0.13, 'triangle', 0.3, 48); }, // the recorded cut, over a low thump for weight
   big: () => { if (!take('big', 1.0, 0.92)) noise(0.2, 0.6, 1800, 200, 'bandpass', 0.6); tone(90, 0.25, 'triangle', 0.45, 35); },
   clang: () => { if (!take('clang', 0.8)) { steel(410, 0.09, 0.16); noise(0.09, 0.3, 900, 300, 'bandpass', 0.8); } },
-  shatter: () => { noise(0.55, 0.2, 9000, 3200, 'highpass', 0.9); steel(2300, 0.09, 0.5); steel(3400, 0.07, 0.38); steel(1650, 0.07, 0.7); }, // a glass blade breaking (synthesized, unheard)
+  // Glass breaking: a recorded small break for a glass blade; big adds a thick plate going over, for the door in the sand.
+  shatter: (big) => { if (big) take('pane', 0.9, 1, 0.03); if (!take('shatter', big ? 0.5 : 0.7)) { noise(0.55, 0.2, 9000, 3200, 'highpass', 0.9); steel(2300, 0.09, 0.5); steel(3400, 0.07, 0.38); steel(1650, 0.07, 0.7); } },
   parry: () => { if (!take('parry', 1.0, 1.06)) { steel(560, 0.13, 0.32); noise(0.28, 0.16, 6000, 2200, 'bandpass', 1.2); } tone(140, 0.16, 'triangle', 0.22, 70); },
   roll: () => noise(0.26, 0.14, 250, 800, 'bandpass', 0.8),
   // A foot landing (kind: 'sand', 'run' or 'gravel'; no synthesized fallback: until they load, steps are silent).
   step: (kind, vol, rate = 1) => take('step-' + kind, vol, rate),
-  // The captain is struck: a dull blow to the body and a shiver of mail. No pitched tone (owner, Nov 2026: the old falling sawtooth sounded like an 8-bit game).
-  hurt: () => { noise(0.2, 0.6, 420, 80, 'lowpass', 0.9); noise(0.1, 0.1, 5600, 3200, 'bandpass', 1.4); },
-  // A javelin striking home: the point knocking on plate (a recorded clang, pitched well down and quiet) over a hard short thud.
-  pierce: () => { if (!take('clang', 0.32, 0.55)) noise(0.06, 0.3, 2600, 900, 'bandpass', 1.2); noise(0.08, 0.5, 1400, 160, 'lowpass', 1); },
-  // A javelin that misses goes into the sand with a soft thunk.
-  stick: () => { noise(0.1, 0.22, 600, 120, 'lowpass', 1); noise(0.07, 0.06, 2400, 1200, 'bandpass', 1); },
+  // The captain is struck: a recorded heavy blade into a body. No pitched tone (owner, Nov 2026: the old falling sawtooth
+  // sounded like an 8-bit game). low: he is under a quarter of his health, and only then a man's short grunt goes under it,
+  // quiet, at most every 1.6 s (owner, 2 Dec 2026: on every blow the grunts felt out of place).
+  hurt: (low) => {
+    if (!take('hurt', 0.75)) { noise(0.2, 0.6, 420, 80, 'lowpass', 0.9); noise(0.1, 0.1, 5600, 3200, 'bandpass', 1.4); }
+    if (low && AC && AC.currentTime - gruntAt > 1.6 && take('grunt', 0.38, 1, 0.04)) gruntAt = AC.currentTime;
+  },
+  // A javelin striking home: a recorded arrow's hit, pitched down for the heavier shaft.
+  pierce: () => { if (!take('pierce', 0.8)) { if (!take('clang', 0.32, 0.55)) noise(0.06, 0.3, 2600, 900, 'bandpass', 1.2); noise(0.08, 0.5, 1400, 160, 'lowpass', 1); } },
+  // A javelin that misses goes into the sand: a recorded spade going into sand over a soft thud.
+  stick: () => { if (!take('stick', 0.5)) { noise(0.1, 0.22, 600, 120, 'lowpass', 1); noise(0.07, 0.06, 2400, 1200, 'bandpass', 1); } },
   // an enemy draws back to strike: a short breath of cloth and leather, not a beep
   tele: () => noise(0.16, 0.12, 380, 1100, 'bandpass', 0.9),
-  // The heavy blow is wound up full: the blade turning in the hand, a soft rising hiss of steel with a faint inharmonic ring
-  // that dies fast. (Owner, 19 Nov 2026: the old rising triangle tone sounded like a 16-bit game; no pitched sweep now.)
-  charged: () => { noise(0.32, 0.1, 1800, 5200, 'bandpass', 1.6); noise(0.12, 0.08, 300, 900, 'bandpass', 0.8); steel(1240, 0.018, 0.28); },
+  // The heavy blow is wound up full: the blade turning in the hand, a short recorded scrape of steel that rises and stops, no ring.
+  // (Owner, 19 Nov 2026: the old rising triangle tone sounded like a 16-bit game; no pitched sweep.)
+  charged: () => { if (!take('charged', 0.42)) { noise(0.32, 0.1, 1800, 5200, 'bandpass', 1.6); noise(0.12, 0.08, 300, 900, 'bandpass', 0.8); steel(1240, 0.018, 0.28); } },
   // The killing blow over the Usurper, raised and held (owner, 30 Nov 2026: the charged cue's little ring of steel at the
   // top read as a cheesy ding). A low rush that gathers through the raise, a breath of steel under it, no pitched ring;
   // at the top (top()) a dull weight settles. Synthesized.
@@ -191,7 +199,7 @@ export const SFX = {
   quake: () => long('quake', 1.6), // the vault shaking; the file is normalized to -16 LUFS, quieter than the blows, so it is lifted here
   boom: () => { noise(0.55, 0.7, 500, 50, 'lowpass', 0.7); tone(74, 0.5, 'sine', 0.6, 30); },
   die: () => noise(0.7, 0.22, 2600, 160, 'bandpass', 0.5),
-  cue: () => { tone(587, 0.3, 'sine', 0.05); tone(880, 0.45, 'sine', 0.04, null, 0.1); }, // a new objective or hint: two soft notes
+  cue: () => { tone(587, 0.3, 'sine', 0.05); tone(880, 0.45, 'sine', 0.04, null, 0.1); }, // a new objective or hint: two soft notes (owner, 2 Dec 2026: kept over a recorded tick of steel, which was a downgrade; a struck gong or cymbal might do, and the Sonniss picks have none)
   blip: () => noise(0.035, 0.05, 1800, 1400, 'bandpass', 1.5),
   learn: () => { tone(98, 0.9, 'triangle', 0.16, 96); tone(147, 0.9, 'triangle', 0.08, 145, 0.04); noise(0.3, 0.12, 200, 90, 'lowpass'); },
   fall: () => { [294, 247, 196, 147].forEach((f, i) => tone(f, 0.8, 'triangle', 0.1, null, i * 0.22)); },
