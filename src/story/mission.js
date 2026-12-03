@@ -189,11 +189,14 @@ stage('halls', {
     ]);
     // Below them the glass answers, and the guard come back up.
     SFX.boom(); G.shake = 0.2; L.flare = 0.55;
-    for (const [x, z] of [[11.6, -38], [-11.6, -38.4], [11.0, -37.2]]) G.spawn('glassguard', ...hx(x, z));
+    // (Owner, 3 Dec 2026: sometimes they reached him while she was still talking.) They are held in the side passages, out of
+    // sight, until the shot down to the rotunda, and come out into it there; he has control a few seconds before they reach him.
+    const back = [[11.6, -38], [-11.6, -38.4], [11.0, -37.2]].map(([x, z]) => { const e = G.spawn('glassguard', ...hx(x, z)); e.hold = true; return e; });
     await d.wait(0.7);
     await d.talk([['Knight', 'Go. They are coming back up.']]);
     K.play(C(1.6, [1.6, PZ.sitDead]), 0.2);
     { const x = P.pos.x + 0.7, z = P.pos.z + 5.75; cam.shot([x, 3.3, z], hx3(0, 0.6, -33)); cam.shot([x + 0.1, 3.25, z - 0.4], hx3(0, 0.6, -33), 2.5); } // from behind him and above, down to the rotunda: he is in the shot, low on the left, so the thought that follows is over his head (owner, 29 Nov 2026)
+    for (const e of back) { e.hold = false; e.cd = rnd(1.2, 2.0); }
     await d.wait(1.3); ui.thought('Gone. ...The Door, then.', 4.5); await d.wait(1.5); // what he thinks (owner, Nov 2026: a thought, so it is plain she has died)
     G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = PI; cam.behind(); P.controlEnabled = true; ui.objective('Cut your way down to the vault');
     await d.until(() => left() === 0);
@@ -220,7 +223,7 @@ stage('halls', {
 // be killed (the captain cuts him down, takes it for the end and walks away; the vault shakes and
 // he gets up), and the seal takes the years he took in with him: whatever was his doing is taken out of the world, not run
 // backwards (the blood is drawn into the glass, the captain is unmarked, the court above stands whole at the same hour).
-const VAULT = -14.5; // the captain can't back out of the vault: its wall is at the canyon mouth
+const VAULT = -14.5, KICK_AT = 0.27; // VAULT: the captain can't back out of the vault (its wall is at the canyon mouth); KICK_AT: when the heel lands in CL.kick (anim.js)
 stage('door', {
   checkpoint: true,
   async run(d) {
@@ -374,24 +377,76 @@ stage('door', {
       U.set('circle'); U.hurtAmt = 0.55; U.cd = 0.8;
     }
     // the sealing
-    keep(); beat(); shy(); offHit(); ui.objective(''); ui.thought(''); P.controlEnabled = false; P.lock = null; G.freezeAI = true; G.cinematic = true; ui.cinematic(true);
-    playMusic('sealed', { loop: false, cross: 2, fade: 1.2 }); // it opens very quietly and builds through the sealing and the cards that follow
-    U.stagDur = 99; U.open = false; U.set('stagger'); U.play(CL.stun, 0.08); U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; G.slow = 1.0; G.shake = 0.25;
-    cam.shot([P.pos.x * 0.5 + 1.9, 1.7, Math.min(-19, U.pos.z + 5)], [0, 2.4, -27.6], 1.1);
-    // The last blow sends him reeling back onto the ward, and the Door takes him: its light has him by the breast, his heels
-    // leave the floor, and it draws him in through the doorway. (Dec 2026: he used to slide to the glass upright and vanish at it.)
-    const x0 = U.pos.x, z0 = U.pos.z, hold = new T.Vector3(), pull = beam(new T.Vector3(0, 2.7, -28.3), chest(hold)); U.face = 0; U.unbound = true; // (past the vault's walkable floor, into the doorway)
-    await d.tween(0.3, (u) => { pull.u = u * u; }); U.flash = 0.6; G.shake = Math.max(G.shake, 0.2);
-    await d.tween(1.5, (u) => { const e = u * u; U.pos.x = lerp(x0, 0, Math.min(1, u * 1.6)); U.pos.z = lerp(z0, -27.95, e); U.yoff = 0.22 * U.scale * Math.sin(Math.min(1, u * 2.5) * PI / 2); chest(pull.to); G.level.flare = Math.max(G.level.flare, 0.3 + e * 0.5);
-      if (Math.random() < 0.7) FX.sparks.emit(hold.set(U.pos.x + rnd(-0.4, 0.4), rnd(0.2, 1.8), U.pos.z), 1, 0.5, 0x9ff0e0, 0.8, { grav: 0, vz: -4, spread: 0.2, boost: 2 }); });
-    const at = new T.Vector3(0, 2.6, -27.6);
-    SFX.boom(); G.shake = 0.4; G.level.flare = 1; shock(new T.Vector3(0, 0, -26.4), 4.5, 0x9ff0e0);
+    keep(); beat(); shy(); offHit(); ui.objective(''); ui.thought(''); P.controlEnabled = false; P.lock = null; P.inv = 1e6; G.freezeAI = true; G.cinematic = true; ui.cinematic(true);
+    // (Owner, 3 Dec 2026: a kick into the Door, "something sick".) The last blow sends him reeling back onto the ward. He draws
+    // himself up, the glass sword high, for one more blow, and the captain puts a running kick into his breastplate before it can
+    // fall: he folds over the heel and goes back through the open Door in the air, and its light catches him and takes him in.
+    // (He used to be drawn in off his heels by the light, with the captain standing by.) Three shots: close on him reeling (the
+    // captain is put on his mark meanwhile, off camera, since the fight can end anywhere on the ward), the kick in profile (from
+    // behind the captain on a phone held upright, which can't fit the two side by side), and from the floor behind the captain
+    // as the Usurper goes into the light. The music stops on the blow; the sealing's comes in once the Door has him.
+    U.stagDur = 99; U.open = false; U.set('stagger'); U.play(CL.stun, 0.08); U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; G.slow = 0.6; G.shake = 0.25;
+    const door = new T.Vector3(clamp(U.pos.x, -1.3, 1.3), 0, -28.05); // where he goes in (the doorway's opening is about ±1.9, less his breadth)
+    const nx = 0, nz = 1; // the kick goes straight down the hall at the Door, wherever on the ward he is: beaten in a corner, he is kicked at the Door and its light draws him across into the doorway (aimed at the doorway itself, the run-up and the cameras went out through the walls)
+    const back = clamp(U.pos.z + 26.3, 0, 0.4), U1 = [U.pos.x - nx * back, U.pos.z - nz * back]; // he reels a step back toward it (never into the doorway)
+    const along = (f, l, y) => [U1[0] + nx * f - nz * l, y, U1[1] + nz * f + nx * l]; // f metres out from him, away from the Door; l to one side
+    const S = [clamp(U1[0] + nx * 2.4, -2.05, 2.05), U1[1] + nz * 2.4], K = [clamp(U1[0] + nx * 1.25, -2.1, 2.1), U1[1] + nz * 1.25]; // the captain's mark, and where he stands as the heel lands
+    // Cameras here are taken from candidates in order: the first inside the hall with nothing close in front of it (the knight he cut
+    // down as the captain came in lies where she fell, and filled a shot taken down on the floor beside her), else the first inside.
+    const inside = (c) => Math.abs(c[0]) <= 2.3 && c[2] <= -11.9 && c[2] >= -26.9, best = (look, ...cs) => cs.find((c) => inside(c) && clearOf(c, look)) || cs.find(inside) || pick(...cs);
+    const clearOf = (c, look) => { const vx = look[0] - c[0], vz = look[2] - c[2], lx = last.pos.x - c[0], lz = last.pos.z - c[2]; return (vx * lx + vz * lz) < 0 || Math.hypot(lx, lz) > 2.6; };
+    { const sd = side(U1[0] + nx * 1.5, -nz * 1.15), head = [U1[0], 1.55, U1[1]], c = best(head, along(1.5, 1.15 * sd, 0.7), along(1.5, -1.15 * sd, 0.7), along(1.9, 0.7 * sd, 0.75));
+      cam.shot(c, head); cam.shot([lerp(c[0], head[0], 0.15), 0.72, lerp(c[2], head[2], 0.15)], [U1[0], 1.8, U1[1]], 1.4); } // close and low on him, looking up
+    P.state = 'cine'; P.walk = null; P.calm = false; P.charge = 0; P.cineTrail = false; P.lookY = P.lookP = 0; P.place(S[0], S[1], Math.atan2(U1[0] - S[0], U1[1] - S[1])); P.play(C(0.1, [0, PZ.guard]), 0.01);
+    { const ux = U.pos.x, uz = U.pos.z; d.tween(0.45, (u) => { const e = 1 - (1 - u) * (1 - u); U.pos.x = lerp(ux, U1[0], e); U.pos.z = lerp(uz, U1[1], e); }).catch(() => {}); }
+    await d.wait(0.3); turn(U, Math.atan2(S[0] - U1[0], S[1] - U1[1]), 0.35).catch(() => {});
+    await d.wait(0.15);
+    U.hurtAmt = 0; U.play(CL.ulast, 0.3); SFX.tele(); d.tween(0.55, (u) => { U.eyeK = 1.5 + u * 1.3; }).catch(() => {}); // he straightens out of his stoop as the sword goes up
+    d.wait(0.35).then(() => { U.root.updateMatrixWorld(true); FX.sparks.emit(U.rig.wTip.getWorldPosition(new T.Vector3()), 12, 2, 0x9ff0e0, 0.5, { grav: 0, boost: 2 }); }, () => {});
+    await d.wait(0.3);
+    // The kick, in profile: the camera as far out to the side as the hall allows. A phone held upright sees about 35° across, too
+    // little for the two side by side in a hall this narrow (and from behind, his back hid the kick): there it looks back up the
+    // hall from beside the Usurper, with the captain coming in at it, or, with no floor between the Usurper and the Door, from far
+    // back and to one side, high enough to see past the captain.
+    const portrait = innerWidth < innerHeight;
+    { let c, look;
+      if (portrait) { const sd = side(U1[0], -1.35), f = [along(-1.3, 1.35 * sd, 1.0), along(-1.3, -1.35 * sd, 1.0)].find(inside); // (from the Door's side; or, with no floor there, from high up behind, which sees the Usurper over the captain's head)
+        if (f) { c = f; look = along(1.5, 0, 1.15); } else { look = along(0.9, 0, 0.9); const s2 = side(U1[0], -1.0); c = best(look, along(6.0, 1.0 * s2, 3.0), along(6.0, -1.0 * s2, 3.0)); } }
+      else { let b = null; for (const sd of [1, -1]) { const l = Math.min(2.7, 2.25 + sd * U1[0]); if (!b || l > b.l) b = { sd, l }; } // (as far to the side as the walls let it: along() puts l to the west)
+        look = along(1.0, 0, 1.05); c = best(look, along(1.2, b.l * b.sd, 0.95), along(1.2, -b.l * b.sd, 0.95)); }
+      cam.shot(c, look); cam.shot([lerp(c[0], look[0], 0.08), c[1], lerp(c[2], look[2], 0.08)], look, 1.2); }
+    await d.wait(0.12); // he sets himself
+    P.noLayer = true; P.play(CL.kick, 0.1); SFX.tele();
+    await d.tween(KICK_AT, (u) => { const e = u * u * (3 - 2 * u); P.pos.x = lerp(S[0], K[0], e); P.pos.z = lerp(S[1], K[1], e); P.yoff = Math.sin(PI * Math.min(1, u / 0.8)) * 0.07; }); // a skip in, off the front foot
+    P.yoff = 0;
+    // the heel lands
+    { const hitAt = new T.Vector3(lerp(U.pos.x, P.pos.x, 0.3), 1.0, lerp(U.pos.z, P.pos.z, 0.3));
+      SFX.kick(); SFX.boom(); stopMusic(0.25); G.hitstop = 0.2; G.shake = 0.45; G.slow = 1.9; U.flashCol = [0.6, 1, 0.92]; U.flash = 0.18; U.hurtW = 0; U.hurtAmt = 0; U.eyeK = 3; U.unbound = true; U.play(CL.kicked, 0.03);
+      G.level.flare = Math.max(G.level.flare, 0.75); shock(new T.Vector3(U.pos.x, 0, U.pos.z), 3.2, 0xffe2a0); FX.dust.emit(U.pos, 18, 2.8, 0x8a93a6, 0.7, { flat: 1, grav: -1 });
+      FX.sparks.emit(hitAt, 36, 6, 0xffe890, 0.4, { vx: -nx * 4, vz: -nz * 4, up: 1, boost: 1.8 }); FX.sparks.emit(hitAt, 30, 3, 0x9ff0e0, 1.0, { vx: -nx * 2.5, vz: -nz * 2.5, grav: -1, spread: 0.4, boost: 2 }); } // steel off the plate, and glass off him
+    await d.wait(0.45); // (the freeze, and a breath of the slow motion, still in profile: the stage's waits and tweens run in real time)
+    // From the floor behind the captain and off his kicking side, his leg still out: the Usurper goes back through the doorway, and the light reaches out and takes him.
+    // (Upright, the captain is kept to the edge of the shot, his heel coming in from it, and the shot is the Usurper going.)
+    let low; { const look = portrait ? [lerp(U1[0], door.x, 0.5), 1.25, lerp(U1[1], door.z, 0.5)] : [lerp(K[0], door.x, 0.45), 1.15, lerp(K[1], door.z, 0.45)];
+      const cs = portrait ? [along(3.0, -1.6, 0.55), along(3.0, 1.6, 0.55), along(3.0, -1.0, 0.55), along(3.0, 1.0, 0.55), along(5.0, -0.9, 2.6), along(5.0, 0.9, 2.6)] : [along(3.4, -2.0, 0.6), along(3.4, 2.0, 0.6), along(3.4, -1.2, 0.6), along(3.4, 1.2, 0.6), along(5.0, -1.0, 2.5), along(5.0, 1.0, 2.5)]; // (l < 0 is his right, the leg he kicks with; well off the line, or his body hides the leg; last, from high up behind)
+      low = best(look, ...cs);
+      cam.shot(low, look); cam.shot([lerp(low[0], look[0], 0.12), 0.62, lerp(low[2], look[2], 0.12)], look, 2.4); }
+    d.until(() => P.ct >= 1.4).then(() => { P.stop(0.9); P.state = 'loco'; P.noLayer = false; P.calm = true; }, () => {}); // and he comes down off it and stands
+    const fx0 = U.pos.x, fz0 = U.pos.z, hold = new T.Vector3(), pull = beam(new T.Vector3(door.x * 0.5, 2.6, -28.3), chest(hold)); // the Door's light reaches out for him
+    const slowly = (dur, fn) => { const t0 = G.time; return d.until(() => { const u = Math.min(1, (G.time - t0) / dur); fn(u); return u >= 1; }); }; // a tween in game time, so the slow motion slows it
+    await slowly(0.7 + Math.hypot(door.x - fx0, door.z - fz0) * 0.07, (u) => {
+      U.pos.x = lerp(fx0, door.x, u); U.pos.z = lerp(fz0, door.z, u); U.yoff = 0.45 * U.scale * Math.sin(Math.min(1, u / 0.4) * PI / 2);
+      pull.u = clamp((u - 0.1) / 0.3, 0, 1) ** 2; chest(pull.to); G.level.flare = Math.max(G.level.flare, 0.45 + 0.45 * u);
+      if (Math.random() < 0.7) FX.sparks.emit(hold.set(U.pos.x + rnd(-0.4, 0.4), U.pos.y + U.yoff + rnd(0.3, 1.8), U.pos.z), 1, 0.5, 0x9ff0e0, 0.8, { grav: 0, vz: -4, spread: 0.2, boost: 2 }); });
+    const at = new T.Vector3(door.x, 2.6, -27.6);
+    SFX.boom(); G.shake = 0.4; G.level.flare = 1; shock(new T.Vector3(door.x, 0, -26.4), 4.5, 0x9ff0e0);
     FX.sparks.emit(at, 140, 8, 0x9ff0e0, 1.4, { grav: -1, spread: 1.2, boost: 2 });
     U.gone = true; G.boss = null; U.setVisible(false); U.yoff = 0; pull.end(0.25);
+    playMusic('sealed', { loop: false, cross: 0, fade: 1.5 }); // it opens very quietly and builds through the sealing and the cards that follow
     await d.wait(0.35); // and it shuts on him: the leaves slide back together and the seal is whole again
     await d.tween(1.0, (u) => G.level.doorOpen(1 - u * u)); G.level.doorOpen(0);
     SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(SEAL, 50, 3, 0xffe2a0, 0.7, { boost: 2 });
-    cam.shot([0.6, 1.6, -20.5], [0, 3.1, -27.8], 4);
+    cam.shot([low[0], 1.35, low[2] - 0.3], [0, 3.1, -27.8], 4); // up a little from the floor, over him, to the Door as it shuts (a fixed spot here could be where he stands)
     // What the seal costs: everything of his goes in with him. It is not run backwards (owner, 30 Nov 2026: it must not read
     // as time rewinding): motes stream into the glass, the blood is drawn off the floor into it and the stains fade where
     // they lie, and the captain's wounds, which were his doing, go too, so he is left clean and unhurt.
@@ -406,7 +461,7 @@ stage('door', {
     await d.wait(0.5); rev(); P.hp = 100; P.wet = 0;
     // He says what it has cost, from behind the glass (owner, Nov 2026: "Only you will remember this" alone was too vague; this replaces
     // the rule that the prologue never says it). A draft.
-    cam.shot([0.3, 1.5, -22.2], [0, 2.9, -27.8], 9);
+    { const free = Math.hypot(P.pos.x - 0.3, P.pos.z + 22.2) > 1.6, sd = side(P.pos.x, 0.9); cam.shot(free ? [0.3, 1.5, -22.2] : [hall(P.pos.x + 0.9 * sd), 1.55, P.pos.z + 1.3], [0, 2.9, -27.8], 9); } // (over his shoulder, if he stands where the camera would)
     await d.talk([
       ['The Usurper', 'Shut it, then. Everything I took goes in with me.'],
       ['The Usurper', 'My war. My years. Everyone who stood against me in them.'],

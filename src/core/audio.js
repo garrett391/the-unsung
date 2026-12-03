@@ -218,6 +218,9 @@ export const SFX = {
   // at the top (top()) a dull weight settles. Synthesized.
   gather: (sec = 1) => { swell(sec, 0.5, 0.32, 70, 260, 'lowpass', 0.8); swell(sec * 0.9, 0.35, 0.035, 1400, 3200, 'bandpass', 1.2); },
   top: () => { noise(0.45, 0.32, 260, 60, 'lowpass', 0.8); tone(58, 0.5, 'sine', 0.3, 40); },
+  // A heel driven into a breastplate (the kick that puts the Usurper through the Door, owner 3 Dec 2026): the recorded clang
+  // an octave down, so it is plate struck dull rather than steel ringing, a heavy blow under it, and a low thump for the weight. No sweep.
+  kick: () => { if (!take('clang', 0.55, 0.5, 0.03)) noise(0.14, 0.5, 900, 120, 'lowpass', 0.8); take('big', 0.6, 0.72, 0.03); tone(62, 0.34, 'sine', 0.55, 30); noise(0.32, 0.4, 360, 55, 'lowpass', 0.7); },
   quake: () => long('quake', 1.6), // the vault shaking; the file is normalized to -16 LUFS, quieter than the blows, so it is lifted here
   boom: () => { noise(0.55, 0.7, 500, 50, 'lowpass', 0.7); tone(74, 0.5, 'sine', 0.6, 30); },
   die: () => noise(0.7, 0.22, 2600, 160, 'bandpass', 0.5),

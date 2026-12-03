@@ -82,6 +82,24 @@ PZ.ex=P({hips:[.16,.05,0],pos:[0,-.2,.04],spine:[.24,.2,0],chest:[.06,.1,0],neck
 PZ.rise1=P({hips:[-.4,0,0],pos:[0,-.36,0],spine:[-.45],chest:[-.32],neck:[-.75],thL:[.55,0,.1],knL:[1.0],anL:[.5],thR:[.4,0,-.1],knR:[1.25],anR:[.5],shL:[.55,0,.5],elL:[-.2],shR:[.55,0,-.5],elR:[-.2],haR:[1.2]});
 PZ.rise2=P({hips:[-.12,0,0],pos:[0,.06,0],spine:[-.26],chest:[-.2],neck:[-.55],thL:[.16,0,.06],knL:[.35],anL:[.55],thR:[.05,0,-.06],knR:[.5],anR:[.55],shL:[.22,0,.42],elL:[-.15],shR:[.22,0,-.42],elR:[-.15],haR:[1.2]});
 PZ.rise3=B({neck:[.42,.26,0],spine:[.2,.1,0]});
+// The kick that puts the Usurper through the Door (story/mission.js, the sealing; owner, 3 Dec 2026): a skip in off the front
+// foot, the rear (right) knee drawn up high with the toes pulled back, and the heel driven straight out at his middle, the
+// trunk leaning away from it and both arms out for balance; held while he goes, then the foot comes down in front. Keyed to
+// stand on its own: the stage turns the body layer off for it (Player.noLayer), since its wide base would bend the kicking knee.
+// Feet flat where they bear weight (hips + thigh + knee + ankle pitch = 0), and the hip height set so the standing foot meets the floor.
+PZ.k0=B({hips:[.1,0,0],pos:[0,-.04,0],spine:[.08,0,0],chest:[0,0,0],neck:[-.1,.05,0],thL:[-.35,.1,.06],knL:[.6],anL:[-.35],thR:[-.5,-.05,-.06],knR:[1.3],anR:[.3],
+  shL:[-.9,0,.4],elL:[-1.1,0,-.4],shR:[.5,0,-.5],elR:[-.6],haR:[.6]}); // the skip: onto the front foot, the back knee coming through
+PZ.kc=B({hips:[-.22,.06,0],pos:[0,-.015,0],spine:[-.02,-.03,0],chest:[0,-.03,0],neck:[.2,0,0],thL:[.1,0,.06],knL:[.35],anL:[-.23],thR:[-1.63,0,-.04],knR:[2.1],anR:[-.6],
+  shL:[-.7,0,.55],elL:[-1.2,0,-.3],shR:[.75,0,-.55],elR:[-.45],haR:[.7]}); // chambered: the knee at his chest
+PZ.ks=B({hips:[-.4,.1,0],pos:[0,0,0],spine:[.04,-.05,0],chest:[.04,-.04,0],neck:[.3,-.02,0],thL:[.32,0,.06],knL:[.18],anL:[-.1],thR:[-1.2,0,-.03],knR:[.04],anR:[-.25],
+  shL:[-.35,0,1.0],elL:[-.7,0,-.2],shR:[1.0,0,-.75],elR:[-.3],haR:[.8]}); // the heel home, leg straight and level with the hip (the foot lands on the line he faces: hips turned 0.1 bring the right hip's foot to the middle)
+PZ.ks2=P({pos:[0,-.02,0],neck:[.24,-.02,0],thR:[-1.12,0,-.03],knR:[.1],shL:[-.4,0,.95],shR:[.95,0,-.72]},PZ.ks); // and held, settling a little, while he goes
+PZ.kf=B({hips:[.05,.2,0],pos:[0,-.075,0],spine:[.1,-.1,0],chest:[0,-.05,0],neck:[-.05,-.05,0],thL:[.35,0,.06],knL:[.1],anL:[-.2],thR:[-.6,0,-.06],knR:[.6],anR:[-.05],
+  shL:[-.55,0,.3],elL:[-1.1,0,-.4],shR:[.35,0,-.35],elR:[-.55],haR:[.5]}); // the foot down in front of him, the back heel up
+// and the man it lands on: folded over the foot, then flung back with his arms and his sword reaching after the one who kicked him
+PZ.uLast=P({spine:[-.3,-.1,0],chest:[-.14,0,0],neck:[.15,.3,0],shR:[-2.8,0,-.2],elR:[-.75],haR:[.25]},PZ.hw); // the Usurper draws himself up, the glass sword high, for one more blow
+PZ.kicked=P({hips:[.25,0,0],spine:[.4],chest:[.2],neck:[-.35],thL:[-.95,0,.15],knL:[.7],anL:[.3],thR:[-.75,0,-.15],knR:[.9],anR:[.3],shL:[-1.25,0,.35],elL:[-.35],shR:[-1.35,0,-.4],elR:[-.3],haR:[1.1]});
+PZ.flung=P({hips:[.1,0,0],spine:[.3],chest:[.15],neck:[-.55],thL:[-.7,0,.2],knL:[.9],anL:[.3],thR:[-.4,0,-.2],knR:[1.1],anR:[.3],shL:[-1.6,0,.6],elL:[-.2],shR:[-1.7,0,-.6],elR:[-.2],haR:[1.3]});
 export const EASE={o:u=>1-Math.pow(1-u,3),i:u=>u*u,l:u=>u};
 export function C(dur,...keys){return{dur,keys:keys.map(k=>({t:k[0],p:k[1],e:EASE[k[2]]||sstep}))};}
 export function sample(c,t,out){const K=c.keys;if(t<=K[0].t){out.set(K[0].p);return;}const n=K.length;if(t>=K[n-1].t){out.set(K[n-1].p);return;}
@@ -110,6 +128,9 @@ export const CL={
   rise:C(3.1,[0,PZ.prone],[1.15,PZ.rise1],[2.05,PZ.rise2],[2.4,PZ.rise2],[2.62,PZ.rise3,'i'],[3.1,PZ.guard]),
   raise:C(.3,[.3,PZ.exw]),
   exec:C(1.5,[0,PZ.exw],[.11,PZ.ex,'i'],[.3,PZ.ex2,'o'],[1.5,PZ.ex2]), // the heavy overhead, held where it lands
+  kick:C(1.3,[.1,PZ.k0],[.2,PZ.kc,'o'],[.27,PZ.ks,'o'],[.8,PZ.ks2],[1.3,PZ.kf]), // the heel lands at .27 (KICK_AT in mission.js)
+  ulast:C(.55,[.55,PZ.uLast]),
+  kicked:C(.5,[.07,PZ.kicked,'o'],[.5,PZ.flung]),
 };
 const sideRoll=s=>C(.56,[.06,P({hips:[.35,0,s*.9],pos:[0,-.42,0]},PZ.r0)],[.24,P({hips:[.35,0,s*3.3],pos:[0,-.3,0]},PZ.r0),'l'],[.42,P({hips:[.35,0,s*5.6],pos:[0,-.45,0]},PZ.r0),'l'],
   [.56,B({hips:[0,-.42,s*6.283],pos:[0,-.3,0],thL:[-.9,.3,.1],knL:[1.4],thR:[-.2,-.1,-.1],knR:[1.5]}),'l']);

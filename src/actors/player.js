@@ -26,7 +26,7 @@ export class Player extends Char {
     this.hp = 100; this.st = 100; this.stDelay = 0; this.state = 'loco'; this.aT = 0; this.at = null; this.hitSet = new Set(); this.buf = { a: '', t: -9 }; this.inv = 0; this.lock = null;
     this.blockT = -9; this.charge = 0; this.runT = 0; this.dead = false; this.clip = null; this.blend = 1; this.hitDur = 0.4; this.wasBlock = false; this.sideT = -9;
     this.controlEnabled = true; this.place(x, z, face); this.stW = 1; this.leadW = 0; this.wet = 0; this._wet = true;
-    this.walk = null; this.calm = false; this.cineTrail = false; this.flashCol = [1, 0.15, 0.1]; this.lookY = 0; this.lookP = 0; this.gait = 1; // cutscene hooks, see stick() and update()
+    this.walk = null; this.calm = false; this.noLayer = false; this.cineTrail = false; this.flashCol = [1, 0.15, 0.1]; this.lookY = 0; this.lookP = 0; this.gait = 1; // cutscene hooks, see stick() and update()
     this.jav = null; this.rig.wTip.parent.visible = true; // (a javelin in his hand goes with the reset: clearMissiles takes it out of the scene)
   }
   // Who a javelin he picks up is for: the foe he is locked on to, or else the one nearest the middle of the view within 24 m
@@ -193,8 +193,8 @@ export class Player extends Char {
     let near = false; if (!this.calm) for (const e of G.targets()) if (!e.dead && this.dist(e) < 9) { near = true; break; } // calm: a script has him lower his guard with a foe still on stage
     if (this.jav && this.state !== 'jav') { if (this.jav.mesh) drop(this.jav.mesh); this.jav = null; this.rig.wTip.parent.visible = true; } // struck (or taken over by a scene) with a javelin in his hand: he lets it fall
     const S_ = this.state;
-    this.stW = damp(this.stW, S_ === 'roll' || S_ === 'back' || S_ === 'dead' ? 0 : 1, 14, dt);
-    this.leadW = damp(this.leadW, S_ === 'atk' || S_ === 'wind' || S_ === 'parry' || S_ === 'jav' || (S_ === 'cine' && this.clip) ? 1 : 0, 10, dt);
+    this.stW = damp(this.stW, S_ === 'roll' || S_ === 'back' || S_ === 'dead' || this.noLayer ? 0 : 1, 14, dt);
+    this.leadW = damp(this.leadW, !this.noLayer && (S_ === 'atk' || S_ === 'wind' || S_ === 'parry' || S_ === 'jav' || (S_ === 'cine' && this.clip)) ? 1 : 0, 10, dt); // noLayer: a script's clip drawn as it is keyed (the kick at the Door: the wide base would bend the kicking knee)
     if (S_ === 'loco') {
       if (blockHeld && !this.wasBlock) this.blockT = now; this.wasBlock = blockHeld;
       const maxSp = blockHeld ? 2.4 : this.lock ? 4.7 : RUN;

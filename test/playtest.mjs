@@ -99,7 +99,10 @@ if (at('door')) {
   await play(60, { until: "G.level.doorU>0.85" }); await shot('00b8d-door-opens'); // the leaves draw apart
   await play(60, { until: "G.enemies[0].eyeK>0.4" }); await shot('00b8e-the-light-finds-him'); await play(2.6); await shot('00b9-rises'); // its light goes down the hall to the body, and hauls him up
   log('round two', await play(60, { until: "G.player.controlEnabled" })); await play(0.3); await page.waitForTimeout(1000); await shot('00b10-up-again');
-  log('sealing', await play(240, { bot: true, god: true, home: [0, -25.5], until: "G.level.flare>0.9" })); // he only stays down on the ward before the Door, so the bot fights there
+  log('sealing', await play(240, { bot: true, god: true, home: [0, -25.5], until: "G.cinematic" })); // he only stays down on the ward before the Door, so the bot fights there
+  await play(0.5); await shot('00b11-reels'); await play(0.45); await shot('00b11b-last-swing'); // he reels onto the ward and draws himself up for one more blow
+  await play(10, { until: "G.hitstop>0" }); await shot('00b12-the-kick'); await play(0.25); await shot('00b12b-the-kick'); // the heel lands (shot in the freeze)
+  await play(0.4); await shot('00b13-flung'); await play(10, { until: "G.level.flare>0.95" }); await shot('00b14-into-the-light'); // back through the doorway, and the light takes him
   await play(0.9); await shot('00c-sealing'); // the blood drawn off the floor into the glass
   await play(2.5); await shot('00d-sealed');
   await play(60, { tap: true, until: "G.level.site==='fore'" }); await play(3.2); await page.waitForTimeout(2000); await shot('00d2-the-court-runs-back'); // the war lifting off the court
