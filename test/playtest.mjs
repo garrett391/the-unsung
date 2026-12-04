@@ -211,13 +211,19 @@ await stopAt('patrol', 'beacon');
 if (at('picket')) { // the night at the well and the morning after: no fighting, he walks up to the corporal, then to the boy
   await play(30, { until: "G.player.controlEnabled" }); await play(0.5); await shot('0z-picket-night');
   log('to the corporal', await walk([[2.8, -34], [2.85, -41]], "G.cinematic")); await play(40, { until: "G.talking" }); await play(1.0); await shot('0z2-corporal');
-  await play(20, { tap: true, until: "/fourteen/.test(document.getElementById('dtxt').textContent)" }); await play(0.6); await shot('0z3-the-boy'); await play(8, { tap: true, until: "/never met/.test(document.getElementById('dtxt').textContent)" }); await play(0.6); await shot('0z3b-asked');
-  await play(60, { tap: true, until: "G.extras.length<6&&G.talking" }); await play(0.8); await shot('0z3c-sergeant'); await play(90, { tap: true, until: "G.level.site==='front'&&G.player.controlEnabled&&!G.cinematic&&G.extras.length<6" }); await play(0.5); await shot('0z4-morning');
-  log('to the boy', await walk([[2.6, -33], [3, -28], [6, -20], [9, -12]], "G.cinematic")); await play(40, { until: "G.talking" }); await play(1.0); await shot('0z5-squire'); // he is out on the rise: the bot walks out past the stakes to him
-  await play(30, { tap: true, until: "/sunrise/.test(document.getElementById('dtxt').textContent)" }); await play(0.8); await shot('0z6-a-name');
-  // the next sunrise: he is up at the well when the boy comes for water; then the javelin drill on the pan (the bot does each move)
-  log('sunrise', await play(60, { tap: true, until: "G.talking&&" + dtxt("/You're up/") })); await play(0.8); await page.waitForTimeout(2000); await shot('0z7-sunrise');
-  await play(30, { tap: true, until: dtxt('/killed him/') }); await play(0.8); await shot('0z7b-javelins');
+  await play(20, { tap: true, until: dtxt('/fourteen/') }); await play(0.6); await shot('0z3-fourteen');
+  await play(20, { tap: true, until: dtxt("/Don't say it/") }); await play(0.6); await shot('0z3a-the-boy');
+  await play(20, { tap: true, until: dtxt('/As long as you/') }); await play(0.6); await shot('0z3b-asked');
+  await play(20, { tap: true, until: dtxt('/get up/') }); await play(0.6); await shot('0z3c-get-up');
+  await play(20, { tap: true, until: "!G.talking" }); await play(2.2); await shot('0z3d-his-hand'); await play(4.5); await shot('0z3e-gone'); await play(7); await shot('0z3f-they-stand');
+  await play(30, { until: dtxt('/yours now/') }); await play(0.6); await shot('0z4a-the-grave');
+  await play(30, { tap: true, until: "!G.talking&&G.player.pos.z<-200" }); await play(4.5); await shot('0z4b-on-the-crest');
+  await play(30, { until: "G.player.controlEnabled" }); await play(0.5); await shot('0z4-morning');
+  log('to the boy', await walk([[2.6, -33], [3, -28], [6, -20], [8.6, -13.2]], "G.cinematic")); await play(40, { until: "G.talking" }); await play(1.0); await shot('0z5-beside-him');
+  await play(30, { tap: true, until: dtxt('/^He was/') }); await play(0.6); await shot('0z6-he-was');
+  await play(30, { tap: true, until: dtxt('/sunrise/') }); await play(0.6); await shot('0z6b-water'); await play(3.5); await shot('0z6c-alone');
+  // the next sunrise: he is up at the well with a shield waiting when the boy comes for water; then the javelin drill on the pan (the bot does each move)
+  log('sunrise', await play(60, { tap: true, until: "G.talking&&" + dtxt("/killed him/") })); await play(0.8); await shot('0z7b-javelins');
   log('the pan', await play(60, { tap: true, until: "G.player.controlEnabled&&G.enemies.length>0" })); await play(0.6); await page.waitForTimeout(1500); await shot('0z8-the-pan');
   const free = "G.player.controlEnabled&&!G.cinematic"; // (the banter of the drill goes by itself: the bot waits for each of Corin's goes to end)
   log('side roll', await play(60, { act: D.side, until: "G.cinematic" })); await play(1.2); await shot('0z9-corins-go');

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
-import { SFX, stopMusic, playMusic, preloadMusic, forgetMusic } from '../core/audio.js';
+import { SFX, stopMusic, playMusic, preloadMusic, forgetMusic, musicVol } from '../core/audio.js';
 import { PI, rnd, lerp, clamp, wrap } from '../core/util.js';
 import { ui } from '../ui/hud.js';
 import { cam } from '../world/camera.js';
@@ -1091,6 +1091,12 @@ const SEATS = {
   hug: { spine: [0.28, 0, 0], chest: [0.1], neck: [-0.25], thL: [-1.85, 0.06, 0.1], knL: [2.25], anL: [0.35], thR: [-1.82, -0.06, -0.1], knR: [2.2], anR: [0.35], shL: [-0.95, 0, -0.28], elL: [-1.0], shR: [-0.95, 0, 0.28], elR: [-1.0], haR: [0.3] },
 };
 const SEAT = (scale = 1, kind = 'lean') => pose({ pos: [0, 0.53 / scale - 0.9, -0.04], ...SEATS[kind] });
+// Sitting on the ground (the picket's morning: the boy on the crest, and him beside him). `rest`: knees up, forearms laid on them.
+SEATS.rest = { spine: [0.22], chest: [0.06], neck: [-0.12], thL: [-1.9, 0.15, 0.18], knL: [1.25], anL: [0.3], thR: [-1.75, -0.12, -0.15], knR: [1.1], anR: [0.2], shL: [-0.85, 0, 0.2], elL: [-0.7], shR: [-0.8, 0, -0.2], elR: [-0.75], haR: [0.3] };
+const GSEAT = (scale = 1, kind = 'hug', h = 0.2) => pose({ pos: [0, h / scale - 0.9, -0.04], ...SEATS[kind] });
+// The corporal's last moments against the trough (the picket): his hand off the wound and out to the boy kneeling at his side.
+const REACH = pose({ neck: [0.2, 0.45, 0.05], shL: [-0.75, 0, -0.35], elL: [-0.35], haL: [0.2] }, PZ.sit);
+const PRESS = pose({ spine: [0.34], chest: [0.1], neck: [0.12], shR: [-0.95, 0, -0.28], elR: [-0.45], shL: [-0.95, 0, 0.28], elL: [-0.45] }, PZ.kneelBy); // both hands pressed on his brother's wound (the beacon, and the picket)
 // What he goes by on the frontier (owner, 16 Nov 2026: he answers his own people; asked his name, he gives his old job). His speaker label too, until he is made captain.
 const ME = 'Yard hand';
 // The first javelin on the frontier: a slowed tip, then one of the line shouts it, in the patrol only (owner, 23 Nov 2026: it was shouted again in later chapters). Returns its stop. (Defined after the lock reminder, below.)
@@ -1250,7 +1256,6 @@ stage('beacon', {
     const p1 = post('SOLDIER', 15.4, 41.6, -2.2, { hair: 0x6a4a2a }), wren = post('WREN', 19.6, 40.2, 2.8, { skin: 0xc4926c, hair: 0x2a1c14 });
     const corp = new Extra({ ...LINE, weapon: 'none', shield: undefined, hair: 0x8a8680 }, ...fr(18.2, 44.0), -2.6); corp.play(C(0.1, [0, PZ.sit]), 0.01);
     // Corin (story, 16 Nov 2026): the corporal's kid brother and his runner, a boy, on his knees beside him. Nobody's target.
-    const PRESS = pose({ spine: [0.34], chest: [0.1], neck: [0.12], shR: [-0.95, 0, -0.28], elR: [-0.45], shL: [-0.95, 0, 0.28], elL: [-0.45] }, PZ.kneelBy); // both hands pressed on his brother's wound
     const onBoy = () => { boy.play(C(0.1, [0, PRESS]), 0.4); cam.shot(fr3(17.6, 1.2, 43.0), [boy.pos.x, boy.pos.y + 0.95, boy.pos.z], 0, { lens: 0.8 }); cam.shot(fr3(17.45, 1.2, 42.9), [boy.pos.x, boy.pos.y + 0.95, boy.pos.z], 4, { lens: 0.8 }); }; // (owner, 6 Dec 2026: on him when he speaks, and doing something)
     const boy = new Extra(BOY, ...fr(19.5, 44.7), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PZ.kneelBy]), 0.01);
     OBSTACLES.push({ x: (corp.pos.x + boy.pos.x) / 2, z: (corp.pos.z + boy.pos.z) / 2, r: 1.25 }); // (owner, 6 Dec 2026: raiders stuck on the wounded man and the boy; walkers steer round them now. setSite lays the list afresh)
@@ -1397,121 +1402,133 @@ stage('picket', {
     const P = G.player, L = G.level, FIRE = [6.4, -38.2];
     const loc = (a, n) => [2.85 + 0.92 * a + 0.39 * n, -41.0 - 0.39 * a + 0.92 * n]; // from where the corporal sits: a along the trough, n out from it toward the fire
     const toFire = (x, z) => Math.atan2(FIRE[0] - x, FIRE[1] - z);
-    let quiet = 0; // one bystander speaks at a time, and a scene waits for the line to finish
-    const company = (lines) => {
-      const who = [['HALE', { hair: 0x4a3424 }, 1.0, 7.4, -33.4], ['BRANN', { skin: 0xb98a66, hair: 0x1e1814 }, 0.96, 9.2, -39.1], ['WREN', { skin: 0xc4926c, hair: 0x2a1c14 }, 0.98, 7.4, -42.6]] // (owner, 21 Nov 2026) spread about the fire, well off his way to the trough: talking to them is his choice;
-      // lines[i] = [what they say, how long it stays, what he says back] (owner, 16 Nov 2026: no blank stares; he answers his own people)
-      const folk = who.map(([name, o, scale, x, z], i) => ({ e: new Extra({ ...OFF, ...o }, ...fr(x, z), toFire(x, z), { scale, name }), who: name[0] + name.slice(1).toLowerCase(), line: lines[i][0], dur: lines[i][1], reply: lines[i][2] }));
-      const stop = d.every(() => { if (!P.controlEnabled || G.talking) return; if (quiet > campHush.cutAt + 0.3 && campHush.cutAt > G.time - 1) quiet = campHush.cutAt + 0.3; for (const f of folk) if (!f.said && P.dist(f.e) < 2.5 && G.time > Math.max(quiet, campHush.t)) {
-        f.said = true; f.e.watch = P; ui.say(f.who, f.line, f.dur); quiet = G.time + f.dur + 0.3; const gen = ++campHush.gen; campHush.e = f.e;
-        if (f.reply) { const rd = 1.4 + f.reply.length * 0.05; quiet += rd; d.wait(f.dur).then(() => { if (!G.talking && campHush.gen === gen) ui.say(ME, f.reply, rd); }, () => {}); } campHush.t = quiet; } });
-      return stop;
-    };
+    // ---- Direction (owner, 4 Dec 2026: the picket was long, clicky and chattering, and didn't mourn; "say more with less").
+    // Nobody passes a remark tonight or this morning: the company are people here by what they do (Hale's head follows him in,
+    // Brann won't look up, Wren on her knees at her hands). The corporal says four things. He dies on screen, without a word: the
+    // music goes out, there is only the fire, and the men round it get up one at a time. All lines are drafts.
     const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); L.marker(null); ui.hideDialogue(); };
-    const give = () => { G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(); P.controlEnabled = true; };
+    const give = () => { G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; cam.behind(); P.controlEnabled = true; };
+    const sit = (look, x, z, scale, name, kind, turn, seed) => { const e = new Extra(look, ...fr(x, z), toFire(x, z) + turn, { scale, name }); e.unbound = true; e.play(C(0.1, [0, SEAT(scale, kind)]), 0.01); e.live = { k: 0.7, seed }; return e; };
+    const at = (e, who) => { e.lookY = clamp(wrap(e.angleTo(who) - e.face), -0.9, 0.9); }; // a seated one turns his head, not his body
+    const eye = (c, h = 1.45) => [c.pos.x, c.pos.y + h, c.pos.z], c3 = (a, n, y) => { const [x, z] = loc(a, n); return fr3(x, y, z); };
 
     // ---- the night
-    ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'night', look: 'ranker', player: [...fr(3.6, -23.5), PI], corin: null, quiet: true }); G.carry = null; G.freezeAI = true; take();
-    playMusic('watch', { cross: 3, fade: 3 }); // (owner, Nov 2026) "A Brother's Final Watch" from the walk in to the corporal, through his death and the morning; loops. ("Only the Wind Remains" was dropped, owner's call.)
+    ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'night', look: 'ranker', player: [...fr(3.6, -23.5), PI], corin: null, quiet: true }); G.carry = null; G.freezeAI = true; take(); ui.letterbox(true);
+    L.front.light(true, 0.6); // the beacon they lit, still burning on its rock in the north
+    playMusic('watch', { cross: 3, fade: 3 }); // (owner, Nov 2026) "A Brother's Final Watch", from the walk in to the corporal, through his death and the morning; loops
     const corp = new Extra({ ...OFF, hair: 0x8a8680 }, ...fr(...loc(0, 0)), 0.4); corp.unbound = true; corp.play(C(0.1, [0, PZ.sit]), 0.01); // against the trough, facing the fire
     blood(new T.Vector3(corp.pos.x, corp.pos.y + 0.25, corp.pos.z), new T.Vector3(Math.sin(0.4), 0, Math.cos(0.4)), 1, true); // (owner left it to me, 6 Dec 2026: yes, a dark pool under him: the wound is why this scene exists)
     const boy = new Extra(BOY, ...fr(...loc(0.95, 0.25)), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.unbound = true; boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PZ.kneelBy]), 0.01);
-    const sgt = new Extra(TYPES.sergeant.look, ...fr(...loc(-1.7, 2.5)), 0, { scale: TYPES.sergeant.scale }); sgt.face = sgt.angleTo(corp);
-    camp(d, 'night', { // (drafts)
-      lookout: [['Sentry', "Nothing out there tonight but the wind. ...Go and sit with him. I'll call if anything moves."]],
-      awake: [['Soldier', "Can't sleep? Nobody can, with him like that."], [ME, 'No.']],
-    });
-    let stop = company([["He's been asking for you. ...The sergeant says he won't see the morning.", 5, "Then I won't keep him waiting."], ["Go on. I'll keep you a place by the fire.", 3.5, 'Thanks.'], ["I got the beacon lit. It didn't do him any good.", 4, 'It did the rest of us.']]);
-    cam.shot(fr3(-1.5, 2.4, -33.5), fr3(4.6, 1.0, -39.6)); cam.shot(fr3(-0.6, 2.0, -34.6), fr3(4.6, 1.0, -39.8), 8); ui.fade(0, 2.6); // the picket by firelight, from the dark
-    await d.wait(4.2); give();
-    ui.objective('Go to the corporal'); L.goal(corp.pos.x, corp.pos.z); // (the HUD's pointer only) (owner, 21 Nov 2026: no beam: the firelight and the trough show where he lies)
-    await d.until(() => P.dist(corp) < 2.5 && G.time > Math.max(quiet, campHush.t));
-    stop(); L.marker(null); await settled(d, 1); take();
-    await stroll(d, ...fr(...loc(0.3, 2.0)), 1.8, 5); await turnTo(d, P, P.angleTo(corp), 0.4);
-    const eye = (c, h = 1.45) => [c.pos.x, c.pos.y + h, c.pos.z], c3 = (a, n, y) => { const [x, z] = loc(a, n); return fr3(x, y, z); };
-    cam.shot(c3(-2.9, 1.1, 1.0), c3(0.5, 0.7, 1.0)); cam.shot(c3(-2.6, 1.0, 0.95), c3(0.5, 0.7, 1.0), 9);
-    await d.talk([
-      ['Corporal', "There he is. ...Closer. I can't raise my voice any more."],
-      ['Corin', "You're not to talk. The sergeant said."],
-      ['Corporal', 'The sergeant says a lot of things.'],
-      ['Corporal', 'I need you to do something for me, soldier. Before I go.'],
-    ]);
-    cam.shot(c3(1.7, 2.1, 1.0), eye(boy, 0.85)); cam.shot(c3(1.6, 1.9, 0.95), eye(boy, 0.85), 6); // the boy
-    await d.talk([
-      ['Corin', "Don't. Don't say it like it's done."],
-      ['Corporal', "He's fourteen. He told the clerk sixteen and followed me out here, so I made him my runner. It kept him behind me."],
-      ['Corporal', "After tonight there's nobody for him to stand behind."],
-    ]);
-    cam.shot(c3(0.3, 0.4, 0.9), eye(P, 1.5)); cam.shot(c3(0.3, 0.6, 0.95), eye(P, 1.55), 6); // from beside the corporal, up at him
-    await d.talk([['Corporal', "You held that rock for people you'd never met. Hold it for one more."]]);
-    await d.wait(1.0);
-    await d.talk([[ME, "...I'll hold it."]]);
-    cam.shot(c3(1.6, 1.9, 0.95), eye(boy, 0.85)); cam.shot(c3(1.5, 1.7, 0.9), eye(boy, 0.85), 6);
-    await d.talk([['Corin', "I don't want him. I don't want anybody. I want you to get up."], ['Corporal', 'I know you do.']]);
-    cam.shot(c3(-2.6, 1.0, 0.95), c3(0.5, 0.7, 1.0)); cam.shot(c3(-3.2, 1.3, 1.2), c3(0.5, 0.7, 1.1), 8);
-    await d.talk([['Corporal', '...Sergeant. Write it down, while I can still hear you do it.'], ['Sergeant', "It's written, Corporal. Rest now."]]);
-    await d.wait(0.8); ui.fade(1, 2.4); await d.wait(3.0); // "A Brother's Final Watch" runs on into the morning while he looks for the boy
+    const sgt = new Extra(TYPES.sergeant.look, ...fr(...loc(-2.4, 2.1)), 0, { scale: TYPES.sergeant.scale }); sgt.face = sgt.angleTo(corp); sgt.lookP = 0.2;
+    const folk = camp(d, 'night'); // the lookout, and one who can't sleep; no lines tonight
+    const fh = sit({ ...OFF, hair: 0x4a3424 }, 7.96, -37.2, 1.0, 'HALE', 'lean', 0.18, 1.3), fb = sit({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, 8.24, -38.0, 0.96, 'BRANN', 'clasp', -0.22, 4.1);
+    fb.lookP = 0.3; // (he doesn't look up)
+    const wren = new Extra({ ...OFF, skin: 0xc4926c, hair: 0x2a1c14 }, ...fr(6.5, -40.0), toFire(6.5, -40.0) - 0.5, { scale: 0.98, name: 'WREN' }); // on her knees, apart, at her hands
+    wren.unbound = true; wren.play(C(0.1, [0, pose({ spine: [0.3], neck: [0.3], shL: [-0.55, 0, -0.4], elL: [-1.3], shR: [-0.55, 0, 0.4], elR: [-1.3], haR: [0.6] }, PZ.kneelBy)]), 0.01); wren.live = { k: 1.2, seed: 3.4 };
+    const heads = d.every(() => { if (P.dist(fh) < 6) at(fh, P); else fh.lookY *= 0.97; }); // Hale's head follows him as he goes by
+    // One take: down out of the dark over the stakes, across the sleeping picket to the trough, and in behind him.
+    cam.shot(fr3(1.4, 6.2, -14.0), fr3(3.0, 0.6, -41.0)); cam.shot(fr3(3.9, 2.3, -20.6), fr3(3.0, 0.9, -41.0), 10); ui.fade(0, 3.0);
+    await d.wait(9.4); give(); // the bars go as he is handed over
+    ui.objective('Go to the corporal'); L.goal(corp.pos.x, corp.pos.z); // (the HUD's pointer only; quiet: no flash)
+    await d.until(() => P.dist(corp) < 2.6);
+    L.marker(null); await settled(d, 1); take(); ui.letterbox(true); heads();
+    await stroll(d, ...fr(...loc(-0.85, 1.75)), 1.6, 5); await turnTo(d, P, P.angleTo(corp), 0.4); // (at his right hand: the boy is at his left, and the front is left open for the camera)
+    // four set-ups, held: the three of them from along the trough; the corporal close; the boy; and up at him from the corporal
+    P.state = 'cine'; P.noLayer = true; P.play(C(0.1, [0, PZ.kneelBy]), 0.9); await d.wait(1.0); // down on one knee at his side, at his height
+    const WIDE = () => { cam.shot(c3(1.4, 3.4, 1.0), c3(-0.2, 0.6, 0.85), 0, { lens: 0.8 }); cam.shot(c3(1.3, 3.1, 0.98), c3(-0.2, 0.6, 0.85), 12, { lens: 0.75 }); };
+    const CORP = () => { cam.shot(c3(0.9, 1.5, 0.85), eye(corp, 0.78), 0, { lens: 0.8 }); cam.shot(c3(0.85, 1.4, 0.84), eye(corp, 0.78), 8, { lens: 0.76 }); };
+    const KID = () => { cam.shot(c3(1.7, 2.1, 1.0), c3(0.95, 0.25, 0.8), 0, { lens: 0.8 }); cam.shot(c3(1.6, 1.95, 0.97), c3(0.95, 0.25, 0.8), 7, { lens: 0.76 }); };
+    const HIM = () => { cam.shot(c3(0.05, 0.25, 0.7), eye(P, 1.0), 0, { lens: 0.8 }); cam.shot(c3(0.08, 0.3, 0.68), eye(P, 1.0), 7, { lens: 0.76 }); };
+    WIDE(); await d.wait(1.8);
+    corp.play(C(0.1, [0, PZ.sitUp]), 1.2); await d.wait(1.0);
+    await d.talk([['Corporal', '...There he is.']]);
+    CORP(); corp.lookY = 0.55; await d.wait(1.4); // he looks at the boy before he says it
+    await d.talk([['Corporal', "He's fourteen. He told them sixteen, so he could follow me out here."]]);
+    KID(); boy.lookP = 0.12; await d.wait(0.6);
+    await d.talk([['Corin', "Don't. Don't say it like it's done."]]);
+    HIM(); corp.lookY = 0; await d.wait(0.8);
+    await d.talk([['Corporal', 'Keep him behind you.'], [null, 1.4], ['Corporal', '...As long as you can.']]);
+    await d.wait(1.6); // nothing, then:
+    await d.talk([[ME, '...As long as I can.']]);
+    KID(); boy.play(C(0.1, [0, PRESS]), 0.6); boy.lookP = 0; await d.wait(1.0); // both hands on the wound, as on the rock
+    await d.talk([['Corin', 'I want you to get up.']]);
+    // the death, without a word: his hand finds the boy's, and lets go
+    cam.shot(c3(1.15, 2.7, 0.78), c3(0.5, 0.15, 0.62), 0, { lens: 0.8 }); cam.shot(c3(1.1, 2.45, 0.74), c3(0.5, 0.15, 0.62), 10, { lens: 0.74 }); // from in front of the boy's side: the hero kneels just out of it
+    corp.lookY = 0.5; corp.play(C(0.1, [0, REACH]), 1.8); await d.wait(3.2);
+    musicVol(0, 0.6); // and the music goes out with him: the fire, and nothing else
+    corp.lookY = 0; corp.play(C(0.1, [0, PZ.sitDead]), 2.6); await d.wait(4.2);
+    boy.lookP = 0.3; await d.wait(2.2); // (he goes on pressing)
+    // the picket gets up, one man at a time
+    cam.shot(c3(-0.6, -1.2, 2.3), fr3(5.6, 0.4, -38.8), 0, { lens: 0.8 }); cam.shot(c3(-0.6, -1.2, 2.5), fr3(5.6, 0.5, -38.8), 12, { lens: 0.76 }); // from behind the trough, over the two of them, to the fire and the men round it
+    await d.wait(1.6); musicVol(1, 6);
+    const rise = (e) => { e.stop(1.1); e.lookY = 0; e.watch = null; e.faceTo = e.angleTo(corp); d.wait(1.4).then(() => { e.lookP = 0.35; }, () => {}); };
+    rise(fh); await d.wait(1.3); rise(fb); await d.wait(1.0); rise(wren); await d.wait(0.9);
+    if (folk.awake) rise(folk.awake); if (folk.lookout) { folk.lookout.faceTo = folk.lookout.angleTo(corp); folk.lookout.lookP = 0.35; }
+    sgt.lookP = 0.45; P.lookP = 0.3;
+    { const f0 = L.front.fireK; await d.tween(4.0, (u) => { L.front.fireK = lerp(f0, f0 * 0.45, u); }); } // and the fire is let go down
+    await d.wait(1.2); ui.fade(1, 3.0); await d.wait(3.4); P.lookP = 0; P.noLayer = false; P.state = 'loco'; // "A Brother's Final Watch" runs on into the morning
 
-    // ---- the morning
-    G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(...loc(0.1, 2.0)), 0.4 + PI], corin: null }); G.freezeAI = true; take();
-    const sg = new Extra(TYPES.sergeant.look, ...fr(...loc(-2.0, 1.4)), 0, { scale: TYPES.sergeant.scale }); sg.watch = P;
-    // (owner, 16 Nov 2026: he should be some way off, and found.) Out past the stakes, at the top of the rise, looking north to the beacon.
-    const K = [9.0, -12.0], kid = new Extra(BOY, ...fr(...K), 0.17, { scale: BOY_SCALE, name: 'CORIN' }); kid.lookP = -0.2; // chin up: he is looking at the beacon on its rock
-    L.front.camp({ grave: true }); camp(d, 'day', { // (drafts) the morning after: they have buried him under the palms
-      cook: [['Cook', "Eat something. He'd have told you the same."]],
-      dice: [['Soldier', "We'd play, but it doesn't seem right. Not today."]],
-      wheel: [['Soldier', "He sharpened this for me my first week. Said I'd take my thumb off doing it my way."]],
-      lookout: [['Sentry', "The boy went out past me at first light. I didn't stop him. ...Should I have?"], [ME, 'No.']],
-      water: [['Soldier', 'We put him where the shade falls in the afternoon. He hated the sun.']],
-    });
-    stop = company([["The boy went out past the stakes as soon as we'd buried him. Somebody ought to go after him. ...It shouldn't be me.", 6, "I'll go."], ['My father had a dog like you. Never made a sound, and nothing ever got near the sheep.', 5.5, 'Was that meant kindly?'], ['Three days at the rock he carried water to all of us, and never spilled any. ...Be patient with him.', 6, "I'll try."]]);
-    cam.shot(c3(1.6, 2.2, 1.1), c3(0, 0.3, 0.5)); cam.shot(c3(1.2, 2.6, 1.3), c3(0, 0.3, 0.5), 7); ui.fade(0, 2.4); // where he sat: nobody
-    await d.wait(3.0);
-    cam.shot(c3(1.5, 1.5, 1.6), eye(sg, 1.4)); cam.shot(c3(1.3, 1.5, 1.55), eye(sg, 1.4), 6); /* past his shoulder, at the sergeant */ await turnTo(d, P, P.angleTo(sg), 0.5);
-    await d.talk([
-      ['Sergeant', "We lost him before the light came. We've put him under the palms."],
-      ['Sergeant', "The boy's yours now."],
-      [ME, "I don't know what I can give him."],
-      ['Sergeant', "He isn't asking you for anything. You're the one his brother picked."],
-      ['Sergeant', "He went out past the stakes. Up the rise, I'd guess, where he can see the beacon."],
-    ]);
+    // ---- the morning: the grave, and the boy gone up the rise
+    const GR = (lx, lz) => [-4.6 + lx * Math.cos(0.25) + lz * Math.sin(0.25), -52.4 - lx * Math.sin(0.25) + lz * Math.cos(0.25)]; // the grave's own frame (front.js): along it, and out from its side
+    G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(...GR(0.2, 1.45)), PI + 0.25], corin: null, quiet: true }); G.freezeAI = true; take(); ui.letterbox(true);
+    L.front.light(true, 0.16); // burnt low on its rock, still smoking
+    const sg = new Extra(TYPES.sergeant.look, ...fr(...GR(-1.25, 1.4)), PI + 0.4, { scale: TYPES.sergeant.scale }); sg.lookP = 0.3;
+    // (owner, 16 Nov 2026: he should be some way off, and found.) Out past the stakes, at the top of the rise, sitting, looking north to the beacon.
+    const K = [9.0, -12.0], kid = new Extra(BOY, ...fr(...K), 0.17, { scale: BOY_SCALE, name: 'CORIN' }); kid.unbound = true; kid.play(C(0.1, [0, GSEAT(BOY_SCALE, 'hug')]), 0.01); kid.lookP = -0.15; kid.live = { k: 0.5, seed: 6.2 };
+    L.front.camp({ grave: true }); camp(d, 'day'); // the camp goes about its morning, and nobody says anything to him
+    { const [a, b] = GR(0.5, -2.0), [c, e] = GR(-0.4, 1.2); cam.shot(fr3(a, 0.5, b), fr3(c, 1.1, e), 0, { lens: 0.8 }); cam.shot(fr3(a, 0.62, b), fr3(c, 1.15, e), 12, { lens: 0.76 }); } // low, past the cairn and his helm, up at the two of them
+    ui.fade(0, 2.6); await d.wait(4.0);
+    await d.talk([['Sergeant', "The boy's yours now."], [null, 1.0], [ME, "I don't know what I can give him."], ['Sergeant', "He isn't asking for anything."]]);
+    // he doesn't say where: he looks, and we see
+    await d.wait(0.6); sg.lookP = -0.05; sg.faceTo = sg.angleTo(kid); await d.wait(1.4);
+    cam.shot(fr3(0.5, 4.2, -46.0), eye(kid, 0.5), 0, { lens: 0.26 }); cam.shot(fr3(0.5, 4.2, -46.0), eye(kid, 0.6), 6, { lens: 0.24 }); // on the long lens, up through the camp to a small figure on the crest
+    await d.wait(5.0);
     give(); ui.objective('Find Corin'); L.goal(...fr(...K)); // the HUD's pointer after 20 s, as everywhere (friends' note); the beam still waits 40
-    { const t0 = G.time; let shown = false; const late = d.every(() => { if (!shown && G.time - t0 > 40) { shown = true; L.marker(...K.map((v, i) => v + (i ? FRONT.z : FRONT.x))); } }); // no marker at first: the sergeant has said where; it comes if he is still looking after a while
-      await d.until(() => P.dist(kid) < 2.6 && G.time > Math.max(quiet, campHush.t)); late(); }
-    stop(); await settled(d, 1); take(); await turnTo(d, P, P.angleTo(kid), 0.3);
-    { const f = kid.face, sx = Math.sin(f), cz = Math.cos(f); cam.shot(fr3(K[0] + sx * 2.6 + cz * 1.5, 1.3, K[1] + cz * 2.6 - sx * 1.5), eye(kid, 1.0)); cam.shot(fr3(K[0] + sx * 2.4 + cz * 1.2, 1.25, K[1] + cz * 2.4 - sx * 1.2), eye(kid, 1.0), 9); } // from out in front of him: the boy, and the soldier behind his shoulder
-    await d.wait(1.2);
+    { const t0 = G.time; let shown = false; const late = d.every(() => { if (!shown && G.time - t0 > 40) { shown = true; L.marker(...fr(...K)); } });
+      await d.until(() => P.dist(kid) < 3.2); late(); }
+    await settled(d, 1); take(); ui.letterbox(true);
+    // he sits down beside him, and they look at the beacon
+    const kf = kid.face, sx = Math.sin(kf), cz = Math.cos(kf), SP = [kid.pos.x - cz * 1.15, kid.pos.z + sx * 1.15];
+    await stroll(d, ...SP, 1.4, 5); await turnTo(d, P, kf, 0.5);
+    P.state = 'cine'; P.noLayer = true; P.play(C(0.1, [0, GSEAT(1, 'rest')]), 1.4); await d.wait(1.6);
+    const BX = L.front.beacon[0], BZ = L.front.beacon[1], MX = (kid.pos.x + SP[0]) / 2, MZ = (kid.pos.z + SP[1]) / 2, MY = L.height(MX, MZ), bd = Math.hypot(BX - MX, BZ - MZ), ux = (BX - MX) / bd, uz = (BZ - MZ) / bd;
+    const rear = () => [MX - ux * 6.5, Math.max(L.height(MX - ux * 6.5, MZ - uz * 6.5), MY) + 1.9, MZ - uz * 6.5], ahead = [MX + ux * 30, rear()[1] - 2.6, MZ + uz * 30]; // behind the two of them, along the line to the beacon
+    cam.shot(rear(), ahead, 0, { lens: 1.0 }); { const b = rear(); cam.shot([b[0] - ux * 0.9, b[1] + 0.15, b[2] - uz * 0.9], ahead, 14, { lens: 1.0 }); } // two small figures, and the fire his brother died to keep lit
+    await d.wait(3.0);
     await d.talk([['Corin', "He said you'd keep me alive. He didn't say I had to like it."], [ME, "You don't have to."]]);
-    await d.wait(0.9);
-    // (owner, 21 Nov 2026: no asking his name; it forced the nameless hero. He pushes back, and gives a little, on his own terms.)
-    await d.talk([['Corin', "...He was better than you. With a sword. With everything."], [ME, "He probably was."]]);
-    await d.wait(1.4); kid.watch = P; kid.lookP = -0.12; // he turns round, at last (and has to look up at him)
+    await d.wait(2.4);
+    await d.talk([['Corin', '...He was better than you.'], [null, 0.8], [ME, 'He was.']]);
+    await d.wait(3.0);
+    kid.live = null; kid.stop(1.0); await d.wait(1.2); kid.watch = null; kid.faceTo = kid.angleTo(P); await d.wait(0.8); // up, and he looks down at him at last
+    cam.shot(...ots(kid, P, 1.25, 0.9), 0, { lens: 0.85 });
     await d.talk([['Corin', "I fetch the water at sunrise. If you want any, be up."]]);
-    await d.wait(0.8); ui.fade(1, 1.8); await d.wait(2.0);
+    kid.go(...fr(6.0, -24.0), 1.3); { const b = rear(); cam.shot([b[0] - ux * 2.5, b[1] + 0.6, b[2] - uz * 2.5], ahead, 0, { lens: 1.0 }); } // and goes down to the camp, and leaves him sitting there
+    await d.wait(4.5); ui.fade(1, 2.4); await d.wait(2.8); P.noLayer = false; P.state = 'loco';
 
-    // ---- the next sunrise (owner, 28 Nov 2026: the player learns by teaching Corin). He is up when the boy comes for the water, as
-    // he was told to be. He means to teach him to look after himself; the boy wants javelins, which is what killed his brother.
-    // On the pan past the stakes, with Hale throwing practice javelins (the heads off) and Brann looking on: rolling out of a
-    // javelin's way, knocking one down and sending it back, running a thrower down; then, against the boy's own sword, turning a
-    // cut and striking back, and coming up out of a roll cutting. Corin tries some of it himself. All lines are drafts.
-    G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(0.2, -43.6), 1.9], corin: null }); G.freezeAI = true; take();
+    // ---- the next sunrise (owner, 28 Nov 2026: the player learns by teaching Corin). He is up, as he was told to be, and has a
+    // shield and a short sword waiting by the well. He means to teach him to look after himself; the boy wants javelins, which
+    // is what killed his brother. Two lines: the shield says the rest.
+    G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(0.2, -43.6), 1.9], corin: null, quiet: true }); G.freezeAI = true; take();
     L.front.camp({ grave: true }); camp(d, 'night'); // (the men still asleep at their doors, the lookout at his stones, one up early by the cook's fire)
     await d.chronicle('The well picket', ['<em>The next sunrise.</em>'], TAP); ui.chronClose();
     playMusic('well', { cross: 3, fade: 3, over: true }); // (the corporal's own music is his alone: the waystation's theme, as at the picket's fire in the tracks north)
+    const kit = new T.Group(); { // a buckler and a short sword, leaning on the well's stones beside him
+      const wood = new T.MeshToonMaterial({ color: 0x6a4a2c }), iron = new T.MeshToonMaterial({ color: 0x8a8c90 }), [x, z] = fr(0.75, -44.55), y = L.height(x, z);
+      const sh = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.05, 20), wood), bs = new T.Mesh(new T.SphereGeometry(0.08, 10, 6, 0, PI * 2, 0, PI / 2), iron); bs.position.y = 0.025; sh.add(bs);
+      sh.rotation.set(-1.3, 0, 0, 'YXZ'); sh.position.set(0, 0.3, 0); kit.add(sh);
+      const bl = new T.Mesh(new T.BoxGeometry(0.05, 0.62, 0.012), iron), gd = new T.Mesh(new T.BoxGeometry(0.2, 0.03, 0.04), iron), gr = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.13, 6), wood);
+      bl.position.y = 0.42; gd.position.y = 0.74; gr.position.y = 0.82; const sw = new T.Group(); sw.add(bl, gd, gr); sw.position.set(0.42, 0, 0.12); sw.rotation.z = -0.22; kit.add(sw);
+      kit.position.set(x, y, z); kit.rotation.y = 1.9 + PI; kit.traverse((m) => { m.castShadow = true; }); G.scene.add(kit); }
     const young = new Extra(BOY, ...fr(9.4, -43.4), -PI / 2, { scale: BOY_SCALE, name: 'CORIN' });
     { const b = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), new T.MeshToonMaterial({ color: 0x5c4028 })); b.position.set(0, -0.2, 0.02); b.castShadow = true; young.rig.J.haR.add(b); } // the bucket
     cam.shot(fr3(4.6, 2.2, -40.2), fr3(-0.6, 0.9, -45.0)); cam.shot(fr3(4.3, 2.0, -40.5), fr3(-0.6, 0.9, -45.0), 10); ui.fade(0, 2.2); // the well at sunrise, and him at it
-    young.go(...fr(2.1, -44.2), 1.3); await d.until(() => !young.to); young.watch = P; await turnTo(d, P, P.angleTo(young), 0.5); await d.wait(0.5);
+    young.go(...fr(2.1, -44.2), 1.3); await d.until(() => !young.to); young.watch = P; await turnTo(d, P, P.angleTo(young), 0.5); await d.wait(0.8);
     cam.shot(...ots(P, young, 1.75, 1.05)); cam.shot(...ots(P, young, 1.7, 1.05), 7);
-    await d.talk([['Corin', "...You're up."], [ME, 'You said to be.']]);
-    cam.shot(...ots(young, P, 1.25, 1.55)); cam.shot(...ots(young, P, 1.2, 1.55), 7);
-    await d.talk([[ME, "Leave the bucket. Get a shield. I can't always be in front of you."]]);
-    cam.shot(...ots(P, young, 1.75, 1.05)); await d.wait(1.0); young.lookP = 0.15;
-    await d.talk([['Corin', "...Then teach me javelins. That's what killed him."]]);
-    cam.shot(...ots(young, P, 1.25, 1.55)); await d.wait(0.6);
+    await d.wait(1.0); young.watch = null; young.lookP = 0.4; young.lookY = 0.5; await d.wait(1.8); young.lookY = 0; young.lookP = 0; young.watch = P; await d.wait(1.2); // he sees what is by the well, and what it means
+    await d.talk([['Corin', "...Javelins. Teach me javelins. That's what killed him."]]);
+    cam.shot(...ots(young, P, 1.25, 1.55)); await d.wait(1.0);
     await d.talk([[ME, 'Past the stakes.']]);
-    await d.wait(0.5); ui.fade(1, 1.2); await d.wait(1.4);
-
+    await d.wait(0.6); ui.fade(1, 1.4); await d.wait(1.6); kit.removeFromParent();
     // ---- on the pan
     G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(3.6, -28.6), 0.1], corin: [...fr(1.2, -29.4), 0.5, 'idle'], corinLook: 'lad', corinScale: BOY_SCALE, spar: true });
     G.blunt = true; take(); L.front.camp({ grave: true }); camp(d, 'night');
@@ -1523,7 +1540,7 @@ stage('picket', {
     d.every(() => { if (hold || G.talking || G.cinematic || !P.controlEnabled || wait()) { next = Math.max(next, G.time + 1.0); return; } if (G.time > next && (H.state === 'chase' || H.state === 'circle')) { H.startMove(THROW); next = G.time + gap; } });
     const javAt = (c) => G.missiles.find((j) => !j.spent && j.at === c), ready = () => d.until(() => H.state === 'chase' || H.state === 'circle'); // (ready: a throw asked for while he recovers from the last is lost)
     cam.shot(fr3(-1.4, 2.4, -32.6), fr3(4.0, 1.2, -22.0)); cam.shot(fr3(-1.0, 2.3, -32.0), fr3(4.0, 1.2, -22.0), 8); ui.fade(0, 1.4); // the pan, Hale out on it with his bundle of javelins
-    await d.wait(1.2); await banter(d, [['Hale', 'The heads are off them. Mostly.'], ['Brann', "Don't hit the boy, Hale."]]);
+    await d.wait(2.2); // (no banter yet: the morning after the burial; Hale only lifts a javelin. The first laugh is at the leaping cut.)
 
     // Three for javelins, with Hale throwing; then two against the boy's own sword. Each goes the same way: the corporal shows it
     // (the player), then the boy has his go. Nothing between has to be tapped through.
@@ -1576,7 +1593,7 @@ stage('picket', {
       j.spent = true; j.up = true; j.vel.set((tx - j.pos.x) / t, (L.height(tx, tz) - j.pos.y + 0.5 * 13 * t * t) / t, (tz - j.pos.z) / t);
       SFX.parry(); G.hitstop = 0.08; FX.sparks.emit(new T.Vector3(Co.pos.x + f.x * 0.5, Co.pos.y + 1.1, Co.pos.z + f.z * 0.5), 18, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 }); } }
     await d.wait(0.7); Co.stop(0.3); H.mark = null;
-    await banter(d, [['Brann', 'Ha! First go!'], ['Corin', '...Can I throw it back?'], ['Hale', 'No.', 1.4]]);
+    await banter(d, [['Corin', '...Can I throw it back?'], ['Hale', 'No.', 1.4]]);
 
     // 3. the leaping cut: running a thrower down, who gives ground (he backs off within his ring as the corporal comes)
     Co.setMode('idle'); give(); P.inv = 0; P.lock = null; H.puppet = 'back'; H.home = [H.pos.x, H.pos.z];
