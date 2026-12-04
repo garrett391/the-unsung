@@ -318,7 +318,7 @@ if (at('tracks')) {
   await play(20, { until: "G.player.controlEnabled" }); await play(8, { bot: true, god: true }); await shot('2h-fight');
   log('cleared', await play(700, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(40, { until: "G.talking" }); await play(0.8); await shot('2i-the-last');
   await play(30, { tap: true, until: "!G.talking&&G.extras.length>1&&G.extras[1].clip&&!G.extras[1].dead" }); await play(1.2); await shot('2j-gets-up');
-  await play(30, { until: "G.hitstop>0||G.slow>0" }); await play(0.25); await shot('2k-run-through');
+  await play(30, { until: "G.beat==='thrust'" }); await play(0.25); await shot('2k-run-through');
   await play(30, { tap: true, until: dtxt('/just cold/') }); await play(0.8); await shot('2l-cold');
   await play(30, { tap: true, until: dtxt('/There you are/') }); await play(0.8); await shot('2m-the-glass');
   await play(30, { tap: true, until: dtxt('/Sergeant!/') }); await play(0.8); await shot('2n-glass');

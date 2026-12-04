@@ -1048,8 +1048,8 @@ stage('muster', {
     await d.talk([['Clerk', 'Posting, sir?', on(clerk, off)], ['Lieutenant', 'With us. The Third Company, on the wells.', on(off, clerk)], ['Clerk', '...Poor devil.', on(clerk, off)]]);
     // The posting is the button (audit). Then one picture and no words: the gate stands open behind the company, he looks at it,
     // and looks back at the ring. He could go; the bead in his belt is why he doesn't. A hard cut.
-    { const gx = WAY.x, gz = WAY.z + 11.5, a = Math.atan2(gx - P.pos.x, gz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), f0 = P.face;
-      cam.hold([P.pos.x - dx * 1.35 + dz * 0.55, 1.78, P.pos.z - dz * 1.35 - dx * 0.55], [P.pos.x + dx * 5, 1.45, P.pos.z + dz * 5], { lens: 0.8 }); // over his shoulder, close: the company is behind the camera
+    { const gx = WAY.x, gz = WAY.z + 11.5, a = Math.atan2(gx - P.pos.x, gz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), f0 = P.face, k = innerWidth < innerHeight ? 0.2 : 0.55, b = innerWidth < innerHeight ? 1.7 : 1.35; /* (a phone held upright sees a narrow slice: the camera sits nearer the line through him, and further back) */
+      cam.hold([P.pos.x - dx * b + dz * k, 1.78, P.pos.z - dz * b - dx * k], [P.pos.x + dx * 5, 1.45, P.pos.z + dz * 5], { lens: 0.8 }); // over his shoulder, close: the company is behind the camera
       await d.wait(0.7); await turnTo(d, P, a, 0.7); await d.wait(2.0); await turnTo(d, P, f0, 0.8); await d.wait(1.0); }
     ui.fade(1, 0); await d.wait(0.5);
   },
@@ -2145,7 +2145,7 @@ stage('tracks', {
     sg.face = sg.angleTo(V); V.face = V.angleTo(sg);
     cam.shot(ho3(-3.3, 1.35, 2.9), ho3(-0.5, 1.15, 1.35)); cam.shot(ho3(-3.1, 1.35, 2.8), ho3(-0.5, 1.15, 1.35), 4); // side on: the two of them, the corporal just beyond
     V.play(eClip('thrust', 0.2, 2.2), 0.05); SFX.swing(0.5); await d.wait(0.31);
-    { const dir = new T.Vector3(sg.pos.x - V.pos.x, 0, sg.pos.z - V.pos.z).normalize(), hp = sg.pos.clone().setY(sg.pos.y + 1.2); SFX.hit(); blood(hp, dir, 2, true); sg.flash = 0.35; }
+    { const dir = new T.Vector3(sg.pos.x - V.pos.x, 0, sg.pos.z - V.pos.z).normalize(), hp = sg.pos.clone().setY(sg.pos.y + 1.2); SFX.hit(); blood(hp, dir, 2, true); sg.flash = 0.35; G.beat = 'thrust'; /* (for the playtest: the blow has no hitstop to wait on any more) */ }
     sg.play(CL.hit, 0.05); P.state = 'cine'; turnTo(d, P, P.angleTo(sg), 0.35).catch(() => {});
     await d.wait(0.75);
     sg.play(eClip('slash', 0.28, 1.0), 0.08); SFX.swing(0.6); await d.wait(0.4); // run through, he cuts it down himself
