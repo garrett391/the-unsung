@@ -8,7 +8,7 @@ import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), shots = join(root, 'test/shots');
-const phone = process.argv[2] === 'phone', ORDER = ['forecourt', 'halls', 'door', 'ascent', 'road', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'caravan', 'tracks', 'intro', 'spar', 'raid', 'fallback', 'hold', 'vessa', 'dawn'], only = process.env.FROM ? ORDER.indexOf(process.env.FROM) : 0, at = (n) => only <= ORDER.indexOf(n); // FROM=raid starts at that stage
+const phone = process.argv[2] === 'phone', ORDER = ['forecourt', 'halls', 'door', 'ascent', 'road', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'caravan', 'tracks'], only = process.env.FROM ? ORDER.indexOf(process.env.FROM) : 0, at = (n) => only <= ORDER.indexOf(n); // FROM=raid starts at that stage
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 const server = http.createServer(async (q, s) => {
   try { const f = join(dist, q.url === '/' ? 'index.html' : q.url.split('?')[0]), d = await readFile(f); s.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); s.end(d); }
@@ -62,6 +62,8 @@ const play0 = (sec, o = {}) => page.evaluate(async ({ sec, o, THINK }) => {
   G.keys.KeyW = G.keys.KeyA = G.keys.KeyL = G.keys.KeyK = false;
   return { stage: G.STAGES[G.stage].name, hp: p.hp | 0, enemies: G.enemies.filter((e) => !e.dead).length, state: p.state, hold: G.hold && +G.hold.progress.toFixed(2), boss: G.boss && (G.boss.hp | 0), pos: [p.pos.x.toFixed(1), p.pos.z.toFixed(1)], foes: G.enemies.map((e) => [e.kind, e.state, e.pos.x.toFixed(1), e.pos.z.toFixed(1)]).slice(0, 4) };
 }, { sec, o, THINK });
+const finish = async () => { console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0); };
+const stopAt = async (...names) => { if (names.includes(process.env.TO)) await finish(); }; // TO=<stage> stops once that stage has been played
 const stageIs = (n) => `G.STAGES[G.stage].name==='${n}'`;
 const log = (label, r) => console.log(label.padEnd(18), JSON.stringify(r));
 
@@ -121,7 +123,7 @@ if (at('door')) {
   log('the gate', await play(40, { bot: true, to: [-150, 78], until: stageIs('road') }));
   log('road', await play(30, { tap: true, until: stageIs('waystation') }));
 }
-if (process.env.TO === 'door') { console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0); } // TO=door stops after the prologue
+await stopAt('forecourt', 'halls', 'door', 'ascent', 'road'); // TO=door stops after the prologue
 if (at('waystation')) { // real timing through the opening, so the shots catch it
   await play(4); await shot('0e-yard');
   await play(30, { until: "G.enemies.length" }); await play(1.7); await shot('0f-raiders');
@@ -141,6 +143,7 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   await play(30, { tap: true, until: "G.extras.some(e=>e.watch===G.player&&Math.hypot(e.pos.x-G.player.pos.x,e.pos.z-G.player.pos.z)<1.8)" }); await play(1.2); await shot('0o3-held'); // the soldiers close in on him
   log('to muster', await play(60, { tap: true, until: stageIs('muster') }));
 }
+await stopAt('waystation');
 if (at('muster')) {
   await play(3.2); await shot('0p-muster');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('blunt steel')" }); await play(1.0); await shot('0p2-sergeant-asks'); // each line on whoever says it
@@ -157,6 +160,7 @@ if (at('muster')) {
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('on the wells')" }); await play(1.2); await shot('0s2-posting');
   log('to act one', await play(60, { tap: true, until: stageIs('patrol') }));
 }
+await stopAt('muster');
 // The drills (Corin's lessons, owner 28 Nov 2026): the bot really does each move, so the lessons and the javelin throw-back are
 // played, not faked. Each is a snippet for play()'s `act` (p is the player, f a frame counter).
 const D = {
@@ -197,6 +201,7 @@ if (at('beacon')) {
   await play(30, { until: "G.cinematic" }); await play(3.0); await shot('0y-lit'); await play(30, { until: "G.talking" }); await play(1.0); await shot('0y2-after');
   log('to the picket', await play(60, { tap: true, until: stageIs('picket') }));
 }
+await stopAt('patrol', 'beacon');
 if (at('picket')) { // the night at the well and the morning after: no fighting, he walks up to the corporal, then to the boy
   await play(30, { until: "G.player.controlEnabled" }); await play(0.5); await shot('0z-picket-night');
   log('to the corporal', await walk([[2.8, -34], [2.85, -41]], "G.cinematic")); await play(40, { until: "G.talking" }); await play(1.0); await shot('0z2-corporal');
@@ -222,7 +227,7 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   await play(30, { tap: true, until: dtxt('/water after/') }); await play(0.3); await shot('0z13-after');
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
-if (process.env.TO === 'picket') { console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0); } // TO=picket stops after the well picket and its drill
+await stopAt('picket');
 // The wash (excursion 1): open country again, at its own place.
 const walkW = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-330 + x, -120 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-330 + x}),G.player.pos.z-(${-120 + z}))<1.6` }); if (await page.evaluate(until)) break; } return r; };
 if (at('caravan')) { // the stripe at the picket, the old road, the stopped caravan and the drover under it; then the ambush in the narrows on the way back
@@ -257,7 +262,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   log('cleared', await play(500, { bot: true, god: true, heavy: true, until: "G.talking" })); await play(1.0); await shot('1o-after');
   log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
 }
-if (process.env.TO === 'caravan') { console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0); } // TO=caravan stops after the excursion
+await stopAt('caravan');
 // The hollow (the tracks north): the picket at night, the drivers turned to glass, the door, the Veiled, and the sergeant.
 const walkH = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [300 + x, 200 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${300 + x}),G.player.pos.z-(${200 + z}))<1.3` }); if (await page.evaluate(until)) break; } return r; };
 if (at('tracks')) {
@@ -300,37 +305,6 @@ if (at('tracks')) {
   await play(30, { tap: true, until: dtxt('/There you are/') }); await play(0.8); await shot('2m-the-glass');
   await play(30, { tap: true, until: dtxt('/Sergeant!/') }); await play(0.8); await shot('2n-glass');
   await play(30, { tap: true, until: dtxt('/Break it/') }); await play(0.8); await shot('2o-break-it');
-  log('to the camp', await play(60, { tap: true, until: stageIs('intro') }));
-  await page.evaluate(() => { G.auto = true; });
+  log('the report', await play(60, { tap: true, until: "document.getElementById('chron').style.display==='flex'" })); await play(2.5); await page.waitForTimeout(1500); await shot('2z-report'); // Book One ends on the record, which is wrong (not tapped through: the page reloads after it)
 }
-if (process.env.TO === 'tracks') { console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0); }
-if (process.env.TO === 'beacon') { console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0); } // TO=beacon stops after the frontier
-if (at('spar')) {
-  log('intro', await play(6)); await shot('01-spar-start');
-  log('lock+strike', await play(14, { bot: true, until: "G.corin.mode==='attack'" })); await shot('02-spar-strike');
-  for (const kind of ['playerBlocked', 'playerBlocked', 'through']) { await play(1.5); await page.evaluate((k) => G.emit('spar', { kind: k }), kind); }
-  log('lessons', await play(6, { until: "G.STAGES[G.stage].name==='raid'" }));
-}
-if (at('raid')) {
-  log('raid wave 1', await play(5, { bot: true, god: true })); await shot('03-raid');
-  log('raid', await play(90, { bot: true, god: true, heavy: true, until: "G.STAGES[G.stage].name==='fallback'" })); await shot('04-raid-done');
-}
-if (at('fallback')) { log('fallback', await play(20, { bot: true, god: true, to: [0, -7.6], until: "G.STAGES[G.stage].name==='hold'" })); await shot('05-mouth'); }
-if (at('hold')) {
-  log('hold 20s', await play(20, { bot: true, god: true, heavy: true, home: [0, -7] })); await shot('06-hold');
-  log('hold', await play(120, { bot: true, god: true, heavy: true, home: [0, -7], until: "G.STAGES[G.stage].name==='vessa'" }));
-}
-if (at('vessa')) {
-  log('vessa enters', await play(4, {})); await shot('07-vessa');
-  log('vessa 10s', await play(10, { bot: true, god: true })); await shot('08-vessa-fight');
-  log('vessa', await play(240, { bot: true, god: true, heavy: true, until: "G.boss&&G.boss.hp<=1" }));
-  await page.evaluate(() => { G.auto = false; }); await play(3.6); await shot('08b-vessa-beaten'); await page.evaluate(() => { G.auto = true; });
-  log('vessa leaves', await play(20, { until: "G.STAGES[G.stage].name==='dawn'" }));
-}
-await page.evaluate(() => { G.auto = false; });
-log('dawn', await play(9.5, {})); await shot('09-dawn');
-await page.evaluate(() => { G.auto = true; });
-log('end', await play(6, {})); await shot('10-report');
-console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors');
-await browser.close(); server.close();
-process.exit(errors.length ? 1 : 0);
+await finish();

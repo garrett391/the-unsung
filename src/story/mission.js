@@ -19,11 +19,16 @@ import { Extra } from '../actors/extra.js';
 import { LOOKS, TYPES, ATK } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
-// the waystation, the muster), then Act I: the frontier (patrol, beacon, picket), the lost caravan, the tracks north, and the first night at the ruins. Stage names are what saves store, so don't rename a checkpoint. A stage's run() is its script. setup() puts
+// the waystation, the muster), then the frontier (patrol, beacon, picket), the lost caravan and the tracks north, where Book One ends. Stage names are what saves store, so don't rename a checkpoint. A stage's run() is its script. setup() puts
 // the world in the state the stage expects and is only used when starting there
 // (first load, or retrying from a checkpoint).
 export const STAGES = [];
 const stage = (name, o) => STAGES.push({ name, ...o });
+// The first night at the ruins ('intro' to 'dawn', the old proof of concept) is out of the campaign (director's audit, Dec 2026,
+// item 5): Book One ends at the tracks north. Its stages are kept here, unplayed, for Book Two to rewrite (the Narrows, the
+// stretchers, the hold). A save that points into one of them continues at 'tracks' (main.js).
+export const LATER = [];
+const later = (name, o) => LATER.push({ name, ...o });
 const TAP = coarse ? 'TAP TO CONTINUE' : 'CLICK OR PRESS SPACE';
 const live = () => G.enemies.filter((e) => !e.dead).length;
 const breach = () => [rnd(-2.6, 2.6), rnd(29, 36)]; // out on the raiders' road, beyond the wall
@@ -1989,10 +1994,19 @@ stage('tracks', {
     cam.shot(ho3(-2.4, 1.5, 0.9), eye(P, 1.55)); cam.shot(ho3(-2.2, 1.5, 1.1), eye(P, 1.55), 8); await d.wait(1.5);
     await d.talk([[CPL, 'Break it. The door. Every piece of it.'], [CPL, 'Then we carry him home.']]);
     await d.wait(0.5); ui.fade(1, 1.6); await d.wait(1.9); SFX.shatter(true); L.hollow.door.visible = false; await d.wait(1.6);
+    // Book One ends here (director's audit, Dec 2026, item 5; it used to run on into the first night at the ruins). One card: the
+    // official record, which is wrong, and the player knows it. That is what "unsung" means. (Drafts.)
+    await d.chronicle('Report of the Western Watch', [
+      'Sergeant of the well picket: killed by raiders.', // (draft)
+      'Twelve drivers: not found.', // (draft)
+      '<em>More to come.</em>',
+    ], TAP);
+    if (G.finish) G.finish(); // the game is done: the title offers a new game and the chapters
+    location.reload();
   },
 });
 
-stage('intro', {
+later('intro', {
   async run(d) {
     ui.fade(1, 0); G.resetWorld({ player: [0.6, 12.5, PI], corin: [RING.x, RING.z - 1.5, 0, 'guard'], spar: true }); // behind a black screen: the camp, and the captain in his guard armour
     G.cinematic = true; ui.cinematic(true); cam.shot([7, 5, 27], [0, 1.6, 8]);
@@ -2009,7 +2023,7 @@ stage('intro', {
   },
 });
 
-stage('spar', {
+later('spar', {
   checkpoint: true,
   setup() { G.resetWorld({ player: [0.6, 12.5, PI], corin: [RING.x, RING.z - 1.5, 0, 'guard'], spar: true }); cam.behind(); ui.fade(0, 0.8); },
   async run(d) {
@@ -2045,7 +2059,7 @@ stage('spar', {
   },
 });
 
-stage('raid', {
+later('raid', {
   checkpoint: true,
   setup() { G.resetWorld({ player: [0.6, 8, 0], corin: [-1.4, 8.4, 0, 'battle'] }); cam.behind(); ui.fade(0, 0.6); },
   async run(d) {
@@ -2066,7 +2080,7 @@ stage('raid', {
   },
 });
 
-stage('fallback', {
+later('fallback', {
   setup() { G.resetWorld({ player: [0, 8, 0], corin: [-1.4, 8.4, 0, 'battle'] }); cam.behind(); ui.fade(0, 0.5); },
   async run(d) {
     await d.talk([
@@ -2082,7 +2096,7 @@ stage('fallback', {
   },
 });
 
-stage('hold', {
+later('hold', {
   checkpoint: true,
   setup() { G.resetWorld({ player: [0, MOUTH.z + 1.5, 0], corin: [-1.8, MOUTH.z + 1.8, 0, 'battle'] }); cam.behind(); ui.fade(0, 0.6); },
   async run(d) {
@@ -2109,7 +2123,7 @@ stage('hold', {
   },
 });
 
-stage('vessa', {
+later('vessa', {
   checkpoint: true,
   setup() { G.resetWorld({ player: [0, MOUTH.z + 1.5, 0], corin: null }); cam.behind(); ui.fade(0, 0.6); },
   async run(d) {
@@ -2150,7 +2164,7 @@ stage('vessa', {
   },
 });
 
-stage('dawn', {
+later('dawn', {
   setup() { G.resetWorld({ player: [0, MOUTH.z + 4, 0], corin: null }); },
   async run(d) {
     const P = G.player; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.lock = null; G.boss = null; actOne(); // the fighting is over: the camp's quiet music again

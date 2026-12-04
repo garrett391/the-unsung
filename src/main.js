@@ -18,7 +18,7 @@ import { loadModel } from './actors/model.js';
 import { CL, PZ, C } from './actors/anim.js';
 import { ui } from './ui/hud.js';
 import { Director } from './story/director.js';
-import { STAGES } from './story/mission.js';
+import { STAGES, LATER } from './story/mission.js';
 
 let last = 0; // the time of the last frame (set again whenever a long pause should not count as one)
 const canvas = $('c');
@@ -49,12 +49,14 @@ G.resetWorld = (o) => {
 // Saved progress: the latest checkpoint reached, kept in this browser under the stage's
 // name, so adding or reordering stages never moves a save. (Saves from before the prologue
 // existed were stage numbers: OLD maps them.) The first checkpoint is where a new game starts.
+// (Dec 2026: the first night at the ruins is out of the campaign, which ends at the tracks north. A save from inside it continues at 'tracks'.)
 const SAVE = 'the-unsung.checkpoint', OLD = { 2: 'raid', 4: 'hold', 5: 'vessa' };
-const loadSave = () => { try { const v = localStorage.getItem(SAVE), k = STAGES.findIndex((s) => s.name === (OLD[v] || v)); return k > 0 && STAGES[k].checkpoint ? k : 0; } catch (_) { return 0; } };
+const savedAt = (v) => { const n = OLD[v] || v; return STAGES.findIndex((s) => s.name === (LATER.some((s) => s.name === n) ? 'tracks' : n)); };
+const loadSave = () => { try { const k = savedAt(localStorage.getItem(SAVE)); return k > 0 && STAGES[k].checkpoint ? k : 0; } catch (_) { return 0; } };
 // Chapters reached, for replaying them (title and pause menu). Every checkpoint up to the saved one counts as reached, so
 // saves from before this list existed open the chapters already played.
 const REACHED = 'the-unsung.reached';
-const loadReached = () => { const r = new Set([STAGES[0].name]); try { for (const n of JSON.parse(localStorage.getItem(REACHED) || '[]')) r.add(n); const v = localStorage.getItem(SAVE), k = STAGES.findIndex((s) => s.name === (OLD[v] || v)); for (let i = 0; i <= k; i++) if (STAGES[i].checkpoint) r.add(STAGES[i].name); } catch (_) { /* storage blocked */ } return r; };
+const loadReached = () => { const r = new Set([STAGES[0].name]); try { for (const n of JSON.parse(localStorage.getItem(REACHED) || '[]')) r.add(n); const k = savedAt(localStorage.getItem(SAVE)); for (let i = 0; i <= k; i++) if (STAGES[i].checkpoint) r.add(STAGES[i].name); } catch (_) { /* storage blocked */ } return r; };
 const reached = loadReached();
 const writeSave = (k) => { reached.add(STAGES[k].name); try { localStorage.setItem(SAVE, STAGES[k].name); localStorage.setItem(REACHED, JSON.stringify([...reached])); } catch (_) { /* storage blocked: play on without saving */ } if (G.drawChapters) G.drawChapters(); };
 G.finish = () => { if (G.auto) return; try { localStorage.removeItem(SAVE); } catch (_) { /* storage blocked */ } }; // chapters reached are kept
@@ -161,7 +163,7 @@ function leave(from) {
 const fresh = () => { G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenTracks = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtCrowd = false; };
 // The list is grouped by act, numbered, and quiet: rows of text, not a column of boxed buttons. A chapter not yet reached
 // shows no name (some are spoilers); the one being played is marked (on the title, the one CONTINUE goes to).
-const ACTS = [['Prologue', ['forecourt', 'halls', 'door']], ['The years between', ['waystation', 'muster']], ['The Western Watch', ['patrol', 'beacon', 'picket', 'caravan', 'tracks']], ['The first night', ['spar', 'raid', 'hold', 'vessa']]], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
+const ACTS = [['Prologue', ['forecourt', 'halls', 'door']], ['The years between', ['waystation', 'muster']], ['The Western Watch', ['patrol', 'beacon', 'picket', 'caravan', 'tracks']]], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
 const CHAPTERS = STAGES.map((s, k) => [s, k]).filter(([s]) => s.checkpoint);
 const chapName = (s) => { const l = LABEL[s.name] || s.name; return l[0].toUpperCase() + l.slice(1); };
 const actOf = (s) => (ACTS.find(([, names]) => names.includes(s.name)) || ['Later'])[0];

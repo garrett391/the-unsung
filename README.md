@@ -16,15 +16,11 @@ A man nobody knows saves the realm, and nobody sees it. Years later he is a guar
 4. **The waystation**: raiders hit the yard where he works; he takes up a fallen guard's sword. Three waves, as the light goes.
 5. **The muster**: a trial bout against the column's sergeant, and the clerk asks his name.
 
-**Act I, the first night at the ruins.**
+**The Western Watch.** The patrol and the beacon, the well picket, the lost caravan, and the tracks north, where Book One ends.
 
-1. **Sparring** with Corin, the squire: a bout against the boy he taught (the moves are taught earlier, by teaching them to Corin at the well picket and the night before the tracks north).
-2. **The raid**: raiders come through the breach, then bronze shields.
-3. **Holding the Narrows** while the stretchers get through to the sanctum.
-4. **Vessa, the Witches' Hand**, who is driven off and will be back.
-5. **Dawn**, and the Western Watch's report.
+The first night at the ruins (the spar, the raid, the Narrows, Vessa, dawn) was the proof of concept. Its stages are kept in `src/story/mission.js` (`LATER`) but are not played: they are to be rewritten for Book Two.
 
-Still to come: the rest of Act I, and gamepad support.
+Still to come: Book Two, and gamepad support.
 
 ## Controls
 
@@ -59,8 +55,8 @@ A bot plays every stage in headless Chrome and saves screenshots to `test/shots/
 ```sh
 npm run build && npm test
 CHROME=/path/to/chrome npm test     # if Chrome is somewhere else
-FROM=raid npm test                  # start at a stage (door, waystation, muster, patrol, beacon, picket, caravan, tracks, spar, raid, fallback, hold, vessa)
-TO=door npm test                    # stop after the prologue
+FROM=muster npm test                # start at a stage (forecourt, halls, door, waystation, muster, patrol, beacon, picket, caravan, tracks)
+TO=door npm test                    # stop once that stage is played (TO=door: after the prologue)
 node test/playtest.mjs phone        # phone-sized touch layout
 node test/look.mjs                  # close-up turnarounds of the opening foe and the captain
 node test/cast.mjs                  # every look and enemy type, in daylight
