@@ -152,6 +152,7 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   await play(30, { until: "G.talking" }); await play(1); await shot('0o-officer');
   await play(30, { tap: true, until: "G.talking&&G.extras[1].root.visible" }); await play(1.5); await shot('0o2-drover');
   await play(30, { tap: true, until: "G.extras.some(e=>e.watch===G.player&&Math.hypot(e.pos.x-G.player.pos.x,e.pos.z-G.player.pos.z)<1.8)" }); await play(1.2); await shot('0o3-held'); // the soldiers close in on him
+  await play(12, { tap: true, until: "G.player.state==='cine'&&!G.talking" }); await play(1.5); await shot('0o4-lays-it-down'); // told to put it down, he does
   log('to muster', await play(60, { tap: true, until: stageIs('muster') }));
 }
 await stopAt('waystation');
@@ -169,7 +170,7 @@ if (at('muster')) {
   log('yields', await play(300, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(2.0); await shot('0r-yields');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Then he is')" }); await play(1.5); await shot('0r2-officer'); // the officer answers the sergeant
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Posting')" }); await play(1.2); await shot('0s-clerk');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('on the wells')" }); await play(1.2); await shot('0s2-posting');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('on the wells')" }); await play(1.2); await shot('0s2-posting'); await play(3, { tap: true, until: "!G.talking" }); await play(2.4); await shot('0s3-the-gate');
   log('to act one', await play(60, { tap: true, until: stageIs('patrol') }));
 }
 await stopAt('muster');

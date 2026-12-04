@@ -246,8 +246,7 @@ stage('halls', {
     ]);
     cam.shot(hx3(-0.5, 1.0, kz - 1.0 * s), hx3(-2.85, 0.9, kz)); cam.shot(hx3(-0.8, 0.95, kz - 0.8 * s), hx3(-2.85, 0.9, kz), 6); // close on her
     await d.talk([
-      ['Knight', 'The Door below is his. It is what he came down here for.'],
-      ['Knight', 'Put him through it and shut it. Nothing else will hold him.'],
+      ['Knight', '...The Door. Put him through it. ...Shut it.'], // (draft; audit: she is dying, not briefing him)
     ]);
     // Below them the glass answers, and the guard come back up.
     SFX.boom(); G.shake = 0.2; L.flare = 0.55;
@@ -696,9 +695,9 @@ stage('road', {
     cam.hold(wy3(-6.7, 1.5, -0.4), wy3(-4.2, 1.0, 2.7), { lens: 0.8 }); ui.fade(0, 1.4); await d.wait(2.0); // from by the rack: the tools near, him at the well beyond
     G.cinematic = false; ui.cinematic(false); cam.behind(-2.4); P.controlEnabled = true; ui.objective('Carry the water to the stable'); L.goal(...wy(-7.1, -2.0));
     let done = false; camTip(d, () => done); // (the lock button's other use: here, on a walk where nothing can hurt him. It was in the walk back up)
-    { const t0 = G.time; await d.until(() => near(...wy(-7.1, -2.0), 1.5) || G.time - t0 > 45); } done = true;
+    { const t0 = G.time; await d.until(() => near(...wy(-7.1, -2.0), 1.0) || G.time - t0 > 45); } done = true;
     L.marker(null); ui.objective(''); ui.hint(''); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
-    if (!near(...wy(-7.1, -2.0), 2.5)) P.place(...wy(-7.1, -2.0), -PI / 2); await turnTo(d, P, -PI / 2, 0.4);
+    if (!near(...wy(-7.1, -2.0), 1.2)) P.place(...wy(-7.1, -2.0), -PI / 2); await turnTo(d, P, -PI / 2, 0.4);
     cam.hold(wy3(-4.55, 1.8, 2.05), wy3(-7.1, 1.2, -2.0), { lens: 0.7 }); // down the rack: the spear's head close and soft, and him beyond it at the trough, his back to it
     P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.45], chest: [0.15], neck: [0.2], shR: [-0.7, 0, 0.1], elR: [-0.4] })]), 0.6); await d.wait(3.4);
     ui.fade(1, 0); P.stop(0.1); P.state = 'loco'; clear(); // a hard cut. The waystation proper follows
@@ -896,17 +895,23 @@ stage('waystation', {
     // (Owner, Nov 2026: he is not invited, he is taken. The column came after the fighting and saw none of it: a dead
     // guard, the gate, and a stranger holding the guard's sword. Two stations have been opened from the inside.)
     onOfficer(5);
-    await d.talk([['Lieutenant', 'What I see is a dead guard, his gate, and a stranger holding his sword.'], ['Lieutenant', 'Two stations this month were opened from the inside.']]);
+    await d.talk([['Lieutenant', 'What I see is a dead guard, his gate, and a stranger holding his sword.'], ['Lieutenant', 'Two stations this month were opened from the inside.'], ['Lieutenant', 'A yard hand who fights like a soldier is a deserter, or he is theirs.']]); // (draft: the charge is made here, where it is motivated, and not again at the muster)
     s1.go(P.pos.x - 1.3, P.pos.z + 0.9, 2.0); s2.go(P.pos.x + 1.3, P.pos.z + 0.9, 2.0); s1.watch = P; s2.watch = P; // the two soldiers close in on either side of him
     cam.shot(wy3(-3.2, 2.2, 0.2), [P.pos.x, 1.3, P.pos.z + 1]); cam.shot(wy3(-3.0, 2.0, 0.6), [P.pos.x, 1.3, P.pos.z + 1], 5);
     { const t0 = G.time; await d.until(() => (s1.fixed && s2.fixed) || G.time - t0 > 5); } await d.wait(0.4); // let them reach him
     await d.talk([['Lieutenant', 'Put it down.']]);
-    cam.shot(wy3(-1.0, 1.55, 5.0), [P.pos.x, 1.5, P.pos.z]); cam.shot(wy3(-0.8, 1.55, 4.7), [P.pos.x, 1.5, P.pos.z], 4);
+    cam.shot(wy3(-1.0, 1.7, 5.0), [P.pos.x, 0.95, P.pos.z]); cam.shot(wy3(-0.8, 1.7, 4.7), [P.pos.x, 0.95, P.pos.z], 4);
     await d.wait(0.8);
+    // (audit) and he does: down on a bend, the dead guard's sword and shield laid on the ground at his feet, and up again with empty hands
+    let laid = null;
+    { P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.75], chest: [0.25], neck: [0.2], shR: [-0.8, 0, 0.1], elR: [-0.25], thR: [-0.5], thL: [-0.5], knR: [0.7], knL: [0.7] })]), 0.5); await d.wait(0.65);
+      const g = new T.Group(), m = (geo, c) => new T.Mesh(geo, new T.MeshToonMaterial({ color: c })), bl = m(new T.BoxGeometry(0.05, 0.012, 0.8), 0xc9ccd3), gd = m(new T.BoxGeometry(0.2, 0.022, 0.03), 0x6b6e76), gp = m(new T.BoxGeometry(0.03, 0.03, 0.16), 0x3a2c20), sh = m(new T.CylinderGeometry(0.3, 0.3, 0.03, 16), 0x6b6e76);
+      bl.position.z = 0.4; gp.position.z = -0.09; sh.position.set(-0.45, 0.01, 0.15); g.add(bl, gd, gp, sh); g.position.set(P.pos.x + Math.sin(P.face) * 0.55, 0.02, P.pos.z + Math.cos(P.face) * 0.55); g.rotation.y = P.face + 1.2; G.scene.add(g); laid = g;
+      P.wear('labourer'); SFX.top(); P.play(C(0.1, [0, pose({ spine: [0.75], chest: [0.25], neck: [0.2], thR: [-0.5], thL: [-0.5], knR: [0.7], knL: [0.7] })]), 0.05); await d.wait(0.5); P.stop(0.6); await d.wait(0.9); P.state = 'loco'; }
     await d.talk([['Yard hand', 'I did not open your gate.']]);
     onOfficer(6);
     await d.talk([['Lieutenant', 'Then you can prove it in the morning, in front of my sergeant.'], ['Lieutenant', 'Hold him.']]);
-    await d.wait(0.6); ui.fade(1, 1.6); await d.wait(1.8);
+    await d.wait(0.6); ui.fade(1, 1.6); await d.wait(1.8); if (laid) G.scene.remove(laid);
   },
 });
 
@@ -937,7 +942,7 @@ stage('muster', {
       putAway(P, b, 0.6); P.lookY = -0.5; P.lookP = -0.12; await d.wait(1.5); ui.fade(1, 0.5); await d.wait(0.7); P.lookY = 0; P.lookP = 0; P.calm = true; P.place(...wy(1.5, -8.6), 0); for (const g of guards) g.setVisible(true); }
     off.watch = P; cam.shot(wy3(-4.2, 1.9, -8.9), wy3(1.75, 1.35, -7.4)); cam.shot(wy3(-3.6, 1.85, -8.7), wy3(1.75, 1.35, -7.4), 7); ui.fade(0, 1.2);
     await d.wait(1.8);
-    await d.talk([['Lieutenant', 'The drover swears you killed them. The other stations swear a man on the inside opened their gates.'], ['Lieutenant', 'A yard hand who fights like a soldier is a deserter, or he is theirs.']]);
+    await d.talk([['Lieutenant', 'Sergeant. Find out what he is.']]); // (draft: the charge was made at the yard; the bout carries this scene)
     // (Owner, 2 Dec 2026: the lines came up over a wide shot of everyone standing round the ring, and it was hard to tell who
     // was who.) Each line is on whoever says it, here and through the bout; then the yard, the ring and the walk to it.
     const on = (e, to, y) => () => closeOn(e, to, { inside: inYard, y });
@@ -993,7 +998,7 @@ stage('muster', {
     pair.forEach((e, i) => e.go(...spots[i], 2.2, PI));
     cam.shot(wy3(-5.5, 3.2, -9.5), wy3(1.5, 1.2, 0.5)); cam.shot(wy3(-4.2, 2.6, -8.6), wy3(1.5, 1.2, 0.5), 5);
     await d.wait(2.2);
-    await d.talk([['Lieutenant', 'Sergeant. Three on one?', on(off, S)], ['Sergeant', 'A deserter quits when it goes bad, sir. With your leave, let us see it go bad.', on(S, off, 1.0)], ['Lieutenant', '...Go on.', on(off, S)]]);
+    await d.talk([['Lieutenant', 'Sergeant. Three on one?', on(off, S)], ['Sergeant', "He hasn't quit yet, sir. With your leave, let us see it go bad.", on(S, off, 1.0)], ['Lieutenant', '...Go on.', on(off, S)]]);
     { const t0 = G.time; await d.until(() => pair.every((e) => !e.to) || G.time - t0 > 4); }
     const HP3 = 0.55, TROOP = 72; let out = []; // he gets up with a little over half of himself; the two fresh ones are lighter than the first soldier
     const rise = (e) => { e.dead = false; e.solid = e.fixed = false; e.hold = false; e.stagDur = 0.3; e.st = 0; e.stop(0.5); e.set('circle'); };
@@ -1027,7 +1032,7 @@ stage('muster', {
     { const dx = P.pos.x - S.pos.x, dz = P.pos.z - S.pos.z, l = Math.hypot(dx, dz) || 1, mx = (P.pos.x + S.pos.x) / 2, mz = (P.pos.z + S.pos.z) / 2;
       cam.shot([mx - (dz / l) * 3.4, 1.5, mz + (dx / l) * 3.4], [mx, 1.1, mz]); cam.shot([mx - (dz / l) * 3.0, 1.4, mz + (dx / l) * 3.0], [mx, 1.1, mz], 5); }
     await d.wait(1.4);
-    await d.talk([['Sergeant', 'Enough. I yield.'], ['Sergeant', "There's your answer, sir. A deserter would have quit by now."]]);
+    await d.talk([['Sergeant', 'Enough. I yield.'], ['Sergeant', "There's your answer, sir."]]);
     // Then on the officer for his answer: from the ring's side of him, picked clear of the fighters and the company,
     // since the fight can end anywhere in the ring.
     { const ax = (P.pos.x + S.pos.x) / 2 - off.pos.x, az = (P.pos.z + S.pos.z) / 2 - off.pos.z, a0 = Math.atan2(ax, az), at = (a, r) => [off.pos.x + Math.sin(a) * r, off.pos.z + Math.cos(a) * r];
@@ -1036,13 +1041,17 @@ stage('muster', {
       const [x0, z0] = at(a, 3.0), [x1, z1] = at(a, 2.6), look = [off.pos.x, 1.55, off.pos.z];
       cam.shot([x0, 1.7, z0], look); cam.shot([x1, 1.65, z1], look, 4); }
     await d.wait(0.4);
-    await d.talk([['Lieutenant', 'And their man would have gone out of the gate with them. He stayed and fought.'], ['Lieutenant', 'Then he is a soldier. Put him on the roll.']]);
+    await d.talk([['Lieutenant', 'Then he is a soldier. Put him on the roll.']]);
     // The clerk's table (owner, 2 Dec 2026: no walk over to it, and no "Name?" / "Write whatever you like": straight to the
     // clerk and "Posting, sir?"). Each line on whoever says it.
     clerk.watch = off; off.watch = clerk; await d.wait(0.3);
-    await d.talk([['Clerk', 'Posting, sir?', on(clerk, off)], ['Lieutenant', 'With us. The Third Company, on the wells.', on(off, clerk)], ['Clerk', '...Poor devil.', on(clerk, off)],
-      ['Lieutenant', 'You belong to the Watch now. Walk away from it, and you are the deserter I took you for.', () => { off.watch = P; closeOn(off, P, { inside: inYard }); }]]);
-    await d.wait(0.6); ui.fade(1, 1.6); await d.wait(1.8);
+    await d.talk([['Clerk', 'Posting, sir?', on(clerk, off)], ['Lieutenant', 'With us. The Third Company, on the wells.', on(off, clerk)], ['Clerk', '...Poor devil.', on(clerk, off)]]);
+    // The posting is the button (audit). Then one picture and no words: the gate stands open behind the company, he looks at it,
+    // and looks back at the ring. He could go; the bead in his belt is why he doesn't. A hard cut.
+    { const gx = WAY.x, gz = WAY.z + 11.5, a = Math.atan2(gx - P.pos.x, gz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), f0 = P.face;
+      cam.hold([P.pos.x - dx * 1.35 + dz * 0.55, 1.78, P.pos.z - dz * 1.35 - dx * 0.55], [P.pos.x + dx * 5, 1.45, P.pos.z + dz * 5], { lens: 0.8 }); // over his shoulder, close: the company is behind the camera
+      await d.wait(0.7); await turnTo(d, P, a, 0.7); await d.wait(2.0); await turnTo(d, P, f0, 0.8); await d.wait(1.0); }
+    ui.fade(1, 0); await d.wait(0.5);
   },
 });
 
