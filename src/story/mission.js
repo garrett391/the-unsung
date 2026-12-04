@@ -222,8 +222,9 @@ stage('halls', {
     await d.talk([['Knight', 'Go. They are coming back up.']]);
     K.play(C(1.6, [1.6, PZ.sitDead]), 0.2);
     { const x = P.pos.x + 0.7, z = P.pos.z + 5.75; cam.shot([x, 3.3, z], hx3(0, 0.6, -33)); cam.shot([x + 0.1, 3.25, z - 0.4], hx3(0, 0.6, -33), 2.5); } // from behind him and above, down to the rotunda: he is in the shot, low on the left, so the thought that follows is over his head (owner, 29 Nov 2026)
-    for (const e of back) { e.hold = false; e.cd = rnd(1.2, 2.0); }
-    await d.wait(1.3); ui.thought('Gone. ...The Door, then.', 4.5); await d.wait(1.5); // what he thinks (owner, Nov 2026: a thought, so it is plain she has died)
+    // (Director's audit, Dec 2026, item 8: the thoughts are cut to four, and the rest are staged.) He used to think "Gone.
+    // ...The Door, then." Now: his head stays bowed to her a beat too long; then it comes up, and he turns to the way down.
+    P.lookY = clamp(wrap(P.angleTo(K) - P.face), -0.9, 0.9); P.lookP = 0.4; await d.wait(2.3); P.lookP = 0; P.lookY = 0; await d.wait(0.5); await d.wait(0.5); for (const e of back) { e.hold = false; e.cd = rnd(1.2, 2.0); } await turnTo(d, P, PI, 0.8); await d.wait(0.3); // (the guards are let go as his head comes up, so he still has control a few seconds before they reach him)
     G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = PI; cam.behind(); P.controlEnabled = true; ui.objective('Cut your way down to the vault');
     await d.until(() => left() === 0);
     // The rotunda: they come out of the side passages, twice.
@@ -392,11 +393,10 @@ stage('door', {
     let hitT = -9; const offHit = G.on((k, e) => { if (k === 'landed' && e.enemy === U) hitT = G.time; });
     const shy = d.every((dt) => { if (G.freezeAI || (U.state !== 'circle' && U.state !== 'chase') || G.time - hitT < 1.2) return; const k = clamp((-19.6 - U.pos.z) / 2.2, 0, 1); if (k > 0) U.vel.z += dt * 6.6 * k; }); // (into his velocity, which his own footwork damps at 6 a second: about 1.1 m/s at the deepest, and he steps it, where moving him outright slid him)
     ui.objective('Drive him through the Door'); let bt = 1.5; const beat = d.every((dt) => { if ((bt -= dt) <= 0) { bt = 2.6; shock(new T.Vector3(0, 0, -24), 2.0, 0x9ff0e0); } }); // a ring runs out over the ward every few seconds (the waypoint beam would hide him and the Door)
-    ui.thought("He won't stay down. ...Through the Door, then.", 5);
     for (let ups = 0; ; ups++) {
       await d.until(() => U.hp <= 1); if (U.pos.z < -20.8) break;
       U.open = false; U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; U.set('down'); U.st = -1e6; U.hurtAmt = 0.3; U.play(CL.kneel, 0.25); G.slow = Math.max(G.slow, 0.5); // to his knees again
-      await d.wait(1.4); if (!ups) ui.thought('Not here. Into the Door.', 4.5);
+      await d.wait(1.4); // (the thought "Not here. Into the Door." is gone: the shaft of light finding him is the instruction)
       const again = beam(doorFrom(U.pos.x), chest(new T.Vector3())); await d.tween(0.3, (u) => { again.u = u * u; }); d.wait(1.1).then(() => again.end(0.5)).catch(() => again.end(0.1)); // the Door's light finds him again, wherever he is
       SFX.top(); U.flash = 1; G.shake = Math.max(G.shake, 0.15); G.level.flare = Math.max(G.level.flare, 0.5); shock(U.pos, 2.6, 0x9ff0e0); FX.sparks.emit(new T.Vector3(U.pos.x, 0.4, U.pos.z), 36, 3, 0x9ff0e0, 1.1, { grav: -2, spread: 0.6, boost: 2 });
       U.stop(0.9); await d.tween(1.0, (u) => { U.hp = Math.max(U.hp, U.maxHp * 0.35 * u); }); // and the glass has him up
@@ -549,10 +549,10 @@ stage('ascent', {
     cam.shot(hx3(0.9, 1.5, -49.6), hx3(0, 1.4, -57)); cam.shot(hx3(1.4, 1.7, -48.2), hx3(-0.3, 2.2, -36), 6.5); ui.fade(0, 3); // from the dark stair where the light was, round to the empty halls
     await d.wait(1.6); P.face = 0; await d.wait(4.4);
     G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true;
-    await d.until(() => P.pos.z > HALLS.z - 43.5); ui.thought('The glass is gone. ...And the dead.', 5); // as he comes out into the rotunda
-    await d.until(() => P.pos.z > HALLS.z - 27.2);
-    ui.thought('She was here. ...She died here.', 5); // by the column where she sat (owner, 30 Nov 2026: no pan to it; he just thinks it; a draft)
-    await d.until(() => P.pos.z > HALLS.z - 1.4);
+    // (Audit item 8: no thoughts on the walk back up. The empty rotunda says the first; for the second, his head turns to the
+    // column where she sat as he comes by it, and stays on it until he is well past.)
+    { const [kx, kz] = hx(-2.95, -25.2); let ly = 0; const seat = d.every((dt) => { const dd = Math.hypot(kx - P.pos.x, kz - P.pos.z), want = dd < 6.5 && P.controlEnabled ? clamp(wrap(Math.atan2(kx - P.pos.x, kz - P.pos.z) - P.face), -1.15, 1.15) : 0; ly += (want - ly) * Math.min(1, dt * 3.5); P.lookY = ly; P.lookP = Math.abs(ly) * 0.22; });
+      await d.until(() => P.pos.z > HALLS.z - 1.4); seat(); P.lookY = 0; P.lookP = 0; }
     P.controlEnabled = false; ui.fade(1, 2.2); await d.wait(2.4); motes();
     G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [...fx(0, -15.4), 0], corin: null });
     SFX.amb('birds', 0.3, 5); // (owner, 2 Dec 2026) birds in the restored court: a recording, quiet, under the music
@@ -707,7 +707,7 @@ stage('waystation', {
     // goods; each skill, the first time he uses it, returns with a flash and its name. Once, not on a retry.
     if (!G.taughtWay) {
       const foe = R[0]; for (const e of R) e.hold = e !== foe; foe.spare = true; foe.cd = 2.6; // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
-      const back = async (name, thought) => { SFX.learn(); ui.objective(''); ui.banner(name, 2.2); ui.hint(''); ui.thought(thought, 4.5); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; G.slow = Math.max(G.slow, 0.5); shock(P.pos, 2, 0xffe2a0); await d.wait(1.1); P.flashCol = [1, 0.15, 0.1]; };
+      const back = async (name, thought) => { SFX.learn(); ui.objective(''); ui.banner(name, 2.2); ui.hint(''); if (thought) ui.thought(thought, 4.5); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; G.slow = Math.max(G.slow, 0.5); shock(P.pos, 2, 0xffe2a0); await d.wait(1.1); P.flashCol = [1, 0.15, 0.1]; };
       // (Owner, 29 Nov 2026: the slowed tip came up the moment the sword was in his hand, before anyone had swung, so it read
       // as being told to roll before the fight had started.) Each tip now waits for the moment it is about. The objective
       // comes first and alone; the roll's tip comes as the raider winds up his first swing at him (the fight slows as the
@@ -721,7 +721,7 @@ stage('waystation', {
         else if (!swung && !rHint && G.time - t0 > 12) { rHint = true; ui.hint(ROLL); } // (he has kept the raider from swinging at all)
         if (P.state === 'back' && !stepped) { stepped = true; const s = 'That was a step back. To roll, hold a direction and press {d}'; if (G.focus) ui.tip(s, rolled); else ui.hint(s); } // (still slowed, if the blade is still coming)
       });
-      await d.until(rolled); rollWatch(); await back('THE ROLL', 'I know this. ...My feet never forgot it.'); await d.wait(1.6); // the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
+      await d.until(rolled); rollWatch(); await back('THE ROLL', ''); // (its thought is cut: audit item 8. The heavy blow's stays, since it answers a card) await d.wait(1.6); // the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
       const HEAVY = 'Hold {h} to wind up a heavy blow, then let go', heaving = () => P.state === 'wind' || (P.state === 'atk' && P.at && P.at.heavy); // (the fight comes back to speed as he starts it, so it lands in the opening)
       // (Owner, 30 Nov 2026: the tip often came up mid-combo, so in the slow motion he was still swinging strikes and holding
       // Heavy did nothing.) The tip waits until he has stopped striking for a moment, drops any strike still queued, and for
@@ -1987,7 +1987,7 @@ stage('tracks', {
     toMarks();
     cam.shot(ho3(-2.6, 2.3, -4.4), ho3(DX, 1.9, DZ)); cam.shot(ho3(-2.2, 2.1, -3.4), ho3(DX, 1.9, DZ), 10); ui.fade(0, 0.8); await d.wait(1.2);
     if (!lvl) {
-      ui.thought('...A door.', 3); await d.wait(2.8);
+      await d.wait(2.2); // (the thought "...A door." is cut: Corin says it)
       await d.talk([['Corin', "It's a door. Who builds a door with no wall?"]]);
       cam.shot(ho3(1.5, 1.5, 5.0), eye(P, 1.55)); cam.shot(ho3(1.3, 1.5, 5.1), eye(P, 1.55), 8); // from beside the door, at him
       await d.talk([['Sergeant', "You've seen one of these before."], [CPL, '...A bigger one. I thought it was shut.']]);
