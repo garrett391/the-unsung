@@ -492,9 +492,11 @@ stage('door', {
     // Against the quiet, a few bright things come out of the doors and away over the walls: the pieces of his sword, off across
     // the land (owner, 4 Dec 2026). Nobody says so; they are what the end of the tracks north finds.
     { const free = Math.hypot(P.pos.x - 0.3, P.pos.z + 22.2) > 1.6, sd = side(P.pos.x, 0.9); cam.shot(free ? [0.3, 1.5, -22.2] : [hall(P.pos.x + 0.9 * sd), 1.55, P.pos.z + 1.3], [0, 2.9, -27.8], 9); } // (over his shoulder, if he stands where the camera would)
-    await d.wait(1.2);
+    // (Audit item 9: he is a person, not a narrator.) He is seen before he is heard: a shape comes up behind the panes, close to
+    // the glass, and its eyes light. One line, about the two of them. It stays there, looking out, until the cut.
+    await d.wait(0.8); await d.tween(1.6, (u) => G.level.shade(u, 0)); await d.tween(0.7, (u) => G.level.shade(1, u)); await d.wait(0.9);
     await d.talk([['The Usurper', "...You'll see."]]); // (draft)
-    await d.wait(1.6);
+    await d.wait(2.2);
     G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
     // somebody crossing before the doors, and one of the watch standing easy by them. Extras walk straight lines and don't
     // avoid obstacles, so the clerk's line runs between the cypress tubs (x ±3.5, z -9) and the braziers by the doors
@@ -1982,7 +1984,7 @@ stage('tracks', {
     await d.wait(1.1); SFX.tele(); sg.dress({ ...SGT, glass: 1, wound: 1, eye: 0x3fd0bc, rim: 0x3c8f84 }); sg.lookP = -0.4; // the eyes light, and the head comes up
     { const p = sg.pos.clone(); p.y += 0.9; FX.sparks.emit(p, 18, 1.6, 0x9ff0e0, 1.4, { grav: -1.2, up: 0.8 }); }
     cam.shot(ho3(-1.45, 1.0, 2.9), eye(sg, 1.0)); cam.shot(ho3(-1.35, 1.0, 2.85), eye(sg, 1.0), 12); // close, from his open side (the shield is on the other): the lifted face await d.wait(1.2);
-    await d.talk([['The glass', '...There you are.'], ['The glass', "A yard hand. A corporal. You do keep starting again, don't you?"], ['The glass', 'I told you only you would remember. I never said that I would forget.']]);
+    await d.talk([['The glass', '...There you are.'], ['The glass', "A yard hand. A corporal. You do keep starting again, don't you?"], ['The glass', 'Nobody remembers you. ...Except me.']]); // (draft: the last line; the rule, said as a threat)
     ui.thought('...Him.', 3); await d.wait(2.4);
     // and he is glass, like the rest
     { const p = sg.pos.clone(); p.y += 0.8; FX.sparks.emit(p, 40, 4, 0x9ff0e0, 1.0); SFX.shatter(); G.shake = Math.max(G.shake, 0.15);
