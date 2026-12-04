@@ -238,7 +238,7 @@ stage('forecourt', {
       const LOCK = 'Lock on to the sentry with {k}', locked = () => P.lock === S; { const t0 = G.time; await d.until(() => S.state === 'wind' || locked() || beaten() || G.time - t0 > 8); }
       if (!locked() && !beaten()) { if (S.state === 'wind') ui.tip(LOCK, locked); else ui.hint(LOCK); }
       await d.until(() => locked() || beaten());
-      if (!beaten()) { n = 0; await d.wait(0.5); if (!beaten()) ui.tip('Strike: {l}. Tap up to three times for a combo.', () => n >= 1); await d.until(() => n >= 3 || beaten()); if (n >= 3 && !G.auto) learned(d, 'Strike'); } // (owner, 5 Dec 2026: slowed like the lock's tip before it; one without the other was odd)
+      if (!beaten()) { n = 0; ui.tip('Strike: {l}. Tap up to three times for a combo.', () => n >= 1); await d.until(() => n >= 3 || beaten()); if (n >= 3 && !G.auto) learned(d, 'Strike'); } // (owner, 5 Dec 2026: slowed like the lock's tip before it; one without the other was odd; owner, Dec 2026: no gap between the two, the strike's tip takes the lock's place at once so the slowed fight never lets up between them)
       hits(); bar(); ui.hint(''); G.taughtStrike = true;
     }
     S.post = null; S.dmgK = 1; S.spare = false; S.hold = false; if (S.state === 'chase' || S.state === 'circle') S.cd = 1.4;
