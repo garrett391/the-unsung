@@ -25,7 +25,6 @@ import { LOOKS, TYPES, ATK } from '../actors/data.js';
 export const STAGES = [];
 const stage = (name, o) => STAGES.push({ name, ...o });
 const TAP = coarse ? 'TAP TO CONTINUE' : 'CLICK OR PRESS SPACE';
-const PALE = '#cfeee8'; // the Glass Door's light, as a wash over the screen (ui.fade's colour)
 const live = () => G.enemies.filter((e) => !e.dead).length;
 const breach = () => [rnd(-2.6, 2.6), rnd(29, 36)]; // out on the raiders' road, beyond the wall
 const east = () => [rnd(22, 26), rnd(-4, -2)];
@@ -219,7 +218,7 @@ stage('halls', {
 // the vault. It opens on the end of the fight with a few cards of footing (owner's note: don't
 // spell the theme out): the Usurper is cornered and already beaten (TYPES.usurper), and all that
 // is left is to put him behind the glass. No hints here: the forecourt and the halls teach the basics.
-// Two things are shown (docs/story.md, The Usurper and the Glass Door; the second is now also said, as the Door shuts): he can't
+// Two things are shown and neither is said (docs/story.md, The Usurper and the Glass Door; director's audit, Dec 2026): he can't
 // be killed (the captain cuts him down, takes it for the end and walks away; the vault shakes and
 // he gets up), and the seal takes the years he took in with him: whatever was his doing is taken out of the world, not run
 // backwards (the blood is drawn into the glass, the captain is unmarked, the court above stands whole at the same hour).
@@ -481,35 +480,27 @@ stage('door', {
     await d.wait(1.7); clearBlood();
     FX.sparks.emit(new T.Vector3(last.pos.x, 0.4, last.pos.z), 70, 1.2, 0x9ff0e0, 1.5, { grav: -1.2, vz: -3, spread: 0.7, boost: 1.8 }); last.setVisible(false); // and the one he cut down as the captain came in goes with the rest: motes, into the glass
     await d.wait(0.5); rev(); P.hp = 100; P.wet = 0;
-    // He says what it has cost, from behind the glass (owner, Nov 2026: "Only you will remember this" alone was too vague; this replaces
-    // the rule that the prologue never says it). A draft.
+    // (Director's audit, Dec 2026, item 1: the twist used to be explained before it was shown.) He no longer says what the seal
+    // takes. One line from behind the glass that explains nothing, and then a hard cut, no wash, to the court above: whole, at the
+    // same evening hour, people about their day. Nothing lifts off it and nothing is said: the player is to walk up into it knowing
+    // no more than he does. What the seal does is said once, much later, by the voice in the sergeant (the tracks north).
+    // Against the quiet, a few bright things come out of the doors and away over the walls: the pieces of his sword, off across
+    // the land (owner, 4 Dec 2026). Nobody says so; they are what the end of the tracks north finds.
     { const free = Math.hypot(P.pos.x - 0.3, P.pos.z + 22.2) > 1.6, sd = side(P.pos.x, 0.9); cam.shot(free ? [0.3, 1.5, -22.2] : [hall(P.pos.x + 0.9 * sd), 1.55, P.pos.z + 1.3], [0, 2.9, -27.8], 9); } // (over his shoulder, if he stands where the camera would)
-    await d.talk([
-      ['The Usurper', 'Shut it, then. Everything I took goes in with me.'],
-      ['The Usurper', 'My war. My years. Everyone who stood against me in them.'],
-      ['The Usurper', 'Out there, none of it will have happened. ...Only you will remember this.'],
-    ]);
-    // And it is shown (owner, Nov 2026; second pass 30 Nov 2026: what he took is taken out of the world, not run backwards, so
-    // the hour does not change). Above, the court he fought across: the war lifts off it in motes that go in at the doors,
-    // the smoke drains out of the same evening sky, and under a wash of the glass's light the dead, the fires and the
-    // barricade are gone and the place stands whole, at the same hour, as if none of it had ever been.
-    await d.wait(0.6); ui.fade(1, 1.4, PALE); await d.wait(1.5);
-    G.resetWorld({ site: 'fore', sky: ['ember', 'evening'], player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
-    cam.shot(fx3(2.2, 5.4, 12.2), fx3(-0.4, 4.6, -13)); cam.shot(fx3(1.2, 4.6, 7.4), fx3(-0.2, 4.2, -13), 13); ui.fade(0, 1.6, PALE);
-    const mote = new T.Vector3(), lift = d.every((dt) => { for (let i = 0; i < 7; i++) if (Math.random() < dt * 60) FX.sparks.emit(mote.set(FORE.x + rnd(-10, 10), rnd(0.1, 1.4), FORE.z + rnd(-12, 13)), 1, 0.4, 0x9ff0e0, 1.9, { grav: -1.6, vz: -5.5, spread: 0.1, boost: 2.6 }); });
-    await d.wait(1.8); shock(new T.Vector3(FORE.x, 0, FORE.z - 11.5), 5, 0x9ff0e0);
-    // and, against all that goes in, a few bright things that come out of the doors and away over the walls: the pieces of his
-    // sword, off across the land (owner, 4 Dec 2026). Nobody says so; they are what the end of the tracks north finds.
-    [[-0.9, 0.45, 0.3], [0.85, 0.5, 0.25], [-0.3, 0.55, 0.8], [0.45, 0.4, 0.8], [0.1, 0.7, 0.6]].forEach(([x, y, z], i) => d.wait(0.15 + i * 0.22).then(() =>
-      glassPiece(new T.Vector3(FORE.x + rnd(-0.8, 0.8), rnd(2.5, 4), FORE.z - 12.2), new T.Vector3(0, 2, 2), { away: new T.Vector3(x, y, z), hang: 0, size: 0.15, speed: 22, life: 2.6 }), () => {}));
-    const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u)));
-    await d.wait(2.9); ui.fade(1, 0.5, PALE); await d.wait(0.55);
-    G.level.setAfter(true); lift(); ui.fade(0, 1.6, PALE);
+    await d.wait(1.2);
+    await d.talk([['The Usurper', "...You'll see."]]); // (draft)
+    await d.wait(1.6);
+    G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
     // somebody crossing before the doors, and one of the watch standing easy by them. Extras walk straight lines and don't
     // avoid obstacles, so the clerk's line runs between the cypress tubs (x ±3.5, z -9) and the braziers by the doors
     // (x ±2.9, z -12.3), along the runner's foot (owner, 1 Dec 2026: he used to walk through the tubs); the soldier stands clear of it.
     new Extra(LOOKS.scribe, FORE.x + 6.2, FORE.z - 10.7, -PI / 2).go(FORE.x - 6.6, FORE.z - 10.7, 1.4); new Extra(LOOKS.line, FORE.x - 1.9, FORE.z - 12.1, 0.5);
-    await sky; await d.wait(3.2);
+    cam.shot(fx3(1.6, 4.9, 9.6), fx3(-0.3, 4.6, -13)); cam.shot(fx3(1.3, 4.7, 8.2), fx3(-0.2, 4.5, -13), 12);
+    if (G.warm) G.warm(); // (a cut, not a fade: the frame is drawn before it is shown, so a first-time shader compile holds on the shut Door and not on a half-drawn court)
+    await d.wait(1.5);
+    [[-0.9, 0.45, 0.3], [0.85, 0.5, 0.25], [-0.3, 0.55, 0.8], [0.45, 0.4, 0.8], [0.1, 0.7, 0.6]].forEach(([x, y, z], i) => d.wait(i * 0.22).then(() =>
+      glassPiece(new T.Vector3(FORE.x + rnd(-0.8, 0.8), rnd(2.5, 4), FORE.z - 12.2), new T.Vector3(0, 2, 2), { away: new T.Vector3(x, y, z), hang: 0, size: 0.15, speed: 22, life: 2.6 }), () => {}));
+    await d.wait(6.0);
     ui.fade(1, 1.8); await d.wait(2.0); P.setVisible(true);
   },
 });

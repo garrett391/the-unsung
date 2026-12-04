@@ -106,8 +106,9 @@ if (at('door')) {
   await play(10, { until: "G.level.doorU<0.1" }); await shot('00b15-shut-on-the-blade'); await play(0.35); await shot('00b16-the-pieces'); // the leaves shut on his sword, and its pieces go off up the hall
   await play(0.9); await shot('00c-sealing'); // the blood drawn off the floor into the glass
   await play(2.5); await shot('00d-sealed');
-  await play(60, { tap: true, until: "G.level.site==='fore'" }); await play(3.2); await page.waitForTimeout(2000); await shot('00d2-the-court-runs-back'); // the war lifting off the court
-  await play(30, { until: "G.level.after" }); await play(2.6); await page.waitForTimeout(2000); await shot('00d3-the-court-whole'); await page.evaluate(() => { G.auto = true; });
+  await play(60, { tap: true, until: "G.talking" }); await play(0.6); await shot('00d1-you-will-see'); // one line from behind the glass
+  await play(60, { tap: true, until: "G.level.site==='fore'" }); await play(0.4); await shot('00d2-the-court-whole'); // a hard cut: the court above, whole
+  await play(1.9); await shot('00d3-the-pieces'); await play(0.5); await shot('00d3b-the-pieces'); await page.evaluate(() => { G.auto = true; });
   log('sealed', await play(8, { until: stageIs('ascent') })); await page.evaluate(() => { G.auto = false; });
   await play(4); await page.waitForTimeout(4500); await shot('00e-after'); await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('00f-after-descent');
   await play(30, { bot: true, to: [-110, -20], until: "G.player.pos.z>-40" }); await shot('00g-after-rotunda');
