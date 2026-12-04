@@ -144,7 +144,7 @@ stage('forecourt', {
     // going on and nearly over, just inside the gate: one of the realm's knights is down, a glass sentry standing over him, and
     // the hero is mid-fight with another. He cuts that one down with the three strokes the player is about to be taught, at the
     // speed they are played at; the second leaves the body and comes at him and gets the heavy blow; then the camera comes round
-    // behind him and he is the player's. Nothing here moves faster than it does in play. Not on a retry (G.seenFore).
+    // behind him and he is the player's. Not on a retry (G.seenFore).
     if (!G.seenFore) {
       // (Owner, 6 Dec 2026: on a phone the fight was diluted by the controls on screen and was over too quickly.) Four beats, each
       // a move he has in play, at the speed it is played: the parry and riposte, the three strokes, the roll, the heavy blow. Letterboxed,
