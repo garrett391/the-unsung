@@ -175,6 +175,11 @@ export function buildHumanoid(o) {
     mk(rbox(0.042, 0.5, 0.014, 0.005), mL, chest, 0, 0.17, 0.176).rotation.set(-0.2, 0, 0.6); mk(rbox(0.042, 0.5, 0.014, 0.005), mL, chest, 0, 0.17, -0.172).rotation.set(0.2, 0, -0.6);
     mk(rbox(0.075, 0.17, 0.2, 0.03), mL, hips, 0.232, -0.09, 0.02); mk(rbox(0.082, 0.085, 0.206, 0.02), mD, hips, 0.233, -0.04, 0.02); mk(ball(0.012), mT, hips, 0.276, -0.075, 0.02);
   }
+  if (o.rope) { // a climbing rope, coiled and worn over the left shoulder and under the right arm (a proposal for Wren: see docs/director-audit.md, item 6)
+    const mR = M(o.rope === true ? 0xb89a62 : o.rope), c = joint(chest, 0, 0.08, 0); c.rotation.set(0, 0, -0.62);
+    for (const [dx, r, t] of [[-0.024, 0.262, 0.026], [0.012, 0.27, 0.026], [0.046, 0.26, 0.024], [0.0, 0.278, 0.022]]) { const m = mk(new T.TorusGeometry(r, t, 7, 26), mR, c, dx, 0, 0); m.rotation.y = PI / 2; m.scale.set(1, 1.28, 1); }
+    mk(new T.CylinderGeometry(0.034, 0.034, 0.09, 8), M(0x5a3c24), c, 0.01, 0.345, 0).rotation.z = PI / 2;
+  }
   if (o.quiver) { // javelins slung on the back in a leather case, their heads up over the right shoulder, and the sling across the chest
     const mL = M(0x5a3c24), mW = M(0x7a5634), q = joint(chest, 0.04, 0.16, -0.21); q.rotation.set(0.14, 0, -0.42);
     mk(new T.CylinderGeometry(0.07, 0.055, 0.46, 10), mL, q, 0, 0, 0);
