@@ -83,6 +83,15 @@ function beadShot(c, dur = 6) {
   cam.shot(at(1.1, -0.62, 1.5), at(0.24, 0.14, 1.2)); cam.shot(at(0.95, -0.54, 1.47), at(0.24, 0.14, 1.2), dur); // (from his sword side: the shield hangs on the other arm, and would hide the hand)
 }
 G.bead = { takeOut, putAway, beadShot }; // (for tests)
+// The lock button with nobody to lock on to brings the camera round behind him (cam.recenter; owner, 30 Nov 2026). Said once,
+// a beat after control, somewhere nothing is going to hurt him; it goes when he tries it, after twelve seconds, or when
+// `gone()` says the walk is over. It was in the walk back up, the most wordless scene of the prologue (audit item 14), and is
+// in the patrol's first walk until the waystation has a free walk of its own (the road montage, audit item 10).
+const CAMTIP = 'With nobody to lock on to, {k} brings the camera round behind you';
+function camTip(d, gone = () => false) {
+  if (G.taughtCam || G.auto) return; G.taughtCam = true;
+  d.wait(1.6).then(() => { if (gone()) return; ui.hint(CAMTIP); const t0 = G.time; return d.until(() => cam.swing || gone() || G.time - t0 > 12); }).then(() => d.wait(cam.swing ? 1.2 : 0)).then(() => { if (ui._hint === CAMTIP) ui.hint(''); }, () => {});
+}
 async function stroll(d, x, z, sp, max = 8) { const P = G.player, w = (P.walk = { x, z, sp }), t0 = G.time; await d.until(() => P.walk !== w || Math.hypot(P.pos.x - x, P.pos.z - z) < 0.2 || G.time - t0 > max); if (P.walk === w) P.walk = null; }
 // A close shot of whoever is speaking (owner, 2 Dec 2026: at the muster everyone stands round a ring, and the box's label was
 // all there was to say who spoke). From about three metres, on the side of whoever he is speaking to (`to`), from a spot
@@ -587,10 +596,9 @@ stage('ascent', {
     // once, here, in the restored court after the Usurper, where nothing is going to hurt him and he can try it and look about.
     // (It was first put in the forecourt's opening by mistake.) A beat after control, so the shot settles first; it goes when
     // he tries it, after twelve seconds, or as he leaves by the gate.
-    const CAMTIP = 'With nobody to lock on to, {k} brings the camera round behind you';
-    if (!G.taughtCam) { G.taughtCam = true; d.wait(1.6).then(() => { if (left) return; ui.hint(CAMTIP); const t0 = G.time; return d.until(() => cam.swing || left || G.time - t0 > 12); }).then(() => d.wait(cam.swing ? 1.2 : 0)).then(() => { if (ui._hint === CAMTIP) ui.hint(''); }, () => {}); }
+    // (Director's audit, Dec 2026, item 14: the camera hint that was here is in the patrol's first walk now. See camTip.)
     await d.until(() => P.pos.z > FORE.z + 16.2); // out under the gate, onto the road
-    left = true; if (ui._hint === CAMTIP) ui.hint(''); chat(); ui.hideDialogue(); P.controlEnabled = false; ui.fade(1, 2.2); SFX.amb(null, 0, 2.4); await d.wait(2.4);
+    left = true; chat(); ui.hideDialogue(); P.controlEnabled = false; ui.fade(1, 2.2); SFX.amb(null, 0, 2.4); await d.wait(2.4);
   },
 });
 
@@ -1096,7 +1104,7 @@ stage('patrol', {
     ]);
     cam.shot(fr3(2.4, 1.6, -41.6), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z]); cam.shot(fr3(2.2, 1.6, -41.9), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z], 5);
     await d.talk([['Hale', "Him, Sergeant? He's been with us nine days."], ['Sergeant', 'And he put the both of you on your knees on the first one. Go.']]);
-    G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = 0; cam.behind(); P.controlEnabled = true; G.freezeAI = false;
+    G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = 0; cam.behind(); P.controlEnabled = true; G.freezeAI = false; camTip(d, () => G.enemies.length > 0);
     // A place is reached inside its pillar of light (owner, 28 Nov 2026: the next thing used to start a few metres past it), or
     // on going by it (`past`).
     const reach = (x, z, past, r = 2.6) => d.until(() => Math.hypot(P.pos.x - FRONT.x - x, P.pos.z - FRONT.z - z) < r || (past && past()));
@@ -1867,23 +1875,47 @@ stage('tracks', {
       cam.shot(fr3(5.55, 1.05, -37.5), eye(P, 1.55)); cam.shot(fr3(5.5, 1.05, -37.55), eye(P, 1.6), 6);
       await d.wait(1.4);
       await d.talk([[CPL, '...Break it, Wren.']]); // (owner, 22 Nov 2026: just that; the fire and the burying meant nothing)
-      // ---- the drill by the fire (owner, 28 Nov 2026: "come on, you need to learn some more"). It was two at the rocks today;
-      // it won't be two again. Three things for a crowd: the shield bash on Brann's shield, the rising cut that lifts Hale off his
-      // feet, and the full heavy blow that clears both at once. The drover and Wren look on from the fire. Lines are drafts.
-      await d.wait(1.0);
-      await d.talk([[CPL, 'Corin. Get your shield.'], ['Corin', '...Now?'], [CPL, "It was two today. It won't be two again."]]);
-      at(fire.hale, P); at(fire.brann, P);
-      cam.shot(fr3(4.9, 2.1, -39.2), fr3(8.1, 0.9, -37.6)); cam.shot(fr3(5.0, 2.05, -39.1), fr3(8.1, 0.9, -37.6), 8); // the far log
-      await d.talk([[CPL, 'Hale. Brann. You too.'], ['Hale', "...I knew he'd say that."]]);
-      ui.fade(1, 1.0); await d.wait(1.2);
-      for (const k of ['hale', 'brann', 'corin']) { fire[k].setVisible(false); fire[k].dead = true; } // (up off the logs, and armed)
-      G.spar = true; G.blunt = true; G.freezeAI = false;
+      // (Director's audit, Dec 2026, item 14: the scene ends here, on its most ominous line. The drill that used to follow is
+      // at first light now, as they arm; and the next image is him alone at the stakes. Held on the fire, then black.)
+      await d.wait(2.4); ui.fade(1, 1.8); await d.wait(2.0); ui.hideDialogue();
+      for (const k in fire) { const e = fire[k]; e.dispose(); G.extras.splice(G.extras.indexOf(e), 1); } // (gone to their blankets)
+
+      // ---- before light: he hasn't slept
+      P.place(...fr(5.0, -30.6), 0); P.state = 'loco'; P.stop(0.1);
+      await d.chronicle('The well picket', ['<em>Before light.</em>'], TAP); ui.chronClose();
+      const sgt = new Extra(SGT, ...fr(2.6, -36.4), 0, { scale: SSC }), kid = sit({ ...LOOKS.lad, shield: undefined, weapon: 'none' }, 5.22, -36.68, 0.86, '', 'hug', -0.15, 6.2); at(kid, P); // the boy is awake too, at the fire, watching him
+      cam.shot(fr3(9.6, 1.5, -25.2), fr3(4.6, 1.3, -31.4)); cam.shot(fr3(9.0, 1.6, -25.8), fr3(4.6, 1.3, -31.4), 9); const bd = takeOut(P, 0, 0.01); ui.fade(0, 2.4); // him, alone at the stakes, looking north; the picket's fire behind. He has the bead out (see takeOut): dark
+      await d.wait(2.6); ui.thought('...It was shut. I shut it.', 4); sgt.go(...fr(4.1, -32.2), 1.5, 0.6); await d.wait(2.6); putAway(P, bd, 0.6); P.calm = true; await d.wait(1.0); sgt.watch = P; // (and away, as he hears the sergeant's step)
+      await turnTo(d, P, P.angleTo(sgt), 0.5);
+      cam.shot(fr3(7.1, 1.75, -29.9), eye(sgt, 1.5)); cam.shot(fr3(6.9, 1.75, -30.0), eye(sgt, 1.5), 8); // past his shoulder, at the sergeant
+      await d.talk([['Sergeant', "You haven't been to bed."], [CPL, "I'm going back out. To where those tracks go."], ['Sergeant', 'On your own, into the deep desert, against my order. The Watch has a word for that, Corporal.']]);
+      cam.shot(fr3(4.7, 1.7, -34.4), eye(P, 1.5)); cam.shot(fr3(4.8, 1.7, -34.2), eye(P, 1.5), 7); // and back at him
+      await d.talk([[CPL, 'I know what you told me.']]); await d.wait(0.9);
+      cam.shot(fr3(7.1, 1.75, -29.9), eye(sgt, 1.5)); cam.shot(fr3(6.9, 1.75, -30.0), eye(sgt, 1.5), 8);
+      // (owner, 22 Nov 2026: he doesn't give way; he has his own reason, and he takes it over)
+      await d.talk([
+        ['Sergeant', "...It's that sword Wren found. You know what it is, and you won't say."],
+        ['Sergeant', "Twelve drivers were walked off north. If any of them are still breathing, it's now or never. And I can't get men out of the company on a feeling."],
+        ['Sergeant', "So it isn't your errand. It's mine. All five of you, at first light, and out there you take my orders."],
+        ['Sergeant', 'Corin. Wake the others.'], // (owner, 22 Nov 2026: the boy is up at the fire in plain sight; he's the runner, so the order is his)
+      ]);
+      kid.live = null; kid.lookY = 0; kid.stop(0.5); kid.go(...fr(9.4, -41.2), 2.2); // he gets up off the log and goes
+      await d.wait(1.2); ui.fade(1, 1.4); await d.wait(1.6); ui.hideDialogue();
+      // ---- first light, as they arm: the drill (owner, 28 Nov 2026: "come on, you need to learn some more"). Director's audit,
+      // Dec 2026, item 14: it used to follow "...Break it, Wren." by the fire, and turned that scene's end into a training
+      // montage; a lesson does not belong inside dread. Now it is the next morning's work, with its reason said as they buckle on:
+      // it was two at the rocks, and it won't be two again. Three things for a crowd: the shield bash on Brann's shield, the rising
+      // cut that lifts Hale off his feet, and the full heavy blow that clears both at once. The sergeant looks on. Lines are drafts.
+      kid.setVisible(false); sgt.watch = null; sgt.place(...fr(7.4, -33.6), 0); sgt.watch = P; L.setSky('dawn'); L.setDawn(0); // (behind the black: the sun is never moved in view)
+      G.spar = true; G.blunt = true; G.freezeAI = true;
       const Co = G.corin; Co.wear('lad', 0.86); Co.setVisible(true); Co.place(...fr(3.5, -35.1), PI); Co.setMode('idle');
       const B = drillWith('drillshield', 'BRANN', { ...TYPES.drillshield.look, skin: 0xb98a66, hair: 0x1e1814 }, 0.96, fr(1.3, -36.4), 0), Hm = drillWith('drillman', 'HALE', { ...TYPES.drillman.look, hair: 0x4a3424 }, 1.0, fr(1.0, -39.6), 0);
       P.place(...fr(3.9, -37.6), -PI / 2); P.state = 'loco'; P.stop(0.1); B.face = B.angleTo(P); Hm.face = Hm.angleTo(P); Hm.hold = true; // (Hale waits his turn)
       let bashed = false, launched = false; const waved = new Set();
       const offD = G.on((k, e) => { if (k !== 'landed') return; if (e.enemy === B && e.atk.bash && e.result !== 'block') bashed = true; if (e.enemy === Hm && e.atk.launch) launched = true; if (e.wave) waved.add(e.enemy); });
-      cam.shot(fr3(6.2, 1.8, -36.0), fr3(1.6, 1.0, -37.8)); ui.fade(0, 1.0); await d.wait(1.0);
+      cam.shot(fr3(6.2, 1.8, -36.0), fr3(1.6, 1.0, -37.8)); ui.fade(0, 1.6); await d.wait(1.8);
+      await d.talk([[CPL, 'Corin. Your shield.'], ['Corin', '...Now?'], [CPL, "It was two at the rocks. It won't be two again."], [CPL, 'Hale. Brann. You too.'], ['Hale', "...I knew he'd say that."]]); // (draft: the same exchange, said in the morning)
+      G.freezeAI = false;
       // the shield bash
       give(); P.lock = B;
       await teach(d, 'SHIELD BASH', 'Show Corin: go through a shield', 'Strike ({l}), then heavy ({h}) straight after', () => bashed);
@@ -1920,38 +1952,8 @@ stage('tracks', {
       take(); Co.setMode('cine'); Co.face = Co.angleTo(P);
       cam.shot(...beside(B, Hm, 5.2, 1.8)); await d.wait(0.6);
       await d.talk([['Brann', '...Where does a yard hand learn that?'], ['Corin', "He won't say. I've asked."]]);
-      ui.fade(1, 1.0); await d.wait(1.2);
+      await d.wait(1.6); ui.fade(1, 1.4); await d.wait(1.6); ui.hideDialogue(); // (held a moment on the two of them before it goes)
       for (const e of [B, Hm]) e.gone = true; Co.setVisible(false); G.spar = false; G.blunt = false; G.freezeAI = true;
-      for (const k of ['hale', 'brann', 'corin']) { fire[k].setVisible(true); fire[k].dead = false; }
-      P.place(...fr(...STAND), toFire(...STAND)); P.state = 'loco'; P.stop(0.1); P.calm = true;
-      ui.fade(0, 1.0);
-      // he goes out to the stakes, and they watch him go
-      cam.shot(fr3(8.6, 1.4, -40.4), fr3(4.0, 1.2, -35.0)); cam.shot(fr3(8.4, 1.45, -40.2), fr3(3.6, 1.3, -33.5), 7);
-      P.walk = { x: FRONT.x + 3.4, z: FRONT.z - 32.6, sp: 1.6 }; const follow = d.every(() => { for (const k in fire) at(fire[k], P); });
-      await d.wait(4.2); ui.fade(1, 1.6); await d.wait(1.8); P.walk = null; ui.hideDialogue(); follow();
-      for (const k in fire) { const e = fire[k]; e.dispose(); G.extras.splice(G.extras.indexOf(e), 1); } // (gone to their blankets)
-
-      // ---- before light: he hasn't slept
-      P.place(...fr(5.0, -30.6), 0); P.state = 'loco'; P.stop(0.1);
-      await d.chronicle('The well picket', ['<em>Before light.</em>'], TAP); ui.chronClose();
-      const sgt = new Extra(SGT, ...fr(2.6, -36.4), 0, { scale: SSC }), kid = sit({ ...LOOKS.lad, shield: undefined, weapon: 'none' }, 5.22, -36.68, 0.86, '', 'hug', -0.15, 6.2); at(kid, P); // the boy is awake too, at the fire, watching him
-      cam.shot(fr3(9.6, 1.5, -25.2), fr3(4.6, 1.3, -31.4)); cam.shot(fr3(9.0, 1.6, -25.8), fr3(4.6, 1.3, -31.4), 9); const bd = takeOut(P, 0, 0.01); ui.fade(0, 2.4); // him, alone at the stakes, looking north; the picket's fire behind. He has the bead out (see takeOut): dark
-      await d.wait(2.6); ui.thought('...It was shut. I shut it.', 4); sgt.go(...fr(4.1, -32.2), 1.5, 0.6); await d.wait(2.6); putAway(P, bd, 0.6); P.calm = true; await d.wait(1.0); sgt.watch = P; // (and away, as he hears the sergeant's step)
-      await turnTo(d, P, P.angleTo(sgt), 0.5);
-      cam.shot(fr3(7.1, 1.75, -29.9), eye(sgt, 1.5)); cam.shot(fr3(6.9, 1.75, -30.0), eye(sgt, 1.5), 8); // past his shoulder, at the sergeant
-      await d.talk([['Sergeant', "You haven't been to bed."], [CPL, "I'm going back out. To where those tracks go."], ['Sergeant', 'On your own, into the deep desert, against my order. The Watch has a word for that, Corporal.']]);
-      cam.shot(fr3(4.7, 1.7, -34.4), eye(P, 1.5)); cam.shot(fr3(4.8, 1.7, -34.2), eye(P, 1.5), 7); // and back at him
-      await d.talk([[CPL, 'I know what you told me.']]); await d.wait(0.9);
-      cam.shot(fr3(7.1, 1.75, -29.9), eye(sgt, 1.5)); cam.shot(fr3(6.9, 1.75, -30.0), eye(sgt, 1.5), 8);
-      // (owner, 22 Nov 2026: he doesn't give way; he has his own reason, and he takes it over)
-      await d.talk([
-        ['Sergeant', "...It's that sword Wren found. You know what it is, and you won't say."],
-        ['Sergeant', "Twelve drivers were walked off north. If any of them are still breathing, it's now or never. And I can't get men out of the company on a feeling."],
-        ['Sergeant', "So it isn't your errand. It's mine. All five of you, at first light, and out there you take my orders."],
-        ['Sergeant', 'Corin. Wake the others.'], // (owner, 22 Nov 2026: the boy is up at the fire in plain sight; he's the runner, so the order is his)
-      ]);
-      kid.live = null; kid.lookY = 0; kid.stop(0.5); kid.go(...fr(9.4, -41.2), 2.2); // he gets up off the log and goes
-      await d.wait(1.2); ui.fade(1, 1.4); await d.wait(1.6); ui.hideDialogue();
       deep('hollow'); // "Before the Ground Settles" from the card on (owner, 25 Nov 2026: no need to wait for the first driver)
       await d.chronicle('The deep desert', ['<em>Two days north of the old road.</em>'], TAP); ui.chronClose();
 

@@ -118,7 +118,6 @@ if (at('door')) {
   await play(30, { until: "G.player.controlEnabled" }); await play(10, { bot: true, to: [-110, 0.5], until: "G.player.pos.z>-8" }); await shot('00i-after-gallery');
   log('out', await play(40, { bot: true, to: [-110, 0.5], until: "G.level.site==='fore'" }));
   await play(4); await page.waitForTimeout(4500); await shot('00j-the-court-after'); await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('00k-the-court-after');
-  await play(2); console.log('camera tip'.padEnd(18), JSON.stringify(await page.evaluate(() => G.ui._hint))); await shot('00k2-camera-tip'); // (a beat after control in the restored court)
   await play(20, { bot: true, to: [-150, 78], until: "G.player.pos.z>66" }); await shot('00l-to-the-gate'); await play(20, { bot: true, to: [-150, 78], until: "document.getElementById('dlg').style.display==='block'" }); await play(0.8); await shot('00l2-the-watch-speaks');
   log('the gate', await play(40, { bot: true, to: [-150, 78], until: stageIs('road') }));
   log('road', await play(30, { tap: true, until: stageIs('waystation') }));
@@ -279,7 +278,11 @@ if (at('tracks')) {
   await play(30, { tap: true, until: dtxt('/right through/') }); await play(0.8); await shot('2a6-wren');
   await play(30, { tap: true, until: dtxt('/seen it before/') }); await play(0.8); await shot('2a7-seen-it');
   await play(30, { tap: true, until: dtxt('/Break it, Wren/') }); await play(0.8); await shot('2a8-break-it');
-  // the drill by the fire (the bot does each move): the shield bash on Brann, the rising cut on Hale, the full blow on both
+  await play(60, { tap: true, until: "G.beadOut" }); await play(3.2); await shot('2a14-the-bead-dark');
+  await play(60, { tap: true, until: dtxt('/been to bed/') }); await play(1.0); await page.waitForTimeout(2500); await shot('2a-night');
+  await play(30, { tap: true, until: dtxt('/what you told me/') }); await play(0.8); await shot('2b-told');
+  await play(30, { tap: true, until: dtxt('/my orders/') }); await play(0.8); await shot('2b2-my-orders');
+  // the drill at first light, as they arm (the bot does each move): the shield bash on Brann, the rising cut on Hale, the full blow on both
   log('the drill', await play(60, { tap: true, until: "G.player.controlEnabled&&G.enemies.length>1" })); await play(0.5); await page.waitForTimeout(1200); await shot('2a9-drill');
   log('bash', await play(60, { act: D.bash, until: "G.cinematic" }));
   await play(1.0); await shot('2a10-corins-go');
@@ -290,10 +293,6 @@ if (at('tracks')) {
   await play(30, { tap: true, until: "G.player.controlEnabled" });
   log('full blow', await play(60, { act: D.wave, until: "G.cinematic" }));
   await play(30, { tap: true, until: dtxt('/asked/') }); await play(0.3); await shot('2a13-asked');
-  await play(60, { tap: true, until: "G.beadOut" }); await play(3.2); await shot('2a14-the-bead-dark');
-  await play(60, { tap: true, until: dtxt('/been to bed/') }); await play(1.0); await page.waitForTimeout(2500); await shot('2a-night');
-  await play(30, { tap: true, until: dtxt('/what you told me/') }); await play(0.8); await shot('2b-told');
-  await play(30, { tap: true, until: dtxt('/my orders/') }); await play(0.8); await shot('2b2-my-orders');
   log('the deep desert', await play(90, { tap: true, until: "G.level.site==='hollow'" })); await play(2.6); await page.waitForTimeout(1500); await shot('2c-the-tracks');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('2c2-sets-out');
   log('the crest', await walkH([[-7.7, -82.2], [-13.4, -76.7], [-16.0, -70.2], [-16.4, -65.3], [-15.6, -60.3], [-14.0, -55.6], [-11.7, -51.2], [-9.0, -47.0], [-4.5, -41.6], [-2.5, -39.4]], "G.cinematic")); await play(20, { until: "G.cinematic" }); await play(1.8); await shot('2d-the-first'); // (the way in winds: west, north round a dune, then north-east up to the crest)
