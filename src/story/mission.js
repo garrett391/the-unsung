@@ -888,7 +888,7 @@ stage('muster', {
     T1.gone = true; sgt.setVisible(false); sgt.place(...wy(-9, 9.5), 0); /* out of everyone's way */ { const e = new Extra(LOOKS.soldier, ...wy(-1.2, 3.6), 2.6); e.watch = P; }
     const S = G.spawn('sergeant', ...wy(1.5, 0.9), { spare: true }); S.face = PI;
     P.place(...wy(1.5, -3.9), 0); P.hp = 100; P.st = 100; cam.behind(); ui.fade(0, 0.6); await d.wait(0.7);
-    await d.talk([['Sergeant', 'He fights fair. I stopped doing that twenty years ago.', on(S, P)]]);
+    await d.talk([['Sergeant', "Blunt steel. You'll still feel it tomorrow.", on(S, P)]]);
     ui.objective('Make the sergeant yield');
     // His rush: called for here, every so often while he circles, and oftener once he is half beaten. The first
     // one comes with the one thing the player has not met before: a blow the shield will not stop.
@@ -1119,14 +1119,12 @@ stage('patrol', {
     await reach(30, -15.5, () => P.pos.x > FRONT.x + 33 || P.pos.z > FRONT.z - 1); L.marker(null); // (or he went down the riverbed anyway: they get up all the same, and come to him)
     const offJ = javelins(d, 'Brann');
     const w0 = ambush([['skirmisher', 44, -9], ['skirmisher', 41.5, -17.5]]);
-    G.freezeAI = true; actOne(true); SFX.tele(); ui.say('Brann', 'Up there! In the sand!', 2.6);
-    await glance(d, ...fr(43, -13), { hold: 1.6 }); G.freezeAI = false; for (const e of w0) e.cd = rnd(1.2, 2);
+    actOne(true); SFX.tele(); ui.say('Brann', 'Up there! In the sand!', 2.6); for (const e of w0) e.cd = rnd(1.2, 2); // (direction pass: no cut to them. Of the three ambushes only the riverbed's, which needs its ground shown, keeps its glance)
     ui.objective('Run the throwers down');
     await d.until(() => live() === 0); await d.wait(0.9); rallyAll();
     // and the rest of them, between the patrol and the riverbed
     const w1 = ambush([['raider', 24, -13], ['raider', 18, -18], ['raider', 6, -6], ['runner', 14, -12], ['raider', 3, -3]], [null, hale, brann]); // (the rest find their own fights, Enemy.share)
-    G.freezeAI = true; SFX.tele(); ui.say('Brann', "Behind us! They're coming up out of the sand!", 3.2);
-    await glance(d, ...fr(16, -13), { hold: 1.7 }); G.freezeAI = false; for (const e of w1) e.cd = rnd(0.8, 2);
+    SFX.tele(); ui.say('Brann', 'Behind us!', 2.0); for (const e of w1) e.cd = rnd(1.4, 2.4); // (no glance: the shout turns the player round, which is the point; a little longer before the first blow, since nothing is shown)
     ui.objective('Cut them down');
     await d.until(() => live() === 0); await d.wait(0.9); rallyAll();
     ui.say('Hale', 'They were waiting on that beacon. For whoever came.', 3.6);
@@ -1174,7 +1172,7 @@ stage('beacon', {
     await d.talk([
       ['Corporal', "Three of you? I'd have sent for thirty, if anyone could've got out."],
       ['Corin', "Stop talking. You're bleeding through it again."],
-      ['Corporal', 'My runner. He thinks he outranks me, because he is also my brother.'],
+      ['Corporal', 'My runner. ...And my brother.'],
       ['Corporal', "They broke the stair the first night. We can't get up to light it, and they won't let us leave."],
       ['Corporal', "Dark, the company takes this rock for lost. Lit, they know we're still holding it, and they come."],
       ['Wren', 'I can climb it, Corporal. I told you yesterday.'],
@@ -1427,7 +1425,9 @@ stage('picket', {
     { const j = javAt(Co); if (j) { j.spent = true; j.vel.set(-j.vel.x * 0.15 + rnd(-1, 1), 2.4, -j.vel.z * 0.15 + rnd(-1, 1)); j.spin = 12; } } // it takes him on the buckler and glances off
     SFX.clang(); SFX.hit(); G.shake = 0.15; FX.sparks.emit(new T.Vector3(Co.pos.x, Co.pos.y + 1.0, Co.pos.z), 12, 4, 0xffe0a0, 0.3, { boost: 1.5 }); Co.play(FLAT, 0.05);
     { const f = Co.fwd(new T.Vector3()); Co.vel.set(-f.x * 2.6, 0, -f.z * 2.6); await d.tween(0.5, () => { Co.vel.multiplyScalar(0.9); }); Co.vel.set(0, 0, 0); }
-    await d.wait(0.7); await banter(d, [['Brann', 'Ooh.', 1.2], ['Corin', "...I'm all right.", 1.6]]);
+    // (direction pass, 3.8: no "Ooh." The day after the burial this is fear, not a pratfall. He takes a step toward the boy; the boy, on his back, says it without looking at him; a silence before he gets up. The one laugh of the morning is the leaping cut's.)
+    await d.wait(0.5); { const dx = Co.pos.x - P.pos.x, dz = Co.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, k = Math.min(1.1, Math.max(0, l - 1.6)); await stroll(d, P.pos.x + (dx / l) * k, P.pos.z + (dz / l) * k, 1.8, 1.2); }
+    await d.wait(0.4); await banter(d, [['Corin', "...I'm all right.", 1.8]]); await d.wait(1.0);
     Co.play(UPAGAIN, 0.1); await d.wait(1.1); Co.stop(0.3); Co.face = Co.angleTo(H);
     await banter(d, [[ME, 'Watch his arm, not the point.']]);
     await ready(); H.startMove(THROW); t0 = G.time;
@@ -1495,7 +1495,7 @@ stage('picket', {
     await d.wait(0.5); Co.play(CL.par, 0.06); await d.wait(0.12);
     SFX.parry(); G.hitstop = 0.1; FX.sparks.emit(new T.Vector3((P.pos.x + Co.pos.x) / 2, Co.pos.y + 1.2, (P.pos.z + Co.pos.z) / 2), 22, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 });
     P.cineTrail = false; P.play(CL.stun, 0.05); await d.wait(0.8); P.stop(0.3); Co.stop(0.3); P.state = 'loco';
-    await d.wait(0.3); await banter(d, [['Corin', '...I did it.', 1.8]]);
+    await d.wait(0.3); await banter(d, [['Corin', '...I did it.', 1.8]]); await d.wait(1.0); P.lookP = 0.32; await d.wait(0.4); P.lookP = 0; await d.wait(0.5); // (it sits a second, and he answers with a nod)
 
     // 5. the rolling cut: out of a roll, past his buckler, and cutting as he comes up
     Co.setMode('guard', 'rollcut'); give(); P.lock = Co;
@@ -1598,7 +1598,7 @@ stage('caravan', {
       cam.shot(fr3(6.6, 1.7, -32.8), fr3(2.0, 1.3, -36.4)); cam.shot(fr3(6.2, 1.65, -33.2), fr3(2.0, 1.3, -36.4), 8); // the four of them, and him
       await d.talk([
         ['Hale', "Corporal. ...That'll take some getting used to."],
-        ['Sergeant', "Hale, Brann, Wren, and the boy. Find the caravan and come back and tell me. Don't go chasing anything into the deep desert."],
+        ['Sergeant', "Hale, Brann, Wren, and the boy. Find the caravan and come back and tell me. Don't go chasing anything into the deep desert. ...And get them home."], // (draft: the order he dies repeating, planted as an ordinary one)
       ]);
       await d.wait(0.6); ui.fade(1, 1.4); await d.wait(1.6); ui.hideDialogue();
       await d.chronicle('The old road', ['<em>A day out past the beacon.</em>'], TAP); ui.chronClose(); wash(); // the wash has its own music from here
@@ -1734,7 +1734,7 @@ stage('caravan', {
     hush(); await d.talk([
       ['Brann', "Corporal, I cut one of them down. I know I did. He lay there, and then he got up."],
       ['Wren', "They all do it. Once. The second time, they stay down."],
-      [CPL, 'Then we put them down twice.'],
+      ['Corin', 'Then we put them down twice.'], // (audit: kept on the owner's word, and given to the youngest voice, so it is bravado and not a quip)
     ]);
     G.seenCaravan = 3; // (a retry starts from the rocks here)
     } else give();
@@ -1747,7 +1747,7 @@ stage('caravan', {
     // of the Veiled is down for good his glass blade breaks, and the raiders who are left run.
     sitDown(...END, PI / 2); S.corin.post = [...wa(END[0] + 1.5, END[1] + 0.7), PI / 2];
     const last = surround(ring(-0.3, -47.5, 12, 10.5, 7), ['veiled', 'raider', 'raider', 'skirmisher', 'veiled', 'raider'], 3), pale = last.filter((e) => e.kind === 'veiled');
-    G.freezeAI = true; await d.wait(0.6); ui.say('Hale', 'All round us! Both kinds!', 3); quiet = G.time + 3.4;
+    G.freezeAI = true; await d.wait(0.6); quiet = G.time + 1.4; // (Hale's "All round us! Both kinds!" is cut: the ring getting up is the caption)
     await glance(d, ...wa(-0.3, -47.5), { from: wa3(1.5, 10, -31.5), y: 0.4, hold: 2.6 });
     G.freezeAI = false; G.maxAtk = 3; ui.objective('Break them'); for (const e of last) e.cd = rnd(0.6, 2.2);
     let fallen = null; const tally = d.every(() => { for (const e of pale) if (e.dead && !e.downed && !e.counted) { e.counted = true; fallen = e; } });
@@ -2001,7 +2001,7 @@ stage('tracks', {
     deep('gait'); await d.wait(0.8);
     { const v = veiled.reduce((a, b) => (b.pos.z < a.pos.z ? b : a)); cam.shot([v.pos.x + 2.4, v.pos.y + 1.7, v.pos.z - 4.6], [v.pos.x, v.pos.y + 1.4, v.pos.z + 2], 0.8); await d.wait(2.6); }
     for (const k in MARKS) S[k].post = null;
-    give(); G.maxAtk = 3; ui.objective('Stand together'); say([['Sergeant', 'Backs together! Nobody stands alone!', 3.2]]);
+    give(); G.maxAtk = 3; ui.objective('Stand together'); say([['Sergeant', 'Close up! On me!', 2.4]]); // (draft: an order, not a slogan)
     d.wait(1.2).then(() => { for (const e of veiled) { e.hold = false; e.cd = rnd(0.3, 1.2); } }, () => {});
     await d.until(() => veiled.every((e) => e.dead && !e.downed));
     G.maxAtk = 2; ui.objective(''); await d.wait(1.6); rallyAll(); await settled(d);
@@ -2013,12 +2013,12 @@ stage('tracks', {
     const sg = new Extra(SGT, ...ho(...MARKS.sgt), 0, { scale: SSC }); sg.face = sg.angleTo(P); sg.watch = P;
     const V = new Extra(LOOKS.veiled, ...ho(-1.5, -2.2), 0.3, { scale: TYPES.veiled.scale }); V.dead = true; V.play(C(0.1, [0, PZ.prone]), 0.01);
     cam.shot(ho3(-5.0, 2.0, -1.6), ho3(0.2, 1.4, 4.6)); cam.shot(ho3(-4.6, 1.9, -1.2), ho3(0.2, 1.4, 4.6), 9); ui.fade(0, 0.8); await d.wait(1.4);
-    await d.talk([['Hale', "That's the last of them. ...Somebody tell me that's the last of them."], ['Sergeant', 'Corporal. Come away from it.']]);
+    await d.talk([['Sergeant', 'Corporal. Come away from it.']]); // (Hale's "Somebody tell me that's the last of them" told what was coming, and is cut: a plain order, the last thing he asks of him)
     await d.wait(1.0);
     cam.shot(ho3(-3.2, 0.45, -4.4), ho3(-0.6, 1.0, 1.4)); cam.shot(ho3(-3.0, 0.5, -4.0), ho3(-0.6, 1.0, 1.4), 5); // from the sand behind the dead one: his back, and the door
     await d.wait(0.9); SFX.tele(); V.dead = false; V.play(C(1.4, [0, PZ.prone], [0.55, PZ.kneel], [1.1, PZ.rise3, 'i'], [1.4, PZ.guard]), 0.2);
     { const p = V.pos.clone(); p.y += 0.3; FX.sparks.emit(p, 14, 2.2, 0x9ff0e0, 0.9, { up: 1.2 }); }
-    await d.wait(1.5); ui.say('Corin', 'Corporal! Behind you!', 2.0);
+    await d.wait(1.5); ui.say('Corin', 'Corporal—!', 1.6); // (draft)
     V.stop(0.1); V.go(...ho(-0.75, 0.75), 4.4); sg.watch = null; sg.go(...ho(-0.3, 1.85), 5.2);
     { const t0 = G.time; await d.until(() => (!V.to && !sg.to) || G.time - t0 > 1.3); } V.to = sg.to = null; V.vel.set(0, 0, 0); sg.vel.set(0, 0, 0);
     sg.face = sg.angleTo(V); V.face = V.angleTo(sg);
@@ -2031,16 +2031,18 @@ stage('tracks', {
     SFX.hit(); SFX.shatter(); G.hitstop = Math.max(G.hitstop, 0.1); G.shake = Math.max(G.shake, 0.25);
     { const p = V.pos.clone(); p.y += 1.1; FX.sparks.emit(p, 26, 5, 0x9ff0e0, 0.9); FX.grit.emit(p, 20, 3.5, 0xbff5ea, 1.1); } // the blade breaks off in him
     V.lie(C(0.8, [0, PZ.hit], [0.8, PZ.prone, 'i'])); await d.wait(1.1);
-    turnTo(d, sg, sg.angleTo(P), 0.6).catch(() => {}); sg.play(C(1.0, [0.35, PZ.d1], [1.0, pose({ spine: [0.2], chest: [0.05], neck: [0.12] }, PZ.kneel)]), 0.3); // to his knees, but upright: he is still looking at him await d.wait(1.0);
+    turnTo(d, sg, sg.angleTo(P), 0.6).catch(() => {}); sg.play(C(1.0, [0.35, PZ.d1], [1.0, pose({ spine: [0.2], chest: [0.05], neck: [0.12] }, PZ.kneel)]), 0.3); // to his knees, but upright: he is still looking at him
+    await d.wait(1.0); // (this wait and the one on the lifted face below had been swallowed by the comments before them: direction pass, P1)
     P.play(C(0.7, [0.7, PZ.kneelBy]), 0.3);
     { const f = sg.face, la = sg.lookP; sg.dress({ ...SGT, glass: 1, wound: 1 }); sg.face = f; sg.lookP = la; } // the glass is in the wound, and climbing
     const close = () => { cam.shot(ho3(2.3, 1.0, 3.0), eye(sg, 0.9)); cam.shot(ho3(2.15, 1.0, 2.9), eye(sg, 0.9), 9); }; close(); // from the side, between two who kneel: the pair of them, his face to us
     sg.lookP = -0.15; await d.wait(0.9);
     await d.talk([['Sergeant', "...Huh. Right through. It doesn't even hurt. It's just cold."]]); deep('sealed');
-    await d.talk([['Sergeant', "Don't. I can feel it going up. ...Get them home, Corporal. That's all the job ever is."]]);
+    await d.talk([['Sergeant', "Don't. I can feel it going up. ...Get them home, Corporal."]]);
     await d.wait(1.1); SFX.tele(); sg.dress({ ...SGT, glass: 1, wound: 1, eye: 0x3fd0bc, rim: 0x3c8f84 }); sg.lookP = -0.4; // the eyes light, and the head comes up
     { const p = sg.pos.clone(); p.y += 0.9; FX.sparks.emit(p, 18, 1.6, 0x9ff0e0, 1.4, { grav: -1.2, up: 0.8 }); }
-    cam.shot(ho3(-1.45, 1.0, 2.9), eye(sg, 1.0)); cam.shot(ho3(-1.35, 1.0, 2.85), eye(sg, 1.0), 12); // close, from his open side (the shield is on the other): the lifted face await d.wait(1.2);
+    cam.shot(ho3(-1.45, 1.0, 2.9), eye(sg, 1.0)); cam.shot(ho3(-1.35, 1.0, 2.85), eye(sg, 1.0), 12); // close, from his open side (the shield is on the other): the lifted face
+    await d.wait(1.2);
     await d.talk([['The glass', '...There you are.'], ['The glass', "A yard hand. A corporal. You do keep starting again, don't you?"], ['The glass', 'Nobody remembers you. ...Except me.']]); // (draft: the last line; the rule, said as a threat)
     ui.thought('...Him.', 3); await d.wait(2.4);
     // and he is glass, like the rest
