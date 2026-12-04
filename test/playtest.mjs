@@ -213,7 +213,7 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   log('to the corporal', await walk([[2.8, -34], [2.85, -41]], "G.cinematic")); await play(40, { until: "G.talking" }); await play(1.0); await shot('0z2-corporal');
   await play(20, { tap: true, until: dtxt('/fourteen/') }); await play(0.6); await shot('0z3-fourteen');
   await play(20, { tap: true, until: dtxt("/Don't say it/") }); await play(0.6); await shot('0z3a-the-boy');
-  await play(20, { tap: true, until: dtxt('/As long as you/') }); await play(0.6); await shot('0z3b-asked');
+  await play(20, { tap: true, until: dtxt('/Keep him alive/') }); await play(0.6); await shot('0z3b-asked');
   await play(20, { tap: true, until: dtxt('/get up/') }); await play(0.6); await shot('0z3c-get-up');
   await play(20, { tap: true, until: "!G.talking" }); await play(2.2); await shot('0z3d-his-hand'); await play(4.5); await shot('0z3e-gone'); await play(7); await shot('0z3f-they-stand');
   await play(30, { until: dtxt('/yours now/') }); await play(0.6); await shot('0z4a-the-grave');

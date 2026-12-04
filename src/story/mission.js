@@ -1464,20 +1464,25 @@ stage('picket', {
     KID(); boy.lookP = 0.12; await d.wait(0.6);
     await d.talk([['Corin', "Don't. Don't say it like it's done."]]);
     HIM(); corp.lookY = 0; await d.wait(0.8);
-    await d.talk([['Corporal', 'Keep him behind you.'], [null, 1.4], ['Corporal', '...As long as you can.']]);
-    await d.wait(1.6); // nothing, then:
+    await d.talk([['Corporal', 'Keep him alive.']]);
+    await d.wait(1.8); // nothing, then:
     await d.talk([[ME, '...As long as I can.']]);
     KID(); boy.play(C(0.1, [0, PRESS]), 0.6); boy.lookP = 0; await d.wait(1.0); // both hands on the wound, as on the rock
     await d.talk([['Corin', 'I want you to get up.']]);
-    // the death, without a word: his hand finds the boy's, and lets go
+    // the death, without a word: his hand finds the boy's, and lets go. One clip, one breath: no seam between the reach and the fall.
     cam.shot(c3(1.15, 2.7, 0.78), c3(0.5, 0.15, 0.62), 0, { lens: 0.8 }); cam.shot(c3(1.1, 2.45, 0.74), c3(0.5, 0.15, 0.62), 10, { lens: 0.74 }); // from in front of the boy's side: the hero kneels just out of it
-    corp.lookY = 0.5; corp.play(C(0.1, [0, REACH]), 1.8); await d.wait(3.2);
-    musicVol(0, 0.6); // and the music goes out with him: the fire, and nothing else
-    corp.lookY = 0; corp.play(C(0.1, [0, PZ.sitDead]), 2.6); await d.wait(4.2);
+    { const sg = new Float32Array(REACH.length); for (let i = 0; i < sg.length; i++) sg[i] = (REACH[i] + PZ.sitDead[i]) / 2; // halfway down: he starts to go (easing in), then settles (easing out) at the same speed
+      corp.play(C(8.2, [0, REACH], [3.4, REACH], [5.4, sg, 'i'], [8.2, PZ.sitDead, 'o']), 1.8); }
+    const ease = (u) => u * u * (3 - 2 * u);
+    d.tween(1.6, (u) => { corp.lookY = 0.5 * ease(u); }).catch(() => {}); // the head comes round to the boy with the hand (it used to snap there)
+    await d.wait(3.2);
+    musicVol(0.07, 3.5); // and the music all but goes out with him: the fire, and almost nothing else
+    d.tween(3.4, (u) => { corp.lookY = 0.5 * (1 - ease(u)); }).catch(() => {}); // and goes, as the body does
+    await d.wait(5.0);
     boy.lookP = 0.3; await d.wait(2.2); // (he goes on pressing)
     // the picket gets up, one man at a time
     cam.shot(c3(-0.6, -1.2, 2.3), fr3(5.6, 0.4, -38.8), 0, { lens: 0.8 }); cam.shot(c3(-0.6, -1.2, 2.5), fr3(5.6, 0.5, -38.8), 12, { lens: 0.76 }); // from behind the trough, over the two of them, to the fire and the men round it
-    await d.wait(1.6); musicVol(1, 6);
+    await d.wait(2.4); musicVol(1, 20, true); // it comes back very slowly, under the men getting up, and is still coming in as the night fades
     const rise = (e) => { e.stop(1.1); e.lookY = 0; e.watch = null; e.faceTo = e.angleTo(corp); d.wait(1.4).then(() => { e.lookP = 0.35; }, () => {}); };
     rise(fh); await d.wait(1.3); rise(fb); await d.wait(1.0); rise(wren); await d.wait(0.9);
     if (folk.awake) rise(folk.awake); if (folk.lookout) { folk.lookout.faceTo = folk.lookout.angleTo(corp); folk.lookout.lookP = 0.35; }

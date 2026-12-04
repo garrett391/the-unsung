@@ -85,9 +85,15 @@ export function playMusic(name, o = {}) {
   loadTrack(name).then(startMusic);
 }
 // Raise or lower the track that is playing (or on its way in) without restarting it: vol is 0 to 1 of the music's level.
-export function musicVol(vol, dur = 2) {
+// soft: the level follows an eased curve, so a slow return from near silence creeps in instead of jumping up in its first second (a straight ramp in gain is heard as most of the rise at once).
+export function musicVol(vol, dur = 2, soft = false) {
   if (want) want.vol = vol; if (!mus || !AC) return;
-  try { const g = mus.g.gain, t = AC.currentTime, v = g.value; g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.linearRampToValueAtTime(MUSIC_VOL * vol, t + dur); } catch (e) { /* ignore */ }
+  try {
+    const g = mus.g.gain, t = AC.currentTime, v = g.value, to = MUSIC_VOL * vol; g.cancelScheduledValues(t); g.setValueAtTime(v, t);
+    if (!soft || dur <= 0) { g.linearRampToValueAtTime(to, t + dur); return; }
+    const n = 64, c = new Float32Array(n); for (let i = 0; i < n; i++) { const u = i / (n - 1), e = u * u * (3 - 2 * u); c[i] = v + (to - v) * (to > v ? e * e : e); }
+    g.setValueCurveAtTime(c, t + 0.01, dur);
+  } catch (e) { /* ignore */ }
 }
 export function preloadMusic(...names) { makeContext(); if (AC) for (const n of names) loadTrack(n); }
 export function stopMusic(fade = 2.5) { want = null; fadeOut(fade); }
