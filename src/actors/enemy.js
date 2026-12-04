@@ -222,7 +222,7 @@ export class Enemy extends Char {
         if (m.throw) { if (!this.hitDone && this.st > 0.05) { this.hitDone = true; this.thrown = true; this.trailOn = false; if (!P_.dead) throwJavelin(this, P_, t.ranged.dmg, this.jSp); } } // (jSp: a softer throw, in a drill)
         else if (!this.hitDone && this.st > 0.04 && this.st < 0.17 && d < m.range && Math.abs(wrap(ang - this.face)) < 0.95) { this.hitDone = true; G.emit('struck', { enemy: this, result: P_.receive(this, m.dmg * (this.dmgK == null ? 1 : this.dmgK), m.rush) }); } // dmgK: a stage script can pull his blows (a lesson)
         if (m.slam && !this.slam && this.st > 0.1) {
-          this.slam = true; const c = tmpB.copy(this.pos).addScaledVector(f, 1.6 * this.scale); shock(c, m.slam, t.boss ? 0xc79bff : 0xffe2a0); SFX.boom(); G.shake = Math.max(G.shake, 0.3);
+          this.slam = true; const c = tmpB.copy(this.pos).addScaledVector(f, 1.6 * this.scale); shock(c, m.slam, t.boss ? 0xc79bff : 0xe6d6b4); /* (audit 13) a slam's ring is dust, not gold: gold is the hero's alone */ SFX.boom(); G.shake = Math.max(G.shake, 0.3);
           if (!this.hitDone && P_.pos.distanceTo(c) < m.slam + 0.3) { this.hitDone = true; P_.receive(this, m.dmg * 0.7); }
         }
         if (this.st >= 0.3 && this.state === 'strike') {

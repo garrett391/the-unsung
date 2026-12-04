@@ -216,7 +216,7 @@ stage('halls', {
     cam.shot(hx3(-1.9, 1.2, -9.4), hx3(0.9, 0.9, -14.0)); cam.shot(hx3(-1.6, 1.1, -10.2), hx3(0.9, 0.8, -14.0), 4);
     V.play(C(0.7, [0.7, plead]), 0.2); await d.wait(0.6);
     F.play(chop, 0.2); SFX.tele(); await d.wait(0.9); SFX.swing(0.5); await d.wait(0.12);
-    { const at = new T.Vector3(V.pos.x, 0.35, V.pos.z), dir = new T.Vector3(V.pos.x - F.pos.x, 0, V.pos.z - F.pos.z).normalize(); SFX.big(); G.hitstop = 0.08; G.shake = 0.2; blood(at, dir, 2, true, F); V.flash = 0.8; V.play(C(0.5, [0.12, pose({ chest: [-0.3], neck: [-0.5] }, PZ.down), 'o'], [0.5, PZ.down]), 0.04); }
+    { const at = new T.Vector3(V.pos.x, 0.35, V.pos.z), dir = new T.Vector3(V.pos.x - F.pos.x, 0, V.pos.z - F.pos.z).normalize(); SFX.big(); blood(at, dir, 2, true, F); V.flash = 0.8; V.play(C(0.5, [0.12, pose({ chest: [-0.3], neck: [-0.5] }, PZ.down), 'o'], [0.5, PZ.down]), 0.04); }
     await d.wait(1.5); F.stop(0.4); await d.wait(0.4);
     G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(); P.controlEnabled = true; ui.objective('Find the way down to the vault'); L.goal(...hx(0, -56.3)); // (the pointer, no beam)
     // The first guard turns from his work and comes on. The shield, once (not again on a retry): he can't be killed until two of his
@@ -302,7 +302,7 @@ stage('door', {
     playMusic('blade', { cross: 2.5, fade: 3 }); // the title theme fades out, then the fight's own music fades in
     await d.wait(1.5); last.play(C(0.6, [0.6, pose({ neck: [-0.35, 0, 0], spine: [0.2], chest: [0.05] }, PZ.kneel)]), 0.2); await d.wait(0.7); // she lifts her head to him
     { const m = U.type.moves[0]; U.play(m.clip, 0.2); SFX.tele(); await d.wait(m.wind); SFX.swing(0.5); await d.wait(0.1);
-      const dir = new T.Vector3(last.pos.x - U.pos.x, 0, last.pos.z - U.pos.z).normalize(); SFX.big(); SFX.die(); G.hitstop = 0.1; G.shake = 0.25; last.flash = 1; blood(new T.Vector3(last.pos.x, 0.8, last.pos.z), dir, 2, true, U);
+      const dir = new T.Vector3(last.pos.x - U.pos.x, 0, last.pos.z - U.pos.z).normalize(); SFX.big(); SFX.die(); last.flash = 1; blood(new T.Vector3(last.pos.x, 0.8, last.pos.z), dir, 2, true, U);
       last.lie(C(0.8, [0, PZ.kneel], [0.12, PZ.kneelHit, 'o'], [0.8, PZ.down, 'i'])); } // over onto her back, away from him, at the foot of the wall
     await d.wait(1.6); U.stop(0.5); cam.shot([1.6, 1.9, -18.4], [0.1, 1.7, -23.4], 3.4); await turnTo(d, U, 0, 1.2); // and he turns from it: bent over, breathing hard, the Door at his back
     await d.wait(2.0);
@@ -341,8 +341,8 @@ stage('door', {
       cam.shot(c, [P.pos.x, 1.6, P.pos.z]); cam.shot([c[0] + (P.pos.x - c[0]) * 0.1, 0.5, c[2] + (P.pos.z - c[2]) * 0.1], [P.pos.x, 1.8, P.pos.z], 2.4); }
     P.state = 'cine'; P.play(CL.raise, 0.85); SFX.tele(); SFX.gather(1.0);
     await d.tween(1.0, (u) => { P.charge = u * 0.8; });
-    SFX.top(); SFX.charged(); /* (owner, 2 Dec 2026: the recorded scrape of the full heavy blow belongs here too) */ P.flashCol = [1, 0.8, 0.3]; P.flash = 0.6; FX.sparks.emit(P.rig.wTip.getWorldPosition(new T.Vector3()), 14, 3, 0xfff0b0, 0.4, { boost: 2 });
-    await d.wait(0.7); // held at the top
+    SFX.top(); SFX.charged(); /* (owner, 2 Dec 2026: the recorded scrape of the full heavy blow belongs here too) */ 
+    await d.wait(0.22); // a beat at the top, no more, and no gold on it (audit 13: gold is his strength coming back, and the held blade is the kick's)
     P.flashCol = [1, 0.15, 0.1]; P.cineTrail = true; P.play(CL.exec, 0.03); SFX.swing(0.45);
     { const t0 = G.time; await d.until(() => P.ct >= 0.1 || G.time - t0 > 0.5); }
     { const dir = new T.Vector3(U.pos.x - P.pos.x, 0, U.pos.z - P.pos.z).normalize(), at = new T.Vector3(U.pos.x, 0.95, U.pos.z);
@@ -395,8 +395,8 @@ stage('door', {
     const doorFrom = (x) => new T.Vector3(clamp(x, -1.5, 1.5), 3.3, -27.9); // where in the doorway a shaft starts: on the body's side of the captain, and high, so it goes by him, not through him
     look(0, 0, 0.5).catch(() => {}); turn(P, PI, 0.6).catch(() => {});
     { const sd = side(P.pos.x, 1.2), cz = deep(Math.min(P.pos.z + 3.4, -19.5)); cam.shot([hall(P.pos.x + 1.2 * sd), 1.95, cz], [0, 2.9, -27.5]); cam.shot([hall(P.pos.x + 1.0 * sd), 2.0, cz - 0.7], [0, 3.2, -27.5], 3.4); }
-    quake = 0.13; await d.tween(0.9, (u) => { G.level.flare = Math.max(G.level.flare, 0.25 + u * 0.5); if (Math.random() < 0.3 + u * 0.6) FX.sparks.emit(SEAL, 1, 1.5 + u * 2, 0xffe2a0, 0.5, { boost: 2 }); }); // the seal strains
-    SFX.boom(); G.shake = 0.3; G.level.flare = 1; P.calm = false; FX.sparks.emit(SEAL, 60, 5, 0xffe2a0, 0.9, { boost: 2 }); FX.grit.emit(SEAL, 30, 4, 0x9a8a58, 1.2); // and goes: the chains fall away
+    quake = 0.13; await d.tween(0.9, (u) => { G.level.flare = Math.max(G.level.flare, 0.25 + u * 0.5); if (Math.random() < 0.3 + u * 0.6) FX.sparks.emit(SEAL, 1, 1.5 + u * 2, 0xbff5ea, 0.5, { boost: 2 }); }); // the seal strains
+    SFX.boom(); G.shake = 0.3; G.level.flare = 1; P.calm = false; FX.sparks.emit(SEAL, 60, 5, 0xbff5ea, 0.9, { boost: 2 }); FX.grit.emit(SEAL, 30, 4, 0x9a8a58, 1.2); // and goes: the chains fall away
     d.tween(1.5, (u) => G.level.sealBreak(u * 1.5)).catch(() => {});
     await d.wait(0.25);
     await d.tween(1.7, (u) => { G.level.doorOpen(u); if (Math.random() < 0.6) FX.sparks.emit(new T.Vector3(rnd(-1.8, 1.8), rnd(0.3, 6), -27.5), 1, 0.5, 0x9ff0e0, 1.2, { grav: -0.5, vz: 1.5, spread: 0.3, boost: 2 }); });
@@ -528,7 +528,7 @@ stage('door', {
     await d.wait(0.35); // and it shuts on him: the leaves slide back together on the blade, and the seal is whole again
     let broke = false; await d.tween(1.0, (u) => { G.level.doorOpen(1 - u * u); const e = G.level.doorU, w = 1.95 * e * e * (3 - 2 * e); if (!broke && w < cross + 0.05) { broke = true; snap(); } });
     G.level.doorOpen(0); if (!broke) snap();
-    SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(SEAL, 50, 3, 0xffe2a0, 0.7, { boost: 2 });
+    SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(SEAL, 50, 3, 0xbff5ea, 0.7, { boost: 2 });
     await d.wait(0.8); // (the pieces go by, up the hall)
     cam.shot([low[0], 1.35, low[2] - 0.3], [0, 3.1, -27.8], 4); // up a little from the floor, over him, to the shut Door (a fixed spot here could be where he stands)
     // What the seal costs: everything of his goes in with him. It is not run backwards (owner, 30 Nov 2026: it must not read
@@ -739,7 +739,7 @@ stage('waystation', {
       await creep;
       const m = R[0].type.moves[0]; R[0].face = R[0].angleTo(guard); R[0].play(m.clip, 0.12);
       await d.wait(m.wind); SFX.swing(0.8); await d.wait(0.1);
-      { const dir = new T.Vector3(guard.pos.x - R[0].pos.x, 0, guard.pos.z - R[0].pos.z).normalize(); SFX.big(); SFX.die(); G.hitstop = 0.1; G.shake = 0.3; guard.flash = 1;
+      { const dir = new T.Vector3(guard.pos.x - R[0].pos.x, 0, guard.pos.z - R[0].pos.z).normalize(); SFX.big(); SFX.die(); guard.flash = 1;
         blood(new T.Vector3(guard.pos.x, 1.15, guard.pos.z), dir, 2, true, R[0]); guard.lie(CL.death); guard.vel.copy(dir).multiplyScalar(2.5); }
       // He starts back from it: his hands come up and his weight goes onto his heels. (His face is wrapped: the body has to say it.)
       { const x = P.pos.x, z = P.pos.z, a = P.face + 0.5; cam.shot([x + Math.sin(a) * 2.1, 1.45, z + Math.cos(a) * 2.1], [x, 1.42, z]); cam.shot([x + Math.sin(a) * 2.6, 1.5, z + Math.cos(a) * 2.6], [x, 1.42, z], 1.8);
@@ -2121,11 +2121,11 @@ stage('tracks', {
     sg.face = sg.angleTo(V); V.face = V.angleTo(sg);
     cam.shot(ho3(-3.3, 1.35, 2.9), ho3(-0.5, 1.15, 1.35)); cam.shot(ho3(-3.1, 1.35, 2.8), ho3(-0.5, 1.15, 1.35), 4); // side on: the two of them, the corporal just beyond
     V.play(eClip('thrust', 0.2, 2.2), 0.05); SFX.swing(0.5); await d.wait(0.31);
-    { const dir = new T.Vector3(sg.pos.x - V.pos.x, 0, sg.pos.z - V.pos.z).normalize(), hp = sg.pos.clone().setY(sg.pos.y + 1.2); SFX.hit(); blood(hp, dir, 2, true); G.hitstop = Math.max(G.hitstop, 0.16); G.slow = Math.max(G.slow, 0.9); G.shake = Math.max(G.shake, 0.3); sg.flash = 0.35; }
+    { const dir = new T.Vector3(sg.pos.x - V.pos.x, 0, sg.pos.z - V.pos.z).normalize(), hp = sg.pos.clone().setY(sg.pos.y + 1.2); SFX.hit(); blood(hp, dir, 2, true); sg.flash = 0.35; }
     sg.play(CL.hit, 0.05); P.state = 'cine'; turnTo(d, P, P.angleTo(sg), 0.35).catch(() => {});
     await d.wait(0.75);
     sg.play(eClip('slash', 0.28, 1.0), 0.08); SFX.swing(0.6); await d.wait(0.4); // run through, he cuts it down himself
-    SFX.hit(); SFX.shatter(); G.hitstop = Math.max(G.hitstop, 0.1); G.shake = Math.max(G.shake, 0.25);
+    SFX.hit(); SFX.shatter();
     { const p = V.pos.clone(); p.y += 1.1; FX.sparks.emit(p, 26, 5, 0x9ff0e0, 0.9); FX.grit.emit(p, 20, 3.5, 0xbff5ea, 1.1); } // the blade breaks off in him
     V.lie(C(0.8, [0, PZ.hit], [0.8, PZ.prone, 'i'])); await d.wait(1.1);
     turnTo(d, sg, sg.angleTo(P), 0.6).catch(() => {}); sg.play(C(1.0, [0.35, PZ.d1], [1.0, pose({ spine: [0.2], chest: [0.05], neck: [0.12] }, PZ.kneel)]), 0.3); // to his knees, but upright: he is still looking at him
