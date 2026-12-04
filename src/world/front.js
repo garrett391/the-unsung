@@ -458,13 +458,16 @@ export function buildFront(scene, kit) {
   const n0 = scene.children.length; kit.fire(FRONT.x + bx, bt + 9.45, FRONT.z + bz, 3.4); const beaconG = new T.Group(); for (const m of scene.children.slice(n0)) beaconG.add(m); scene.add(beaconG);
   const bl = new T.PointLight(0xff8a3c, 0, 70, 1.6); bl.position.set(FRONT.x + bx, bt + 10.5, FRONT.z + bz); scene.add(bl);
   let lit = 0;
-  const light = (on2) => { beaconG.visible = !!on2; lit = on2 ? 1 : 0; if (!on2) bl.intensity = 0; };
+  // light(on, k): k is how far it has caught, 0 to 1 (a stage runs it up to show the fire catching). Flames are sized through the numbers
+  // the level's flicker reads (userData.w, h); the rest of the fire's pieces by their own scale.
+  for (const m of beaconG.children) { const q = m.userData; if (q && q.w != null) { q.w0 = q.w; q.h0 = q.h; } else m.userData = { ...(q || {}), s0: m.scale.clone() }; }
+  const light = (on2, k = 1) => { beaconG.visible = !!on2; lit = on2 ? k : 0; for (const m of beaconG.children) { const q = m.userData; if (q.w0 != null) { q.w = q.w0 * k; q.h = q.h0 * k; } else if (q.s0) m.scale.copy(q.s0).multiplyScalar(Math.max(0.02, k)); } if (!on2) bl.intensity = 0; };
   const camp = (o) => { if (o.night != null) night.visible = !!o.night; if (o.grave != null) grave.visible = !!o.grave; }; // what is set is changed; the rest is left
   const reset = () => { light(false); camp({ night: false, grave: false }); };
   const tmp = V(0, 0, 0);
   const update = (t, dt) => {
     pfl.intensity = 16 * api.fireK * (0.86 + Math.sin(t * 9 + 2) * 0.08 + Math.sin(t * 23) * 0.06);
-    if (lit) { bl.intensity = 60 * (0.86 + Math.sin(t * 9) * 0.08 + Math.sin(t * 23) * 0.06); if (Math.random() < dt * 8) FX.dust.emit(tmp.set(FRONT.x + bx + (Math.random() - 0.5), bt + 11.5, FRONT.z + bz + (Math.random() - 0.5)), 1, 0.4, 0x2c2826, 3.5, { grav: -1.6, spread: 0.3, up: 0.8 }); } // and its smoke
+    if (lit) { bl.intensity = 60 * lit * (0.86 + Math.sin(t * 9) * 0.08 + Math.sin(t * 23) * 0.06); if (Math.random() < dt * 8 * lit) FX.dust.emit(tmp.set(FRONT.x + bx + (Math.random() - 0.5), bt + 11.5, FRONT.z + bz + (Math.random() - 0.5)), 1, 0.4, 0x2c2826, 3.5, { grav: -1.6, spread: 0.3, up: 0.8 }); } // and its smoke
     // sand on the wind, low, across wherever he is
     const p = G.player.pos; if (Math.random() < dt * 9) FX.dust.emit(tmp.set(p.x + (Math.random() - 0.5) * 30, 0, p.z + (Math.random() - 0.5) * 30).setY(height(tmp.x, tmp.z) + 0.1 + Math.random() * 0.5), 1, 0.3, 0xd8c29a, 2.4, { grav: -0.05, vx: 2.2, vz: -0.8, spread: 0.2, flat: 1 });
   };

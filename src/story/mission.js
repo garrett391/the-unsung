@@ -66,10 +66,13 @@ const overWall = (s, kind = 'raider') => G.spawn(kind, ...wy(s * rnd(8, 10), 12.
 // him do it; at the muster it lights for a moment in his hand; on the frontier it is his secret, and it lights when they come
 // (the beacon) and when the Veiled stand (the caravan). Nobody speaks of it and it has no name. If it is lit, he is watching.
 // For now it is a plain bead: what it looks like up close, and whether anyone names it, is the owner's to say.
-const BEAD0 = new T.Color(0.07, 0.13, 0.125), BEAD1 = new T.Color(0.75, 2.1, 1.9);
+const BEAD0 = new T.Color(0.05, 0.11, 0.1), BEAD1 = new T.Color(0.75, 2.1, 1.9);
 function makeBead() {
-  const m = new T.Mesh(new T.SphereGeometry(0.024, 14, 10), new T.MeshBasicMaterial({ color: BEAD0.clone() }));
-  m.k = 0; m.lit = (k) => { m.k = k; m.material.color.copy(BEAD0).lerp(BEAD1, clamp(k, 0, 1)); return m; };
+  // (Owner, 6 Dec 2026: it is a shard of glass, not a bead, and unlit it looked like a dull dark ball.) A sliver with flat faces, pale
+  // sea-glass that takes the light on its edges; lit, the glow comes up from inside it. The helpers keep the name "bead".
+  const g = new T.OctahedronGeometry(0.03, 0); g.scale(0.42, 1.75, 0.26); g.rotateZ(1.25); g.rotateY(0.5);
+  const m = new T.Mesh(g, new T.MeshPhongMaterial({ color: 0xa8d2cb, emissive: BEAD0.clone(), specular: 0xffffff, shininess: 140, flatShading: true, transparent: true, opacity: 0.92 }));
+  m.k = 0; m.lit = (k) => { m.k = k; m.material.emissive.copy(BEAD0).lerp(BEAD1, clamp(k, 0, 1)); return m; };
   return m;
 }
 const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], neck: [0.42], chest: [0.1] }); // the off hand up before him, palm up, and his head bent to it
@@ -175,7 +178,7 @@ stage('forecourt', {
       const LOCK = 'Lock on to the sentry with {k}', locked = () => P.lock === S; { const t0 = G.time; await d.until(() => S.state === 'wind' || locked() || beaten() || G.time - t0 > 8); }
       if (!locked() && !beaten()) { if (S.state === 'wind') ui.tip(LOCK, locked); else ui.hint(LOCK); }
       await d.until(() => locked() || beaten());
-      if (!beaten()) { n = 0; await d.wait(0.5); if (!beaten()) ui.tip('Strike: {l}. Tap up to three times for a combo.', () => n >= 1); await d.until(() => n >= 3 || beaten()); } // (owner, 5 Dec 2026: slowed like the lock's tip before it; one without the other was odd)
+      if (!beaten()) { n = 0; await d.wait(0.5); if (!beaten()) ui.tip('Strike: {l}. Tap up to three times for a combo.', () => n >= 1); await d.until(() => n >= 3 || beaten()); if (n >= 3 && !G.auto) learned(d, 'Strike'); } // (owner, 5 Dec 2026: slowed like the lock's tip before it; one without the other was odd)
       hits(); bar(); ui.hint(''); G.taughtStrike = true;
     }
     S.post = null; S.dmgK = 1; S.spare = false; S.hold = false; if (S.state === 'chase' || S.state === 'circle') S.cd = 1.4;
@@ -229,7 +232,7 @@ stage('halls', {
       F.hold = false; F.cd = 1.0; // the shield stops blows from the front only, so a player not yet locked is told to lock as well
       if (P.lock === F) ui.tip('Hold {b} to raise your shield', () => P.guarding, 2.6); // (2.6 s at the least: owner, 2 Dec 2026, it was gone the moment the shield came up and felt rushed)
       else ui.tip('Lock on ({k}) and hold {b} to raise your shield', () => P.guarding && P.lock === F, 2.6);
-      await d.until(() => n >= 2 || beaten()); off(); G.taughtDoor = true;
+      await d.until(() => n >= 2 || beaten()); off(); G.taughtDoor = true; if (n >= 2 && !G.auto) learned(d, 'Shield');
       const tip = 'Every blow your shield stops costs stamina'; if (n >= 2) ui.tip(tip); else ui.hint(''); d.wait(6).then(() => { if (ui._hint === tip) ui.hint(''); }, () => {}); // (not shown if he was beaten down without a block)
     }
     F.hold = false; F.spare = false;
@@ -269,7 +272,7 @@ stage('halls', {
     if (stair[0].hold) await glance(d, ...hx(7.4, -38), { from: hx3(-3.5, 3.0, -33.5) });
     await d.until(() => left() === 0); await d.wait(0.8);
     G.spawn('glassguard', ...hx(-11.6, -38)); G.spawn('glassguard', ...hx(-11.0, -38.8)); G.spawn('glassshield', ...hx(11.6, -38)); G.spawn('glassguard', ...hx(11.0, -37.2));
-    if (stair[0].hold) await glance(d, ...hx(-7.4, -38), { from: hx3(3.5, 3.0, -33.5) });
+    // (owner, 6 Dec 2026: the camera turned to every wave; once is enough, and the second comes without it)
     await d.until(() => left() === 0);
     // The head of the stair.
     ui.objective('Go down to the vault'); L.marker(...hx(0, -56.3));
@@ -902,11 +905,16 @@ stage('muster', {
     // (Owner, 2 Dec 2026: the lines came up over a wide shot of everyone standing round the ring, and it was hard to tell who
     // was who.) Each line is on whoever says it, here and through the bout; then the yard, the ring and the walk to it.
     const on = (e, to, y) => () => closeOn(e, to, { inside: inYard, y });
-    await d.talk([['Sergeant', "With your leave, sir: give him blunt steel, and I'll tell you which.", on(sgt, off)], ['Lieutenant', 'Do it.', on(off, sgt)], ['Soldier', 'Whenever you like, yard hand.', on(T1, P)]]);
+    await d.talk([['Sergeant', "With your leave, sir: give him blunt steel, and I'll tell you which.", on(sgt, off)], ['Lieutenant', 'Do it.', on(off, sgt)]]);
+    // (Owner, 6 Dec 2026: it cut from "Do it." straight to the soldier's line, already standing in the ring.) One high shot of the
+    // yard: the soldier comes out of the company and walks into the ring from one side as the yard hand is walked to it from the
+    // other; they stop a few paces apart; then his line, close.
     off.go(...wy(5.2, -6.2), 1.4); // back to his place by the table, out of the way to the ring
-    cam.shot(wy3(-6.5, 3.6, -10), wy3(2.5, 1.2, -2)); cam.shot(wy3(-4.5, 2.6, -8.5), wy3(2.5, 1.3, -2), 6);
+    T1.place(...wy(6.5, 2.5), -2.2);
+    cam.shot(wy3(-7.0, 6.4, -10.5), wy3(2.0, 0.6, -1.2), 0, { lens: 1.0 }); cam.shot(wy3(-5.6, 5.4, -9.2), wy3(2.0, 0.8, -1.4), 8, { lens: 1.0 });
     guards[0].go(...wy(-0.6, -7.6), 1.8); guards[1].go(...wy(3.6, -7.6), 1.8); for (const g of guards) { g.watch = P; } // they walk him to the ring and stand off behind it
-    await stroll(d, ...wy(1.5, -3.9), 2.0, 5);
+    { const in1 = march(d, T1, ...wy(1.5, 0.9), 1.9).catch(() => {}); await stroll(d, ...wy(1.5, -3.9), 2.0, 5); await in1; T1.vel.set(0, 0, 0); await turnTo(d, T1, T1.angleTo(P), 0.3); await d.wait(0.5); }
+    await d.talk([['Soldier', 'Whenever you like, yard hand.', on(T1, P)]]);
     // A round: fought until the other yields. Beaten, he is stood up and they go again.
     const round = async (E, again) => {
       P.calm = false; P.face = P.angleTo(E); cam.behind(); P.controlEnabled = true; G.freezeAI = false; G.boss = E; E.cd = 1.6;
@@ -1002,12 +1010,10 @@ stage('muster', {
     // clerk and "Posting, sir?"). Each line on whoever says it.
     clerk.watch = off; off.watch = clerk; await d.wait(0.3);
     await d.talk([['Clerk', 'Posting, sir?', on(clerk, off)], ['Lieutenant', 'With us. The Third Company, on the wells.', on(off, clerk)], ['Clerk', '...Poor devil.', on(clerk, off)]]);
-    // The posting is the button (audit). Then one picture and no words: the gate stands open behind the company, he looks at it,
-    // and looks back at the ring. He could go; the bead in his belt is why he doesn't. A hard cut.
-    { const gx = WAY.x, gz = WAY.z + 11.5, a = Math.atan2(gx - P.pos.x, gz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), f0 = P.face, k = innerWidth < innerHeight ? 0.2 : 0.55, b = innerWidth < innerHeight ? 1.7 : 1.35; /* (a phone held upright sees a narrow slice: the camera sits nearer the line through him, and further back) */
-      cam.hold([P.pos.x - dx * b + dz * k, 1.78, P.pos.z - dz * b - dx * k], [P.pos.x + dx * 5, 1.45, P.pos.z + dz * 5], { lens: 0.8 }); // over his shoulder, close: the company is behind the camera
-      await d.wait(0.7); await turnTo(d, P, a, 0.7); await d.wait(2.0); await turnTo(d, P, f0, 0.8); await d.wait(1.0); }
-    ui.fade(1, 0); await d.wait(0.5);
+    // (Owner, 6 Dec 2026: the turn to look at the gate and the cut to black read as nothing.) The posting is the button; then the
+    // camera draws slowly back and up from behind him, until he is one small figure in the ring of the company, and it fades.
+    { const a = P.face, dx = Math.sin(a), dz = Math.cos(a), at = (k, y) => [P.pos.x - dx * k, y, P.pos.z - dz * k], look = [P.pos.x + dx * 1.5, 1.3, P.pos.z + dz * 1.5];
+      cam.shot(at(2.4, 1.9), look, 0, { lens: 0.85 }); cam.shot(at(7.5, 4.6), look, 8, { lens: 0.85, ease: 'io' }); await d.wait(3.0); ui.fade(1, 3.2); await d.wait(3.4); }
   },
 });
 
@@ -1080,7 +1086,7 @@ const javelins = (d, who) => d.every(() => { // (owner, 28 Nov 2026: it used to 
 // chapter, once, when he comes within 2.6 m: { cook, dice, wheel, lookout, water, awake } each a run of [who, text] (his own
 // replies are in it under his label). One passing line at a time, shared with the picket's own bystanders (`campHush`).
 // Returns the folk by role. They are Extras, so resetWorld clears them.
-const campHush = { t: 0 };
+const campHush = { t: 0, e: null, gen: 0, cutAt: -9 }; // e: who is speaking in passing; walk 4.6 m off and he is cut short (owner, 6 Dec 2026, as in the restored court)
 const COOK = { ...LOOKS.carter, armor: 0xb3a385, under: 0x6b5a44, hat: 0x4e3e2c, beard: 1, hair: 0x7a7068, skin: 0xc4926c, sash: 0xe2d8c0 }; // an older man past the line: linen shirt, a sacking apron, a felt cap and a grey beard (owner, 23 Nov 2026: in a kettle hat and neckcloth he looked like Corin)
 function camp(d, mode, said = {}) {
   const P = G.player, L = G.level, at = L.front.lines, W = (p) => fr(...p), folk = {};
@@ -1106,11 +1112,13 @@ function camp(d, mode, said = {}) {
   const near = Object.entries(folk).filter(([k]) => said[k.replace(/2$/, '')]);
   d.every(() => {
     for (const [, e] of Object.entries(folk)) if (e.turned && P.dist(e) > 4.5) { e.turned = false; if (e.sits) e.lookY = 0; else { e.watch = null; e.faceTo = e.home; } }
+    if (campHush.e && G.time < campHush.t && P.controlEnabled && P.dist(campHush.e) > 4.6) { campHush.e = null; campHush.gen++; campHush.cutAt = G.time; campHush.t = G.time + 0.3; ui.hideDialogue(); }
     if (!P.controlEnabled || G.talking || G.cinematic || G.time < campHush.t) return;
     for (const [k, e] of near) { const key = k.replace(/2$/, ''); if (said[key].done || P.dist(e) > 2.6) continue;
       const run = said[key]; run.done = true; let t = 0;
       for (const [k2, e2] of Object.entries(folk)) if (k2.replace(/2$/, '') === key) { e2.turned = true; if (e2.sits) e2.lookY = clamp(wrap(e2.angleTo(P) - e2.face), -0.9, 0.9); else { e2.watch = P; e2.stopT = G.time + 6; } }
-      for (const [who, text] of run) { const dur = 1.6 + text.length * 0.05; d.wait(t).then(() => { if (!G.talking) ui.say(who, text, dur); }, () => {}); t += dur + 0.5; }
+      const gen = ++campHush.gen; campHush.e = e;
+      for (const [who, text] of run) { const dur = 1.6 + text.length * 0.05; d.wait(t).then(() => { if (!G.talking && campHush.gen === gen) ui.say(who, text, dur); }, () => {}); t += dur + 0.5; }
       campHush.t = G.time + t; break; }
   });
   return folk;
@@ -1122,7 +1130,7 @@ stage('patrol', {
     const P = G.player, L = G.level; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true; G.freezeAI = true; G.maxAtk = 2; preloadMusic('flagstones', 'granite');
     if (!G.seenFront) { G.seenFront = true; await d.chronicle('The Western Watch', [
       'The Third Company held the last wells before the open dunes. Two years before, it was where a man was sent to grow old.', // (owner, 2 Dec 2026: what the sergeant used to tell him at the well, asked "Any theories?", is told here)
-      'Then the desert people, who had traded at those wells for a hundred years, began to raid them. Caravans first. Then whole yards, like his.',
+      'Then the desert people, who had traded at those wells for a hundred years, began to raid them. Caravans first. Then whole yards.',
       'They grew bolder every day, and nobody in the company knew what had angered them.',
       '<em>The well at the edge of the dunes.</em>',
     ], TAP); ui.chronClose(); }
@@ -1199,7 +1207,10 @@ stage('beacon', {
     const p1 = post('SOLDIER', 15.4, 41.6, -2.2, { hair: 0x6a4a2a }), wren = post('WREN', 19.6, 40.2, 2.8, { skin: 0xc4926c, hair: 0x2a1c14 });
     const corp = new Extra({ ...LINE, weapon: 'none', shield: undefined, hair: 0x8a8680 }, ...fr(18.2, 44.0), -2.6); corp.play(C(0.1, [0, PZ.sit]), 0.01);
     // Corin (story, 16 Nov 2026): the corporal's kid brother and his runner, a boy, on his knees beside him. Nobody's target.
+    const PRESS = pose({ spine: [0.34], chest: [0.1], neck: [0.12], shR: [-0.95, 0, -0.28], elR: [-0.45], shL: [-0.95, 0, 0.28], elL: [-0.45] }, PZ.kneelBy); // both hands pressed on his brother's wound
+    const onBoy = () => { boy.play(C(0.1, [0, PRESS]), 0.4); cam.shot(fr3(17.6, 1.2, 43.0), [boy.pos.x, boy.pos.y + 0.95, boy.pos.z], 0, { lens: 0.8 }); cam.shot(fr3(17.45, 1.2, 42.9), [boy.pos.x, boy.pos.y + 0.95, boy.pos.z], 4, { lens: 0.8 }); }; // (owner, 6 Dec 2026: on him when he speaks, and doing something)
     const boy = new Extra(BOY, ...fr(19.5, 44.7), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PZ.kneelBy]), 0.01);
+    OBSTACLES.push({ x: (corp.pos.x + boy.pos.x) / 2, z: (corp.pos.z + boy.pos.z) / 2, r: 1.25 }); // (owner, 6 Dec 2026: raiders stuck on the wounded man and the boy; walkers steer round them now. setSite lays the list afresh)
     G.spawn('raider', ...fr(11.5, 39.5)).mark = p1; G.spawn('raider', ...fr(14, 36.5)).mark = p1; G.spawn('raider', ...fr(21, 35.5)).mark = wren; G.spawn('bulwark', ...fr(24, 38.5)).mark = wren; G.spawn('runner', ...fr(9, 44));
     G.spawn('raider', ...fr(4, 38)); G.spawn('runner', ...fr(26, 34)); G.spawn('skirmisher', ...fr(8, 52)); G.spawn('skirmisher', ...fr(31, 37));
     await settled(d, 1); ui.say('Hale', "There, under the rock! They're still standing.", 4);
@@ -1215,8 +1226,8 @@ stage('beacon', {
     cam.shot(fr3(12.6, 1.7, 44.4), fr3(18.0, 0.9, 43.4)); cam.shot(fr3(13.2, 1.5, 44.2), fr3(18.0, 0.9, 43.4), 9); ui.fade(0, 0.7); await d.wait(0.9);
     await d.talk([
       ['Corporal', "Three of you? I'd have sent for thirty, if anyone could've got out."],
-      ['Corin', "Stop talking. You're bleeding through it again."],
-      ['Corporal', 'My runner. ...And my brother.'],
+      ['Corin', "Stop talking. You're bleeding through it again.", onBoy],
+      ['Corporal', 'My runner. ...And my brother.', () => { boy.lookP = -0.2; cam.shot(fr3(13.2, 1.5, 44.2), fr3(18.0, 0.9, 43.4)); }],
       ['Corporal', "They broke the stair the first night. We can't get up to light it, and they won't let us leave."],
       ['Corporal', "Dark, the company takes this rock for lost. Lit, they know we're still holding it, and they come."],
       ['Wren', 'I can climb it, Corporal. I told you yesterday.'],
@@ -1255,10 +1266,15 @@ stage('beacon', {
     stop(); ui.holdBar(false); G.hold = null; ui.hint(''); ui.objective('');
     // It burns. Out in the dunes they see it too, and break off; and the company, to the south, will have seen it.
     await settled(d, 1); P.controlEnabled = false; P.lock = null; P.calm = true; P.inv = 1e6; G.cinematic = true; ui.cinematic(true);
-    L.front.light(true); SFX.flame(); SFX.boom(); G.shake = 0.2; for (const e of G.enemies) e.flee(); actOne(); preloadMusic('watch'); // the picket's track, for the night that follows
+    // (Owner, 6 Dec 2026: show it being lit.) Close under the head of the tower: sparks in the iron basket, a small flame, and it
+    // climbs to the full fire in a couple of seconds. Then the wide.
+    { const [bx, bz] = L.front.beacon, y = L.front.top + 9.45, p = new T.Vector3(bx, y + 0.3, bz); cam.shot([bx + 6.0, y - 2.2, bz + 7.0], [bx, y + 0.9, bz], 0, { lens: 0.75 }); cam.shot([bx + 5.4, y - 2.0, bz + 6.3], [bx, y + 1.3, bz], 5, { lens: 0.75 });
+      await d.wait(0.9); for (let i = 0; i < 3; i++) { FX.sparks.emit(p, 7, 2.2, 0xffb060, 0.7, { up: 1.5 }); await d.wait(0.28); }
+      L.front.light(true, 0.06); SFX.flame(); await d.tween(2.4, (u) => L.front.light(true, 0.06 + 0.94 * u * u)); await d.wait(0.6); }
+    SFX.boom(); G.shake = 0.2; for (const e of G.enemies) e.flee(); actOne(); preloadMusic('watch'); // the picket's track, for the night that follows
     // (audit) one wide, low and well back: the fire catching against the dusk at the top of the frame, and across the bottom of it the raiders running
-    { const [bx, bz] = L.front.beacon, mx = (P.pos.x + bx) / 2, mz = (P.pos.z + bz) / 2, a = Math.atan2(bx - P.pos.x, bz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), at = (k, y) => { const x = P.pos.x - dx * k + dz * 3, z = P.pos.z - dz * k - dx * 3; return [x, L.height(x, z) + y, z]; };
-      cam.shot(at(15, 1.0), [mx, L.front.top * 0.55, mz], 0, { lens: 1.25 }); cam.shot(at(13.5, 1.0), [mx, L.front.top * 0.6, mz], 7, { lens: 1.25 }); }
+    { const [bx, bz] = L.front.beacon, mx = (P.pos.x + bx) / 2, mz = (P.pos.z + bz) / 2, a = Math.atan2(bx - P.pos.x, bz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), at = (k, y) => { const x = P.pos.x - dx * k + dz * 3, z = P.pos.z - dz * k - dx * 3; let h = L.height(x, z); for (let i = 1; i <= 12; i++) h = Math.max(h, L.height(x + (P.pos.x - x) * i / 12, z + (P.pos.z - z) * i / 12)); return [x, h + y, z]; };
+      cam.shot(at(15, 1.5), [mx, L.front.top * 0.55, mz], 0, { lens: 1.25 }); cam.shot(at(13.5, 1.5), [mx, L.front.top * 0.6, mz], 7, { lens: 1.25 }); }
     await d.wait(4.2); rallyAll(); G.freezeAI = true;
     ui.fade(1, 0.6); await d.wait(0.7);
     P.place(...fr(16.4, 42.0), 0); P.face = P.angleTo(corp); P.state = 'loco'; P.stop(0.1);
@@ -1279,6 +1295,7 @@ stage('beacon', {
       ['Corporal', "I saw. I'll be telling the captain about you, soldier."],
     ]);
     cam.shot(fr3(17.6, 1.2, 43.0), [boy.pos.x, boy.pos.y + 1.0, boy.pos.z]); cam.shot(fr3(17.4, 1.25, 42.8), [boy.pos.x, boy.pos.y + 1.0, boy.pos.z], 5);
+    boy.play(C(0.1, [0, PRESS]), 0.4); boy.lookP = -0.2;
     await d.talk([['Corin', "You can tell the captain from a bed. You've bled through it again."], ['Corporal', "Help me up, runner. ...Slowly. It's a long walk to the well."]]);
     await d.wait(0.6); ui.fade(1, 1.8); await d.wait(2.0); P.inv = 0;
   },
@@ -1298,7 +1315,10 @@ const drillWith = (kind, title, look, scale, at, face) => { const e = G.spawn(ki
 // Every lesson opens the same way (owner, 28 Nov 2026: they felt rushed, and unlike each other): the move's name and how it is done,
 // held up as a tip with the drill slowed behind it until it has been read (ui.tip); then a breath after it is done.
 // The name heads the tip itself (`.mv` in index.html): as a banner it lay behind the tip's own box.
-async function teach(d, name, objective, hint, done) { SFX.learn(); ui.objective(objective); ui.tip(`<span class="mv">${name}</span>${hint}`, done); await d.until(done); await d.wait(0.7); ui.hint(''); ui.objective(''); }
+// The flourish on a move the first time it is done (owner, 6 Dec 2026: the waystation's roll and heavy blow had it, the move's name
+// in bold white with a gold flash, and no other lesson did): its name as a banner, the gold flash on him, the ring at his feet.
+function learned(d, name) { const P = G.player; ui.banner(name, 2.0); ui.hint(''); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; shock(P.pos, 2, 0xffe2a0); d.wait(1.1).then(() => { P.flashCol = [1, 0.15, 0.1]; }, () => {}); }
+async function teach(d, name, objective, hint, done) { SFX.learn(); ui.objective(objective); ui.tip(`<span class="mv">${name}</span>${hint}`, done); await d.until(done); learned(d, name); await d.wait(1.0); ui.objective(''); }
 // Lines that go by themselves, one after another (the banter of a drill: testers skipped it when each line had to be tapped through).
 async function banter(d, run) { for (const [who, text, hold] of run) { const dur = hold || 1.3 + text.length * 0.05; ui.say(who, text, dur); await d.wait(dur + 0.25); } ui.hideDialogue(); }
 // Run a figure to a point under a script (it sets his velocity, so his legs take real steps), at most `max` seconds.
@@ -1339,9 +1359,9 @@ stage('picket', {
       const who = [['HALE', { hair: 0x4a3424 }, 1.0, 7.4, -33.4], ['BRANN', { skin: 0xb98a66, hair: 0x1e1814 }, 0.96, 9.2, -39.1], ['WREN', { skin: 0xc4926c, hair: 0x2a1c14 }, 0.98, 7.4, -42.6]] // (owner, 21 Nov 2026) spread about the fire, well off his way to the trough: talking to them is his choice;
       // lines[i] = [what they say, how long it stays, what he says back] (owner, 16 Nov 2026: no blank stares; he answers his own people)
       const folk = who.map(([name, o, scale, x, z], i) => ({ e: new Extra({ ...OFF, ...o }, ...fr(x, z), toFire(x, z), { scale, name }), who: name[0] + name.slice(1).toLowerCase(), line: lines[i][0], dur: lines[i][1], reply: lines[i][2] }));
-      const stop = d.every(() => { if (!P.controlEnabled || G.talking) return; for (const f of folk) if (!f.said && P.dist(f.e) < 2.5 && G.time > Math.max(quiet, campHush.t)) {
-        f.said = true; f.e.watch = P; ui.say(f.who, f.line, f.dur); quiet = G.time + f.dur + 0.3;
-        if (f.reply) { const rd = 1.4 + f.reply.length * 0.05; quiet += rd; d.wait(f.dur).then(() => { if (!G.talking) ui.say(ME, f.reply, rd); }, () => {}); } campHush.t = quiet; } });
+      const stop = d.every(() => { if (!P.controlEnabled || G.talking) return; if (quiet > campHush.cutAt + 0.3 && campHush.cutAt > G.time - 1) quiet = campHush.cutAt + 0.3; for (const f of folk) if (!f.said && P.dist(f.e) < 2.5 && G.time > Math.max(quiet, campHush.t)) {
+        f.said = true; f.e.watch = P; ui.say(f.who, f.line, f.dur); quiet = G.time + f.dur + 0.3; const gen = ++campHush.gen; campHush.e = f.e;
+        if (f.reply) { const rd = 1.4 + f.reply.length * 0.05; quiet += rd; d.wait(f.dur).then(() => { if (!G.talking && campHush.gen === gen) ui.say(ME, f.reply, rd); }, () => {}); } campHush.t = quiet; } });
       return stop;
     };
     const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); L.marker(null); ui.hideDialogue(); };
@@ -1351,6 +1371,7 @@ stage('picket', {
     ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'night', look: 'ranker', player: [...fr(3.6, -23.5), PI], corin: null, quiet: true }); G.carry = null; G.freezeAI = true; take();
     playMusic('watch', { cross: 3, fade: 3 }); // (owner, Nov 2026) "A Brother's Final Watch" from the walk in to the corporal, through his death and the morning; loops. ("Only the Wind Remains" was dropped, owner's call.)
     const corp = new Extra({ ...OFF, hair: 0x8a8680 }, ...fr(...loc(0, 0)), 0.4); corp.unbound = true; corp.play(C(0.1, [0, PZ.sit]), 0.01); // against the trough, facing the fire
+    blood(new T.Vector3(corp.pos.x, corp.pos.y + 0.25, corp.pos.z), new T.Vector3(Math.sin(0.4), 0, Math.cos(0.4)), 1, true); // (owner left it to me, 6 Dec 2026: yes, a dark pool under him: the wound is why this scene exists)
     const boy = new Extra(BOY, ...fr(...loc(0.95, 0.25)), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.unbound = true; boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PZ.kneelBy]), 0.01);
     const sgt = new Extra(TYPES.sergeant.look, ...fr(...loc(-1.7, 2.5)), 0, { scale: TYPES.sergeant.scale }); sgt.face = sgt.angleTo(corp);
     camp(d, 'night', { // (drafts)
@@ -2096,8 +2117,12 @@ stage('tracks', {
     await d.wait(0.9); SFX.tele(); V.dead = false; V.play(C(1.4, [0, PZ.prone], [0.55, PZ.kneel], [1.1, PZ.rise3, 'i'], [1.4, PZ.guard]), 0.2);
     { const p = V.pos.clone(); p.y += 0.3; FX.sparks.emit(p, 14, 2.2, 0x9ff0e0, 0.9, { up: 1.2 }); }
     await d.wait(1.5); ui.say('Corin', 'Corporal—!', 1.6); // (draft)
-    V.stop(0.1); V.go(...ho(-0.75, 0.75), 4.4); sg.watch = null; sg.go(...ho(-0.3, 1.85), 5.2);
-    { const t0 = G.time; await d.until(() => (!V.to && !sg.to) || G.time - t0 > 1.3); } V.to = sg.to = null; V.vel.set(0, 0, 0); sg.vel.set(0, 0, 0);
+    // (Owner's thought, 6 Dec 2026: the shield rush is taught at the muster and never seen again.) It is how he gets there: the
+    // same rush he put the yard hand on his back with in the ring, shield first, and this time it knocks the corporal out of the
+    // blade's way and leaves the sergeant standing where he stood.
+    V.stop(0.1); V.go(...ho(-0.75, 0.75), 4.4); sg.watch = null; sg.go(...ho(-0.3, 1.85), 5.6); sg.play(eClip('bash', 0.34, 0.5), 0.1); sg.flashCol = [1, 0.15, 0.1]; sg.flash = 0.5;
+    { const t0 = G.time; await d.until(() => (!V.to && !sg.to) || sg.dist(P) < 1.25 || G.time - t0 > 1.3); } V.to = sg.to = null; V.vel.set(0, 0, 0); sg.vel.set(0, 0, 0);
+    if (sg.dist(P) < 2.4) { const a = Math.atan2(P.pos.x - sg.pos.x, P.pos.z - sg.pos.z); SFX.clang(); P.state = 'cine'; P.play(CL.hit, 0.05); P.vel.set(Math.sin(a) * 5.5, 0, Math.cos(a) * 5.5); }
     sg.face = sg.angleTo(V); V.face = V.angleTo(sg);
     cam.shot(ho3(-3.3, 1.35, 2.9), ho3(-0.5, 1.15, 1.35)); cam.shot(ho3(-3.1, 1.35, 2.8), ho3(-0.5, 1.15, 1.35), 4); // side on: the two of them, the corporal just beyond
     V.play(eClip('thrust', 0.2, 2.2), 0.05); SFX.swing(0.5); await d.wait(0.31);

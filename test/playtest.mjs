@@ -152,7 +152,8 @@ if (at('muster')) {
   await play(30, { until: "!G.beadOut" }); await play(4); await shot('0p-muster');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('blunt steel')" }); await play(1.0); await shot('0p2-sergeant-asks'); // each line on whoever says it
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Do it')" }); await play(1.0); await shot('0p3-lieutenant');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Whenever')" }); await play(1.0); await shot('0p4-soldier');
+  await play(30, { tap: true, until: "!G.talking&&G.enemies[0]&&G.enemies[0].vel.length()>0.5" }); await play(1.6); await shot('0p3b-walks-in'); // the soldier comes into the ring, from above
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Whenever')" }); await play(1.0); await shot('0p4-soldier'); // (before it: the high shot of him walking into the ring)
   log('bout', await play(40, { tap: true, until: "G.player.controlEnabled" })); await play(0.5); await shot('0q-bout');
   await play(6, { bot: true, god: true }); await shot('0q2-bout');
   log('round two', await play(180, { bot: true, god: true, heavy: true, tap: true, until: "G.enemies.some(e=>e.kind==='sergeant')&&G.player.controlEnabled&&!G.talking" })); await play(1.0); await shot('0q3-sergeant'); // the soldier yields, and the sergeant takes the ring
@@ -161,7 +162,7 @@ if (at('muster')) {
   log('yields', await play(300, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(2.0); await shot('0r-yields');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Then he is')" }); await play(1.5); await shot('0r2-officer'); // the officer answers the sergeant
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Posting')" }); await play(1.2); await shot('0s-clerk');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('on the wells')" }); await play(1.2); await shot('0s2-posting'); await play(3, { tap: true, until: "!G.talking" }); await play(2.4); await shot('0s3-the-gate');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('on the wells')" }); await play(1.2); await shot('0s2-posting'); await play(3, { tap: true, until: "!G.talking" }); await play(0.5); await shot('0s3-close'); await play(4.0); await shot('0s4-drawn-back');
   log('to act one', await play(60, { tap: true, until: stageIs('patrol') }));
 }
 await stopAt('muster');
@@ -203,7 +204,7 @@ if (at('beacon')) {
   await play(60, { tap: true, until: "G.hold" }); await play(0.5); await shot('0x2-hold');
   log('hold 25s', await play(25, { bot: true, god: true, heavy: true, home: [278.4, -117.2] })); await shot('0x3-hold');
   log('hold', await play(240, { bot: true, god: true, heavy: true, home: [278.4, -117.2], until: "!G.hold" })); await shot('0x4-dusk');
-  await play(30, { until: "G.cinematic" }); await play(3.0); await shot('0y-lit'); await play(30, { until: "G.talking" }); await play(1.0); await shot('0y2-after'); await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('keep up')" }); await play(6, { tap: true, until: "!G.talking" }); await play(1.6); await shot('0y3-turned-from-it'); // the fire he lit over his shoulder, and his back to the credit
+  await play(30, { until: "G.cinematic" }); await play(3.2); await shot('0y0-it-catches'); await play(4.2); await shot('0y-lit'); await play(30, { until: "G.talking" }); await play(1.0); await shot('0y2-after'); await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('keep up')" }); await play(6, { tap: true, until: "!G.talking" }); await play(1.6); await shot('0y3-turned-from-it'); // the fire he lit over his shoulder, and his back to the credit
   log('to the picket', await play(60, { tap: true, until: stageIs('picket') }));
 }
 await stopAt('patrol', 'beacon');

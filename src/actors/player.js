@@ -47,6 +47,7 @@ export class Player extends Char {
   // After the pose is set each frame: the javelin in his fist, held at its middle, turning from how it lay to point a little above
   // whoever it is for, and kept pointing there as his arm comes through.
   animate(dt, time) {
+    { const k = Math.min(1, dt * 6.5); this.lkY = (this.lkY || 0) + (this.lookY - (this.lkY || 0)) * k; this.lkP = (this.lkP || 0) + (this.lookP - (this.lkP || 0)) * k; } // a script's head turn is eased (owner, 6 Dec 2026: his head snapped round)
     super.animate(dt, time);
     const J = this.jav; if (!J || !J.mesh) return;
     this.root.updateMatrixWorld(true); const h = this.rig.wTip.parent.getWorldPosition(tmpA), t = J.target && !J.target.dead ? J.target : null;
@@ -100,7 +101,7 @@ export class Player extends Char {
         o[an * 3 + 1] += sd * 0.07 * run;
       }
     }
-    if (this.lookY || this.lookP) { o[JI.neck * 3 + 1] += this.lookY * 0.7; o[JI.chest * 3 + 1] += this.lookY * 0.3; o[JI.neck * 3] += this.lookP * 0.8; o[JI.chest * 3] += this.lookP * 0.2; } // a script turns his head: lookY left/right, lookP up (negative) or down
+    if (Math.abs(this.lkY || 0) > 0.002 || Math.abs(this.lkP || 0) > 0.002) { o[JI.neck * 3 + 1] += this.lkY * 0.7; o[JI.chest * 3 + 1] += this.lkY * 0.3; o[JI.neck * 3] += this.lkP * 0.8; o[JI.chest * 3] += this.lkP * 0.2; } // a script turns his head: lookY left/right, lookP up (negative) or down
     return o;
   }
   take(a, win) { if (this.buf.a === a && G.time - this.buf.t < (win || 0.3)) { this.buf.a = ''; return true; } return false; }

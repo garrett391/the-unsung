@@ -40,6 +40,9 @@ export class Enemy extends Char {
   // `mark`: one of the soldiers beside him (an Ally) that this one fights instead of the captain, for as long as that soldier is on his feet
   // and the captain has not cut it: then it turns on him.
   marked() { const m = this.mark; return m && !m.out && m.root.visible ? m : null; }
+  // Set on a soldier, he does not walk past the hero's elbow to get there (owner, 6 Dec 2026, at the beacon: raiders getting up
+  // went by him and by the line without a look): close by the hero, with the soldier still well off, he takes the hero.
+  passing() { const m = this.marked(), P = G.player; if (!m || m === P || this.state !== 'chase' || P.dead || !P.controlEnabled) return; const dp = this.dist(P); if (dp < 3.4 && this.dist(m) > dp + 2.5) { this.mark = null; this.mineT = G.time + 6; } }
   // A raider that nobody set on anyone picks his own fight when there are soldiers on the field (owner, Nov 2026: they all
   // came for him). He goes for a soldier when the captain already has two on him, or when a soldier is much nearer; a
   // soldier takes at most two. He asks again every few seconds while he is circling or closing; one the captain has just
@@ -140,7 +143,7 @@ export class Enemy extends Char {
     else FX.sparks.emit(this.rig.wTip.getWorldPosition(tmpB), 8, 2, this.type.tele || this.type.look.eye, 0.4, { grav: 0, boost: 2 });
   }
   update(dt) {
-    this.st += dt; const t = this.type, mk = this.marked(), P_ = mk || G.player, m = this.mv;
+    this.passing(); this.st += dt; const t = this.type, mk = this.marked(), P_ = mk || G.player, m = this.mv;
     const dx = P_.pos.x - this.pos.x, dz = P_.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 0.001, ang = Math.atan2(dx, dz), f = this.fwd(tmpA);
     const brake = (k) => this.vel.multiplyScalar(Math.exp(-k * dt)); let eye = 1;
     if (t.hurt && this.state !== 'down' && Math.random() < dt * 2.2) drip(tmpB.set(this.pos.x + rnd(-0.12, 0.12), this.pos.y + 1.1 * this.scale, this.pos.z + rnd(-0.12, 0.12)));
