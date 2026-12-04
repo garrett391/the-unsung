@@ -162,6 +162,7 @@ function focus() {
   const s = tipS; if (!s) return; s.t += G.rdt || 0; const p = G.player;
   if (!G.focus || s.t > s.dur || (s.t > s.min && s.done && s.done()) || G.talking || G.cinematic || (p && p.dead) || ui._hint !== s.text) unfocus();
 }
+let touchOff = null;
 export const ui = {
   frame() {
     const p = G.player;
@@ -175,6 +176,7 @@ export const ui = {
     if (l) { const h = frac(l); if (h !== lastLhp) { lastLhp = h; bar('lhp', h); } }
     if (G.hold) bar('holdp', G.hold.progress);
     plates(); wayPoint(); ring(); threats(); grab(); focus(); thoughtAt();
+    { const off = !(G.running && p.controlEnabled && !G.cinematic && !G.talking && !p.dead); if (off !== touchOff) { touchOff = off; $('touch').classList.toggle('off', off); } } // the touch buttons, only while he is the player's
   },
   // A new objective or hint arrives with a short gold flash and a soft cue, so it is seen (a count ticking up inside one is not new).
   objective(text) { const el = $('obj'), key = (text || '').replace(/\d+/g, ''); el.textContent = text || ''; el.style.opacity = text ? 1 : 0; if (key && key !== ui._obj) arrive(el); ui._obj = key; },
@@ -205,6 +207,7 @@ export const ui = {
   holdBar(on) { $('hold').style.display = on ? 'block' : 'none'; },
   banner(text, dur = 2) { const b = $('banner'); b.textContent = text; b.classList.toggle('long', text.length > 16); b.style.opacity = 1; clearTimeout(ui._bh); ui._bh = setTimeout(() => (b.style.opacity = 0), dur * 1000); },
   fade(to, sec = 1, col) { const f = $('fade'); if (to < 1 && ui._fade !== 0 && G.warm) G.warm(); ui._fade = to; /* coming up from a covered screen: the frame about to be shown is drawn first (main.js) */ if (col || ui._fc) f.style.background = (ui._fc = col) || ''; f.style.transitionDuration = sec + 's'; f.style.opacity = to; }, // col: a wash of some other colour than the dark (it stays until a fade without one)
+  letterbox(on) { $('lbox').classList.toggle('on', !!on); },
   cinematic(on) { $('bars').style.opacity = on ? 0 : 1; if (on) { ui.objectiveHidden = true; $('obj').style.visibility = 'hidden'; } else $('obj').style.visibility = 'visible'; },
   // dialogue
   // showLine(who, text): a line that waits for a tap, with a plain prompt. showLine(who, text, dur): a passing line (say).
