@@ -542,7 +542,7 @@ stage('door', {
 // open, the watch standing easy at it and people about their day. He crosses it and goes out by the gate.
 stage('ascent', {
   async run(d) {
-    ui.fade(1, 0); G.resetWorld({ site: 'halls', after: true, player: [...hx(0, -52.6), 0], corin: null, quiet: true });
+    ui.fade(1, 0); G.resetWorld({ site: 'halls', after: true, player: [...hx(0, -52.6), 0], corin: null, quiet: true }); stopMusic(3.5); // (audit item 12: no music on the walk back up; the halls' own air, and then the court's birds. "Beneath the Sealed Glass" ends with the cut from the vault)
     preloadMusic('well'); // the yard's theme, for the road cards
     const P = G.player; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true;
     const motes = d.every((dt) => { if (Math.random() < dt * 14) FX.dust.emit(new T.Vector3(P.pos.x + rnd(-3, 3), rnd(0.4, 4.5), P.pos.z + rnd(-2, 12)), 1, 0.12, 0xd8c8a8, 3.2, { grav: 0.05, spread: 0.3 }); }); // dust hanging in the light
@@ -555,7 +555,7 @@ stage('ascent', {
       await d.until(() => P.pos.z > HALLS.z - 1.4); seat(); P.lookY = 0; P.lookP = 0; }
     P.controlEnabled = false; ui.fade(1, 2.2); await d.wait(2.4); motes();
     G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [...fx(0, -15.4), 0], corin: null, quiet: true });
-    SFX.amb('birds', 0.3, 5); // (owner, 2 Dec 2026) birds in the restored court: a recording, quiet, under the music
+    SFX.amb('birds', 0.4, 5); // (owner, 2 Dec 2026) birds in the restored court: a recording. (No music under them now: audit item 12)
     G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true;
     // (Owner, Nov 2026.) He can walk up to them. Nobody looks at him until he does; then they turn to him and go back to
     // their day. Second pass (owner, 17 Nov 2026): not "sir". Nobody knows his badge (the order was born in the taken
@@ -1966,7 +1966,7 @@ stage('tracks', {
       await d.wait(5.0); P.walk = null; P.face = wf; give(); ui.objective('Follow the tracks'); L.goal(...ho(0, 1.5)); // (the pointer follows the track round the dunes)
       d.wait(2.5).then(() => say([['Hale', 'Two days, and no water. Nobody walks that.', 3.2], ['Sergeant', "They weren't walking. They were being walked.", 3.4]]), () => {});
       // the first of the drivers, on the crest: he had turned round
-      await d.until(() => P.pos.z > HOLLOW.z - 40.5); hush(); G.freezeAI = true;
+      await d.until(() => P.pos.z > HOLLOW.z - 40.5); hush(); G.freezeAI = true; stopMusic(3); // (audit item 12: from the first driver on there is only the wind, until the Veiled get up)
       await glance(d, ...ho(1.3, -33), { from: ho3(-1.6, 1.5, -37.6), y: 1.1, hold: 3.0 }); G.freezeAI = false;
       say([['Hale', "Who'd stand a statue out here?", 2.6], ['Wren', "It isn't one. Look at his face. That's a driver. It's halfway up him.", 4.2], ['Sergeant', 'Nobody touches him.', 2.4]]);
       d.wait(10.4).then(() => { if (!G.cinematic) ui.thought('...No. Not out here.', 4); }, () => {});
@@ -1979,7 +1979,7 @@ stage('tracks', {
       await settled(d, 1); take(); G.freezeAI = true; ui.fade(1, 0.5); await d.wait(0.6);
       G.seenTracks = 1; // (a retry starts before the door)
     } else {
-      ui.fade(1, 0); G.resetWorld({ site: 'hollow', look: 'corporal', player: [...ho(...HERE), 0], corin: null, quiet: true }); G.maxAtk = 2; preloadMusic('hollow', 'gait', 'sealed'); deep('hollow');
+      ui.fade(1, 0); G.resetWorld({ site: 'hollow', look: 'corporal', player: [...ho(...HERE), 0], corin: null, quiet: true }); G.maxAtk = 2; preloadMusic('hollow', 'gait', 'sealed'); stopMusic(1);
       S = five([0, 0, 0, 0, 0].map(() => [...ho(0, -4), 0])); take(); G.freezeAI = true;
     }
 
@@ -2005,7 +2005,7 @@ stage('tracks', {
     G.maxAtk = 2; ui.objective(''); await d.wait(1.6); rallyAll(); await settled(d);
 
     // ---- one of them gets up once more
-    take(); G.freezeAI = true; hush(); ui.fade(1, 0.5); await d.wait(0.6); deep('sealed');
+    take(); G.freezeAI = true; hush(); ui.fade(1, 0.5); await d.wait(0.6); stopMusic(2.5); // (audit item 12: no music tells it before it happens. "Beneath the Sealed Glass" comes after "It's just cold.")
     toMarks(); for (const e of G.enemies) if (Math.hypot(e.pos.x - HOLLOW.x, e.pos.z - HOLLOW.z - 1) < 4.5) e.setVisible(false); // (none lying on the marks)
     { const k = G.allies.indexOf(S.sgt); if (k >= 0) G.allies.splice(k, 1); S.sgt.dispose(); }
     const sg = new Extra(SGT, ...ho(...MARKS.sgt), 0, { scale: SSC }); sg.face = sg.angleTo(P); sg.watch = P;
@@ -2034,7 +2034,8 @@ stage('tracks', {
     { const f = sg.face, la = sg.lookP; sg.dress({ ...SGT, glass: 1, wound: 1 }); sg.face = f; sg.lookP = la; } // the glass is in the wound, and climbing
     const close = () => { cam.shot(ho3(2.3, 1.0, 3.0), eye(sg, 0.9)); cam.shot(ho3(2.15, 1.0, 2.9), eye(sg, 0.9), 9); }; close(); // from the side, between two who kneel: the pair of them, his face to us
     sg.lookP = -0.15; await d.wait(0.9);
-    await d.talk([['Sergeant', "...Huh. Right through. It doesn't even hurt. It's just cold."], ['Sergeant', "Don't. I can feel it going up. ...Get them home, Corporal. That's all the job ever is."]]);
+    await d.talk([['Sergeant', "...Huh. Right through. It doesn't even hurt. It's just cold."]]); deep('sealed');
+    await d.talk([['Sergeant', "Don't. I can feel it going up. ...Get them home, Corporal. That's all the job ever is."]]);
     await d.wait(1.1); SFX.tele(); sg.dress({ ...SGT, glass: 1, wound: 1, eye: 0x3fd0bc, rim: 0x3c8f84 }); sg.lookP = -0.4; // the eyes light, and the head comes up
     { const p = sg.pos.clone(); p.y += 0.9; FX.sparks.emit(p, 18, 1.6, 0x9ff0e0, 1.4, { grav: -1.2, up: 0.8 }); }
     cam.shot(ho3(-1.45, 1.0, 2.9), eye(sg, 1.0)); cam.shot(ho3(-1.35, 1.0, 2.85), eye(sg, 1.0), 12); // close, from his open side (the shield is on the other): the lifted face await d.wait(1.2);
@@ -2055,7 +2056,7 @@ stage('tracks', {
     // sword's blade. A cut to the Door, far away, and the one behind it looking out. Black. Nothing is said, and he thinks nothing aloud.
     // (It used to fade to black on his order, with the sound of it breaking.)
     const RB = L.hollow.rubble, look = (y, p, dur) => { const y0 = P.lookY, p0 = P.lookP; return d.tween(dur, (u) => { const e = u * u * (3 - 2 * u); P.lookY = y0 + (y - y0) * e; P.lookP = p0 + (p - p0) * e; }); };
-    await d.wait(0.6); hush(); for (const e of G.enemies) e.setVisible(false);
+    await d.wait(0.6); hush(); for (const e of G.enemies) e.setVisible(false); stopMusic(4); // (and the ending has no music: the wind, the blow, the glass)
     cam.shot(ho3(DX + 1.5, 1.45, DZ - 7.4), ho3(DX, 1.75, DZ)); // from behind him, still: the door, and him going up to it
     P.state = 'loco'; await stroll(d, ...ho(DX, DZ - 1.75), 1.5, 6); await turnTo(d, P, 0, 0.3); await d.wait(0.7);
     P.state = 'cine'; P.cineTrail = true; P.play(CL.hw, 0.3); await d.wait(0.85); P.play(CL.hs, 0.03); SFX.swing(0.5); await d.wait(0.12);

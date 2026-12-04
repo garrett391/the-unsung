@@ -120,7 +120,10 @@ function long(name, vol) {
 // A bed of sound under a place (SFX.amb('birds', vol, fade); SFX.amb(null, 0, fade) to end it): one at a time, fetched when
 // first asked for, looped. The loop is made here from the decoded samples (the tail faded over the head), since an mp3's
 // padding would leave a gap. resetWorld ends it.
-const AMB = { birds: 'sfx/birds.mp3' }, ambs = {}; let amb = null, ambWant = null;
+// (Director's audit, Dec 2026, item 12: beds under places, so that music can be left out. 'wind': open desert. 'fire': a
+// fire near by, the picket at night and the burning court. 'room': the air of the halls and the vault. resetWorld picks one
+// by the place; asking for the bed that is already playing leaves it running.)
+const AMB = { birds: 'sfx/birds.mp3', wind: 'sfx/wind.mp3', fire: 'sfx/fire.mp3', room: 'sfx/room.mp3' }, ambs = {}; let amb = null, ambWant = null;
 function looped(buf, x = 2.5) {
   const sr = buf.sampleRate, cut = (0.1 * sr) | 0, X = (x * sr) | 0, src = buf.getChannelData(0), n = src.length - cut * 2 - X; if (n < X * 2) return buf;
   const out = AC.createBuffer(1, n, sr), d = out.getChannelData(0);
@@ -129,6 +132,7 @@ function looped(buf, x = 2.5) {
   return out;
 }
 function ambience(name, vol = 0.3, fade = 3) {
+  if (name && name === ambWant) return;
   if (amb && AC) { const { s, g } = amb; amb = null; try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05); } catch (e) { /* ignore */ } }
   ambWant = name || null; if (!name) return; makeContext(); if (!AC) return;
   const start = () => {

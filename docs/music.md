@@ -163,3 +163,13 @@ Other sources, not yet used:
 - Sonniss GDC bundle (royalty-free, no credit): https://sonniss.com/gameaudiogdc
 
 The session sandbox can't download from these sites; the owner downloads the zips and attaches them.
+
+### Beds under places, and where the music is left out (3 Dec 2026, director's audit item 12)
+
+Three more looped beds, played by `SFX.amb` like the birds. `resetWorld` picks one by the place (`o.amb` overrides it; `null` for none), and a stage may ask for another afterwards. All three are from the Sonniss picks, cut by measurement and unheard: the owner's ear decides, and a wrong one is deleted from `AMB` in `audio.js`.
+
+- `public/sfx/wind.mp3` ('wind': the frontier by day, the wash, the hollow): 46 s from 10 s of "Desert Soundscape - Wind - Loop.wav" (GDC 2019), mono, high-passed at 40 Hz, levelled to -23 LUFS.
+- `public/sfx/fire.mp3` ('fire': the picket at night, the burning forecourt): 42 s from 4 s of "Campfire.wav" (GDC 2023), mono, high-passed at 60 Hz, levelled to -24 LUFS.
+- `public/sfx/room.mp3` ('room': the halls and the vault): all 22 s of "AMBUndr_CaveDesign01_InMotionAudio_CaveDesign.wav" (GDC 2024), mono, levelled to -26 LUFS.
+
+Stretches with no music now: the walk back up (the halls' air, then the court's birds; "Beneath the Sealed Glass" ends at the cut from the vault); the tracks north from the first glass driver until the Veiled get up (wind only; "Before the Ground Settles" plays from the card to the first driver); the sergeant's death until "It's just cold." ("Beneath the Sealed Glass" comes in after the line); the ending at the broken door. Rule: music arrives on or after the moment it scores, never before.
