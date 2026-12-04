@@ -96,7 +96,7 @@ stage('forecourt', {
     ui.fade(1, 0); G.resetWorld({ site: 'fore', player: [...fx(0, 17.6), PI], corin: null });
     const P = G.player, L = G.level; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true; G.maxAtk = 1; preloadMusic('blade', 'sealed');
     const S = G.spawn('glasssentry', ...fx(0.3, -3.1), { spare: true }); S.hold = true; S.face = PI; // in the breach of the barricade, his back to the gate
-    if (!G.seenHalls) { G.seenHalls = true; await d.chronicle('Prologue', ['At the end of the war, the Usurper nearly took the realm.', 'Many tried to intervene, but only one succeeded.'], TAP); ui.chronClose(); } // two lines of footing, once; not again on a retry
+    G.seenHalls = true; // (Director's audit, Dec 2026, item 2: the two opening cards are cut. The court full of the dead is "many tried", and the cold light in the doorway is "nearly took the realm": the game opens on the picture.)
     // From outside the gate, low: he walks in under the arch, and the front of the place stands over the court.
     cam.shot(fx3(0.9, 0.8, 21.4), fx3(0, 6.6, -13)); cam.shot(fx3(0.5, 1.4, 18.8), fx3(0, 5.6, -13), 7); ui.fade(0, 2.6);
     await d.wait(1.2); await stroll(d, ...fx(0, 11.4), 1.5, 7); await d.wait(0.4);
@@ -217,7 +217,7 @@ stage('halls', {
 // Prologue: the climax nobody saw. The Glass Door dressing turns the end of the Narrows into
 // the vault. It opens on the end of the fight with a few cards of footing (owner's note: don't
 // spell the theme out): the Usurper is cornered and already beaten (TYPES.usurper), and all that
-// is left is to put him behind the glass. No hints here: the forecourt and the halls teach the basics.
+// is left is to put him behind the glass. No cards any more (the opening has none). No hints here: the forecourt and the halls teach the basics.
 // Two things are shown and neither is said (docs/story.md, The Usurper and the Glass Door; director's audit, Dec 2026): he can't
 // be killed (the captain cuts him down, takes it for the end and walks away; the vault shakes and
 // he gets up), and the seal takes the years he took in with him: whatever was his doing is taken out of the world, not run
