@@ -135,27 +135,28 @@ stage('forecourt', {
     ui.fade(1, 0); G.resetWorld({ site: 'fore', player: [...fx(0, 17.6), PI], corin: null });
     const P = G.player, L = G.level; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true; G.maxAtk = 1; preloadMusic('blade', 'sealed');
     const S = G.spawn('glasssentry', ...fx(0.3, -3.1), { spare: true }); S.hold = true; S.face = PI; // in the breach of the barricade, his back to the gate
-    G.seenHalls = true; // (Director's audit, Dec 2026, item 2: the two opening cards are cut. The court full of the dead is "many tried", and the cold light in the doorway is "nearly took the realm": the game opens on the picture.)
-    // (Director's audit, Dec 2026, item 2: open on motion.) He fights his way in at the gate: about ten seconds, three shots,
-    // and no music until his first blow lands. Two of the glass soldiers hold the arch with their backs to the court. He comes up
-    // the road at a run (a lock-off from inside the arch); the first goes down in his stride (side on, a long lens); the camera
-    // falls in behind him as he cuts down the second, and control is handed over with him already running at the barricade.
-    // Not on a retry (G.seenFore): then he starts inside the gate.
+    // (Owner, 5 Dec 2026: he liked the two opening cards, and they are back; the title's music runs on under them and through the court.)
+    if (!G.seenHalls) { G.seenHalls = true; await d.chronicle('Prologue', ['At the end of the war, the Usurper nearly took the realm.', 'Many tried to intervene, but only one succeeded.'], TAP); ui.chronClose(); } // two lines of footing, once; not again on a retry
+    // (Owner, 5 Dec 2026: the run up the road at the gate was sped up and cheesy.) After the cards it fades in on a fight already
+    // going on and nearly over, just inside the gate: one of the realm's knights is down, a glass sentry standing over him, and
+    // the hero is mid-fight with another. He cuts that one down with the three strokes the player is about to be taught, at the
+    // speed they are played at; the second leaves the body and comes at him and gets the heavy blow; then the camera comes round
+    // behind him and he is the player's. Nothing here moves faster than it does in play. Not on a retry (G.seenFore).
     if (!G.seenFore) {
-      G.seenFore = true; stopMusic(1.2); G.freezeAI = true;
-      const g1 = G.spawn('glasssentry', ...fx(-0.4, 16.6)), g2 = G.spawn('glasssentry', ...fx(0.6, 12.9)); for (const g of [g1, g2]) { g.hold = true; g.face = 0; }
-      P.unbound = true; P.place(...fx(0.2, 27.5), PI); P.calm = false;
-      cam.hold(fx3(1.5, 0.75, 10.6), fx3(0, 1.5, 20), { lens: 0.85 }); ui.fade(0, 0.5);
-      P.walk = { x: g1.pos.x + 0.15, z: g1.pos.z + 1.2, sp: 6.4 }; { const t0 = G.time; await d.until(() => P.pos.z < g1.pos.z + 2.5 || G.time - t0 > 5); }
-      cam.hold([g1.pos.x - 4.8, 1.25, g1.pos.z + 0.6], [g1.pos.x, 1.2, g1.pos.z + 0.6], { lens: 0.75 }); // cut on the blow: side on
-      P.walk = null; P.state = 'cine'; P.cineTrail = true; P.face = P.angleTo(g1); P.play(CL.hs, 0.05); SFX.swing(0.55); P.vel.set(0, 0, -5); await d.wait(0.1);
-      g1.hold = false; g1.takeHit(ATK.hs, P, 999); playMusic('blade', { cross: 0.3, fade: 0.2 }); // and the music, on the blow
-      await d.wait(0.5); P.cineTrail = false; P.stop(0.12); P.state = 'loco';
-      cam.follow(P, [1.0, 2.3, 4.9], [0, 1.25, -2.5], { dur: 0.01 }); // and from behind him, going in with him
-      P.walk = { x: g2.pos.x - 0.15, z: g2.pos.z + 1.2, sp: 6.4 }; { const t0 = G.time; await d.until(() => P.pos.z < g2.pos.z + 2.6 || G.time - t0 > 3); }
-      P.walk = null; P.state = 'cine'; P.cineTrail = true; P.face = P.angleTo(g2); P.play(CL.l3, 0.04); SFX.swing(1.3); await d.wait(0.17);
-      g2.hold = false; g2.takeHit(ATK.l3, P, 999); await d.wait(0.3);
-      P.cineTrail = false; P.stop(0.1); P.state = 'loco'; P.unbound = false; P.face = PI; P.vel.set(0, 0, -5.2); G.freezeAI = false; // still going, at the barricade
+      G.seenFore = true; G.freezeAI = true;
+      P.place(...fx(0.5, 11.4), PI); P.calm = false;
+      const a = G.spawn('glasssentry', ...fx(0.1, 9.5)), b = G.spawn('glasssentry', ...fx(4.3, 7.3)); for (const g of [a, b]) g.hold = true;
+      const kn = new Extra(LOOKS.captain, ...fx(4.9, 6.2), 2.2); kn.lie(CL.fall, true); a.face = a.angleTo(P); b.face = b.angleTo(kn); P.face = P.angleTo(a);
+      cam.shot(fx3(-4.4, 1.5, 12.2), fx3(0.9, 1.15, 9.8), 0, { lens: 0.9 }); cam.shot(fx3(-3.9, 1.5, 11.6), fx3(1.2, 1.15, 9.4), 6, { lens: 0.9 }); ui.fade(0, 1.1); await d.wait(0.9);
+      P.state = 'cine'; P.cineTrail = true;
+      for (const [k, last] of [['l1', 0], ['l2', 0], ['l3', 1]]) { P.face = P.angleTo(a); const gap = P.dist(a) - 1.5; if (gap > 0) P.vel.set(Math.sin(P.face) * gap * 7, 0, Math.cos(P.face) * gap * 7); /* he steps in with each stroke, as the strokes do in play */ P.play(CL[k], 0.05); SFX.swing(ATK[k].snd); await d.wait(ATK[k].act[0] + 0.03); a.hold = false; a.takeHit(last ? ATK[k] : { ...ATK[k], knock: 1.2 }, P, last ? 999 : ATK[k].dmg); await d.wait(last ? 0.5 : 0.3); }
+      P.cineTrail = false; P.stop(0.18); P.state = 'loco';
+      b.hold = false; turnTo(d, b, b.angleTo(P), 0.4).catch(() => {}); await d.wait(0.45); // the other has seen it, and leaves the body
+      cam.follow(P, [-1.3, 2.2, 4.6], [0.6, 1.2, -2.5], { dur: 0.9 }); turnTo(d, P, P.angleTo(b), 0.4).catch(() => {});
+      await march(d, b, P.pos.x + (b.pos.x - P.pos.x) * 0.42, P.pos.z + (b.pos.z - P.pos.z) * 0.42, 2.6);
+      b.play(eClip('slash', 0.5, 0.9), 0.08); SFX.swing(0.7); P.face = P.angleTo(b); await d.wait(0.22); // he winds up; the heavy blow is quicker
+      P.state = 'cine'; P.cineTrail = true; P.play(CL.hs, 0.05); SFX.swing(ATK.hs.snd); await d.wait(ATK.hs.act[0] + 0.04); b.takeHit(ATK.hs, P, 999); await d.wait(0.7);
+      P.cineTrail = false; P.stop(0.25); P.state = 'loco'; await turnTo(d, P, PI, 0.5); G.freezeAI = false;
     } else { P.place(...fx(0, 12.4), PI); ui.fade(0, 0.8); }
     G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(); P.controlEnabled = true; ui.objective('Reach the doors');
     // The sentry turns when he is near. Two lessons, once (not again on a retry): he only stands there for them.
@@ -174,7 +175,7 @@ stage('forecourt', {
       const LOCK = 'Lock on to the sentry with {k}', locked = () => P.lock === S; { const t0 = G.time; await d.until(() => S.state === 'wind' || locked() || beaten() || G.time - t0 > 8); }
       if (!locked() && !beaten()) { if (S.state === 'wind') ui.tip(LOCK, locked); else ui.hint(LOCK); }
       await d.until(() => locked() || beaten());
-      if (!beaten()) { n = 0; ui.hint('Strike: {l}. Tap up to three times for a combo.'); await d.until(() => n >= 3 || beaten()); }
+      if (!beaten()) { n = 0; await d.wait(0.5); if (!beaten()) ui.tip('Strike: {l}. Tap up to three times for a combo.', () => n >= 1); await d.until(() => n >= 3 || beaten()); } // (owner, 5 Dec 2026: slowed like the lock's tip before it; one without the other was odd)
       hits(); bar(); ui.hint(''); G.taughtStrike = true;
     }
     S.post = null; S.dmgK = 1; S.spare = false; S.hold = false; if (S.state === 'chase' || S.state === 'circle') S.cd = 1.4;
@@ -281,6 +282,7 @@ stage('halls', {
 // the vault. It opens on the end of the fight with a few cards of footing (owner's note: don't
 // spell the theme out): the Usurper is cornered and already beaten (TYPES.usurper), and all that
 // is left is to put him behind the glass. No cards any more (the opening has none). No hints here: the forecourt and the halls teach the basics.
+const PALE = '#cfeee8'; // the Glass Door's light, as a wash over the screen (ui.fade's colour)
 // Two things are shown and neither is said (docs/story.md, The Usurper and the Glass Door; director's audit, Dec 2026): he can't
 // be killed (the captain cuts him down, takes it for the end and walks away; the vault shakes and
 // he gets up), and the seal takes the years he took in with him: whatever was his doing is taken out of the world, not run
@@ -549,22 +551,26 @@ stage('door', {
     // Against the quiet, a few bright things come out of the doors and away over the walls: the pieces of his sword, off across
     // the land (owner, 4 Dec 2026). Nobody says so; they are what the end of the tracks north finds.
     { const free = Math.hypot(P.pos.x - 0.3, P.pos.z + 22.2) > 1.6, sd = side(P.pos.x, 0.9); cam.shot(free ? [0.3, 1.5, -22.2] : [hall(P.pos.x + 0.9 * sd), 1.55, P.pos.z + 1.3], [0, 2.9, -27.8], 9); } // (over his shoulder, if he stands where the camera would)
-    // (Audit item 9: he is a person, not a narrator.) He is seen before he is heard: a shape comes up behind the panes, close to
-    // the glass, and its eyes light. One line, about the two of them. It stays there, looking out, until the cut.
-    await d.wait(0.8); await d.tween(1.6, (u) => G.level.shade(u, 0)); await d.tween(0.7, (u) => G.level.shade(1, u)); await d.wait(0.9);
-    await d.talk([['The Usurper', "...You'll see."]]); // (draft)
-    await d.wait(2.2);
-    G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
+    // (Owner, 5 Dec 2026.) Nothing is said from behind the glass ("...You'll see." alone only confused), and nobody is seen behind
+    // it: the shape with the lit eyes is kept for the end of the tracks north, so the monster isn't shown the moment he is shut in.
+    // And the hard cut to a clean court is gone, because it showed no magic: as before the audit, the court is first seen as the
+    // war left it, the war lifts off it in motes that go in at the doors, the smoke drains from the same evening sky, and under a
+    // wash of the glass's light it stands whole. A few bright pieces of his sword come out of the doors and away over the walls.
+    await d.wait(2.4); ui.fade(1, 1.4, PALE); await d.wait(1.5);
+    G.resetWorld({ site: 'fore', sky: ['ember', 'evening'], player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
+    cam.shot(fx3(2.2, 5.4, 12.2), fx3(-0.4, 4.6, -13)); cam.shot(fx3(1.2, 4.6, 7.4), fx3(-0.2, 4.2, -13), 13); ui.fade(0, 1.6, PALE);
+    const mote = new T.Vector3(), lift = d.every((dt) => { for (let i = 0; i < 7; i++) if (Math.random() < dt * 60) FX.sparks.emit(mote.set(FORE.x + rnd(-10, 10), rnd(0.1, 1.4), FORE.z + rnd(-12, 13)), 1, 0.4, 0x9ff0e0, 1.9, { grav: -1.6, vz: -5.5, spread: 0.1, boost: 2.6 }); });
+    await d.wait(1.8); shock(new T.Vector3(FORE.x, 0, FORE.z - 11.5), 5, 0x9ff0e0);
+    [[-0.9, 0.45, 0.3], [0.85, 0.5, 0.25], [-0.3, 0.55, 0.8], [0.45, 0.4, 0.8], [0.1, 0.7, 0.6]].forEach(([x, y, z], i) => d.wait(0.15 + i * 0.22).then(() =>
+      glassPiece(new T.Vector3(FORE.x + rnd(-0.8, 0.8), rnd(2.5, 4), FORE.z - 12.2), new T.Vector3(0, 2, 2), { away: new T.Vector3(x, y, z), hang: 0, size: 0.15, speed: 22, life: 2.6 }), () => {}));
+    const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u)));
+    await d.wait(2.9); ui.fade(1, 0.5, PALE); await d.wait(0.55);
+    G.level.setAfter(true); lift(); SFX.amb(null, 0, 1.5); ui.fade(0, 1.6, PALE);
     // somebody crossing before the doors, and one of the watch standing easy by them. Extras walk straight lines and don't
     // avoid obstacles, so the clerk's line runs between the cypress tubs (x ±3.5, z -9) and the braziers by the doors
     // (x ±2.9, z -12.3), along the runner's foot (owner, 1 Dec 2026: he used to walk through the tubs); the soldier stands clear of it.
     new Extra(LOOKS.scribe, FORE.x + 6.2, FORE.z - 10.7, -PI / 2).go(FORE.x - 6.6, FORE.z - 10.7, 1.4); new Extra(LOOKS.line, FORE.x - 1.9, FORE.z - 12.1, 0.5);
-    cam.shot(fx3(1.6, 4.9, 9.6), fx3(-0.3, 4.6, -13)); cam.shot(fx3(1.3, 4.7, 8.2), fx3(-0.2, 4.5, -13), 12);
-    if (G.warm) G.warm(); // (a cut, not a fade: the frame is drawn before it is shown, so a first-time shader compile holds on the shut Door and not on a half-drawn court)
-    await d.wait(1.5);
-    [[-0.9, 0.45, 0.3], [0.85, 0.5, 0.25], [-0.3, 0.55, 0.8], [0.45, 0.4, 0.8], [0.1, 0.7, 0.6]].forEach(([x, y, z], i) => d.wait(i * 0.22).then(() =>
-      glassPiece(new T.Vector3(FORE.x + rnd(-0.8, 0.8), rnd(2.5, 4), FORE.z - 12.2), new T.Vector3(0, 2, 2), { away: new T.Vector3(x, y, z), hang: 0, size: 0.15, speed: 22, life: 2.6 }), () => {}));
-    await d.wait(6.0);
+    await sky; await d.wait(3.2);
     ui.fade(1, 1.8); await d.wait(2.0); P.setVisible(true);
   },
 });
@@ -599,7 +605,7 @@ stage('ascent', {
     // a stranger (owner, 17 Nov 2026: an empty label read as the last speaker going on); later he is the yard hand.
     const HIM = 'Stranger', lineT = (text) => Math.max(2.4, 1.2 + text.length * 0.05);
     const folk = [], person = (e, lines) => { folk.push({ e, lines, home: e.face }); return e; };
-    let left = false; const speak = async (lines) => { for (const [who, text] of lines) { if (left) return; ui.say(who, text, lineT(text)); await d.wait(lineT(text) + 0.5); } }; // a clear beat between speakers, so a new line reads as a new card
+    let left = false; const speak = async (f) => { for (const [who, text] of f.lines) { if (left) return; ui.say(who, text, lineT(text)); const t0 = G.time, len = lineT(text) + 0.5, gone = () => P.dist(f.e) > 4.6; await d.until(() => G.time - t0 > len || gone() || left); if (gone() && !left) { ui.hideDialogue(); quiet = G.time + 0.3; return; } } }; // (owner, 5 Dec 2026: walk away mid-talk and it stops, so the next person can be heard at once) // a clear beat between speakers, so a new line reads as a new card
     for (const sd of [-1, 1]) person(new Extra(LOOKS.line, ...fx(sd * 1.95, 12.7), -sd * PI / 2), sd < 0 // the gate's watch, facing each other across the way out
       ? [['Gate watch', "Hang on. Where'd you come from? I've had this gate since sunrise."], [HIM, 'From below.'], ['Gate watch', "...Huh. Could've sworn nobody went in."]]
       : [['Gate watch', "That's a lot of steel for a day this warm."], [HIM, "Where's the glass army?"], ['Gate watch', "The what? Glass army? ...You feeling all right?"]]);
@@ -612,7 +618,7 @@ stage('ascent', {
       person(new Extra(off, ...fx(-7.4, -0.1), PI, { scale: 1.03 }), null); }
     let quiet = 0; const chat = d.every(() => { if (!P.controlEnabled) return; for (const f of folk) { const e = f.e, dist = P.dist(e); // (one speaks at a time: the next waits until the one before has finished)
       if (dist < 2.7 && !e.stopped) { e.stopped = true; e.faceTo = null; e.watch = P; }
-      if (e.stopped && !f.said && f.lines && G.time > quiet) { f.said = true; quiet = G.time + f.lines.reduce((s, [, t]) => s + lineT(t) + 0.5, 0.4); speak(f.lines).catch(() => {}); }
+      if (e.stopped && !f.said && f.lines && G.time > quiet) { f.said = true; quiet = G.time + f.lines.reduce((s, [, t]) => s + lineT(t) + 0.5, 0.4); speak(f).catch(() => {}); }
       if (e.stopped && e.to) { e.resume = e.to; e.to = null; } // whatever errand it was on waits
       if (e.stopped && dist > 3.8) { e.stopped = false; e.watch = null; if (e.resume) e.to = e.resume; else e.faceTo = f.home; e.resume = null; } } });
     cam.shot(fx3(3.4, 1.3, -6.6), fx3(0, 2.4, -13.4)); cam.shot(fx3(4.4, 1.5, -4.4), fx3(0, 2.2, -12.4), 7); ui.fade(0, 3); // on the doors: he comes out of the dark into the sun
@@ -622,85 +628,35 @@ stage('ascent', {
     // once, here, in the restored court after the Usurper, where nothing is going to hurt him and he can try it and look about.
     // (It was first put in the forecourt's opening by mistake.) A beat after control, so the shot settles first; it goes when
     // he tries it, after twelve seconds, or as he leaves by the gate.
-    // (Director's audit, Dec 2026, item 14: the camera hint that was here is in the patrol's first walk now. See camTip.)
+    camTip(d, () => left); // (owner, 5 Dec 2026: back here, where it was: he can look about with nothing to hurt him)
     await d.until(() => P.pos.z > FORE.z + 16.2); // out under the gate, onto the road
     left = true; chat(); ui.hideDialogue(); P.controlEnabled = false; ui.fade(1, 2.2); SFX.amb(null, 0, 2.4); await d.wait(2.4);
   },
 });
 
 // The years between, as cards, down to the day the waystation is raided.
+// (Owner, 5 Dec 2026: the three small scenes the director's audit put here (a well, a trader's table, a bucket carried to the
+// stable) were more confusing than the cards and gave the player an errand with no point. The cards are back as they were.)
 stage('road', {
-  // (Director's audit, Dec 2026, item 10: the cards turned into pictures.) "The road" was a page of text on black, the
-  // cheapest way to tell the most expensive part of his life. It is three small scenes now, under the yard's theme, each ending
-  // on a hard cut: a well, where he asks about the war (played: he walks up to her; one line, hers); a trader's table, where
-  // the armour goes down a piece at a time and the sword last (not played, no lines); then one page of "The years", cut to
-  // what a picture can't say; and, years on, the yard hand carrying water at the waystation past an old spear in the tool rack
-  // that he doesn't look at (played, no lines). All of it is in the waystation's yard, shot close: this needed staging, not
-  // levels. The line and the card's wording are drafts.
   async run(d) {
-    const P = G.player, L = G.level, toon = (c) => new T.MeshToonMaterial({ color: c }), tmp = [], put = (m) => { G.scene.add(m); tmp.push(m); return m; }, clear = () => { for (const m of tmp.splice(0)) G.scene.remove(m); };
-    const near = (x, z, r) => Math.hypot(P.pos.x - x, P.pos.z - z) < r;
-    ui.fade(1, 0); playMusic('well', { cross: 3, fade: 3 }); // (owner, Nov 2026) the yard's theme comes in with the road and runs on into the waystation
-
-    // ---- a well. He is still in his armour, and it is the first place he has come to
-    G.resetWorld({ site: 'way', sky: 'morning', look: 'captain', player: [...wy(-0.6, 9.6), PI], corin: null, quiet: true, amb: null });
-    G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true;
-    const W0 = wy(-6.0, 5.4), woman = new Extra({ ...LOOKS.drover, beard: 0, strap: 0, cloth: 0xb9553a, armor: 0x7c8468, under: 0xc9bd9c, sash: 0x8a6a3a, robe: 1, skin: 0xb98a66 }, ...wy(-4.25, 4.6), 0, { scale: 0.93 });
-    woman.face = woman.angleTo({ pos: { x: W0[0], z: W0[1] } }); woman.play(C(0.1, [0, pose({ spine: [0.2], neck: [0.2], shR: [-0.9, 0, 0.1], elR: [-0.5], shL: [-0.8, 0, -0.1], elL: [-0.6] })]), 0.01); // hauling on the well rope
-    cam.hold(wy3(2.6, 1.5, 12.2), wy3(-4.6, 1.2, 5.0), { lens: 0.8 }); ui.fade(0, 1.6); await d.wait(2.4);
-    G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true; ui.objective('Ask for news of the war');
-    { const t0 = G.time; await d.until(() => P.dist(woman) < 2.7 || G.time - t0 > 40); }
-    ui.objective(''); await settled(d, 0.6); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
-    if (P.dist(woman) > 3.2) P.place(woman.pos.x + 1.9, woman.pos.z + 1.2, 0); await turnTo(d, P, P.angleTo(woman), 0.3);
-    woman.stop(0.5); woman.watch = P;
-    { const dx = woman.pos.x - P.pos.x, dz = woman.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1; cam.hold([P.pos.x - (dx / l) * 1.5 - (dz / l) * 0.75, 1.72, P.pos.z - (dz / l) * 1.5 + (dx / l) * 0.75], [woman.pos.x, 1.42, woman.pos.z], { lens: 0.72 }); } // past his shoulder, at her
-    await d.wait(1.5);
-    await d.talk([['Woman', '...Which war?']]); // (draft: the one line. His asking is not heard, and he doesn't ask again)
-    { const dx = woman.pos.x - P.pos.x, dz = woman.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1; cam.hold([woman.pos.x - (dx / l) * 0.2 + (dz / l) * 0.8, 1.6, woman.pos.z - (dz / l) * 0.2 - (dx / l) * 0.8], [P.pos.x, 1.6, P.pos.z], { lens: 0.68 }); } // and on him: nothing to say
-    woman.watch = null; woman.faceTo = woman.angleTo({ pos: { x: W0[0], z: W0[1] } }); await d.wait(1.2); P.lookP = 0.3; await d.wait(1.8); P.lookP = 0; // (she has gone back to her rope a beat sooner than is polite)
-
-    // ---- a trader's table (a hard cut). The armour, a piece at a time, and the sword last. Nobody speaks
-    woman.dispose(); G.extras.splice(G.extras.indexOf(woman), 1); P.setVisible(false);
-    const trader = new Extra(LOOKS.carter, ...wy(10.85, 3.8), -PI / 2, { scale: 0.97 }); trader.unbound = true; trader.place(...wy(10.85, 3.8), -PI / 2); trader.lookP = 0.3;
-    const RED = toon(0xb3242a), GOLD = toon(0xdcae45), STEEL = toon(0xe6e9ef), CREAM = toon(0xf1e7cf), top = 0.955;
-    const pauldron = () => { const g = new T.Group(), cap = new T.Mesh(new T.SphereGeometry(0.13, 16, 8, 0, 6.283, 0, 1.45), RED), rim = new T.Mesh(new T.TorusGeometry(0.128, 0.013, 6, 20), GOLD); rim.rotation.x = PI / 2; rim.position.y = 0.02; g.add(cap, rim); return g; };
-    const helm = () => { const g = new T.Group(), sk = new T.Mesh(new T.SphereGeometry(0.15, 14, 10), RED), br = new T.Mesh(new T.TorusGeometry(0.15, 0.014, 6, 18), GOLD), cr = new T.Mesh(new T.BoxGeometry(0.025, 0.15, 0.3), CREAM); sk.scale.y = 1.1; sk.position.y = 0.15; br.rotation.x = PI / 2; br.position.y = 0.1; cr.position.set(0, 0.36, -0.04); cr.rotation.x = -0.3; g.add(sk, br, cr); return g; };
-    const sword = () => { const g = new T.Group(), bl = new T.Mesh(new T.BoxGeometry(0.05, 0.012, 0.86), STEEL), gd = new T.Mesh(new T.BoxGeometry(0.24, 0.024, 0.035), GOLD), gp = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.18), toon(0x40434f)), pm = new T.Mesh(new T.SphereGeometry(0.03, 8, 6), GOLD); bl.position.z = 0.43; gp.position.z = -0.1; pm.position.z = -0.2; g.add(bl, gd, gp, pm); return g; };
-    const lay = (m, x, z, ry) => { m.position.set(...wy3(x, top, z)); m.rotation.y = ry; put(m); SFX.top(); };
-    cam.hold(wy3(8.55, 1.62, 3.2), wy3(9.85, 0.98, 3.9), { lens: 0.8 }); await d.wait(1.5); // over the table, from his side: the cloth, and the trader beyond it
-    lay(pauldron(), 9.62, 3.35, 0.3); await d.wait(0.7); lay(pauldron(), 9.9, 3.62, -0.5); trader.lookP = 0.42; await d.wait(1.9);
-    cam.hold(wy3(8.7, 1.5, 4.9), wy3(9.8, 1.0, 3.9), { lens: 0.75 }); await d.wait(0.5); lay(helm(), 9.72, 4.22, PI / 2 + 0.3); await d.wait(1.2); trader.lookP = 0.05; await d.wait(1.6); // the helm; and the trader looks up at whoever was under it
-    cam.hold(wy3(8.7, 1.5, 2.8), wy3(9.72, 0.97, 3.9), { lens: 0.72 }); trader.lookP = 0.42; await d.wait(1.6); // close on the cloth: and last
-    { const sw = sword(); sw.position.set(...wy3(9.42, top + 0.012, 3.88)); sw.rotation.y = 0.0; put(sw); SFX.clang(); } await d.wait(3.4);
-    clear(); trader.dispose(); G.extras.splice(G.extras.indexOf(trader), 1);
-
-    // ---- the years: one page, and only what a picture can't say
-    ui.fade(1, 0); G.cinematic = true; ui.cinematic(true);
+    G.cinematic = true; ui.cinematic(true); ui.fade(1, 0); G.player.controlEnabled = false;
+    playMusic('well', { cross: 3, fade: 3 }); // (owner, Nov 2026) the yard's theme comes in with the road cards and runs on into the waystation
+    // (Owner, Nov 2026: tell it better.) Two pages: what he found, then the years. Things that happened, not a summary of
+    // them: the armour he sells explains the yard hand's clothes, and the caravans that stop coming are the war beginning. (Owner, Nov 2026) He comes to doubt it ever happened, and his hands forget the sword: what the waystation's lessons bring back. Drafts.
+    await d.chronicle('The road', [
+      'At the first well he asked for news of the war. They laughed, and asked him which war.',
+      'He asked again in the next town, and the next. Then he stopped asking.',
+      'There is no place for a soldier of a war that never happened. He sold the armour a piece at a time, and the sword last.',
+    ], TAP);
     await d.chronicle('The years', [
-      'There is no place for a soldier of a war that never happened.',
       "He mended walls. He dug wells. He loaded other men's carts, and moved on before anyone thought to ask his name.",
+      'The realm had its peace, and never knew what it had been spared.',
       'In time even he began to doubt it. Nobody else remembered the war; perhaps there had been nothing to remember. The Door came to him only in dreams, and less often.',
       'His hands forgot the weight of a sword. He let them.',
       'Then, out past the last wells, the caravans began to come in late. Some did not come in at all.',
-    ], TAP); ui.chronClose();
-
-    // ---- years on: a yard hand carries water at a waystation, past the tool rack and the old spear in it
-    G.resetWorld({ site: 'way', look: 'labourer', player: [...wy(-4.0, 2.7), PI], corin: null, amb: null }); P.setVisible(true); G.cinematic = true; ui.cinematic(true); P.controlEnabled = false;
-    P.calm = true; { const b = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), toon(0x5c4028)); b.position.set(0, -0.2, 0.02); b.castShadow = true; P.rig.J.haR.add(b); } // the bucket
-    const guard = new Extra(LOOKS.wayguard, ...wy(1.7, 9.4), PI); guard.play(C(0.1, [0, pose({ neck: [0.5, 0.15, 0], chest: [0.12], spine: [0.1] }, guard.cur)]), 0.01);
-    { const wood = toon(0x6a4a2c), iron = toon(0xa9adb6), stick = (x, z, len, lean, turn, head) => { const g = new T.Group(), sh = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, len, 6), wood); sh.position.y = len / 2; g.add(sh); if (head) { head.position.y = len; g.add(head); } g.position.set(...wy3(x, 0, z)); g.rotation.set(0, turn, lean, 'YXZ'); put(g); };
-      const rail = new T.Mesh(new T.BoxGeometry(0.06, 0.06, 1.7), wood); rail.position.set(...wy3(-5.5, 1.25, 0.5)); put(rail); for (const z of [-0.3, 1.3]) { const p = new T.Mesh(new T.BoxGeometry(0.07, 1.25, 0.07), wood); p.position.set(...wy3(-5.5, 0.62, z)); put(p); }
-      stick(-5.15, 0.0, 1.5, 0.24, 0, new T.Mesh(new T.BoxGeometry(0.24, 0.04, 0.03), wood)); stick(-5.15, 0.4, 1.6, 0.22, 0, new T.Mesh(new T.BoxGeometry(0.015, 0.2, 0.15), toon(0x5d6068))); // a rake, a spade
-      stick(-5.15, 0.9, 1.95, 0.19, 0, new T.Mesh(new T.ConeGeometry(0.045, 0.3, 4), toon(0x8a8478))); } // and the spear: longer than the rest, its head gone dull
-    cam.hold(wy3(-6.7, 1.5, -0.4), wy3(-4.2, 1.0, 2.7), { lens: 0.8 }); ui.fade(0, 1.4); await d.wait(2.0); // from by the rack: the tools near, him at the well beyond
-    G.cinematic = false; ui.cinematic(false); cam.behind(-2.4); P.controlEnabled = true; ui.objective('Carry the water to the stable'); L.goal(...wy(-7.1, -2.0));
-    let done = false; camTip(d, () => done); // (the lock button's other use: here, on a walk where nothing can hurt him. It was in the walk back up)
-    { const t0 = G.time; await d.until(() => near(...wy(-7.1, -2.0), 1.0) || G.time - t0 > 45); } done = true;
-    L.marker(null); ui.objective(''); ui.hint(''); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
-    if (!near(...wy(-7.1, -2.0), 1.2)) P.place(...wy(-7.1, -2.0), -PI / 2); await turnTo(d, P, -PI / 2, 0.4);
-    cam.hold(wy3(-4.55, 1.8, 2.05), wy3(-7.1, 1.2, -2.0), { lens: 0.7 }); // down the rack: the spear's head close and soft, and him beyond it at the trough, his back to it
-    P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.45], chest: [0.15], neck: [0.2], shR: [-0.7, 0, 0.1], elR: [-0.4] })]), 0.6); await d.wait(3.4);
-    ui.fade(1, 0); P.stop(0.1); P.state = 'loco'; clear(); // a hard cut. The waystation proper follows
+      '<em>A waystation on the caravan road.</em>',
+    ], TAP);
+    ui.chronClose();
   },
 });
 
@@ -1192,7 +1148,7 @@ stage('patrol', {
     ]);
     cam.shot(fr3(2.4, 1.6, -41.6), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z]); cam.shot(fr3(2.2, 1.6, -41.9), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z], 5);
     await d.talk([['Hale', "Him, Sergeant? He's been with us nine days."], ['Sergeant', 'And he put the both of you on your knees on the first one. Go.']]);
-    G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = 0; cam.behind(); P.controlEnabled = true; G.freezeAI = false; camTip(d, () => G.enemies.length > 0);
+    G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = 0; cam.behind(); P.controlEnabled = true; G.freezeAI = false;
     // A place is reached inside its pillar of light (owner, 28 Nov 2026: the next thing used to start a few metres past it), or
     // on going by it (`past`).
     const reach = (x, z, past, r = 2.6) => d.until(() => Math.hypot(P.pos.x - FRONT.x - x, P.pos.z - FRONT.z - z) < r || (past && past()));

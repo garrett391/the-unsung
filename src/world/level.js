@@ -286,10 +286,13 @@ export function buildLevel() {
       poly([[60, 104], [36, 66], [58, 84], [50, 44], [74, 80], [78, 58], [92, 92]]); // glass growing from the left shoulder
       const st = new T.CanvasTexture(sc); st.colorSpace = T.SRGBColorSpace;
       const mShade = new T.MeshBasicMaterial({ map: st, transparent: true, opacity: 0, depthWrite: false, fog: false }), shade = new T.Mesh(new T.PlaneGeometry(1.9, 2.5), mShade); shade.position.set(0.45, 1.25, -27.735); shade.visible = false; shade.renderOrder = 5;
-      const ec = document.createElement('canvas'); ec.width = 64; ec.height = 16; const g3 = ec.getContext('2d'); for (const x of [20, 44]) { const gr2 = g3.createRadialGradient(x, 8, 0, x, 8, 7); gr2.addColorStop(0, 'rgba(255,255,255,1)'); gr2.addColorStop(0.4, 'rgba(255,255,255,0.7)'); gr2.addColorStop(1, 'rgba(255,255,255,0)'); g3.fillStyle = gr2; g3.fillRect(x - 8, 0, 16, 16); }
-      const mEyes = new T.MeshBasicMaterial({ map: new T.CanvasTexture(ec), color: new T.Color(0.7, 1.9, 1.7), transparent: true, opacity: 0, depthWrite: false, fog: false, blending: T.AdditiveBlending }), eyes = new T.Mesh(new T.PlaneGeometry(0.36, 0.07), mEyes); eyes.position.set(0.45, 1.975, -27.728); eyes.visible = false; eyes.renderOrder = 6;
+      // (Owner, 5 Dec 2026: a pale rectangle showed round the eyes on his screen. They were one textured plane, and its whole
+      // quad could show.) Each eye is now a small bright disc with a dimmer one round it: there is no quad left to see.
+      const mEyes = new T.MeshBasicMaterial({ color: new T.Color(0.7, 1.9, 1.7), transparent: true, opacity: 0, depthWrite: false, fog: false, blending: T.AdditiveBlending }), mHalo = mEyes.clone(), eyes = new T.Group();
+      for (const x of [-0.068, 0.068]) { const c = new T.Mesh(new T.CircleGeometry(0.02, 20), mEyes), h = new T.Mesh(new T.CircleGeometry(0.04, 24), mHalo); c.position.x = h.position.x = x; h.position.z = -0.002; c.renderOrder = h.renderOrder = 6; eyes.add(h, c); }
+      eyes.position.set(0.45, 1.975, -27.728); eyes.visible = false;
       scene.add(shade, eyes);
-      W.shade = (u, e = u) => { W.shadeK = e; shade.visible = u > 0; eyes.visible = e > 0; mShade.opacity = clamp(u, 0, 1); mEyes.opacity = clamp(e, 0, 1); }; }
+      W.shade = (u, e = u) => { W.shadeK = e; shade.visible = u > 0; eyes.visible = e > 0; mShade.opacity = clamp(u, 0, 1); mEyes.opacity = clamp(e, 0, 1); mHalo.opacity = clamp(e, 0, 1) * 0.28; }; }
     W.doorOpen = (u) => { W.doorU = u = clamp(u, 0, 1); const e = u * u * (3 - 2 * u); for (const lf of leaves) lf.position.x = lf.userData.s * 1.95 * e; if (u <= 0) W.sealBreak(null); sealG.visible = u <= 0 || W.sealT != null; beyond.visible = u > 0; mBeyond.opacity = Math.min(1, u * 3); };
     // The seal breaking: `sealBreak(t)` throws its pieces (ring, lozenge, the four chains and their staples) out from the middle
     // and down, t seconds on; they come to rest flat on the floor before the Door and lie there until it shuts (doorOpen(0)

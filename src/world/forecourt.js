@@ -147,8 +147,10 @@ export function buildFore(scene, kit) {
     else only(whole, cap), only(war, () => { for (let i = 0; i < 9; i++) { const a = i * 0.7, hh = Q(0.3, 1.5); put(tbox(0.9, hh, 0.5), mKeep, x + Math.sin(a) * 1.75, h + hh / 2 - 0.05, z + Math.cos(a) * 1.75, a); }
       cluster(X(x + 0.2), h - 0.4, Z(z + 0.3), 3.4, 0.22); cluster(X(x - 0.7), h - 0.3, Z(z - 0.2), 2.2, -0.35); cluster(X(x + 0.9), h - 0.3, Z(z + 0.9), 1.6, 0.5); });
     for (const y of [4.2, 8.2]) { const m = new T.Mesh(new T.PlaneGeometry(0.3, 1.3), mDark); m.position.set(X(x - sd * 0.9), y, Z(z + 1.96)); m.rotation.y = -sd * 0.45; scene.add(m); } }
-  // more of the place beyond the walls, dark against the sky
-  for (const [x, z, w, h, cap] of [[-24, -30, 5, 19, 1], [22, -34, 6, 15, 0], [31, -12, 5, 12, 1], [-30, 6, 6, 11, 0], [-21, 24, 4.5, 13, 1], [26, 18, 5, 10, 0], [14, -44, 7, 22, 1]]) {
+  // more of the place beyond the walls, dark against the sky. (Owner, 5 Dec 2026: two of these stood north of the gate, out on the
+  // open sand by the road, where there is no "place" for them to be part of: plain dark blocks with nothing round them. Gone.
+  // What is left stands behind the front and beside the court.)
+  for (const [x, z, w, h, cap] of [[-24, -30, 5, 19, 1], [22, -34, 6, 15, 0], [31, -12, 5, 12, 1], [-30, 6, 6, 11, 0], [14, -44, 7, 22, 1]]) {
     box(w, h, w, mSlate, x, h / 2, z, 0.3); if (cap) { const g = new T.ConeGeometry(w * 0.82, w * 1.3, 4); g.rotateY(PI / 4 + 0.3); put(g, mSlate, x, h + w * 0.65, z); } else for (let i = 0; i < 4; i++) box(w * 0.3, 0.9, w * 0.3, mSlate, x + (i % 2 ? 1 : -1) * w * 0.36, h + 0.4, z + (i < 2 ? 1 : -1) * w * 0.36, 0.3); }
 
   // ---- glass: out of the doorway and along the foot of the front, thickest at the doors; veins in the paving before them
