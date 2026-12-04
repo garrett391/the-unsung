@@ -2100,16 +2100,16 @@ stage('tracks', {
     await d.wait(3.2); clearGlass(); // held, on what is left of it (the pieces thrown lie lit, and what lies there must be dull: they go on the cut)
     cam.shot(ho3(DX - 2.9, 0.2, DZ - 4.4), ho3(DX + 0.6, 0.12, DZ - 1.2)); // down on the sand among the pieces: dull glass, and his boots beyond
     await d.wait(1.6); await d.tween(4.2, (u) => RB.light(0.035 * u * u)); // one. Then another. Then a few.
-    cam.shot(ho3(DX + 1.3, 1.25, DZ + 0.4), eye(P, 1.5)); // on him, from where the door stood: the light comes up under his chin
+    cam.hold(ho3(DX + 2.1, 1.2, DZ + 1.5), eye(P, 1.5), { lens: 0.68, hand: 0.012 }); // on him, long lens, from where the door stood: the light comes up under his chin
     d.tween(2.2, (u) => RB.light(0.035 + 0.14 * u)).catch(() => {});
     await d.wait(0.5); await look(0.7, 0.25, 0.7); await d.wait(0.4); await look(-0.75, 0.2, 0.9); await d.wait(0.5);
-    cam.shot(ho3(-8.6, 8.4, -8.2), ho3(0.4, 0, 3.4)); look(0, 0.1, 0.8).catch(() => {}); // from high on the rim: he stands in a field of them
+    cam.hold(ho3(-8.6, 8.4, -8.2), ho3(0.4, 0, 3.4), { lens: 1.15 }); look(0, 0.1, 0.8).catch(() => {}); // from high on the rim: he stands in a field of them
     await d.tween(4.6, (u) => RB.light(0.175 + 0.825 * u * (2 - u))); await d.wait(2.4);
-    { const [bx2, bz2] = RB.at; cam.shot(ho3(bx2 + 0.75, 0.95, bz2 - 0.7), ho3(bx2, 0.03, bz2)); cam.shot(ho3(bx2 + 0.62, 0.8, bz2 - 0.58), ho3(bx2, 0.03, bz2), 5); } // at his feet: this one is not a splinter. The point of a blade
+    { const [bx2, bz2] = RB.at; cam.shot(ho3(bx2 + 1.1, 1.35, bz2 - 1.0), ho3(bx2, 0.03, bz2), 0, { lens: 0.7 }); cam.shot(ho3(bx2 + 0.92, 1.15, bz2 - 0.85), ho3(bx2, 0.03, bz2), 6, { ease: 'out' }); } // at his feet: this one is not a splinter. The point of a blade
     await d.wait(1.5); await d.tween(1.3, (u) => RB.sword(u)); await d.wait(2.4);
     // the Door, far away: shut, sealed, and behind its glass, him, looking out
     G.resetWorld({ player: [0, -17, PI], corin: null, gate: 'door' }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
-    L.shade(1, 0); cam.shot([-0.3, 1.55, -24.2], [0.4, 2.0, -27.8]); cam.shot([-0.15, 1.65, -25.3], [0.42, 1.98, -27.8], 6); if (G.warm) G.warm();
+    L.shade(1, 0); cam.hold([-0.45, 1.5, -22.6], [0.42, 1.98, -27.8], { lens: 0.6 }); if (G.warm) G.warm();
     await d.wait(0.9); await d.tween(1.1, (u) => L.shade(1, u)); await d.wait(2.3);
     ui.fade(1, 0); await d.wait(2.2); P.setVisible(true);
     // Book One ends here (director's audit, Dec 2026, item 5; it used to run on into the first night at the ruins). One card: the
