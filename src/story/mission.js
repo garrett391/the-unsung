@@ -159,8 +159,8 @@ stage('forecourt', {
         P.play(CL[ATK[k].clip], 0.05); SFX.swing(ATK[k].snd); await gw(ATK[k].act[0] + 0.03); e.takeHit(kill ? ATK[k] : { ...ATK[k], knock: 1.2 }, P, kill ? 999 : ATK[k].dmg);
       };
       P.place(...fx(0.5, 11.4), PI); P.calm = false; P.inv = 99; P.state = 'cine'; P.cineTrail = true; // (inv: nothing of theirs lands; the script decides every exchange)
-      const a = G.spawn('glasssentry', ...fx(0.1, 9.3)), b = G.spawn('glasssentry', ...fx(4.3, 7.3)), c = G.spawn('glasssentry', ...fx(-0.6, 18.4)); hold(a, b, c);
-      const kn = new Extra(LOOKS.captain, ...fx(4.9, 6.2), 2.2); kn.lie(CL.fall, true); a.face = a.angleTo(P); b.face = b.angleTo(kn); c.face = 0; P.face = P.angleTo(a);
+      const a = G.spawn('glasssentry', ...fx(0.1, 9.3)), b = G.spawn('glasssentry', ...fx(4.3, 7.3)), e1 = G.spawn('glasssentry', ...fx(-1.8, 19.4)), e2 = G.spawn('glasssentry', ...fx(1.6, 20.2)), e3 = G.spawn('glasssentry', ...fx(-0.2, 21.0)); hold(a, b, e1, e2, e3);
+      const kn = new Extra(LOOKS.captain, ...fx(4.9, 6.2), 2.2); kn.lie(CL.fall, true); a.face = a.angleTo(P); b.face = b.angleTo(kn); e1.face = e2.face = e3.face = PI; P.face = P.angleTo(a);
       G.freezeAI = false; // (each foe is held, or loosed, by the script)
       // 1. The court. High on the north wall, looking at the doors through the smoke; the camera comes down onto the two of them squared off.
       cam.shot(fx3(-7.4, 8.6, 14.0), fx3(0, 5.5, -13), 0, { lens: 0.85 }); cam.shot(fx3(-4.7, 2.0, 11.7), fx3(0.3, 1.25, 9.9), 4.8, { lens: 0.85, ease: 'smooth' }); // (it ends inside the court: from by the wall the gate's jamb stood in front of them)
@@ -174,30 +174,47 @@ stage('forecourt', {
       await gw(0.3);
       { const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1; if (l > 2.1) P.pos.set(a.pos.x - (dx / l) * 2.0, P.pos.y, a.pos.z - (dz / l) * 2.0); }
       await swing('rp', a, true, { gap: 9 }); await gw(0.75);
-      // 3. The other leaves the knight. Over his shoulder: the sentry coming, the three strokes cutting into its swing.
-      turnTo(d, b, b.angleTo(P), 0.4).catch(() => {}); turnTo(d, P, P.angleTo(b), 0.5).catch(() => {});
-      { const s = Math.sin(P.angleTo(b)), k = Math.cos(P.angleTo(b)); cam.hold([P.pos.x - s * 2.6 + k * 1.1, P.pos.y + 1.85, P.pos.z - k * 2.6 - s * 1.1], [b.pos.x, b.pos.y + 1.2, b.pos.z], { lens: 0.9 }); }
-      await gw(0.45); await march(d, b, P.pos.x + (b.pos.x - P.pos.x) * 0.5, P.pos.z + (b.pos.z - P.pos.z) * 0.5, 2.8);
-      { const s = Math.sin(P.angleTo(b)), k = Math.cos(P.angleTo(b)), m = [(P.pos.x + b.pos.x) / 2, (P.pos.z + b.pos.z) / 2]; // side on, a pace back: wide enough for both on an upright phone
-        cam.hold([m[0] + k * 4.6 + s * 0.6, P.pos.y + 1.35, m[1] - s * 4.6 + k * 0.6], [m[0], P.pos.y + 1.15, m[1]], { lens: 1 }); cam.shot([m[0] + k * 4.3 + s * 0.2, P.pos.y + 1.3, m[1] - s * 4.3 + k * 0.2], [m[0], P.pos.y + 1.15, m[1]], 2.5); }
-      loose(b); b.startMove(b.type.moves[0], 0.1); await gw(0.3);
-      await swing('l1', b, 0); await gw(0.3); await swing('l2', b, 0); await gw(0.3); await swing('l3', b, 1);
-      // 4. Behind him: a third, in under the gate at a run. Looking past him at it; he rolls under the cut and comes up into the heavy blow.
-      await gw(0.35); // (held while a script walks them: hold brakes them, which march allows for)
-      const fromGate = () => { const dx = c.pos.x - P.pos.x, dz = c.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
-      { const [ux, uz] = fromGate(); cam.hold([P.pos.x - ux * 2.6 + uz * 0.7, P.pos.y + 1.25, P.pos.z - uz * 2.6 - ux * 0.7], [P.pos.x + ux * 3, P.pos.y + 1.4, P.pos.z + uz * 3], { lens: 0.72 }); }
-      P.lookY = 0.9; march(d, c, P.pos.x + fromGate()[0] * 2.4, P.pos.z + fromGate()[1] * 2.4, 4.6).catch(() => {});
-      await d.until(() => P.dist(c) < 3.4 || c.dead); P.lookY = 0; loose(c); c.startMove(c.type.moves[0], 0.1);
-      // He rolls toward the middle of the court (by the gate's side walls there is no room). Wide, from the court's side, the gate and the
-      // sky behind them, framed on where the roll ends, so he never leaves the shot (a side shot by the gate ran into its walls).
-      const [ux, uz] = fromGate(), sg = (P.pos.x - FORE.x) * -uz > 0 ? 1 : -1, rx = -uz * sg, rz = ux * sg, ex = P.pos.x + rx * 4.2, ez = P.pos.z + rz * 4.2;
-      { const mx = (ex + c.pos.x + P.pos.x) / 3, mz = (ez + c.pos.z + P.pos.z) / 3; cam.hold([mx - ux * 6.4, P.pos.y + 1.7, mz - uz * 6.4], [mx, P.pos.y + 1.05, mz], { lens: 1.1 }); }
-      await d.until(() => c.st > c.mv.wind - 0.3 || c.dead);
-      { P.face = Math.atan2(rx, rz); P.play(CL.roll, 0.06); SFX.roll(); FX.dust.emit(P.pos, 5, 1.2, 0xb8a37c, 0.4, { flat: 1, grav: -1, up: 0.4 });
-        const t0 = G.time, run = d.every(() => { const u = G.time - t0, sp = u < 0.36 ? 9.4 : lerp(9.4, 3, Math.min(1, (u - 0.36) / 0.2)); P.vel.set(rx * sp, 0, rz * sp); });
+      // 3. One take (owner's idea, Dec 2026, after The Book of Eli): no cuts while he goes through four of them. The camera is low
+      // in the court and drifts round him; the gate and the red sky are behind them, so they come at him out of the light. Each
+      // is a move he has in play: the three strokes, the bash and the launch, the roll and the cut out of it, the heavy blow.
+      // A glass soldier struck down here breaks (`breaks`; whether every glass foe does is the owner's open question: GLASS_BREAKS).
+      const kill = (k, e, o = {}) => swing(k, e, true, o);
+      for (const e of [b, e1, e2, e3]) e.breaks = true; // they break where they fall (GLASS_BREAKS in data.js; a trial everywhere else)
+      const take = (() => { // the camera: a fixed distance off the fight, from the court's side of it, turning slowly round it the whole time
+        const at = new T.Vector3(P.pos.x, 0, P.pos.z), t0 = G.time; let foe = b;
+        const stop = d.every((dt) => {
+          const f = foe && !foe.dead ? foe : null, tx = f ? (P.pos.x * 0.6 + f.pos.x * 0.4) : P.pos.x, tz = f ? (P.pos.z * 0.6 + f.pos.z * 0.4) : P.pos.z, k = 1 - Math.exp(-dt * 1.6);
+          at.x += (tx - at.x) * k; at.z += (tz - at.z) * k; const u = Math.min(1, (G.time - t0) / 13), yaw = lerp(-2.55, -1.75, u * u * (3 - 2 * u)); // from south-south-west round to the west
+          cam.hold([at.x + Math.sin(yaw) * 6.2, P.pos.y + 1.05, at.z + Math.cos(yaw) * 6.2], [at.x, P.pos.y + 1.45, at.z], { lens: 0.92, hand: 0.01 });
+        });
+        return { set: (e) => { foe = e; }, stop };
+      })();
+      // (i) the one at the knight: the three strokes, cutting into his swing
+      turnTo(d, b, b.angleTo(P), 0.4).catch(() => {}); turnTo(d, P, P.angleTo(b), 0.4).catch(() => {});
+      march(d, e1, ...fx(-1.2, 15.4), 4.4).catch(() => {}); // the next already in under the arch
+      await march(d, b, P.pos.x + (b.pos.x - P.pos.x) * 0.45, P.pos.z + (b.pos.z - P.pos.z) * 0.45, 3.4);
+      loose(b); b.startMove(b.type.moves[0], 0.1); await gw(0.28);
+      await swing('l1', b, 0); await gw(0.22); await swing('l2', b, 0); await gw(0.22); await kill('l3', b); await gw(0.35);
+      // (ii) out of the gate on his left: the shield into its face, then the cut that lifts it off its feet
+      take.set(e1); march(d, e2, ...fx(1.4, 16.0), 4.4).catch(() => {});
+      await march(d, e1, P.pos.x + (e1.pos.x - P.pos.x) * 0.3, P.pos.z + (e1.pos.z - P.pos.z) * 0.3, 4.6); turnTo(d, P, P.angleTo(e1), 0.15).catch(() => {});
+      await swing('f1', e1, 0, { gap: 1.2 }); SFX.clang && SFX.clang(); G.shake = Math.max(G.shake, 0.2); await gw(0.32); await kill('f2', e1, { gap: 1.7 }); await gw(0.4);
+      // (iii) the next comes in swinging: he goes under it, and comes up cutting
+      take.set(e2); march(d, e3, ...fx(-0.3, 17.0), 4.4).catch(() => {});
+      await march(d, e2, P.pos.x + (e2.pos.x - P.pos.x) * 0.25, P.pos.z + (e2.pos.z - P.pos.z) * 0.25, 4.8); loose(e2); e2.face = e2.angleTo(P); e2.startMove(e2.type.moves[0], 0.1);
+      await d.until(() => e2.st > e2.mv.wind - 0.25 || e2.dead);
+      { const dx = e2.pos.x - P.pos.x, dz = e2.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, sg = (P.pos.x - FORE.x) > 0 ? -1 : 1, rx = (-dz / l) * sg, rz = (dx / l) * sg; // past its shoulder, toward the middle of the court
+        P.face = Math.atan2(rx * 0.8 + (dx / l) * 0.6, rz * 0.8 + (dz / l) * 0.6); P.play(CL.roll, 0.06); SFX.roll(); FX.dust.emit(P.pos, 5, 1.2, 0xb8a37c, 0.4, { flat: 1, grav: -1, up: 0.4 });
+        const t0 = G.time, f = P.face, run = d.every(() => { const u = G.time - t0, sp = u < 0.36 ? 8.6 : lerp(8.6, 2.5, Math.min(1, (u - 0.36) / 0.2)); P.vel.set(Math.sin(f) * sp, 0, Math.cos(f) * sp); });
         await gw(0.56); run(); }
-      await turnTo(d, P, P.angleTo(c), 0.18);
-      P.play(CL.hs, 0.03); SFX.swing(ATK.hs.snd); await gw(ATK.hs.act[0] + 0.04); c.takeHit(ATK.hs, P, 999); G.slow = Math.max(G.slow, 0.55); await gw(1.0);
+      await turnTo(d, P, P.angleTo(e2), 0.14); await kill('ra', e2, { gap: 1.6 }); await gw(0.35);
+      // (iv) the last, at a run: he lets it come, and meets it with the heavy blow
+      take.set(e3); turnTo(d, P, P.angleTo(e3), 0.3).catch(() => {});
+      await march(d, e3, P.pos.x + (e3.pos.x - P.pos.x) * 0.5, P.pos.z + (e3.pos.z - P.pos.z) * 0.5, 5.2);
+      loose(e3); e3.face = e3.angleTo(P); e3.startMove(e3.type.moves[0], 0.1); await d.until(() => e3.st > e3.mv.wind - 0.45 || e3.dead); P.face = P.angleTo(e3);
+      P.play(CL.hs, 0.03); SFX.swing(ATK.hs.snd); await gw(ATK.hs.act[0] + 0.04);
+      e3.takeHit(ATK.hs, P, 999); G.hitstop = Math.max(G.hitstop, 0.12); G.slow = Math.max(G.slow, 0.7);
+      await gw(1.1); take.stop();
       // 5. Alone in the court. Behind him, rising, as he turns to the doors and the one cold light, and the last of them in the breach.
       // He walks out into the middle of the court, toward them, so the camera that is handed over has open court behind him (by the gate it stood in the wall).
       P.cineTrail = false; P.stop(0.25); P.state = 'loco'; P.calm = true; const go = stroll(d, ...fx(0, 8.4), 2.2, 5.5);
