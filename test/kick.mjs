@@ -1,6 +1,7 @@
 // The kick that puts the Usurper through the Door (the end of the `door` stage), from several places on the ward: the stage
 // is run quickly to round two, the Usurper and the captain are set where a fight might end, and he is brought to 1 hp there.
-// Shoots each beat as kick-<case>-<beat>.png and fails if the kick never lands or he never goes into the Door.
+// Shoots each beat as kick-<case>-<beat>.png and fails if the kick never lands, he never goes into the Door, or his sword
+// doesn't break in it.
 //   npm run build && node test/kick.mjs        (W=390 H=780 for a phone held upright; ONLY=corner for one case)
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -44,11 +45,13 @@ for (const [name, ux, uz, px, pz] of CASES) {
   const landed = await play(3, 'G.hitstop>0'); if (process.env.DEBUG) console.log(await page.evaluate(() => { const U = G.enemies[0], P = G.player; return { last: [G.extras[0].pos.x.toFixed(2), G.extras[0].pos.z.toFixed(2)], uFace: U.face.toFixed(2), toCaptain: U.angleTo(P).toFixed(2), pFace: P.face.toFixed(2), u: [U.pos.x.toFixed(2), U.pos.z.toFixed(2)], p: [P.pos.x.toFixed(2), P.pos.z.toFixed(2)], state: U.state }; })); await shot(`${name}-3-the-kick`); await play(0.25); await shot(`${name}-4-the-kick`);
   await play(0.4); await shot(`${name}-5-flung`); await play(0.9); await shot(`${name}-6-flung`);
   const taken = await play(6, 'G.level.flare>0.95'); await shot(`${name}-7-into-the-light`);
-  await play(3); await shot(`${name}-8-shut`);
+  await play(0.6); await shot(`${name}-7b-the-blade`); const shut = await play(4, 'G.level.doorU<0.1'); await shot(`${name}-7c-shut-on-it`); await play(0.35); await shot(`${name}-7d-pieces`);
+  const pieces = await page.evaluate(() => G.scene.children.some((c) => c.type === 'Group' && c.children.some((m) => m.userData && m.userData.v))); // the sword broke into pieces
+  await play(2.4); await shot(`${name}-8-shut`);
   const talk = await play(8, "document.getElementById('dlg').style.display==='block'"); await play(0.5); await shot(`${name}-9-talk`);
   const at = await page.evaluate(() => [G.player.pos.x.toFixed(2), G.player.pos.z.toFixed(2)]);
-  const ok = began && landed && taken && talk; if (!ok) bad++;
-  console.log(name.padEnd(9), ok ? 'ok' : 'FAILED', JSON.stringify({ began, landed, taken, talk, captainEndsAt: at }));
+  const ok = began && landed && taken && shut && pieces && talk; if (!ok) bad++;
+  console.log(name.padEnd(9), ok ? 'ok' : 'FAILED', JSON.stringify({ began, landed, taken, shut, pieces, talk, captainEndsAt: at }));
 }
 if (errors.length) bad++;
 await browser.close(); server.close(); process.exit(bad ? 1 : 0);

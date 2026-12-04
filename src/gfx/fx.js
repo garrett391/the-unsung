@@ -151,8 +151,9 @@ class Stains {
 }
 const ZERO = new T.Matrix4().makeScale(0, 0, 0), tmpM = new T.Matrix4(), tmpN = new T.Matrix4(), tmpC = new T.Color(), UPV = new V3(0, 1, 0);
 const tmpS = new V3();
-export const FX = { sparks: null, dust: null, blood: null, gouts: null, stains: null, puff: null, grit: null, shocks: [], beams: [] };
+export const FX = { sparks: null, dust: null, blood: null, gouts: null, stains: null, puff: null, grit: null, shocks: [], beams: [], glass: null };
 export function initFx() {
+  FX.glass = new T.Group(); G.scene.add(FX.glass);
   FX.sparks = new Parts(500, 0.22, true); FX.dust = new Parts(320, 0.5, false);
   FX.puff = new Parts(200, 2.5, false, 0.9, TEX.glow, true); // big soft billows that thin out (a raider bursting up out of the sand)
   // drops are small hard-edged beads, not soft glows, so they read as paint with the cel look
@@ -217,6 +218,48 @@ export function beam(from, to, color = 0x9ff0e0) {
   const b = { g, mats, from: from.clone(), to: to.clone(), u: 0, k: 1, t: 0, out: 0, end(sec = 0.5) { b.out = Math.max(0.01, sec); b.k0 = b.k; } };
   G.scene.add(g); FX.beams.push(b); return b;
 }
+// Glass that breaks and flies (the Usurper's sword, shut in the Door, Dec 2026). A piece is a small hard shard lit from within,
+// spinning as it goes. One that falls lies where it lands, still faintly lit. One sent `away` is thrown out, hangs a moment
+// (`hang`), and is then drawn off that way, quicker and quicker, trailing light, until it is gone (`life`). `breakGlass`
+// breaks a blade from `from` along `dir` for `len` metres into such pieces. Everything in FX.glass, including anything a stage
+// hands to it (`FX.glass.attach(obj)`: the sword itself, until it breaks), is cleared by clearGlass() (resetWorld).
+const SHARD_G = new T.ConeGeometry(1, 1, 3).scale(1, 1, 0.32), tmpG = new V3(), tmpH = new V3();
+const glassMat = (k) => new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.82, 0.74).multiplyScalar(k) });
+let GM_LIE = null, GM_FLY = null;
+export function glassPiece(p, v, o = {}) {
+  GM_LIE ||= glassMat(1.25); GM_FLY ||= glassMat(2.4);
+  const m = new T.Mesh(SHARD_G, o.away ? GM_FLY : GM_LIE), sz = o.size || 0.1; m.scale.set(sz * 0.32, sz, sz * 0.32); m.position.copy(p);
+  m.rotation.set(rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)); FX.glass.add(m);
+  m.userData = { v: v.clone(), spin: new V3(rnd(-14, 14), rnd(-14, 14), rnd(-14, 14)), age: 0, away: o.away ? o.away.clone().normalize() : null, hang: o.hang ?? 0.35,
+    life: o.life || 2.6, sp: 0, top: o.speed || 26, trail: o.trail || 0x9ff0e0, rest: false };
+  return m;
+}
+export function breakGlass(from, dir, len, o = {}) {
+  const n = o.n || 10, away = o.away ? (o.nAway ?? 4) : 0, kick = o.kick || new V3(), d = dir.clone().normalize();
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, flies = i >= n - away; // (the last pieces, toward the point, are the ones that go)
+    tmpH.copy(from).addScaledVector(d, t * len); tmpH.x += rnd(-0.03, 0.03); tmpH.y += rnd(-0.03, 0.03);
+    tmpG.copy(kick).multiplyScalar(rnd(0.6, 1.2)).addScaledVector(d, rnd(0.5, 2) * t).add(new V3(rnd(-1.6, 1.6), rnd(0.4, 2.4), rnd(-0.6, 0.6)));
+    glassPiece(tmpH, tmpG, { size: rnd(0.07, 0.17) * (o.scale || 1), away: flies ? new V3(o.away.x + rnd(-0.12, 0.12), o.away.y + rnd(-0.05, 0.1), o.away.z) : null, hang: 0.3 + (i % 3) * 0.12 });
+  }
+}
+export const clearGlass = () => { for (const c of [...FX.glass.children]) FX.glass.remove(c); };
+function updateGlass(dt) {
+  for (const m of [...FX.glass.children]) {
+    const u = m.userData; if (!u.v || u.rest) continue; u.age += dt;
+    if (u.away && u.age > u.hang) { // drawn off: speeding up along its way, trailing light
+      u.sp = Math.min(u.top, u.sp + 34 * dt); u.v.multiplyScalar(Math.exp(-6 * dt)).addScaledVector(u.away, u.sp * dt * 6);
+      const n = 1 + Math.min(3, Math.floor(u.v.length() * dt / 0.12)); tmpG.copy(u.v).multiplyScalar(dt / n);
+      for (let k = 0; k < n; k++) { tmpH.copy(m.position).addScaledVector(tmpG, -k); FX.sparks.emit(tmpH, 1, 0.05, u.trail, 0.45, { grav: 0, boost: 2.4 }); }
+      if (u.age > u.life) { FX.glass.remove(m); continue; }
+    } else if (u.away) u.v.multiplyScalar(Math.exp(-5 * dt)); // thrown out, and hanging
+    else u.v.y -= 9.8 * dt; // falling
+    m.position.addScaledVector(u.v, dt); m.rotation.x += u.spin.x * dt; m.rotation.y += u.spin.y * dt; m.rotation.z += u.spin.z * dt;
+    if (!u.away) { const fl = (GY ? GY(m.position.x, m.position.z) : 0) + 0.015;
+      if (m.position.y < fl) { m.position.y = fl; if (Math.abs(u.v.y) < 1.2) { u.rest = true; m.rotation.set(PI / 2 + rnd(-0.15, 0.15), 0, rnd(0, 6.3)); } // lying flat where it came down
+        else { u.v.y *= -0.25; u.v.x *= 0.45; u.v.z *= 0.45; u.spin.multiplyScalar(0.4); } } }
+  }
+}
 export const clearBeams = () => { for (const b of FX.beams) { G.scene.remove(b.g); for (const m of b.mats) m.dispose(); } FX.beams.length = 0; };
 export function updateFx(dt) {
   for (let i = FX.beams.length - 1; i >= 0; i--) {
@@ -226,6 +269,7 @@ export function updateFx(dt) {
     const fl = 0.85 + 0.1 * Math.sin(b.t * 31) + 0.05 * Math.sin(b.t * 67 + 1);
     for (const m of b.g.children) { const w = m.userData.r * (0.9 + 0.1 * Math.sin(b.t * 9 + m.userData.r * 40)); m.scale.set(w, len, w); m.material.opacity = m.userData.op * b.k * fl; }
   }
+  updateGlass(dt);
   FX.sparks.update(dt); FX.dust.update(dt); FX.puff.update(dt); FX.grit.update(dt); FX.blood.update(dt); FX.gouts.update(dt); FX.stains.update(dt);
   for (let i = FX.shocks.length - 1; i >= 0; i--) {
     const s = FX.shocks[i]; s.t += dt; const u = s.t / 0.45;

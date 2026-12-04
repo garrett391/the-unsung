@@ -103,6 +103,7 @@ if (at('door')) {
   await play(0.5); await shot('00b11-reels'); await play(0.45); await shot('00b11b-last-swing'); // he reels onto the ward and draws himself up for one more blow
   await play(10, { until: "G.hitstop>0" }); await shot('00b12-the-kick'); await play(0.25); await shot('00b12b-the-kick'); // the heel lands (shot in the freeze)
   await play(0.4); await shot('00b13-flung'); await play(10, { until: "G.level.flare>0.95" }); await shot('00b14-into-the-light'); // back through the doorway, and the light takes him
+  await play(10, { until: "G.level.doorU<0.1" }); await shot('00b15-shut-on-the-blade'); await play(0.35); await shot('00b16-the-pieces'); // the leaves shut on his sword, and its pieces go off up the hall
   await play(0.9); await shot('00c-sealing'); // the blood drawn off the floor into the glass
   await play(2.5); await shot('00d-sealed');
   await play(60, { tap: true, until: "G.level.site==='fore'" }); await play(3.2); await page.waitForTimeout(2000); await shot('00d2-the-court-runs-back'); // the war lifting off the court

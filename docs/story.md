@@ -189,8 +189,8 @@ What the player takes away: *I sealed him, and he has found a way back in.*
 
 What the player takes away: *every piece is his eye. Make the sword whole, end him, and don't trust whoever made it.*
 
-**Changes to what is built** (none made yet)
-- The kick: the sword breaks in the Door, and the sparks streak out over the restored court.
+**Changes to what is built**
+- The kick: the sword breaks in the Door, and the sparks streak out over the restored court. Built (4 Dec 2026): as the light takes him his sword is left lodged across the doorway, lit, the leaves shut on it and it breaks; most of it falls and lies before the Door, and the pieces toward the point fly off up the hall. Over the restored court five of them come out of the doors and go away over the walls. Nobody says what they are.
 - The Door's light: motes down the beam into him.
 - The tracks north: the piece in the rubble, and a card to close the book.
 - The Glassblower in the background of built chapters (a glass seller at the waystation's stall, a passer-by in the restored court, someone at the picket), so "You've seen me before" pays off on a replay.

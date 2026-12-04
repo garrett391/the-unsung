@@ -11,7 +11,7 @@ import { FRONT } from '../world/front.js';
 import { WASH, WAGONS, CASKS, WAREA } from '../world/wash.js';
 import { HOLLOW, HAREA, HDOOR, glassMan, onTrack } from '../world/hollow.js';
 import { PZ, C, P as pose, eClip } from '../actors/anim.js';
-import { FX, shock, clearBlood, blood, beam } from '../gfx/fx.js';
+import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece } from '../gfx/fx.js';
 import { coarse, opts } from '../core/input.js';
 import { makeStretchers } from './stretchers.js';
 import { CL } from '../actors/anim.js';
@@ -441,12 +441,34 @@ stage('door', {
     const at = new T.Vector3(door.x, 2.6, -27.6);
     SFX.boom(); G.shake = 0.4; G.level.flare = 1; shock(new T.Vector3(door.x, 0, -26.4), 4.5, 0x9ff0e0);
     FX.sparks.emit(at, 140, 8, 0x9ff0e0, 1.4, { grav: -1, spread: 1.2, boost: 2 });
+    // His sword stays out (owner, 4 Dec 2026; docs/story.md, The books): the Door takes only what was his, and the sword never
+    // was. He goes into the light with it still raised, so it is left jutting out of the doorway, the hilt in the light and the
+    // blade out over the ward. The leaves shut on the blade and it breaks: the hilt goes in with him, and the pieces are thrown
+    // out and away up the hall, out into the world, where they will be found.
+    U.root.updateMatrixWorld(true); const sw = U.rig.wTip.parent, tipJ = U.rig.wTip; FX.glass.attach(sw); // (the joint the whole sword hangs from, out of his hand and into the world)
     U.gone = true; G.boss = null; U.setVisible(false); U.yoff = 0; pull.end(0.25);
     playMusic('sealed', { loop: false, cross: 0, fade: 1.5 }); // it opens very quietly and builds through the sealing and the cards that follow
-    await d.wait(0.35); // and it shuts on him: the leaves slide back together and the seal is whole again
-    await d.tween(1.0, (u) => G.level.doorOpen(1 - u * u)); G.level.doorOpen(0);
+    // It is shot from the ward, from the side of the hall the captain isn't on, and it lies across the doorway away from the
+    // camera, so it is seen side on (straight out at the camera it was a line lost in the light), the far leaf shutting on it.
+    const sideX = P.pos.x > 0 ? -1.9 : 1.9, cam1 = best([0, 2.45, -27.5], [sideX * 0.8, 2.15, -24.9], [-sideX * 0.8, 2.15, -24.9]), sd0 = cam1[0] > 0 ? -1 : 1;
+    const sp0 = sw.position.clone(), sq0 = sw.quaternion.clone(), ss0 = sw.scale.clone(), bd = new T.Vector3(sd0 * 0.8, 0.35, 0.5).normalize(), hiltAt = new T.Vector3(-sd0 * 0.25, 2.1, -28.05);
+    const hiltQ = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), bd), cross = Math.abs(hiltAt.x + bd.x * (-27.7 - hiltAt.z) / bd.z); // (the hilt in the light; where the blade crosses the Door)
+    const bMat = U.rig.bladeMat, bCol0 = bMat.color.clone(), bLit = new T.Color(0.55, 1.5, 1.35); // (and its glass lit from within, against the light behind it)
+    let heldT = 0; const held = d.every((dt) => { heldT += dt; const e = Math.min(1, heldT / 0.5), k = e * e * (3 - 2 * e);
+      sw.position.lerpVectors(sp0, hiltAt, k); sw.quaternion.slerpQuaternions(sq0, hiltQ, k); sw.scale.copy(ss0).multiplyScalar(1 + 0.3 * k); sw.position.x += Math.sin(heldT * 53) * 0.006 * k; sw.position.y += Math.sin(heldT * 41) * 0.006 * k; bMat.color.lerpColors(bCol0, bLit, k); }); // and it shivers there
+    const snap = () => { held(); sw.updateMatrixWorld(true); const tip = tipJ.getWorldPosition(new T.Vector3()), hilt = sw.getWorldPosition(new T.Vector3()), dir = tip.clone().sub(hilt).normalize();
+      const b = hilt.clone().addScaledVector(dir, (-27.7 - hilt.z) / Math.max(0.2, dir.z)); FX.glass.remove(sw); // where the blade crosses the Door; the rest is behind the shut leaves
+      breakGlass(b, dir, b.distanceTo(tip), { n: 14, nAway: 6, scale: 1.6, kick: new T.Vector3(0, 0.8, 3.0), away: new T.Vector3(0, 0.12, 1) }); FX.sparks.emit(b, 30, 1.2, 0xffffff, 0.25, { grav: 0, boost: 3 }); // (a white flash where it goes)
+      FX.sparks.emit(b, 60, 4.5, 0x9ff0e0, 0.7, { vz: 2, boost: 2.2 }); FX.grit.emit(b, 40, 3, 0xc8fff2, 1.0, { vz: 1.5, up: 1 });
+      SFX.shatter(); G.hitstop = Math.max(G.hitstop, 0.08); G.shake = Math.max(G.shake, 0.3); G.level.flare = 1; };
+    await d.wait(0.4);
+    { const look = [sd0 * 0.45, 2.4, -27.5]; cam.shot(cam1, look); cam.shot([cam1[0] * 0.92, 2.1, cam1[2] - 0.3], look, 1.8); } // closer, on the blade in the doorway
+    await d.wait(0.35); // and it shuts on him: the leaves slide back together on the blade, and the seal is whole again
+    let broke = false; await d.tween(1.0, (u) => { G.level.doorOpen(1 - u * u); const e = G.level.doorU, w = 1.95 * e * e * (3 - 2 * e); if (!broke && w < cross + 0.05) { broke = true; snap(); } });
+    G.level.doorOpen(0); if (!broke) snap();
     SFX.boom(); G.shake = 0.3; G.level.flare = 1; FX.sparks.emit(SEAL, 50, 3, 0xffe2a0, 0.7, { boost: 2 });
-    cam.shot([low[0], 1.35, low[2] - 0.3], [0, 3.1, -27.8], 4); // up a little from the floor, over him, to the Door as it shuts (a fixed spot here could be where he stands)
+    await d.wait(0.8); // (the pieces go by, up the hall)
+    cam.shot([low[0], 1.35, low[2] - 0.3], [0, 3.1, -27.8], 4); // up a little from the floor, over him, to the shut Door (a fixed spot here could be where he stands)
     // What the seal costs: everything of his goes in with him. It is not run backwards (owner, 30 Nov 2026: it must not read
     // as time rewinding): motes stream into the glass, the blood is drawn off the floor into it and the stains fade where
     // they lie, and the captain's wounds, which were his doing, go too, so he is left clean and unhurt.
@@ -476,6 +498,10 @@ stage('door', {
     cam.shot(fx3(2.2, 5.4, 12.2), fx3(-0.4, 4.6, -13)); cam.shot(fx3(1.2, 4.6, 7.4), fx3(-0.2, 4.2, -13), 13); ui.fade(0, 1.6, PALE);
     const mote = new T.Vector3(), lift = d.every((dt) => { for (let i = 0; i < 7; i++) if (Math.random() < dt * 60) FX.sparks.emit(mote.set(FORE.x + rnd(-10, 10), rnd(0.1, 1.4), FORE.z + rnd(-12, 13)), 1, 0.4, 0x9ff0e0, 1.9, { grav: -1.6, vz: -5.5, spread: 0.1, boost: 2.6 }); });
     await d.wait(1.8); shock(new T.Vector3(FORE.x, 0, FORE.z - 11.5), 5, 0x9ff0e0);
+    // and, against all that goes in, a few bright things that come out of the doors and away over the walls: the pieces of his
+    // sword, off across the land (owner, 4 Dec 2026). Nobody says so; they are what the end of the tracks north finds.
+    [[-0.9, 0.45, 0.3], [0.85, 0.5, 0.25], [-0.3, 0.55, 0.8], [0.45, 0.4, 0.8], [0.1, 0.7, 0.6]].forEach(([x, y, z], i) => d.wait(0.15 + i * 0.22).then(() =>
+      glassPiece(new T.Vector3(FORE.x + rnd(-0.8, 0.8), rnd(2.5, 4), FORE.z - 12.2), new T.Vector3(0, 2, 2), { away: new T.Vector3(x, y, z), hang: 0, size: 0.15, speed: 22, life: 2.6 }), () => {}));
     const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u)));
     await d.wait(2.9); ui.fade(1, 0.5, PALE); await d.wait(0.55);
     G.level.setAfter(true); lift(); ui.fade(0, 1.6, PALE);
