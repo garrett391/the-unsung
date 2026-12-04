@@ -1604,6 +1604,24 @@ stage('caravan', {
         '<em>The well picket.</em>',
       ], TAP); ui.chronClose();
       wash(); forgetMusic(); preloadMusic('vigil', 'gait');
+      // ---- The sergeant, off duty (director's audit, Dec 2026, item 7): one quiet minute of his own before the tracks north, so
+      // that his death there is a man's and not a function's. At the whetstone by the palms he is putting an edge on a sword;
+      // then he is on his knees at the corporal's grave, and the sword lies on it: the corporal's, which nobody claimed. One line.
+      // Then the morning's orders, which end "get them home". Two lock-offs. The line is a draft.
+      { L.front.camp({ grave: true }); P.setVisible(false);
+        const sc = TYPES.sergeant.scale, [wx0, wz0] = L.front.lines.wheel, s0 = new Extra(TYPES.sergeant.look, ...fr(wx0, wz0), 0, { scale: sc }); s0.unbound = true;
+        s0.play(C(0.1, [0, pose({ neck: [0.3], shR: [-1.0, 0, 0.12], elR: [-0.55], shL: [-0.95, 0, -0.12], elL: [-0.6] }, SEAT(sc, 'lean'))]), 0.01);
+        let gt = 0.6; const grind = d.every((dt) => { if ((gt -= dt) > 0) return; gt = rnd(1.5, 2.3); SFX.charged(); FX.sparks.emit(new T.Vector3(...fr3(wx0 + 0.05, 0.78, wz0 + 0.62)), 7, 2.2, 0xffd9a0, 0.35, { up: 0.6 }); });
+        cam.hold(fr3(wx0 - 2.7, 1.15, wz0 - 1.3), fr3(wx0, 0.85, wz0 + 0.35), { lens: 0.8 }); /* (from his sword side: the shield is on the other arm) */ ui.fade(0, 2.2); await d.wait(6.0); grind();
+        // the grave
+        const gx = -4.6, gz = -52.4, sw = new T.Group(), steel = new T.MeshToonMaterial({ color: 0xc9ced4 }), dark = new T.MeshToonMaterial({ color: 0x3a2a1c });
+        { const bl = new T.Mesh(new T.BoxGeometry(0.05, 0.012, 0.82), steel); bl.position.z = 0.41; const gd = new T.Mesh(new T.BoxGeometry(0.2, 0.02, 0.03), steel), gp = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.17), dark); gp.position.z = -0.1; sw.add(bl, gd, gp); }
+        sw.position.set(...fr3(gx + 0.1, 0.3, gz - 0.35)); sw.rotation.y = 0.25; G.scene.add(sw); d.until(() => G.level.site !== 'front').then(() => G.scene.remove(sw), () => G.scene.remove(sw)); // (it lies there until they leave for the wash)
+        s0.place(...fr(gx + 1.05, gz + 0.1), -PI / 2 + 0.25); s0.play(C(0.1, [0, PZ.kneelBy]), 0.01); s0.lookP = 0.25;
+        P.setVisible(true); P.place(...fr(gx + 3.4, gz + 2.3), 0); P.face = P.angleTo(s0); P.calm = true;
+        cam.hold(fr3(gx + 0.4, 0.9, gz + 3.6), fr3(gx + 0.5, 0.55, gz), { lens: 0.85 }); await d.wait(3.6);
+        await d.talk([['Sergeant', 'Nobody came for his sword. ...It ought to have an edge on it, at least.']]); // (draft)
+        await d.wait(2.2); ui.fade(1, 1.4); await d.wait(1.6); s0.dispose(); G.extras.splice(G.extras.indexOf(s0), 1); P.place(...fr(2.2, -36.0), 0); }
       const sgt = new Extra(TYPES.sergeant.look, ...fr(0.9, -38.4), 0, { scale: TYPES.sergeant.scale }); sgt.watch = P; P.face = P.angleTo(sgt);
       S = squad([[...fr(4.6, -35.6), -2.4], [...fr(-0.8, -35.0), 2.6], [...fr(3.8, -33.8), -2.8], [...fr(3.7, -42.9), 2.6]]);
       L.front.camp({ grave: true }); camp(d, 'day'); // the post goes on about its morning behind them

@@ -235,7 +235,9 @@ await stopAt('picket');
 // The wash (excursion 1): open country again, at its own place.
 const walkW = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-330 + x, -120 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-330 + x}),G.player.pos.z-(${-120 + z}))<1.6` }); if (await page.evaluate(until)) break; } return r; };
 if (at('caravan')) { // the stripe at the picket, the old road, the stopped caravan and the drover under it; then the ambush in the narrows on the way back
-  await play(60, { tap: true, until: "G.talking" }); await play(1.0); await page.waitForTimeout(2500); await shot('1a-picket');
+  await play(60, { tap: true, until: "G.extras.length>0" }); await play(0.4); await page.waitForTimeout(2500); await shot('1a0-whetstone'); // the sergeant, off duty: the whetstone, then the corporal's grave
+  await play(60, { tap: true, until: "G.talking" }); await play(0.5); await shot('1a1-the-grave');
+  await play(60, { tap: true, until: dtxt('/salt caravan/') }); await play(1.0); await page.waitForTimeout(2500); await shot('1a-picket');
   await play(30, { tap: true, until: dtxt('/It was his/') }); await play(1.0); await shot('1b-the-stripe');
   await play(30, { tap: true, until: dtxt("/brother's/") }); await play(1.0); await shot('1c-corin');
   await play(30, { tap: true, until: dtxt('/getting used/') }); await play(1.0); await shot('1c2-corporal');
