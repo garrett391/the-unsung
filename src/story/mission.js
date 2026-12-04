@@ -1300,7 +1300,9 @@ stage('beacon', {
     // It burns. Out in the dunes they see it too, and break off; and the company, to the south, will have seen it.
     await settled(d, 1); P.controlEnabled = false; P.lock = null; P.calm = true; P.inv = 1e6; G.cinematic = true; ui.cinematic(true);
     L.front.light(true); SFX.flame(); SFX.boom(); G.shake = 0.2; for (const e of G.enemies) e.flee(); actOne(); preloadMusic('watch'); // the picket's track, for the night that follows
-    cam.shot(fr3(9, 1.6, 37), [L.front.beacon[0], L.front.top + 7, L.front.beacon[1]]); cam.shot(fr3(7, 1.5, 34.5), [L.front.beacon[0], L.front.top + 8, L.front.beacon[1]], 7);
+    // (audit) one wide, low and well back: the fire catching against the dusk at the top of the frame, and across the bottom of it the raiders running
+    { const [bx, bz] = L.front.beacon, mx = (P.pos.x + bx) / 2, mz = (P.pos.z + bz) / 2, a = Math.atan2(bx - P.pos.x, bz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), at = (k, y) => { const x = P.pos.x - dx * k + dz * 3, z = P.pos.z - dz * k - dx * 3; return [x, L.height(x, z) + y, z]; };
+      cam.shot(at(15, 1.0), [mx, L.front.top * 0.55, mz], 0, { lens: 1.25 }); cam.shot(at(13.5, 1.0), [mx, L.front.top * 0.6, mz], 7, { lens: 1.25 }); }
     await d.wait(4.2); rallyAll(); G.freezeAI = true;
     ui.fade(1, 0.6); await d.wait(0.7);
     P.place(...fr(16.4, 42.0), 0); P.face = P.angleTo(corp); P.state = 'loco'; P.stop(0.1);
@@ -1310,6 +1312,14 @@ stage('beacon', {
       ['Corporal', "It's burning. The company will have seen it."],
       ['Corporal', "Everyone under this rock is walking home. An hour ago I couldn't have said that."],
       ['Hale', 'That was him, Corporal. We just tried to keep up.'],
+    ]);
+    // (audit: the game in one frame) he has turned from it: his back to the man giving him the credit, his head down, and the fire he lit burning over his shoulder
+    { const [bx, bz] = L.front.beacon, a = Math.atan2(bx - P.pos.x, bz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), f0 = P.face;
+      P.face = a + PI - 0.35; P.lookP = 0.28; hale.face = hale.angleTo(P);
+      cam.hold([P.pos.x - dx * 2.9 - dz * 0.7, P.pos.y + 0.55, P.pos.z - dz * 2.9 + dx * 0.7], [P.pos.x + dx * 6, P.pos.y + 4.3, P.pos.z + dz * 6], { lens: 1.35 }); // low and wide, so the fire at the top of the tower is in the frame over him
+      await d.wait(3.0); P.face = f0; P.lookP = 0; }
+    cam.shot(fr3(13.2, 1.5, 44.2), fr3(18.0, 1.2, 43.4));
+    await d.talk([
       ['Corporal', "I saw. I'll be telling the captain about you, soldier."],
     ]);
     cam.shot(fr3(17.6, 1.2, 43.0), [boy.pos.x, boy.pos.y + 1.0, boy.pos.z]); cam.shot(fr3(17.4, 1.25, 42.8), [boy.pos.x, boy.pos.y + 1.0, boy.pos.z], 5);
@@ -1729,7 +1739,12 @@ stage('caravan', {
       // 2026: it took several times round to get all three. A find used to wait until nobody was speaking, so walking past one
       // during a line missed it. Now it counts the moment he is near, from further off, and what is said about it waits its turn.)
       const finds = [
-        { at: CASKS, r: 4.6, post: [8.8, 13.6], who: S.wren, lines: [['Wren', "Every cask stove in. They didn't drink it. They poured it out on the sand.", 4.2]] },
+        { at: CASKS, r: 4.6, post: [8.8, 13.6], who: S.wren, lines: [['Corin', 'Why pour it out?', 2.4], ['Wren', 'So nobody walks back.', 3.6]], // (drafts; audit: show it, then ask)
+          pic: async () => { const [cx, cz] = wa(...CASKS), y = L.height(cx, cz), a = Math.atan2(cx - P.pos.x, cz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a);
+            P.controlEnabled = false; G.cinematic = true; ui.cinematic(true); P.face = a; P.state = 'cine'; P.play(C(0.1, [0, PZ.kneelBy]), 0.5);
+            cam.hold([cx - dz * 3.0 - dx * 1.4, y + 2.6, cz + dx * 3.0 - dz * 1.4], [cx + 0.2, y, cz + 0.3], { lens: 1.0 }); await d.wait(2.2); // the wet sand under the broken casks, going dark
+            cam.hold([cx + dx * 2.4 + dz * 1.5, y + 1.0, cz + dz * 2.4 - dx * 1.5], [P.pos.x, P.pos.y + 0.75, P.pos.z], { lens: 0.8 }); await d.wait(1.9); // and him, down on a knee, looking at it across the stain
+            P.stop(0.3); P.state = 'loco'; G.cinematic = false; ui.cinematic(false); P.controlEnabled = true; cam.behind(); } },
         { at: [8.1, 10.4], r: 4.6, post: [8.6, 11.3], who: S.brann, lines: [['Brann', "Salt, cloth, oil, and not a sack opened. What kind of raider leaves the goods?", 4.4]] },
         { at: [3.0, 27.0], r: 6.5, post: [2.0, 27.9], who: S.hale, lines: [['Hale', 'All of them on foot, and the beasts led. North. Deeper in.', 3.8]] },
       ];
@@ -1747,7 +1762,7 @@ stage('caravan', {
         if (!marked && found < 3 && G.time - seekT > 20) { marked = finds.filter((f) => !f.done).sort((a, b) => far(a) - far(b))[0]; L.marker(...wa(...marked.at)); }
         for (const f of finds) if (!f.done && far(f) < f.r) {
           f.done = true; found++; seekT = G.time; if (marked) { marked = null; L.marker(null); } ui.objective(`Search the caravan (${found}/3)`); busy.add(f.who); f.who.postSp = 3.5; f.who.post = [...wa(...f.post), Math.atan2(f.at[0] - f.post[0], f.at[1] - f.post[1])];
-          telling++; told = told.then(async () => { await d.until(() => G.time > quiet); await lines(f.lines); }).then(() => { telling--; busy.delete(f.who); f.who.postSp = 1.5; f.who.roamT = G.time + 2; }, () => {});
+          telling++; told = told.then(async () => { await d.until(() => G.time > quiet); if (f.pic) await f.pic(); await lines(f.lines); }).then(() => { telling--; busy.delete(f.who); f.who.postSp = 1.5; f.who.roamT = G.time + 2; }, () => {});
         }
       });
       await d.until(() => found === 3 && !telling); look();
