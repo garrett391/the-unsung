@@ -13,7 +13,10 @@ const frac = (t) => (t.spare ? (t.hp - 1) / (t.maxHp - 1) : t.hp / t.maxHp);
 const bar = (id, v) => { $(id).style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; };
 // "{l}" in a hint becomes the right button name for this device.
 const fill = (s) => s.replace(/\{(\w+)\}/g, (_, a) => `<b>${label(a)}</b>`);
-const arrive = (el) => { el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); if (!G.auto) SFX.cue(); };
+// (Director's audit, Dec 2026, item 11: `G.quiet`, set by `resetWorld({ quiet: true })` or by a stage, takes the HUD out of a
+// scene that is about dread or grief: an objective arrives without its flash or its two notes, there is no waypoint pointer,
+// and no nameplates. The objective's text, hints and the bars still show.)
+const arrive = (el) => { if (G.quiet) return; el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); if (!G.auto) SFX.cue(); };
 // 'new' comes off once the arrival has played, so `#hud.focus>#obj.new` (index.html) keeps an objective that has only just arrived
 // out of a slowed tip's dimming (owner, 30 Nov 2026: at the waystation the objective, the roll's tip and his thought came together,
 // and the tip dimmed the objective before it had been read).
@@ -37,7 +40,7 @@ function plates() {
   };
   // Owner, 16 Nov 2026: good in a fight, distracting while walking about. So names and bars over his side only while a fight is on;
   // otherwise a name alone, and only over someone he is standing near.
-  if (G.running && !G.cinematic && !G.talking && P.root.visible) { // not under dialogue either, like the target bar
+  if (G.running && !G.cinematic && !G.talking && !G.quiet && P.root.visible) { // not under dialogue either, like the target bar; nor in a quiet scene
     const fight = G.enemies.some((e) => !e.dead && !e.hold);
     if (fight) {
       for (const a of G.allies) if (a.root.visible) show(a, a.type.name, a.soldier ? a.hp / a.maxHp : null, a.out);
@@ -69,7 +72,7 @@ function wayPoint() {
   const el = $('way'), w = G.level && G.level.way, P = G.player, cam = G.camera, W = innerWidth, H = innerHeight;
   const now = G.time, step = Math.min(0.25, Math.max(0, now - wp.t)); wp.t = now;
   if (!w) wp.kx = NaN; else if (!(Math.hypot(w.x - wp.kx, w.z - wp.kz) < 1)) { wp.kx = w.x; wp.kz = w.z; wp.wait = 0; } else if (fighting()) wp.wait = 0; else if (live()) wp.wait += step;
-  const d = w ? Math.hypot(w.x - P.pos.x, w.z - P.pos.z) : 0, show = !!w && live() && d > 3.5 && wp.wait >= G.wayDelay;
+  const d = w ? Math.hypot(w.x - P.pos.x, w.z - P.pos.z) : 0, show = !!w && live() && !G.quiet && d > 3.5 && wp.wait >= G.wayDelay;
   if (show !== wp.on) { el.style.opacity = show ? 1 : 0; if (show && !wp.on) wp.d = -1, wp.snap = true; wp.on = show; }
   if (!show) return;
   const via = route(P.pos, w), far = via && Math.hypot(via[0] - P.pos.x, via[1] - P.pos.z) > 2.5, tx = far ? via[0] : w.x, tz = far ? via[1] : w.z;

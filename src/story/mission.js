@@ -163,7 +163,7 @@ const hx = (x, z) => [HALLS.x + x, HALLS.z + z], hx3 = (x, y, z) => [HALLS.x + x
 stage('halls', {
   checkpoint: true,
   async run(d) {
-    ui.fade(1, 0); G.resetWorld({ site: 'halls', player: [...hx(0, -0.4), PI], corin: null });
+    ui.fade(1, 0); G.resetWorld({ site: 'halls', player: [...hx(0, -0.4), PI], corin: null, quiet: true }); // (quiet until the knight is dead: audit item 11)
     const P = G.player, L = G.level; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true; G.maxAtk = 1; preloadMusic('blade', 'sealed');
     const K = new Extra(LOOKS.knight, ...hx(-2.95, -25.2), PI / 2); K.play(C(0.1, [0, PZ.sit]), 0.01);
     const F = G.spawn('glassguard', ...hx(0.6, -13.4), { spare: true }); F.hold = true; // the first of them, standing over a soldier who is down and not yet dead
@@ -225,7 +225,7 @@ stage('halls', {
     // (Director's audit, Dec 2026, item 8: the thoughts are cut to four, and the rest are staged.) He used to think "Gone.
     // ...The Door, then." Now: his head stays bowed to her a beat too long; then it comes up, and he turns to the way down.
     P.lookY = clamp(wrap(P.angleTo(K) - P.face), -0.9, 0.9); P.lookP = 0.4; await d.wait(2.3); P.lookP = 0; P.lookY = 0; await d.wait(0.5); await d.wait(0.5); for (const e of back) { e.hold = false; e.cd = rnd(1.2, 2.0); } await turnTo(d, P, PI, 0.8); await d.wait(0.3); // (the guards are let go as his head comes up, so he still has control a few seconds before they reach him)
-    G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = PI; cam.behind(); P.controlEnabled = true; ui.objective('Cut your way down to the vault');
+    G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = PI; cam.behind(); P.controlEnabled = true; G.quiet = false; ui.objective('Cut your way down to the vault');
     await d.until(() => left() === 0);
     // The rotunda: they come out of the side passages, twice.
     await d.until(() => south(-33.5));
@@ -542,7 +542,7 @@ stage('door', {
 // open, the watch standing easy at it and people about their day. He crosses it and goes out by the gate.
 stage('ascent', {
   async run(d) {
-    ui.fade(1, 0); G.resetWorld({ site: 'halls', after: true, player: [...hx(0, -52.6), 0], corin: null });
+    ui.fade(1, 0); G.resetWorld({ site: 'halls', after: true, player: [...hx(0, -52.6), 0], corin: null, quiet: true });
     preloadMusic('well'); // the yard's theme, for the road cards
     const P = G.player; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true;
     const motes = d.every((dt) => { if (Math.random() < dt * 14) FX.dust.emit(new T.Vector3(P.pos.x + rnd(-3, 3), rnd(0.4, 4.5), P.pos.z + rnd(-2, 12)), 1, 0.12, 0xd8c8a8, 3.2, { grav: 0.05, spread: 0.3 }); }); // dust hanging in the light
@@ -554,7 +554,7 @@ stage('ascent', {
     { const [kx, kz] = hx(-2.95, -25.2); let ly = 0; const seat = d.every((dt) => { const dd = Math.hypot(kx - P.pos.x, kz - P.pos.z), want = dd < 6.5 && P.controlEnabled ? clamp(wrap(Math.atan2(kx - P.pos.x, kz - P.pos.z) - P.face), -1.15, 1.15) : 0; ly += (want - ly) * Math.min(1, dt * 3.5); P.lookY = ly; P.lookP = Math.abs(ly) * 0.22; });
       await d.until(() => P.pos.z > HALLS.z - 1.4); seat(); P.lookY = 0; P.lookP = 0; }
     P.controlEnabled = false; ui.fade(1, 2.2); await d.wait(2.4); motes();
-    G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [...fx(0, -15.4), 0], corin: null });
+    G.resetWorld({ site: 'fore', after: true, sky: 'evening', player: [...fx(0, -15.4), 0], corin: null, quiet: true });
     SFX.amb('birds', 0.3, 5); // (owner, 2 Dec 2026) birds in the restored court: a recording, quiet, under the music
     G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true;
     // (Owner, Nov 2026.) He can walk up to them. Nobody looks at him until he does; then they turn to him and go back to
@@ -1288,7 +1288,7 @@ stage('picket', {
     const give = () => { G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(); P.controlEnabled = true; };
 
     // ---- the night
-    ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'night', look: 'ranker', player: [...fr(3.6, -23.5), PI], corin: null }); G.carry = null; G.freezeAI = true; take();
+    ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'night', look: 'ranker', player: [...fr(3.6, -23.5), PI], corin: null, quiet: true }); G.carry = null; G.freezeAI = true; take();
     playMusic('watch', { cross: 3, fade: 3 }); // (owner, Nov 2026) "A Brother's Final Watch" from the walk in to the corporal, through his death and the morning; loops. ("Only the Wind Remains" was dropped, owner's call.)
     const corp = new Extra({ ...OFF, hair: 0x8a8680 }, ...fr(...loc(0, 0)), 0.4); corp.unbound = true; corp.play(C(0.1, [0, PZ.sit]), 0.01); // against the trough, facing the fire
     const boy = new Extra(BOY, ...fr(...loc(0.95, 0.25)), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.unbound = true; boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PZ.kneelBy]), 0.01);
@@ -1957,7 +1957,7 @@ stage('tracks', {
 
       // ---- the tracks, round the dunes and over the crest (owner, 24 Nov 2026: longer, and winding, so the door is not in sight from the start)
       const [sx, sz, sf] = onTrack(7.5), [wx, wz, wf] = onTrack(17); // they come in over the sand at the valley's mouth and walk in along it, west
-      G.resetWorld({ site: 'hollow', look: 'corporal', player: [...ho(sx, sz), sf], corin: null }); G.maxAtk = 2;
+      G.resetWorld({ site: 'hollow', look: 'corporal', player: [...ho(sx, sz), sf], corin: null, quiet: true }); G.maxAtk = 2;
       S = five(); // each in his place
       take(); G.freezeAI = false; P.walk = { x: HOLLOW.x + wx, z: HOLLOW.z + wz, sp: 2.2 };
       { const at = (s, side, y) => { const [x, z, f] = onTrack(s); return ho3(x - Math.cos(f) * side, y, z + Math.sin(f) * side); }; // (side: + to the right of the way)
@@ -1979,7 +1979,7 @@ stage('tracks', {
       await settled(d, 1); take(); G.freezeAI = true; ui.fade(1, 0.5); await d.wait(0.6);
       G.seenTracks = 1; // (a retry starts before the door)
     } else {
-      ui.fade(1, 0); G.resetWorld({ site: 'hollow', look: 'corporal', player: [...ho(...HERE), 0], corin: null }); G.maxAtk = 2; preloadMusic('hollow', 'gait', 'sealed'); deep('hollow');
+      ui.fade(1, 0); G.resetWorld({ site: 'hollow', look: 'corporal', player: [...ho(...HERE), 0], corin: null, quiet: true }); G.maxAtk = 2; preloadMusic('hollow', 'gait', 'sealed'); deep('hollow');
       S = five([0, 0, 0, 0, 0].map(() => [...ho(0, -4), 0])); take(); G.freezeAI = true;
     }
 
