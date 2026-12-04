@@ -369,7 +369,7 @@ stage('door', {
     const side = (x, off) => (Math.abs(x + off) <= Math.abs(x - off) ? 1 : -1); // which way to step a camera off a line so it stays nearer the middle of the hall
     const go = async (x, z, sp, max) => { const w = (P.walk = { x, z, sp }), t0 = G.time; await d.until(() => P.walk !== w || Math.hypot(P.pos.x - x, P.pos.z - z) < 0.2 || G.time - t0 > max); if (P.walk === w) P.walk = null; };
     const turn = (c, to, dur) => { const f0 = c.face, df = wrap(to - f0); return d.tween(dur, (u) => { c.face = wrap(f0 + df * u * u * (3 - 2 * u)); }); };
-    ui.objective(''); P.controlEnabled = false; P.lock = null; P.inv = 1e6; P.buf.a = ''; G.cinematic = true; ui.cinematic(true); G.freezeAI = true; G.slow = 0.8; G.shake = 0.15; wall = -12.2; stopMusic(2.5); // and the music stops with him
+    ui.objective(''); P.controlEnabled = false; P.lock = null; P.inv = 1e6; P.buf.a = ''; G.cinematic = true; ui.cinematic(true); ui.letterbox(true); G.freezeAI = true; G.slow = 0.8; G.shake = 0.15; wall = -12.2; stopMusic(2.5); // and the music stops with him
     U.open = false; U.vel.set(0, 0, 0); U.trailOn = false; U.yoff = 0; U.stagDur = 1e9; U.set('stagger'); U.hurtAmt = 0.3; U.play(CL.kneel, 0.25); // to his knees, the sword hand on the floor
     { const nx = (P.pos.x - U.pos.x) / (flat(P, U) || 1), nz = (P.pos.z - U.pos.z) / (flat(P, U) || 1); const sd = side(U.pos.x + nx * 3.2, -nz * 2.6), at = (f, l) => [U.pos.x + nx * f - nz * l, 1.3, U.pos.z + nz * f + nx * l];
       cam.shot(pick(at(3.2, 2.6 * sd), at(3.2, -2.6 * sd), at(4.6, 1.7 * sd), at(4.6, -1.7 * sd), at(5.4, 0)), [U.pos.x, 0.95, U.pos.z], 1.8); }
@@ -467,7 +467,7 @@ stage('door', {
     await d.wait(0.75); rumble();
     U.stop(0.3); U.set('circle'); U.hurtAmt = 0.55; U.eyeK = 1.5; U.phase2 = true; U.cd = 1.3; U.hp = Math.max(U.hp, U.maxHp * 0.6); // up again, straighter, and angrier
     P.face = P.angleTo(U); wall = Math.max(VAULT, P.pos.z + 0.05);
-    G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true; P.inv = 0; G.freezeAI = false; G.boss = U;
+    G.cinematic = false; ui.cinematic(false); ui.letterbox(false); cam.behind(); P.controlEnabled = true; P.inv = 0; G.freezeAI = false; G.boss = U;
     // Round two (owner, Nov 2026): he gets up as often as he is cut down. The knight said what holds him:
     // it ends only if he is brought down on the ward before the Door. Anywhere else the glass has him up
     // again, in play, with less left in him. A thought says so, the objective names the Door and the ward pulses.
@@ -486,7 +486,7 @@ stage('door', {
       U.set('circle'); U.hurtAmt = 0.55; U.cd = 0.8;
     }
     // the sealing
-    keep(); beat(); shy(); offHit(); ui.objective(''); ui.thought(''); P.controlEnabled = false; P.lock = null; P.inv = 1e6; G.freezeAI = true; G.cinematic = true; ui.cinematic(true);
+    keep(); beat(); shy(); offHit(); ui.objective(''); ui.thought(''); P.controlEnabled = false; P.lock = null; P.inv = 1e6; G.freezeAI = true; G.cinematic = true; ui.cinematic(true); ui.letterbox(true);
     // (Owner, 3 Dec 2026: a kick into the Door, "something sick".) The last blow sends him reeling back onto the ward. He draws
     // himself up, the glass sword high, for one more blow, and the captain puts a running kick into his breastplate before it can
     // fall: he folds over the heel and goes back through the open Door in the air, and its light catches him and takes him in.
@@ -603,7 +603,7 @@ stage('door', {
     // war left it, the war lifts off it in motes that go in at the doors, the smoke drains from the same evening sky, and under a
     // wash of the glass's light it stands whole. A few bright pieces of his sword come out of the doors and away over the walls.
     await d.wait(2.4); ui.fade(1, 1.4, PALE); await d.wait(1.5);
-    G.resetWorld({ site: 'fore', sky: ['ember', 'evening'], player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
+    G.resetWorld({ site: 'fore', sky: ['ember', 'evening'], player: [FORE.x, FORE.z - 15.6, 0], corin: null }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true); ui.letterbox(true);
     cam.shot(fx3(2.2, 5.4, 12.2), fx3(-0.4, 4.6, -13)); cam.shot(fx3(1.2, 4.6, 7.4), fx3(-0.2, 4.2, -13), 13); ui.fade(0, 1.6, PALE);
     const mote = new T.Vector3(), lift = d.every((dt) => { for (let i = 0; i < 7; i++) if (Math.random() < dt * 60) FX.sparks.emit(mote.set(FORE.x + rnd(-10, 10), rnd(0.1, 1.4), FORE.z + rnd(-12, 13)), 1, 0.4, 0x9ff0e0, 1.9, { grav: -1.6, vz: -5.5, spread: 0.1, boost: 2.6 }); });
     await d.wait(1.8); shock(new T.Vector3(FORE.x, 0, FORE.z - 11.5), 5, 0x9ff0e0);
@@ -617,7 +617,7 @@ stage('door', {
     // (x ±2.9, z -12.3), along the runner's foot (owner, 1 Dec 2026: he used to walk through the tubs); the soldier stands clear of it.
     new Extra(LOOKS.scribe, FORE.x + 6.2, FORE.z - 10.7, -PI / 2).go(FORE.x - 6.6, FORE.z - 10.7, 1.4); new Extra(LOOKS.line, FORE.x - 1.9, FORE.z - 12.1, 0.5);
     await sky; await d.wait(3.2);
-    ui.fade(1, 1.8); await d.wait(2.0); P.setVisible(true);
+    ui.fade(1, 1.8); await d.wait(2.0); ui.letterbox(false); P.setVisible(true);
   },
 });
 
@@ -721,7 +721,7 @@ stage('waystation', {
     guard.play(C(0.1, [0, pose({ neck: [0.5, 0.15, 0], chest: [0.12], spine: [0.1] }, guard.cur)]), 0.01); // the one man on the gate: his back to the road, dozing on his feet
     const loot = [[6.2, 4.3, 1.45], [5.6, -1.2, 1.8], [-6.6, 9.3, -0.9]]; // at the stall, the cart and the carter's load // where the first three stand over the goods, and which way they face
     if (!G.seenWay) {
-      G.seenWay = true;
+      G.seenWay = true; ui.letterbox(true); // (a turning point: the bars, as in the opening)
       // The end of a working day. He crosses the yard, and nobody looks at him.
       cam.shot(wy3(-6.4, 2.3, -10.4), wy3(0.6, 1.5, -2)); cam.shot(wy3(-5.6, 2.0, -8.8), wy3(1.2, 1.5, 0), 7); ui.fade(0, 2.4); playMusic('well', { cross: 2, fade: 2.5 }); // the yard's own quiet theme // from beside the house door, past the awning post, up the yard to the gate
       stroll(d, ...wy(2.4, -2.2), 1.25, 9).catch(() => {});
@@ -789,7 +789,7 @@ stage('waystation', {
       for (const [x, z, f] of loot) { const e = G.spawn('raider', ...wy(x, z)); e.face = f; R.push(e); }
       playMusic('granite', { cross: 1, fade: 2 }); ui.fade(0, 0.8);
     }
-    P.flashCol = [1, 0.15, 0.1]; G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = P.angleTo(R[0]); cam.behind(-PI / 2); P.controlEnabled = true; G.freezeAI = false; for (const e of R) e.cd = rnd(1.4, 2.6); // from the west, looking across him to the stall: straight behind him is the gate's leaf, which filled a phone's screen (owner, Nov 2026)
+    P.flashCol = [1, 0.15, 0.1]; G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; P.face = P.angleTo(R[0]); cam.behind(-PI / 2); P.controlEnabled = true; G.freezeAI = false; for (const e of R) e.cd = rnd(1.4, 2.6); // from the west, looking across him to the stall: straight behind him is the gate's leaf, which filled a phone's screen (owner, Nov 2026)
     // It comes back to him (owner, Nov 2026: the sword in his hand is where the roll and the heavy blow
     // are taught, as things remembered). One raider comes for him while the others are still at the
     // goods; each skill, the first time he uses it, returns with a flash and its name. Once, not on a retry.
@@ -1308,7 +1308,7 @@ stage('beacon', {
     await d.until(() => H.progress >= 1);
     stop(); ui.holdBar(false); G.hold = null; ui.hint(''); ui.objective('');
     // It burns. Out in the dunes they see it too, and break off; and the company, to the south, will have seen it.
-    await settled(d, 1); P.controlEnabled = false; P.lock = null; P.calm = true; P.inv = 1e6; G.cinematic = true; ui.cinematic(true);
+    await settled(d, 1); P.controlEnabled = false; P.lock = null; P.calm = true; P.inv = 1e6; G.cinematic = true; ui.cinematic(true); ui.letterbox(true);
     // (Owner, 6 Dec 2026: show it being lit.) Close under the head of the tower: sparks in the iron basket, a small flame, and it
     // climbs to the full fire in a couple of seconds. Then the wide.
     { const [bx, bz] = L.front.beacon, y = L.front.top + 9.45, p = new T.Vector3(bx, y + 0.3, bz); cam.shot([bx + 6.0, y - 2.2, bz + 7.0], [bx, y + 0.9, bz], 0, { lens: 0.75 }); cam.shot([bx + 5.4, y - 2.0, bz + 6.3], [bx, y + 1.3, bz], 5, { lens: 0.75 });
@@ -1319,7 +1319,7 @@ stage('beacon', {
     { const [bx, bz] = L.front.beacon, mx = (P.pos.x + bx) / 2, mz = (P.pos.z + bz) / 2, a = Math.atan2(bx - P.pos.x, bz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), at = (k, y) => { const x = P.pos.x - dx * k + dz * 3, z = P.pos.z - dz * k - dx * 3; let h = L.height(x, z); for (let i = 1; i <= 12; i++) h = Math.max(h, L.height(x + (P.pos.x - x) * i / 12, z + (P.pos.z - z) * i / 12)); return [x, h + y, z]; };
       cam.shot(at(15, 1.5), [mx, L.front.top * 0.55, mz], 0, { lens: 1.25 }); cam.shot(at(13.5, 1.5), [mx, L.front.top * 0.6, mz], 7, { lens: 1.25 }); }
     await d.wait(4.2); rallyAll(); G.freezeAI = true;
-    ui.fade(1, 0.6); await d.wait(0.7);
+    ui.fade(1, 0.6); await d.wait(0.7); ui.letterbox(false);
     P.place(...fr(16.4, 42.0), 0); P.face = P.angleTo(corp); P.state = 'loco'; P.stop(0.1);
     for (const [a, x, z] of [[hale, 12.4, 40.0], [brann, 15.0, 38.6], [p1, 16.8, 46.6]]) { a.place(...fr(x, z), 0); a.face = a.angleTo(corp); a.post = [...fr(x, z), a.face]; a.set('loco'); a.stop(0.1); }
     cam.shot(fr3(12.6, 1.7, 44.4), fr3(18.0, 1.4, 43.4)); cam.shot(fr3(13.2, 1.5, 44.2), fr3(18.0, 1.2, 43.4), 9); ui.fade(0, 0.8); await d.wait(1.0);
@@ -2148,7 +2148,7 @@ stage('tracks', {
     G.maxAtk = 2; ui.objective(''); await d.wait(1.6); rallyAll(); await settled(d);
 
     // ---- one of them gets up once more
-    take(); G.freezeAI = true; hush(); ui.fade(1, 0.5); await d.wait(0.6); stopMusic(2.5); // (audit item 12: no music tells it before it happens. "Beneath the Sealed Glass" comes after "It's just cold.")
+    take(); ui.letterbox(true); G.freezeAI = true; hush(); ui.fade(1, 0.5); await d.wait(0.6); stopMusic(2.5); // (audit item 12: no music tells it before it happens. "Beneath the Sealed Glass" comes after "It's just cold.")
     toMarks(); for (const e of G.enemies) if (Math.hypot(e.pos.x - HOLLOW.x, e.pos.z - HOLLOW.z - 1) < 4.5) e.setVisible(false); // (none lying on the marks)
     { const k = G.allies.indexOf(S.sgt); if (k >= 0) G.allies.splice(k, 1); S.sgt.dispose(); }
     const sg = new Extra(SGT, ...ho(...MARKS.sgt), 0, { scale: SSC }); sg.face = sg.angleTo(P); sg.watch = P;
@@ -2226,10 +2226,10 @@ stage('tracks', {
     { const [bx2, bz2] = RB.at; cam.shot(ho3(bx2 + 1.1, 1.35, bz2 - 1.0), ho3(bx2, 0.03, bz2), 0, { lens: 0.7 }); cam.shot(ho3(bx2 + 0.92, 1.15, bz2 - 0.85), ho3(bx2, 0.03, bz2), 6, { ease: 'out' }); } // at his feet: this one is not a splinter. The point of a blade
     await d.wait(1.5); await d.tween(1.3, (u) => RB.sword(u)); await d.wait(2.4);
     // the Door, far away: shut, sealed, and behind its glass, him, looking out
-    G.resetWorld({ player: [0, -17, PI], corin: null, gate: 'door' }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
+    G.resetWorld({ player: [0, -17, PI], corin: null, gate: 'door' }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true); ui.letterbox(true);
     L.shade(1, 0); cam.hold([-0.45, 1.5, -22.6], [0.42, 1.98, -27.8], { lens: 0.6 }); if (G.warm) G.warm();
     await d.wait(0.9); await d.tween(1.1, (u) => L.shade(1, u)); await d.wait(2.3);
-    ui.fade(1, 0); await d.wait(2.2); P.setVisible(true);
+    ui.fade(1, 0); await d.wait(2.2); ui.letterbox(false); P.setVisible(true);
     // Book One ends here (director's audit, Dec 2026, item 5; it used to run on into the first night at the ruins). One card: the
     // official record, which is wrong, and the player knows it. That is what "unsung" means. (Drafts.)
     await d.chronicle('Report of the Western Watch', [
