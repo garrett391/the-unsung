@@ -9,7 +9,7 @@ import { HALLS } from '../world/halls.js';
 import { FORE } from '../world/forecourt.js';
 import { FRONT } from '../world/front.js';
 import { WASH, WAGONS, CASKS, WAREA } from '../world/wash.js';
-import { HOLLOW, HAREA, HDOOR, glassMan, onTrack } from '../world/hollow.js';
+import { HOLLOW, HAREA, HDOOR, glassMan, glassClimb, onTrack } from '../world/hollow.js';
 import { PZ, C, P as pose, eClip } from '../actors/anim.js';
 import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece, clearGlass } from '../gfx/fx.js';
 import { coarse, opts } from '../core/input.js';
@@ -83,6 +83,9 @@ function beadShot(c, dur = 6) {
   cam.shot(at(1.1, -0.62, 1.5), at(0.24, 0.14, 1.2)); cam.shot(at(0.95, -0.54, 1.47), at(0.24, 0.14, 1.2), dur); // (from his sword side: the shield hangs on the other arm, and would hide the hand)
 }
 G.bead = { takeOut, putAway, beadShot }; // (for tests)
+// An insert (direction pass, 2.3): cut to a detail and hold it. While it holds, `o.during` may move figures who are out of the
+// shot, which is what a dip to black used to be for. `o` also takes the camera's lens and hand.
+async function insert(d, pos, look, secs, o = {}) { cam.hold(pos, look, o); if (o.during) o.during(); await d.wait(secs); }
 // The lock button with nobody to lock on to brings the camera round behind him (cam.recenter; owner, 30 Nov 2026). Said once,
 // a beat after control, somewhere nothing is going to hurt him; it goes when he tries it, after twelve seconds, or when
 // `gone()` says the walk is over. It was in the walk back up, the most wordless scene of the prologue (audit item 14), and is

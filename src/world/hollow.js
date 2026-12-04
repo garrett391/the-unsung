@@ -80,6 +80,14 @@ function glassFigure(look, pose, scale, lvl, mGl) {
 }
 // Someone turned wholly to glass in the pose he died in (the stage sets one where the sergeant knelt).
 export const glassMan = (look, pose, scale) => glassFigure(look, pose, scale, 9, mGlassFig());
+// Glass that climbs (direction pass, 2.5): the same figure baked at six levels, shins to all of him, one shown at a time.
+// `.set(u)`, u from 0 to 1, shows how far up it has got. Six bakes of a figure is a lot of triangles: make it only for the
+// scene that needs it, in `hollow.temp`, which is cleared with the site.
+export function glassClimb(look, pose, scale) {
+  const g = new T.Group(), LV = [0.2, 0.5, 0.8, 1.1, 1.4, 9], mat = mGlassFig(), bakes = LV.map((l) => { const b = glassFigure(look, pose, scale, l, mat); b.visible = false; g.add(b); return b; });
+  g.set = (u) => { const i = Math.min(LV.length - 1, Math.floor(clamp(u, 0, 1) * LV.length)); bakes.forEach((b, k) => { b.visible = k === i; }); };
+  g.set(0); return g;
+}
 
 export function buildHollow(scene, kit) {
   const g = new T.Group(); g.position.set(HOLLOW.x, 0, HOLLOW.z); scene.add(g);

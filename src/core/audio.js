@@ -230,7 +230,7 @@ export const SFX = {
   die: () => noise(0.7, 0.22, 2600, 160, 'bandpass', 0.5),
   amb: ambience,
   cue: () => { tone(587, 0.34, 'sine', 0.13); tone(880, 0.5, 'sine', 0.105, null, 0.1); }, // a new objective or hint: two soft notes (owner, 2 Dec 2026: louder; it was hard to hear) (owner, 2 Dec 2026: kept over a recorded tick of steel, which was a downgrade; a struck gong or cymbal might do, and the Sonniss picks have none)
-  blip: () => noise(0.035, 0.05, 1800, 1400, 'bandpass', 1.5),
+  blip: (k = 1) => noise(0.035, 0.05 * k, 1800, 1400, 'bandpass', 1.5),
   learn: () => { tone(98, 0.9, 'triangle', 0.16, 96); tone(147, 0.9, 'triangle', 0.08, 145, 0.04); noise(0.3, 0.12, 200, 90, 'lowpass'); },
   fall: () => { [294, 247, 196, 147].forEach((f, i) => tone(f, 0.8, 'triangle', 0.1, null, i * 0.22)); },
   dawn: () => { [262, 330, 392, 523, 659].forEach((f, i) => tone(f, 2.2, 'sine', 0.08, null, i * 0.35)); },

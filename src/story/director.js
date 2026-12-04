@@ -1,5 +1,5 @@
 import { G } from '../core/game.js';
-import { SFX } from '../core/audio.js';
+import { SFX, musicVol } from '../core/audio.js';
 import { ui } from '../ui/hud.js';
 
 // Lets a stage be written as a straight-line async script:
@@ -27,15 +27,19 @@ export class Director {
   }
   confirmed() { if (G.auto) return true; if (G.confirm) { G.confirm = false; return true; } return false; }
   async talk(lines) {
-    const p = G.player, was = p.controlEnabled; p.controlEnabled = false; G.talking = true;
-    for (const [who, text, pre] of lines) { // pre: a function run as the line comes up (a cut to whoever says it)
+    // (Direction pass, Dec 2026, 2.2 and 2.4.) A line `[null, seconds]` is a beat: the box goes, nothing can be tapped, and the
+    // scene waits that long. The blip is heard only when the speaker changes, at half what it was; a fourth field
+    // `{ quiet: true }` leaves it out. Music is brought down to 60% under spoken lines in a cutscene and comes back after.
+    const p = G.player, was = p.controlEnabled; p.controlEnabled = false; G.talking = true; let last = null; const duck = G.cinematic && !G.auto; if (duck) musicVol(0.6, 0.5);
+    for (const [who, text, pre, o] of lines) { // pre: a function run as the line comes up (a cut to whoever says it)
+      if (who == null) { ui.hideDialogue(); await this.wait(text); continue; }
       if (typeof pre === 'function') pre();
-      ui.showLine(who, text); SFX.blip(); G.confirm = false;
+      ui.showLine(who, text); if (who !== last && !(o && o.quiet)) SFX.blip(0.5); last = who; G.confirm = false;
       if (G.auto) { await this.wait(0.03); continue; }
       await this.wait(0.15);
       await this.until(() => { if (!this.confirmed()) return false; if (!ui.lineDone) { ui.completeLine(); return false; } return true; });
     }
-    ui.hideDialogue(); G.confirm = false; G.talking = false; p.controlEnabled = was; p.buf.a = '';
+    ui.hideDialogue(); G.confirm = false; G.talking = false; p.controlEnabled = was; p.buf.a = ''; if (duck) musicVol(1, 1.2);
     G.pressOkT = G.time + 0.25; // the click that closed the dialogue shouldn't also swing
   }
   async chronicle(head, lines, tap) {

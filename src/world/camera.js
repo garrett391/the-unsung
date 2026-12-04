@@ -9,24 +9,56 @@ export const cam = { yaw: PI, pitch: 0.3, pos: new T.Vector3(0, 3, -8), look: ne
 const cDes = new T.Vector3(), cLook = new T.Vector3();
 
 // Hold a fixed shot; with dur > 0 it eases there from wherever the camera is.
-cam.shot = (pos, look, dur = 0) => {
-  cam.swing = null; cam.cine = { p0: cam.pos.clone(), l0: cam.look.clone(), p1: new T.Vector3(...pos), l1: new T.Vector3(...look), t: 0, dur };
-  if (!dur) { cam.pos.copy(cam.cine.p1); cam.look.copy(cam.cine.l1); }
+// The grammar for cutscenes (direction pass, Dec 2026, section 2.1). `o` is optional, and the old two-call idiom
+// (`shot(a, b); shot(c, d, secs)`: a cut, then a drift) works as it did.
+//   o.ease: 'smooth' (the default), 'in', 'out', 'linear'. A push-in eases out; a reveal eases in and out.
+//   o.lens: a multiplier on the screen's own field of view (54 wide, 66 upright): 0.6 to 0.75 a long lens, 1.2 a wide one.
+//   o.hand: handheld drift, 0.01 to 0.04: slow sines on position and look, never per-frame noise. For tense scenes only.
+// A cut (dur 0) with no lens or hand given has neither; a move (dur > 0) keeps what the shot before it had.
+//   cam.hold(pos, look, o): a lock-off. The default for dialogue.
+//   cam.pan(pos, look0, look1, dur, o): the camera stays and the look turns: a reveal.
+//   cam.follow(fig, off, lookOff, o): worked out each frame from a figure: off and lookOff are [x, y, z] from its feet in the
+//     world, or with o.facing [to its left, up, ahead]; o.dur eases in from the shot before.
+// Rules: lock off unless something motivates a move; one push-in a scene at most; cut on action; consequence wide, intent
+// close; hold 1.5 to 3 s after the last line before a fade.
+const EASES = { smooth: sstep, in: (u) => u * u, out: (u) => 1 - (1 - u) * (1 - u), linear: (u) => u };
+cam.lens = 1; cam.hand = 0;
+cam.shot = (pos, look, dur = 0, o = {}) => {
+  cam.swing = null;
+  cam.cine = { p0: cam.pos.clone(), l0: cam.look.clone(), p1: new T.Vector3(...pos), l1: new T.Vector3(...look), t: 0, dur, ease: EASES[o.ease] || sstep,
+    k0: cam.lens, k1: o.lens ?? (dur ? cam.lens : 1), h0: cam.hand, h1: o.hand ?? (dur ? cam.hand : 0) };
+  if (!dur) { cam.pos.copy(cam.cine.p1); cam.look.copy(cam.cine.l1); cam.lens = cam.cine.k1; cam.hand = cam.cine.h1; }
 };
-cam.release = () => { cam.cine = null; };
+cam.hold = (pos, look, o) => cam.shot(pos, look, 0, o);
+cam.pan = (pos, look0, look1, dur, o) => { cam.shot(pos, look0, 0, o); cam.shot(pos, look1, dur, o); };
+cam.follow = (fig, off, lookOff, o = {}) => { cam.shot(cam.pos.toArray(), cam.look.toArray(), o.dur || 0, o); cam.cine.follow = { fig, off, lookOff, facing: !!o.facing }; if (!o.dur) { cam.cine.dur = 0; followTo(cam.cine); cam.pos.copy(cam.cine.p1); cam.look.copy(cam.cine.l1); } };
+function followTo(c) {
+  const { fig, off, lookOff, facing } = c.follow, s = facing ? Math.sin(fig.face) : 0, k = facing ? Math.cos(fig.face) : 1, at = (v, [x, y, z]) => v.set(fig.pos.x + (facing ? k * x + s * z : x), fig.pos.y + y, fig.pos.z + (facing ? -s * x + k * z : z));
+  at(c.p1, off); at(c.l1, lookOff);
+}
+const fovOf = (k) => (innerWidth < innerHeight ? 66 : 54) * k, setLens = (k) => { const f = fovOf(k), c = G.camera; if (c && Math.abs(c.fov - f) > 0.01) { c.fov = f; c.updateProjectionMatrix(); } };
+let ct = 0; const wob = (a, b, ph) => Math.sin(ct * 6.283 * a + ph) + 0.6 * Math.sin(ct * 6.283 * b + ph * 2.3);
+cam.release = () => { cam.cine = null; cam.lens = 1; cam.hand = 0; };
 // The lock button with nothing to lock on to (owner, 30 Nov 2026): swing round behind him, to the way his body faces, in about a
 // quarter of a second. Moving the camera by hand calls it off.
 cam.recenter = () => { cam.swing = { yaw: G.player.face + PI, t: G.time }; };
 // Behind him, or (yaw) on a given side of him, for when what is behind him is a wall or a gate leaf.
-cam.behind = (yaw) => { cam.cine = null; cam.swing = null; cam.yaw = yaw == null ? G.player.face + PI : yaw; cam.pitch = 0.3; updateCamera(0, true); };
+cam.behind = (yaw) => { cam.cine = null; cam.lens = 1; cam.hand = 0; cam.swing = null; cam.yaw = yaw == null ? G.player.face + PI : yaw; cam.pitch = 0.3; updateCamera(0, true); };
 
 export function updateCamera(dt, snap) {
   const camera = G.camera, sh = G.shake;
   if (cam.cine) {
-    const c = cam.cine; c.t += dt; const u = c.dur ? sstep(Math.min(1, c.t / c.dur)) : 1;
-    cam.pos.lerpVectors(c.p0, c.p1, u); cam.look.lerpVectors(c.l0, c.l1, u);
-    camera.position.set(cam.pos.x + rnd(-sh, sh), cam.pos.y + rnd(-sh, sh), cam.pos.z + rnd(-sh, sh)); camera.lookAt(cam.look); return;
+    const c = cam.cine; c.t += dt; ct += dt; const u = c.dur ? c.ease(Math.min(1, c.t / c.dur)) : 1;
+    if (c.follow) followTo(c);
+    cam.pos.lerpVectors(c.p0, c.p1, u); cam.look.lerpVectors(c.l0, c.l1, u); cam.lens = lerp(c.k0, c.k1, u); cam.hand = lerp(c.h0, c.h1, u); setLens(cam.lens);
+    // Shake in a scene is weight, not video jitter: a few quick sines under the same G.shake (play's own shake, below, is untouched).
+    // Handheld is slower and stays: the camera breathes, and the look wanders a little more than the body.
+    const h = cam.hand, sx = sh * 0.8 * wob(9.1, 13.3, 0.4) + h * wob(0.37, 0.83, 1.1), sy = sh * 0.8 * wob(11.2, 8.3, 2.0) + h * wob(0.53, 1.07, 2.9), sz = sh * 0.8 * wob(10.3, 13.9, 4.1) + h * wob(0.31, 0.71, 4.4);
+    camera.position.set(cam.pos.x + sx, cam.pos.y + sy, cam.pos.z + sz);
+    if (h) { cLook.set(cam.look.x + h * 1.6 * wob(0.43, 0.97, 5.2), cam.look.y + h * 1.6 * wob(0.61, 1.13, 0.7), cam.look.z + h * 1.6 * wob(0.29, 0.89, 3.3)); camera.lookAt(cLook); } else camera.lookAt(cam.look);
+    return;
   }
+  setLens(1);
   const p = G.player, portrait = innerWidth < innerHeight; let dist = portrait ? 5.6 : 4.6;
   cam.zoomT -= dt; cam.zoom = damp(cam.zoom, cam.zoomT > 0 ? 0.68 : 1, cam.zoomT > 0 ? 10 : 4, dt);
   if (p.lock) {
