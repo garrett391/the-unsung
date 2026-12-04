@@ -70,7 +70,8 @@ const log = (label, r) => console.log(label.padEnd(18), JSON.stringify(r));
 await page.evaluate(([from, real]) => { G.manual = true; /* the game's own frame loop stops stepping: only play() advances it, so nothing happens during a screenshot */ G.auto = !real; if (from) { document.getElementById('title').style.display = 'none'; document.getElementById('hud').style.visibility = 'visible'; G.running = true; G.player.setVisible(true); G.runFrom(from); } else G.begin(); }, [only, ['halls', 'door', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'caravan', 'tracks'].includes(ORDER[only])]);
 if (!only) {
   await play(0.3); await page.evaluate(() => { G.auto = false; }); // past the opening cards, then real timing through the prologue so the shots catch it
-  await play(3.4); await page.waitForTimeout(2500); await shot('0000a-forecourt'); /* the fade is a CSS transition, on the real clock */ await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('0000b-forecourt');
+  await play(1.6); await page.waitForTimeout(1200); await shot('0000a-up-the-road'); /* the fade is a CSS transition, on the real clock */ await play(10, { until: "G.hitstop>0" }); await shot('0000a2-first-blow'); // he fights his way in at the gate: three shots
+  await play(1.0); await shot('0000a3-going-in'); await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('0000b-forecourt');
   log('sentry', await play(60, { bot: true, god: true, until: "G.taughtStrike" })); await shot('0000c-lesson');
   log('from the doors', await play(60, { bot: true, god: true, until: "G.cinematic" })); await play(2.2); await shot('0000d-doors');
   log('court cleared', await play(120, { bot: true, god: true, until: "document.getElementById('obj').textContent.startsWith('Go in')" })); await shot('0000e-cleared');

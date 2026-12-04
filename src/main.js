@@ -160,7 +160,7 @@ function leave(from) {
 }
 // Replaying a chapter plays it as if for the first time: the cutscenes and lessons that a retry skips are shown again.
 // (Its own lessons, that is: runFrom marks the earlier chapters' as learned. Picking the Glass Door used to teach lock, strike and shield over again.)
-const fresh = () => { G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenTracks = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtCrowd = false; };
+const fresh = () => { G.seenFore = G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenTracks = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtCrowd = false; };
 // The list is grouped by act, numbered, and quiet: rows of text, not a column of boxed buttons. A chapter not yet reached
 // shows no name (some are spoilers); the one being played is marked (on the title, the one CONTINUE goes to).
 const ACTS = [['Prologue', ['forecourt', 'halls', 'door']], ['The years between', ['waystation', 'muster']], ['The Western Watch', ['patrol', 'beacon', 'picket', 'caravan', 'tracks']]], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];

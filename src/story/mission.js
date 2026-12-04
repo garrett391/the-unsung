@@ -136,9 +136,27 @@ stage('forecourt', {
     const P = G.player, L = G.level; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true; G.maxAtk = 1; preloadMusic('blade', 'sealed');
     const S = G.spawn('glasssentry', ...fx(0.3, -3.1), { spare: true }); S.hold = true; S.face = PI; // in the breach of the barricade, his back to the gate
     G.seenHalls = true; // (Director's audit, Dec 2026, item 2: the two opening cards are cut. The court full of the dead is "many tried", and the cold light in the doorway is "nearly took the realm": the game opens on the picture.)
-    // From outside the gate, low: he walks in under the arch, and the front of the place stands over the court.
-    cam.shot(fx3(0.9, 0.8, 21.4), fx3(0, 6.6, -13)); cam.shot(fx3(0.5, 1.4, 18.8), fx3(0, 5.6, -13), 7); ui.fade(0, 2.6);
-    await d.wait(1.2); await stroll(d, ...fx(0, 11.4), 1.5, 7); await d.wait(0.4);
+    // (Director's audit, Dec 2026, item 2: open on motion.) He fights his way in at the gate: about ten seconds, three shots,
+    // and no music until his first blow lands. Two of the glass soldiers hold the arch with their backs to the court. He comes up
+    // the road at a run (a lock-off from inside the arch); the first goes down in his stride (side on, a long lens); the camera
+    // falls in behind him as he cuts down the second, and control is handed over with him already running at the barricade.
+    // Not on a retry (G.seenFore): then he starts inside the gate.
+    if (!G.seenFore) {
+      G.seenFore = true; stopMusic(1.2); G.freezeAI = true;
+      const g1 = G.spawn('glasssentry', ...fx(-0.4, 16.6)), g2 = G.spawn('glasssentry', ...fx(0.6, 12.9)); for (const g of [g1, g2]) { g.hold = true; g.face = 0; }
+      P.unbound = true; P.place(...fx(0.2, 27.5), PI); P.calm = false;
+      cam.hold(fx3(1.5, 0.75, 10.6), fx3(0, 1.5, 20), { lens: 0.85 }); ui.fade(0, 0.5);
+      P.walk = { x: g1.pos.x + 0.15, z: g1.pos.z + 1.2, sp: 6.4 }; { const t0 = G.time; await d.until(() => P.pos.z < g1.pos.z + 2.5 || G.time - t0 > 5); }
+      cam.hold([g1.pos.x - 4.8, 1.25, g1.pos.z + 0.6], [g1.pos.x, 1.2, g1.pos.z + 0.6], { lens: 0.75 }); // cut on the blow: side on
+      P.walk = null; P.state = 'cine'; P.cineTrail = true; P.face = P.angleTo(g1); P.play(CL.hs, 0.05); SFX.swing(0.55); P.vel.set(0, 0, -5); await d.wait(0.1);
+      g1.hold = false; g1.takeHit(ATK.hs, P, 999); playMusic('blade', { cross: 0.3, fade: 0.2 }); // and the music, on the blow
+      await d.wait(0.5); P.cineTrail = false; P.stop(0.12); P.state = 'loco';
+      cam.follow(P, [1.0, 2.3, 4.9], [0, 1.25, -2.5], { dur: 0.01 }); // and from behind him, going in with him
+      P.walk = { x: g2.pos.x - 0.15, z: g2.pos.z + 1.2, sp: 6.4 }; { const t0 = G.time; await d.until(() => P.pos.z < g2.pos.z + 2.6 || G.time - t0 > 3); }
+      P.walk = null; P.state = 'cine'; P.cineTrail = true; P.face = P.angleTo(g2); P.play(CL.l3, 0.04); SFX.swing(1.3); await d.wait(0.17);
+      g2.hold = false; g2.takeHit(ATK.l3, P, 999); await d.wait(0.3);
+      P.cineTrail = false; P.stop(0.1); P.state = 'loco'; P.unbound = false; P.face = PI; P.vel.set(0, 0, -5.2); G.freezeAI = false; // still going, at the barricade
+    } else { P.place(...fx(0, 12.4), PI); ui.fade(0, 0.8); }
     G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(); P.controlEnabled = true; ui.objective('Reach the doors');
     // The sentry turns when he is near. Two lessons, once (not again on a retry): he only stands there for them.
     await d.until(() => P.dist(S) < 8 || S.hp < S.maxHp); turnTo(d, S, S.angleTo(P), 0.6).catch(() => {});
@@ -147,9 +165,15 @@ stage('forecourt', {
       // little. The captain can't get by him: the barricade closes the rest of the court, and `bar` holds its line in the
       // breach, a pace in front of him. So the lock has to be found; it is no longer skipped by landing blows without it.
       const beaten = () => S.hp <= 1, line = FORE.z - 2.2; let n = 0, hp = S.hp; const hits = d.every(() => { if (S.hp < hp) n++; hp = S.hp; });
-      S.post = { z: FORE.z - 3.1, x0: FORE.x - 1.5, x1: FORE.x + 2.2 }; S.dmgK = 0.4; S.hold = false; S.cd = 2.2;
+      S.post = { z: FORE.z - 3.1, x0: FORE.x - 1.5, x1: FORE.x + 2.2 }; S.dmgK = 0.4; S.hold = false; S.cd = 1.0;
       const bar = d.every(() => { if (P.pos.z < line) { P.pos.z = line; if (P.vel.z < 0) P.vel.z = 0; } });
-      ui.hint('Lock on to the sentry with {k}'); await d.until(() => P.lock === S || beaten());
+      // (Audit item 2: the lesson happens in a fight.) The lock is taught on his first wind-up, with the fight slowed for it, as
+      // the waystation's tips are: the blade is coming, and facing it is what the lock is for. If the captain stands off and
+      // nothing has swung in eight seconds, it is a plain hint. His blows are still pulled (dmgK): whether the first sentry
+      // should hit at full strength changes how the first fight plays, and is the owner's to say.
+      const LOCK = 'Lock on to the sentry with {k}', locked = () => P.lock === S; { const t0 = G.time; await d.until(() => S.state === 'wind' || locked() || beaten() || G.time - t0 > 8); }
+      if (!locked() && !beaten()) { if (S.state === 'wind') ui.tip(LOCK, locked); else ui.hint(LOCK); }
+      await d.until(() => locked() || beaten());
       if (!beaten()) { n = 0; ui.hint('Strike: {l}. Tap up to three times for a combo.'); await d.until(() => n >= 3 || beaten()); }
       hits(); bar(); ui.hint(''); G.taughtStrike = true;
     }
