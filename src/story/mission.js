@@ -61,6 +61,28 @@ const TOUGH = { hpMul: 1.3 };
 // One raider over the yard's north wall, east (1) or west (-1) of the gate: on its top, then down into the yard.
 const overWall = (s, kind = 'raider') => G.spawn(kind, ...wy(s * rnd(8, 10), 12.6), { ...TOUGH, vault: { to: wy(s * rnd(7.5, 9), 10.4), h: 4.6 } });
 // Walk the captain to a point under a script, and wait until he is there (or `max` seconds have gone).
+// ---- The bead (director's audit, Dec 2026, item 3): the hero's want. One piece of the Usurper's sword reaches him long
+// before the hollow: a bead of pale glass the raid leader wore at his throat. He takes it at the waystation, and nobody sees
+// him do it; at the muster it lights for a moment in his hand; on the frontier it is his secret, and it lights when they come
+// (the beacon) and when the Veiled stand (the caravan). Nobody speaks of it and it has no name. If it is lit, he is watching.
+// For now it is a plain bead: what it looks like up close, and whether anyone names it, is the owner's to say.
+const BEAD0 = new T.Color(0.07, 0.13, 0.125), BEAD1 = new T.Color(0.75, 2.1, 1.9);
+function makeBead() {
+  const m = new T.Mesh(new T.SphereGeometry(0.024, 14, 10), new T.MeshBasicMaterial({ color: BEAD0.clone() }));
+  m.k = 0; m.lit = (k) => { m.k = k; m.material.color.copy(BEAD0).lerp(BEAD1, clamp(k, 0, 1)); return m; };
+  return m;
+}
+const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], neck: [0.42], chest: [0.1] }); // the off hand up before him, palm up, and his head bent to it
+// He has it out: the bead on his lifted palm (lit by k), and he looks down at it. `putAway` closes the hand and it is gone.
+function takeOut(c, k = 0, t = 0.7) { const b = makeBead().lit(k); b.position.set(0, -0.12, 0.07); c.rig.J.haL.add(b); G.beadOut = b; if (c === G.player) { c.state = 'cine'; c.calm = true; } c.play(C(0.1, [0, BHOLD], [1, BHOLD]), t); return b; }
+function putAway(c, b, t = 0.6) { G.beadOut = null; b.removeFromParent(); c.stop(t); if (c === G.player) c.state = 'loco'; }
+const glow = (d, b, k, dur) => { const k0 = b.k; return d.tween(dur, (u) => b.lit(k0 + (k - k0) * u * u * (3 - 2 * u))); };
+// A close shot of it in his hand, from in front of him, drifting in.
+function beadShot(c, dur = 6) {
+  const s = Math.sin(c.face), k = Math.cos(c.face), gy = G.level.height(c.pos.x, c.pos.z), sc = c.scale || 1, at = (f, l, y) => [c.pos.x + s * f + k * l, gy + y * sc, c.pos.z + k * f - s * l];
+  cam.shot(at(1.1, -0.62, 1.5), at(0.24, 0.14, 1.2)); cam.shot(at(0.95, -0.54, 1.47), at(0.24, 0.14, 1.2), dur); // (from his sword side: the shield hangs on the other arm, and would hide the hand)
+}
+G.bead = { takeOut, putAway, beadShot }; // (for tests)
 async function stroll(d, x, z, sp, max = 8) { const P = G.player, w = (P.walk = { x, z, sp }), t0 = G.time; await d.until(() => P.walk !== w || Math.hypot(P.pos.x - x, P.pos.z - z) < 0.2 || G.time - t0 > max); if (P.walk === w) P.walk = null; }
 // A close shot of whoever is speaking (owner, 2 Dec 2026: at the muster everyone stands round a ring, and the box's label was
 // all there was to say who spoke). From about three metres, on the side of whoever he is speaking to (`to`), from a spot
@@ -732,6 +754,7 @@ stage('waystation', {
     // of his own: beaten to half he roars (`phase2`: quicker, chains oftener, less wait between blows) and calls two
     // more over the wall. No rush: that is the sergeant's, and the muster teaches it.
     const chief = G.spawn('chief', ...wy(-8.5, 17.5), TOUGH); G.spawn('raider', ...flank(-1), TOUGH); G.spawn('runner', ...flank(-1), TOUGH);
+    chief.keep = true; const worn = makeBead().lit(0.35); worn.position.set(0, 0.3, 0.17); chief.rig.J.chest.add(worn); // at his throat, a bead of pale glass, faintly lit (the bead: see takeOut). His body is left lying, for what follows
     await d.wait(1.6); G.boss = chief; G.maxAtk = 3; // (no second look at the gate: owner, 2 Dec 2026, once is enough to know where they come from)
     d.wait(5).then(() => { if (!chief.dead) { G.spawn('raider', ...flank(1), TOUGH); G.spawn('runner', ...flank(1), TOUGH); } }, () => {});
     const rage = d.every(() => {
@@ -746,6 +769,28 @@ stage('waystation', {
     ui.objective(''); ui.hint(''); G.boss = null; playMusic('well', { cross: 5, fade: 4 }); G.slow = 0.9; // the fighting's music goes out, and the yard's comes back under the officer
     await d.wait(2.2); await settled(d);
     P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); G.freezeAI = true;
+    // ---- The bead. The cord broke as the leader fell, and it lies in the dirt by him, faintly lit. Only the yard hand sees
+    // it. He goes to it, kneels, and takes it; in his hand it goes dark. He looks about him: nobody saw. No words.
+    if (!chief.gone) {
+      ui.hideDialogue(); worn.removeFromParent(); const cl = (v, c, m) => clamp(v, c - m, c + m), sd = Math.sign(wrap(Math.atan2(WAY.x - chief.pos.x, WAY.z - chief.pos.z) - chief.face)) || 1;
+      const bx = cl(chief.pos.x + Math.cos(chief.face) * 0.85 * sd, WAY.x, 9.4), bz = cl(chief.pos.z - Math.sin(chief.face) * 0.85 * sd, WAY.z, 10.4); // to his side, the side toward the middle of the yard
+      const B = makeBead().lit(0.3); B.position.set(bx, 0.026, bz); G.scene.add(B); G.beadOut = B;
+      const ux = bx - chief.pos.x, uz = bz - chief.pos.z, ul = Math.hypot(ux, uz) || 1, around = (r, a) => { const c = Math.cos(a), s = Math.sin(a); return [bx + ((ux * c - uz * s) / ul) * r, bz + ((ux * s + uz * c) / ul) * r]; };
+      const clear = ([x, z], m = 1.0) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3) && Math.hypot(P.pos.x - x, P.pos.z - z) > m;
+      { const [x, z] = [0, 0.7, -0.7, 1.3, -1.3, 2.0, -2.0].map((a) => around(1.15, a)).find((p) => clear(p)) || around(1.15, 0); // low, close, from beyond it: the bead, and the body past it
+        cam.shot([x, 0.2, z], [bx, 0.05, bz]); cam.shot([bx + (x - bx) * 0.8, 0.17, bz + (z - bz) * 0.8], [bx, 0.04, bz], 5); }
+      await d.wait(1.1); await glow(d, B, 0.75, 0.9); await glow(d, B, 0.3, 1.1); await d.wait(0.5);
+      { const [sx, sz] = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6].map((a) => around(0.62, a)).find((p) => clear(p, 0)) || around(0.62, 0); // where he kneels: by it, on a side that is clear
+        const [x, z] = [1.2, -1.2, 0.6, -0.6, 2.0, -2.0].map((a) => around(3.3, a)).find((p) => clear(p, 1.5) && Math.hypot(p[0] - sx, p[1] - sz) > 2) || around(3.3, 1.2);
+        cam.shot([x, 1.25, z], [bx, 0.55, bz]); cam.shot([bx + (x - bx) * 0.86, 1.15, bz + (z - bz) * 0.86], [bx, 0.55, bz], 8);
+        await stroll(d, sx, sz, 1.5, 7); if (Math.hypot(P.pos.x - sx, P.pos.z - sz) > 0.8) P.place(sx, sz, P.face);
+        await turnTo(d, P, Math.atan2(bx - P.pos.x, bz - P.pos.z), 0.4); await d.wait(0.5); }
+      P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.34], chest: [0.12], neck: [0.3], shL: [-0.85, 0, -0.1], elL: [-0.45], shR: [0.25, 0, -0.2], elR: [-0.5] }, PZ.kneelBy)]), 0.7); await d.wait(1.0);
+      B.removeFromParent(); B.position.set(0, -0.12, 0.07); P.rig.J.haL.add(B); // it is in his hand
+      P.play(C(0.1, [0, pose({ neck: [0.45], shL: [-0.45, 0, -0.3], elL: [-1.6], shR: [0.25, 0, -0.2], elR: [-0.5] }, PZ.kneelBy)]), 0.7); await d.wait(0.5); await glow(d, B, 0, 0.8); await d.wait(0.9); // and dark
+      P.lookY = 0.75; await d.wait(0.9); P.lookY = -0.6; await d.wait(0.9); P.lookY = 0; B.removeFromParent(); G.beadOut = null; // nobody saw
+      P.stop(0.7); P.state = 'loco'; await d.wait(0.9);
+    }
     const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI), s1 = new Extra(LOOKS.soldier, ...wy(-1.3, 21), PI), s2 = new Extra(LOOKS.soldier, ...wy(1.2, 21.6), PI);
     cam.shot(wy3(6.5, 4.4, -9.5), wy3(0, 1, 5)); cam.shot(wy3(5.5, 3.6, -7.5), wy3(0, 1.2, 6), 6);
     off.go(...wy(-0.5, 8.2), 2.3, PI); s1.go(...wy(-2.3, 10.4), 2.3, PI); s2.go(...wy(0.2, 10.9), 2.3, PI);
@@ -797,8 +842,14 @@ stage('muster', {
     const guards = [new Extra(LOOKS.soldier, ...wy(0.4, -9.5), 0), new Extra(LOOKS.soldier, ...wy(2.6, -9.5), 0)]; // his escort
     // The officer stands in front of him to put it to him (owner, Nov 2026: he used to speak from behind the camera, and on a
     // phone was never seen at all), so the first shot is the two of them side on, the guards behind, the clerk's table beyond.
-    off.watch = P; cam.shot(wy3(-4.2, 1.9, -8.9), wy3(1.75, 1.35, -7.4)); cam.shot(wy3(-3.6, 1.85, -8.7), wy3(1.75, 1.35, -7.4), 7); ui.fade(0, 2.2);
-    await d.wait(2.6);
+    // ---- The bead, the second time (see takeOut): before anyone speaks. He has been held the night; he has it out, turning to
+    // the light what he took off the dead man. It is dark. It lights, for a moment. He shuts his hand on it and looks up, out
+    // past the gate: that is where it came from. So he goes where they send him, and "deserter" is his cover and not his cage.
+    { P.place(...wy(-5.6, -8.4), 0); for (const g of guards) g.setVisible(false); const b = takeOut(P, 0, 0.01); beadShot(P, 9); ui.fade(0, 2.0); await d.wait(3.4); // (off by the west wall, on his own: the escort comes for him after)
+      await glow(d, b, 1, 0.5); await d.wait(1.1); await glow(d, b, 0, 1.3); await d.wait(1.0);
+      putAway(P, b, 0.6); P.lookY = -0.5; P.lookP = -0.12; await d.wait(1.5); ui.fade(1, 0.5); await d.wait(0.7); P.lookY = 0; P.lookP = 0; P.calm = true; P.place(...wy(1.5, -8.6), 0); for (const g of guards) g.setVisible(true); }
+    off.watch = P; cam.shot(wy3(-4.2, 1.9, -8.9), wy3(1.75, 1.35, -7.4)); cam.shot(wy3(-3.6, 1.85, -8.7), wy3(1.75, 1.35, -7.4), 7); ui.fade(0, 1.2);
+    await d.wait(1.8);
     await d.talk([['Lieutenant', 'The drover swears you killed them. The other stations swear a man on the inside opened their gates.'], ['Lieutenant', 'A yard hand who fights like a soldier is a deserter, or he is theirs.']]);
     // (Owner, 2 Dec 2026: the lines came up over a wide shot of everyone standing round the ring, and it was hard to tell who
     // was who.) Each line is on whoever says it, here and through the bout; then the yard, the ring and the walk to it.
@@ -1129,6 +1180,7 @@ stage('beacon', {
     { const i = G.allies.indexOf(wren); G.allies.splice(i, 1); wren.dispose(); const w = new Extra({ ...LINE, skin: 0xc4926c, hair: 0x2a1c14, weapon: 'none', shield: undefined }, wren.pos.x, wren.pos.z, wren.face, { scale: 0.98 }); w.go(...fr(20.6, 45.4), 3.4);
       d.until(() => w.fixed).then(() => w.setVisible(false), () => {}); }
     cam.shot(fr3(12, 2.4, 36), [L.front.beacon[0], L.front.top + 6, L.front.beacon[1]], 2.5); await d.wait(2.6);
+    { const b = takeOut(P, 0, 0.5); beadShot(P, 5); await d.wait(0.9); await glow(d, b, 1, 0.6); await d.wait(1.3); putAway(P, b, 0.4); await d.wait(0.4); } // the bead (see takeOut): his hand has gone to it, and it is lit. They are coming
     G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(); P.controlEnabled = true; G.freezeAI = false; hale.post = [...fr(13.6, 43.6), -1.6]; brann.post = [...fr(21.4, 39.4), 2.4];
     // The hold: about seventy seconds of it, as the light goes. They come out of the sand north and east of the basin, more of
     // them as it goes on, and some go for the soldiers. Nothing counts while he is away from the rock.
@@ -1664,7 +1716,9 @@ stage('caravan', {
     G.freezeAI = true; wash(true); await d.wait(1.0);
     { const v = veiled.reduce((a, b) => (b.pos.z < a.pos.z ? b : a)); await glance(d, v.pos.x, v.pos.z, { hold: 2.4, back: 7, h: 2.2, y: 1.5 }); } // they stand, and say nothing
     ui.say('Wren', "Corporal. In white, all round us. ...They're just standing there.", 3.4); quiet = G.time + 3.8;
-    G.freezeAI = false; G.maxAtk = 3; ui.objective('Stand with Corin'); ui.thought('...Their blades. Glass.', 4);
+    { const was = P.controlEnabled; P.controlEnabled = false; G.cinematic = true; ui.cinematic(true); await settled(d, 0.6); // the bead (see takeOut): lit, in his hand, as they stand there. (It replaces the thought "...Their blades. Glass.")
+      const b = takeOut(P, 1, 0.4); beadShot(P, 4); await d.wait(2.0); putAway(P, b, 0.3); P.calm = false; cam.release(); cam.behind(); G.cinematic = false; ui.cinematic(false); P.controlEnabled = was; P.buf.a = ''; }
+    G.freezeAI = false; G.maxAtk = 3; ui.objective('Stand with Corin');
     d.wait(1.6).then(() => { for (const e of veiled) { e.hold = false; e.cd = rnd(0.3, 1.0); } }, () => {});
     await d.until(() => veiled.every((e) => e.dead && !e.downed)); // (one lying still is not finished with)
     G.maxAtk = 2; await d.wait(1.2); rallyAll(); await settled(d);
@@ -1881,8 +1935,8 @@ stage('tracks', {
       P.place(...fr(5.0, -30.6), 0); P.state = 'loco'; P.stop(0.1);
       await d.chronicle('The well picket', ['<em>Before light.</em>'], TAP); ui.chronClose();
       const sgt = new Extra(SGT, ...fr(2.6, -36.4), 0, { scale: SSC }), kid = sit({ ...LOOKS.lad, shield: undefined, weapon: 'none' }, 5.22, -36.68, 0.86, '', 'hug', -0.15, 6.2); at(kid, P); // the boy is awake too, at the fire, watching him
-      cam.shot(fr3(9.6, 1.5, -25.2), fr3(4.6, 1.3, -31.4)); cam.shot(fr3(9.0, 1.6, -25.8), fr3(4.6, 1.3, -31.4), 9); ui.fade(0, 2.4); // him, alone at the stakes, looking north; the picket's fire behind
-      await d.wait(2.6); ui.thought('...It was shut. I shut it.', 4); sgt.go(...fr(4.1, -32.2), 1.5, 0.6); await d.wait(3.6); sgt.watch = P;
+      cam.shot(fr3(9.6, 1.5, -25.2), fr3(4.6, 1.3, -31.4)); cam.shot(fr3(9.0, 1.6, -25.8), fr3(4.6, 1.3, -31.4), 9); const bd = takeOut(P, 0, 0.01); ui.fade(0, 2.4); // him, alone at the stakes, looking north; the picket's fire behind. He has the bead out (see takeOut): dark
+      await d.wait(2.6); ui.thought('...It was shut. I shut it.', 4); sgt.go(...fr(4.1, -32.2), 1.5, 0.6); await d.wait(2.6); putAway(P, bd, 0.6); P.calm = true; await d.wait(1.0); sgt.watch = P; // (and away, as he hears the sergeant's step)
       await turnTo(d, P, P.angleTo(sgt), 0.5);
       cam.shot(fr3(7.1, 1.75, -29.9), eye(sgt, 1.5)); cam.shot(fr3(6.9, 1.75, -30.0), eye(sgt, 1.5), 8); // past his shoulder, at the sergeant
       await d.talk([['Sergeant', "You haven't been to bed."], [CPL, "I'm going back out. To where those tracks go."], ['Sergeant', 'On your own, into the deep desert, against my order. The Watch has a word for that, Corporal.']]);

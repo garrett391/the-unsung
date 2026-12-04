@@ -137,6 +137,8 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   log('it comes back', await play(90, { bot: true, god: true, heavy: true, roll: true, until: "G.taughtWay" })); await play(0.3); await page.waitForTimeout(1200); await shot('0k2-it-comes-back');
   log('wave 2', await play(90, { bot: true, god: true, until: "G.enemies.some(e=>e.kind==='runner')" })); await play(2.0); await shot('0l-wave-2');
   log('wave 3', await play(120, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.kind==='chief')" })); await play(2.0); await shot('0m-leader'); await play(6, { bot: true, god: true }); await shot('0m2-leader-fight');
+  log('the bead', await play(180, { bot: true, god: true, heavy: true, until: "G.beadOut" })); await play(1.9); await shot('0m1-the-bead'); // by the leader's body, faintly lit
+  await play(20, { until: "G.player.state==='cine'" }); await play(1.3); await shot('0m2-takes-it'); await play(2.4); await shot('0m3-dark');
   log('column', await play(180, { bot: true, god: true, heavy: true, until: "G.extras.length>2" })); await play(4.5); await shot('0n-column');
   await play(30, { until: "G.talking" }); await play(1); await shot('0o-officer');
   await play(30, { tap: true, until: "G.talking&&G.extras[1].root.visible" }); await play(1.5); await shot('0o2-drover');
@@ -145,7 +147,8 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
 }
 await stopAt('waystation');
 if (at('muster')) {
-  await play(3.2); await shot('0p-muster');
+  await play(20, { until: "G.beadOut" }); await play(2.6); await shot('0p0-the-bead'); await play(20, { until: "G.beadOut&&G.beadOut.k>0.9" }); await play(0.4); await shot('0p0b-it-lights');
+  await play(30, { until: "!G.beadOut" }); await play(4); await shot('0p-muster');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('blunt steel')" }); await play(1.0); await shot('0p2-sergeant-asks'); // each line on whoever says it
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Do it')" }); await play(1.0); await shot('0p3-lieutenant');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Whenever')" }); await play(1.0); await shot('0p4-soldier');
@@ -195,6 +198,7 @@ if (at('patrol')) {
 if (at('beacon')) {
   await play(2.2); await shot('0w-under-the-rock'); await play(20, { until: "G.player.controlEnabled" }); await play(0.4); await shot('0w2-basin');
   log('to the patrol', await play(240, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(40, { until: "G.talking" }); await play(1.0); await shot('0x-corporal');
+  await play(60, { tap: true, until: "G.beadOut&&G.beadOut.k>0.9" }); await play(0.6); await shot('0x1b-the-bead-lit');
   await play(60, { tap: true, until: "G.hold" }); await play(0.5); await shot('0x2-hold');
   log('hold 25s', await play(25, { bot: true, god: true, heavy: true, home: [278.4, -117.2] })); await shot('0x3-hold');
   log('hold', await play(240, { bot: true, god: true, heavy: true, home: [278.4, -117.2], until: "!G.hold" })); await shot('0x4-dusk');
@@ -251,6 +255,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await walkW([[3.4, 12.5], [8.6, 7.5]], 'G.enemies.length>0');
   for (let k = 0; k < 160 && !(await page.evaluate("G.enemies.length>0")); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `G.enemies.length>0||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: "G.enemies.length>0" }); }
   await play(20, { until: "G.cinematic" }); await play(2.2); await shot('1k-the-veiled'); // in the narrows: they get up and stand there
+  await play(20, { until: "G.beadOut" }); await play(1.2); await shot('1k2-the-bead-lit');
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1l-fight');
   if (!(await page.evaluate(() => { const v = G.extras[0]; return !!v.clip && !v.to; }))) errors.push('the drover is not sitting through the fight (narrows)'); // (owner, 22 Nov 2026: he used to walk aside and stand)
   log('getting up', await play(200, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.state==='rising')" })); await play(0.9, { bot: true, god: true }); await shot('1m-getting-up');
@@ -285,6 +290,7 @@ if (at('tracks')) {
   await play(30, { tap: true, until: "G.player.controlEnabled" });
   log('full blow', await play(60, { act: D.wave, until: "G.cinematic" }));
   await play(30, { tap: true, until: dtxt('/asked/') }); await play(0.3); await shot('2a13-asked');
+  await play(60, { tap: true, until: "G.beadOut" }); await play(3.2); await shot('2a14-the-bead-dark');
   await play(60, { tap: true, until: dtxt('/been to bed/') }); await play(1.0); await page.waitForTimeout(2500); await shot('2a-night');
   await play(30, { tap: true, until: dtxt('/what you told me/') }); await play(0.8); await shot('2b-told');
   await play(30, { tap: true, until: dtxt('/my orders/') }); await play(0.8); await shot('2b2-my-orders');

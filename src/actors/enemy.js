@@ -253,8 +253,8 @@ export class Enemy extends Char {
       case 'dead':
         brake(5); eye = Math.max(0, 1 - this.st);
         if (this.yoff > 0 || this.yv > 0) { this.yv -= 20 * dt; this.yoff = Math.max(0, this.yoff + this.yv * dt); }
-        else if (this.st > 1.0) { this.yoff -= dt * 0.9; if (Math.random() < 0.6) FX.sparks.emit(tmpB.copy(this.pos).setY(this.pos.y + 0.2), 1, 1, t.look.eye, 0.7, { spread: 0.5, grav: -2.5 }); }
-        if (this.st > 2.3) this.gone = true; break;
+        else if (this.st > 1.0 && !this.keep) { this.yoff -= dt * 0.9; if (Math.random() < 0.6) FX.sparks.emit(tmpB.copy(this.pos).setY(this.pos.y + 0.2), 1, 1, t.look.eye, 0.7, { spread: 0.5, grav: -2.5 }); }
+        if (this.st > 2.3 && !this.keep) this.gone = true; break; // (keep: a script wants the body left lying where it fell)
     }
     if (this.open) eye = 0.3 + 0.3 * Math.sin(G.time * 20);
     this.rig.eye.color.copy(this.eyeBase).multiplyScalar(Math.min(3, eye * 1.6) * (this.eyeK == null ? 1 : this.eyeK)); // eyeK: a stage script can put the light in his eyes out, or stoke it
