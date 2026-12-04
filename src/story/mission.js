@@ -177,14 +177,9 @@ stage('forecourt', {
       // 3. One take (owner's idea, Dec 2026, after The Book of Eli): no cuts while he goes through four of them. The camera is low
       // in the court and drifts round him; the gate and the red sky are behind them, so they come at him out of the light. Each
       // is a move he has in play: the three strokes, the bash and the launch, the roll and the cut out of it, the heavy blow.
-      // A glass soldier struck down here breaks (a trial: whether glass foes shatter is the owner's open question).
-      const shatter = (e) => {
-        const p = e.pos, c = new T.Vector3(p.x, p.y + 1.0, p.z), ox = p.x - P.pos.x, oz = p.z - P.pos.z, ol = Math.hypot(ox, oz) || 1, kick = new T.Vector3((ox / ol) * 2.2, 0.6, (oz / ol) * 2.2);
-        for (const h of [0.3, 0.75, 1.2, 1.6]) breakGlass(new T.Vector3(p.x + rnd(-0.12, 0.12), p.y + h, p.z + rnd(-0.12, 0.12)), new T.Vector3(rnd(-0.4, 0.4), 1, rnd(-0.4, 0.4)), 0.45, { n: 5, scale: 1.5, kick });
-        FX.sparks.emit(c, 40, 1.6, 0xffffff, 0.22, { grav: 0, boost: 3 }); FX.sparks.emit(c, 26, 4.5, 0x9ff0e0, 0.8, { up: 1 }); FX.grit.emit(c, 24, 3.5, 0xd8f6f0, 1.0);
-        shock(p, 1.6, 0x9ff0e0); SFX.shatter(); e.setVisible(false);
-      };
-      const kill = async (k, e, o = {}) => { const was = opts.blood; opts.blood = false; await swing(k, e, true, o); opts.blood = was; shatter(e); };
+      // A glass soldier struck down here breaks (`breaks`; whether every glass foe does is the owner's open question: GLASS_BREAKS).
+      const kill = (k, e, o = {}) => swing(k, e, true, o);
+      for (const e of [b, e1, e2, e3]) e.breaks = true; // they break where they fall (GLASS_BREAKS in data.js; a trial everywhere else)
       const take = (() => { // the camera: a fixed distance off the fight, from the court's side of it, turning slowly round it the whole time
         const at = new T.Vector3(P.pos.x, 0, P.pos.z), t0 = G.time; let foe = b;
         const stop = d.every((dt) => {
@@ -218,7 +213,7 @@ stage('forecourt', {
       await march(d, e3, P.pos.x + (e3.pos.x - P.pos.x) * 0.5, P.pos.z + (e3.pos.z - P.pos.z) * 0.5, 5.2);
       loose(e3); e3.face = e3.angleTo(P); e3.startMove(e3.type.moves[0], 0.1); await d.until(() => e3.st > e3.mv.wind - 0.45 || e3.dead); P.face = P.angleTo(e3);
       P.play(CL.hs, 0.03); SFX.swing(ATK.hs.snd); await gw(ATK.hs.act[0] + 0.04);
-      { const was = opts.blood; opts.blood = false; e3.takeHit(ATK.hs, P, 999); opts.blood = was; } shatter(e3); G.hitstop = Math.max(G.hitstop, 0.12); G.slow = Math.max(G.slow, 0.7);
+      e3.takeHit(ATK.hs, P, 999); G.hitstop = Math.max(G.hitstop, 0.12); G.slow = Math.max(G.slow, 0.7);
       await gw(1.1); take.stop();
       // 5. Alone in the court. Behind him, rising, as he turns to the doors and the one cold light, and the last of them in the breach.
       // He walks out into the middle of the court, toward them, so the camera that is handed over has open court behind him (by the gate it stood in the wall).
