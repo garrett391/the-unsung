@@ -149,6 +149,34 @@ export function buildHollow(scene, kit) {
     if (door.visible) { pane.material.opacity = 0.26 + 0.08 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 4.3); light.intensity = 9 + 3 * Math.sin(t * 1.7);
       if (Math.random() < dt * 6) { const a = Math.random() * 6.3, d = 1 + Math.random() * 4; FX.sparks.emit(tmp.set(wx(dx) + Math.sin(a) * d, 0, wz(dz - 3.5) + Math.cos(a) * d).setY(height(tmp.x, tmp.z) + 0.1), 1, 0.3, 0x9ff0e0, 1.6, { grav: -1.2, spread: 0.1, up: 0.5 }); } }
   };
+  // ---- what is left when the door is broken (the end of the tracks north; director's audit, Dec 2026, item 4). Glass can't be
+  // destroyed: break it and there are only more pieces. They lie over the sand before where it stood, dull at first, and then
+  // they light, one by one: every piece is an eye. `rubble.show(on)` puts them there; `rubble.light(u)` lights them, u from 0 to
+  // 1, in a fixed order; `rubble.blade` is the piece of a sword's blade lying among them (`rubble.at`, local), lit by `rubble.sword(k)`.
+  const rubble = (() => {
+    const grp = new T.Group(); grp.visible = false; scene.add(grp);
+    const N = 340, DULL = new T.Color(0.07, 0.15, 0.145), LIT = new T.Color(0.34, 1.02, 0.9), geo = new T.ConeGeometry(1, 1, 3).scale(0.32, 1, 0.11);
+    const im = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: 0xffffff }), N), M4 = new T.Matrix4(), pv = new T.Vector3(), sv = new T.Vector3(), qt = new T.Quaternion(), eu = new T.Euler(), r2 = rng(4411), R = (a, b) => a + r2() * (b - a);
+    const at = [dx - 0.55, dz - 2.75], far = [];
+    for (let i = 0; i < N; i++) {
+      const a = R(0, 6.3), d = 0.5 + R(0, 1) ** 1.6 * 8.5, x = dx + Math.sin(a) * d * 1.15, z = dz - 1.2 + Math.cos(a) * d, s = R(0.04, 0.13) * (d < 3 ? 1.3 : 1), by = Math.hypot(x - at[0], z - at[1]) < 0.85;
+      pv.set(wx(x), hl(x, z) + 0.02, wz(z)); qt.setFromEuler(eu.set(PI / 2 + R(-0.25, 0.25), 0, R(0, 6.3), 'ZXY')); sv.set(s, s * R(1, 2), s); if (by) sv.multiplyScalar(0.001); im.setMatrixAt(i, M4.compose(pv, qt, sv)); im.setColorAt(i, DULL);
+      far.push([Math.hypot(x - at[0], z - at[1]) + R(-2.5, 2.5), i]);
+    }
+    im.frustumCulled = false; grp.add(im);
+    const order = far.sort((p, q2) => q2[0] - p[0]).map((p) => p[1]); // the far ones first, and in toward where he stands
+    for (const s of [-1, 1]) { const m = kit.shard(wx(dx + s * 1.3), y0 - 0.1, wz(dz), R(0.5, 0.8), R(-0.2, 0.2), s * 0.4, R(0, 3)); grp.add(m); } // the stumps of the jambs
+    // the piece of the blade: the point of a sword, a hand and a half long, lying flat
+    const bm = new T.MeshBasicMaterial({ color: DULL.clone() }), blade = new T.Mesh(new T.CylinderGeometry(0.004, 0.075, 0.92, 4, 1).scale(1, 1, 0.3), bm);
+    blade.position.set(wx(at[0]), hl(at[0], at[1]) + 0.022, wz(at[1])); blade.rotation.set(PI / 2, 0, 0.9, 'ZXY'); grp.add(blade);
+    const glow = new T.PointLight(0x7fe6d6, 0, 14, 1.5); glow.position.set(wx(dx), y0 + 1.1, wz(dz - 2.2)); grp.add(glow);
+    let lit = 0; const BL = new T.Color(0.6, 1.8, 1.6);
+    const o = { group: grp, blade, at, u: 0, k: 0,
+      show(on) { grp.visible = on; },
+      light(u) { o.u = u; const n = Math.round(clamp(u, 0, 1) * N); if (n < lit) { for (let i = 0; i < N; i++) im.setColorAt(i, DULL); lit = 0; } for (; lit < n; lit++) im.setColorAt(order[lit], LIT); im.instanceColor.needsUpdate = true; glow.intensity = 7 * u; },
+      sword(k) { o.k = k; bm.color.copy(DULL).lerp(BL, clamp(k, 0, 1)); } };
+    return o;
+  })();
   const temp = new T.Group(); scene.add(temp); // what a stage stands in the hollow for one telling of it (cleared when the site is next set)
-  return { group: g, obs, height, update, door, temp, reset: () => { door.visible = true; temp.clear(); } };
+  return { group: g, obs, height, update, door, temp, rubble, reset: () => { door.visible = true; temp.clear(); rubble.show(false); rubble.light(0); rubble.sword(0); } };
 }

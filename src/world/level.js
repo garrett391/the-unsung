@@ -275,6 +275,21 @@ export function buildLevel() {
     const mBeyond = new T.MeshBasicMaterial({ color: new T.Color(0.8, 1.3, 1.2), map: gateMat.map, transparent: true, opacity: 0, depthWrite: false, fog: false });
     const beyond = new T.Mesh(new T.PlaneGeometry(3.8, 6.4), mBeyond); beyond.position.set(0, 3.3, -28.38); beyond.visible = false;
     scene.add(...leaves, sealG, beyond);
+    // Someone behind the glass (director's audit, Dec 2026): the Usurper, shut in, seen as a dim shape pressed behind the leaded
+    // panes with only his eyes lit. A painted, soft-edged shadow a finger's breadth in front of the panes and behind the iron
+    // (the glass itself is opaque, so nothing really behind it would show). `W.shade(u, eyes)`: how dark the shape, how lit the eyes.
+    { const sc = document.createElement('canvas'); sc.width = 256; sc.height = 320; const g2 = sc.getContext('2d'); g2.filter = 'blur(4px)'; g2.fillStyle = 'rgba(3,10,12,1)';
+      const poly = (pts) => { g2.beginPath(); pts.forEach(([x, y], i) => (i ? g2.lineTo(x, y) : g2.moveTo(x, y))); g2.closePath(); g2.fill(); };
+      g2.beginPath(); g2.arc(128, 64, 25, 0, 7); g2.fill(); // the head, and the crown's points
+      poly([[108, 52], [104, 22], [116, 44], [124, 14], [132, 44], [142, 20], [148, 52]]);
+      poly([[112, 82], [144, 82], [196, 104], [204, 150], [190, 232], [178, 232], [176, 150], [166, 196], [174, 320], [82, 320], [90, 196], [80, 150], [78, 236], [64, 236], [52, 150], [60, 104]]); // shoulders, arms, the long skirts
+      poly([[60, 104], [36, 66], [58, 84], [50, 44], [74, 80], [78, 58], [92, 92]]); // glass growing from the left shoulder
+      const st = new T.CanvasTexture(sc); st.colorSpace = T.SRGBColorSpace;
+      const mShade = new T.MeshBasicMaterial({ map: st, transparent: true, opacity: 0, depthWrite: false, fog: false }), shade = new T.Mesh(new T.PlaneGeometry(1.9, 2.5), mShade); shade.position.set(0.45, 1.25, -27.735); shade.visible = false; shade.renderOrder = 5;
+      const ec = document.createElement('canvas'); ec.width = 64; ec.height = 16; const g3 = ec.getContext('2d'); for (const x of [20, 44]) { const gr2 = g3.createRadialGradient(x, 8, 0, x, 8, 7); gr2.addColorStop(0, 'rgba(255,255,255,1)'); gr2.addColorStop(0.4, 'rgba(255,255,255,0.7)'); gr2.addColorStop(1, 'rgba(255,255,255,0)'); g3.fillStyle = gr2; g3.fillRect(x - 8, 0, 16, 16); }
+      const mEyes = new T.MeshBasicMaterial({ map: new T.CanvasTexture(ec), color: new T.Color(0.7, 1.9, 1.7), transparent: true, opacity: 0, depthWrite: false, fog: false, blending: T.AdditiveBlending }), eyes = new T.Mesh(new T.PlaneGeometry(0.36, 0.07), mEyes); eyes.position.set(0.45, 1.975, -27.728); eyes.visible = false; eyes.renderOrder = 6;
+      scene.add(shade, eyes);
+      W.shade = (u, e = u) => { W.shadeK = e; shade.visible = u > 0; eyes.visible = e > 0; mShade.opacity = clamp(u, 0, 1); mEyes.opacity = clamp(e, 0, 1); }; }
     W.doorOpen = (u) => { W.doorU = u = clamp(u, 0, 1); const e = u * u * (3 - 2 * u); for (const lf of leaves) lf.position.x = lf.userData.s * 1.95 * e; if (u <= 0) W.sealBreak(null); sealG.visible = u <= 0 || W.sealT != null; beyond.visible = u > 0; mBeyond.opacity = Math.min(1, u * 3); };
     // The seal breaking: `sealBreak(t)` throws its pieces (ring, lozenge, the four chains and their staples) out from the middle
     // and down, t seconds on; they come to rest flat on the floor before the Door and lie there until it shuts (doorOpen(0)
@@ -397,7 +412,7 @@ export function buildLevel() {
     for (const s of [-1, 1]) { box(0.3, 0.06, 0.3, mIron, s * 1.95, 3.3, -27.0); box(0.16, 0.26, 0.16, mLamp, s * 1.95, 3.1, -27.0); box(0.22, 0.05, 0.22, mIron, s * 1.95, 2.95, -27.0); box(0.05, 0.05, 0.3, mIron, s * 1.95, 3.34, -27.1); }
     for (const m of scene.children.slice(n0)) sanctumG.add(m);
   }
-  W.setGate = (kind) => { const door = kind === 'door'; doorG.visible = door; if (W.doorOpen) W.doorOpen(0); sanctumG.visible = !door; W.doorMode = door; if (W.applyGate) W.applyGate(); gateL.color.setHex(door ? 0x7fe0d0 : 0xffb070); gateL.intensity = door ? 12 : 9; narrowsG.visible = !door; };
+  W.setGate = (kind) => { const door = kind === 'door'; doorG.visible = door; if (W.doorOpen) W.doorOpen(0); if (W.shade) W.shade(0); sanctumG.visible = !door; W.doorMode = door; if (W.applyGate) W.applyGate(); gateL.color.setHex(door ? 0x7fe0d0 : 0xffb070); gateL.intensity = door ? 12 : 9; narrowsG.visible = !door; };
   W.setGate('sanctum');
 
   // columns, tents, crates, banners

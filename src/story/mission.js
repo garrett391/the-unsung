@@ -11,7 +11,7 @@ import { FRONT } from '../world/front.js';
 import { WASH, WAGONS, CASKS, WAREA } from '../world/wash.js';
 import { HOLLOW, HAREA, HDOOR, glassMan, onTrack } from '../world/hollow.js';
 import { PZ, C, P as pose, eClip } from '../actors/anim.js';
-import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece } from '../gfx/fx.js';
+import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece, clearGlass } from '../gfx/fx.js';
 import { coarse, opts } from '../core/input.js';
 import { makeStretchers } from './stretchers.js';
 import { CL } from '../actors/anim.js';
@@ -1993,7 +1993,37 @@ stage('tracks', {
     await d.talk([['Corin', 'Sergeant? ...Sergeant!'], ['Wren', "Don't touch him. He's gone. He's like the rest of them now."], ['Brann', "That wasn't his voice. Corporal, who was he talking to?"], ['Corin', 'He was talking to you.']]);
     cam.shot(ho3(-2.4, 1.5, 0.9), eye(P, 1.55)); cam.shot(ho3(-2.2, 1.5, 1.1), eye(P, 1.55), 8); await d.wait(1.5);
     await d.talk([[CPL, 'Break it. The door. Every piece of it.'], [CPL, 'Then we carry him home.']]);
-    await d.wait(0.5); ui.fade(1, 1.6); await d.wait(1.9); SFX.shatter(true); L.hollow.door.visible = false; await d.wait(1.6);
+    // ---- Book One's last beat (director's audit, Dec 2026, item 4). Breaking it is his mistake, and this time it is seen: glass
+    // can't be destroyed, only made into more pieces. The first blow is his own; the door goes over; the picture holds on what is
+    // left. Then the pieces in the sand light, one by one, all round him: every one is an eye. Among them lies the point of a
+    // sword's blade. A cut to the Door, far away, and the one behind it looking out. Black. Nothing is said, and he thinks nothing aloud.
+    // (It used to fade to black on his order, with the sound of it breaking.)
+    const RB = L.hollow.rubble, look = (y, p, dur) => { const y0 = P.lookY, p0 = P.lookP; return d.tween(dur, (u) => { const e = u * u * (3 - 2 * u); P.lookY = y0 + (y - y0) * e; P.lookP = p0 + (p - p0) * e; }); };
+    await d.wait(0.6); hush(); for (const e of G.enemies) e.setVisible(false);
+    cam.shot(ho3(DX + 1.5, 1.45, DZ - 7.4), ho3(DX, 1.75, DZ)); // from behind him, still: the door, and him going up to it
+    P.state = 'loco'; await stroll(d, ...ho(DX, DZ - 1.75), 1.5, 6); await turnTo(d, P, 0, 0.3); await d.wait(0.7);
+    P.state = 'cine'; P.cineTrail = true; P.play(CL.hw, 0.3); await d.wait(0.85); P.play(CL.hs, 0.03); SFX.swing(0.5); await d.wait(0.12);
+    { const at = new T.Vector3(...ho3(DX, 1.7, DZ)), out = new T.Vector3(0, 0.5, -1.2);
+      SFX.big(); SFX.shatter(true); G.shake = Math.max(G.shake, 0.3); L.hollow.door.visible = false; RB.show(true);
+      cam.shot(ho3(7.4, 4.6, -4.4), ho3(DX - 0.4, 0.9, DZ - 1.5)); // and wide as it goes: the hollow, the ones who kneel, the five of them
+      FX.sparks.emit(at, 70, 6, 0x9ff0e0, 0.9, { boost: 2 }); FX.grit.emit(at, 60, 5, 0xbff5ea, 1.4, { up: 1 });
+      for (const [x, y] of [[-1.1, 0.4], [-1.2, 1.6], [-0.5, 2.9], [0, 3.4], [0.5, 2.9], [1.2, 1.6], [1.1, 0.4]]) breakGlass(new T.Vector3(...ho3(DX + x, y, DZ)), new T.Vector3(x * 0.2, 1, 0), 0.9, { n: 5, scale: 2.2, kick: out }); }
+    await d.wait(0.7); P.cineTrail = false; P.stop(0.9); P.state = 'loco'; P.calm = true;
+    await d.wait(3.2); clearGlass(); // held, on what is left of it (the pieces thrown lie lit, and what lies there must be dull: they go on the cut)
+    cam.shot(ho3(DX - 2.9, 0.2, DZ - 4.4), ho3(DX + 0.6, 0.12, DZ - 1.2)); // down on the sand among the pieces: dull glass, and his boots beyond
+    await d.wait(1.6); await d.tween(4.2, (u) => RB.light(0.035 * u * u)); // one. Then another. Then a few.
+    cam.shot(ho3(DX + 1.3, 1.25, DZ + 0.4), eye(P, 1.5)); // on him, from where the door stood: the light comes up under his chin
+    d.tween(2.2, (u) => RB.light(0.035 + 0.14 * u)).catch(() => {});
+    await d.wait(0.5); await look(0.7, 0.25, 0.7); await d.wait(0.4); await look(-0.75, 0.2, 0.9); await d.wait(0.5);
+    cam.shot(ho3(-8.6, 8.4, -8.2), ho3(0.4, 0, 3.4)); look(0, 0.1, 0.8).catch(() => {}); // from high on the rim: he stands in a field of them
+    await d.tween(4.6, (u) => RB.light(0.175 + 0.825 * u * (2 - u))); await d.wait(2.4);
+    { const [bx2, bz2] = RB.at; cam.shot(ho3(bx2 + 0.75, 0.95, bz2 - 0.7), ho3(bx2, 0.03, bz2)); cam.shot(ho3(bx2 + 0.62, 0.8, bz2 - 0.58), ho3(bx2, 0.03, bz2), 5); } // at his feet: this one is not a splinter. The point of a blade
+    await d.wait(1.5); await d.tween(1.3, (u) => RB.sword(u)); await d.wait(2.4);
+    // the Door, far away: shut, sealed, and behind its glass, him, looking out
+    G.resetWorld({ player: [0, -17, PI], corin: null, gate: 'door' }); P.setVisible(false); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
+    L.shade(1, 0); cam.shot([-0.3, 1.55, -24.2], [0.4, 2.0, -27.8]); cam.shot([-0.15, 1.65, -25.3], [0.42, 1.98, -27.8], 6); if (G.warm) G.warm();
+    await d.wait(0.9); await d.tween(1.1, (u) => L.shade(1, u)); await d.wait(2.3);
+    ui.fade(1, 0); await d.wait(2.2); P.setVisible(true);
     // Book One ends here (director's audit, Dec 2026, item 5; it used to run on into the first night at the ruins). One card: the
     // official record, which is wrong, and the player knows it. That is what "unsung" means. (Drafts.)
     await d.chronicle('Report of the Western Watch', [

@@ -305,6 +305,14 @@ if (at('tracks')) {
   await play(30, { tap: true, until: dtxt('/There you are/') }); await play(0.8); await shot('2m-the-glass');
   await play(30, { tap: true, until: dtxt('/Sergeant!/') }); await play(0.8); await shot('2n-glass');
   await play(30, { tap: true, until: dtxt('/Break it/') }); await play(0.8); await shot('2o-break-it');
+  { const RB = 'G.level.hollow.rubble'; // the end of Book One: his own blow, the door going over, the pieces lighting, the blade, the Door
+    await play(30, { tap: true, until: "G.player.state==='cine'&&!G.talking" }); await play(0.7); await shot('2p-his-blow');
+    await play(10, { until: RB + '.group.visible' }); await play(0.35); await shot('2q-it-goes-over'); await play(2.2); await shot('2q2-what-is-left');
+    await play(20, { until: RB + '.u>0.012' }); await play(0.3); await shot('2r-one-lights');
+    await play(20, { until: RB + '.u>0.1' }); await play(0.3); await shot('2s-on-him');
+    await play(20, { until: RB + '.u>0.3' }); await play(0.2); await shot('2t-the-field'); await play(20, { until: RB + '.u>=1' }); await play(1); await shot('2t2-all-lit');
+    await play(20, { until: RB + '.k>0' }); await play(0.2); await shot('2u-the-blade'); await play(20, { until: RB + '.k>=1' }); await play(1); await shot('2u2-the-blade-lit');
+    await play(20, { until: '!' + RB + '.group.visible' }); await play(0.5); await shot('2v-the-door'); await play(20, { until: 'G.level.shadeK>=1' }); await play(0.8); await shot('2v2-looking-out'); }
   log('the report', await play(60, { tap: true, until: "document.getElementById('chron').style.display==='flex'" })); await play(2.5); await page.waitForTimeout(1500); await shot('2z-report'); // Book One ends on the record, which is wrong (not tapped through: the page reloads after it)
 }
 await finish();
