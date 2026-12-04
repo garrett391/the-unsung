@@ -255,3 +255,18 @@ What the player takes away: *every piece is his eye. Make the sword whole, end h
   - The owner likes cracking or shattering when one dies for good (the Veiled: cracked by the first fall, shattered by the second). That would mean reworking the opening's glass soldiers the same way.
   - The Usurper could stay flesh and bleed, with glass growing out of him: the one who takes time and keeps his own, against soldiers who are glass all through. The blood lifting off the floor at the sealing would then be his alone. The realm's dead in the halls and forecourt keep their blood.
   - Blood carries much of the hit feedback now (the burst, gouts on heavy blows, cast-off, the pool on a kill, the wet blade). Glass would need as much weight in its place: chips and a hard glassy sound on a hit, cracks spreading as health drops (which would also read as a health gauge), the shatter on the last blow. Combat feel is the core asset, so try it on one kind first.
+
+## The director's audit pass (Dec 2026): what the build now tells
+
+`docs/director-audit.md` was built in its order of work. This is what changed in the telling; every line of it is a draft.
+
+- **The twist is not explained before it is shown.** At the Door the Usurper says one thing from behind the glass ("...You'll see."), and a shape with lit eyes stands behind the panes. The court above is then shown whole. What the seal took is found out on the walk back up and on the road, not told.
+- **No opening cards.** The game opens on him running up the road and cutting his way in at the forecourt's gate.
+- **The bead.** The raid leader at the waystation wears a bead of pale glass at his throat. The yard hand takes it from the body and keeps it; nobody else sees it. It is dark except when the Usurper is watching: it lights in his hand at the muster (alone, the night before the bout: it is why he stays when he could walk out of the gate), at the beacon before the hold, at the caravan when the Veiled stand, and at the stakes the night before the tracks north. It has no name on screen and nobody speaks of it. Open: what it looks like up close, and whether it ever has a name.
+- **The road** is three small scenes and one card: a well ("...Which war?"), a trader's table where the armour and then the sword are laid down, "The years", and the yard hand carrying water past an old spear.
+- **The arrest carries the charge** (deserter, or the raiders' man); the muster keeps the bout and the posting, and ends on "...Poor devil." and a look at the open gate.
+- **The sergeant has a minute of his own** before he dies: at the whetstone, and at the corporal's grave with the dead man's sword ("Nobody came for his sword. ...It ought to have an edge on it, at least.").
+- **Book One ends at the tracks north.** After "Break it": the corporal breaks the door in the sand himself; the shards light; among them is a piece of a sword; the Door in the vault is shown with the shape behind it; then the report card. The first night at the ruins (`intro` to `dawn`) is out of the campaign: its stages stay in the code, unreachable, for Book Two to draw on.
+- **The Usurper speaks as a person**: through the sergeant he says "...There you are.", "A yard hand. A corporal. You do keep starting again, don't you?" and "Nobody remembers you. ...Except me."
+- **Lessons are out of grief**: the fire before the tracks north ends on "...Break it, Wren." and him alone at the stakes; the drill is at first light, before they march.
+- **Almost no thoughts.** Four are left: "...It was shut. I shut it.", "...No. Not out here.", "...Him.", "And this. ...The weight of it."
