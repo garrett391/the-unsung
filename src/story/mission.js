@@ -80,7 +80,7 @@ const glow = (d, b, k, dur) => { const k0 = b.k; return d.tween(dur, (u) => b.li
 // A close shot of it in his hand, from in front of him, drifting in.
 function beadShot(c, dur = 6) {
   const s = Math.sin(c.face), k = Math.cos(c.face), gy = G.level.height(c.pos.x, c.pos.z), sc = c.scale || 1, at = (f, l, y) => [c.pos.x + s * f + k * l, gy + y * sc, c.pos.z + k * f - s * l];
-  cam.shot(at(1.1, -0.62, 1.5), at(0.24, 0.14, 1.2)); cam.shot(at(0.95, -0.54, 1.47), at(0.24, 0.14, 1.2), dur); // (from his sword side: the shield hangs on the other arm, and would hide the hand)
+  cam.shot(at(1.75, -0.95, 1.6), at(0.24, 0.14, 1.22), 0, { lens: 0.62 }); cam.shot(at(1.6, -0.87, 1.57), at(0.24, 0.14, 1.22), dur, { ease: 'out' }); // an insert: a long lens from further off, so the hand and the bead fill the frame and the rest falls away; one slow push // (from his sword side: the shield hangs on the other arm, and would hide the hand)
 }
 G.bead = { takeOut, putAway, beadShot }; // (for tests)
 // An insert (direction pass, 2.3): cut to a detail and hold it. While it holds, `o.during` may move figures who are out of the
@@ -813,11 +813,11 @@ stage('waystation', {
       const ux = bx - chief.pos.x, uz = bz - chief.pos.z, ul = Math.hypot(ux, uz) || 1, around = (r, a) => { const c = Math.cos(a), s = Math.sin(a); return [bx + ((ux * c - uz * s) / ul) * r, bz + ((ux * s + uz * c) / ul) * r]; };
       const clear = ([x, z], m = 1.0) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3) && Math.hypot(P.pos.x - x, P.pos.z - z) > m;
       { const [x, z] = [0, 0.7, -0.7, 1.3, -1.3, 2.0, -2.0].map((a) => around(1.15, a)).find((p) => clear(p)) || around(1.15, 0); // low, close, from beyond it: the bead, and the body past it
-        cam.shot([x, 0.2, z], [bx, 0.05, bz]); cam.shot([bx + (x - bx) * 0.8, 0.17, bz + (z - bz) * 0.8], [bx, 0.04, bz], 5); }
+        cam.hold([bx + (x - bx) * 1.5, 0.22, bz + (z - bz) * 1.5], [bx, 0.05, bz], { lens: 0.66 }); } // (a lock-off on a long lens: the only thing that changes in it is the bead)
       await d.wait(1.1); await glow(d, B, 0.75, 0.9); await glow(d, B, 0.3, 1.1); await d.wait(0.5);
       { const [sx, sz] = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6].map((a) => around(0.62, a)).find((p) => clear(p, 0)) || around(0.62, 0); // where he kneels: by it, on a side that is clear
         const [x, z] = [1.2, -1.2, 0.6, -0.6, 2.0, -2.0].map((a) => around(3.3, a)).find((p) => clear(p, 1.5) && Math.hypot(p[0] - sx, p[1] - sz) > 2) || around(3.3, 1.2);
-        cam.shot([x, 1.25, z], [bx, 0.55, bz]); cam.shot([bx + (x - bx) * 0.86, 1.15, bz + (z - bz) * 0.86], [bx, 0.55, bz], 8);
+        cam.hold([x, 1.25, z], [bx, 0.55, bz]); // (a lock-off: he walks into it)
         await stroll(d, sx, sz, 1.5, 7); if (Math.hypot(P.pos.x - sx, P.pos.z - sz) > 0.8) P.place(sx, sz, P.face);
         await turnTo(d, P, Math.atan2(bx - P.pos.x, bz - P.pos.z), 0.4); await d.wait(0.5); }
       P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.34], chest: [0.12], neck: [0.3], shL: [-0.85, 0, -0.1], elL: [-0.45], shR: [0.25, 0, -0.2], elR: [-0.5] }, PZ.kneelBy)]), 0.7); await d.wait(1.0);
