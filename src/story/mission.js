@@ -631,25 +631,77 @@ stage('ascent', {
 
 // The years between, as cards, down to the day the waystation is raided.
 stage('road', {
+  // (Director's audit, Dec 2026, item 10: the cards turned into pictures.) "The road" was a page of text on black, the
+  // cheapest way to tell the most expensive part of his life. It is three small scenes now, under the yard's theme, each ending
+  // on a hard cut: a well, where he asks about the war (played: he walks up to her; one line, hers); a trader's table, where
+  // the armour goes down a piece at a time and the sword last (not played, no lines); then one page of "The years", cut to
+  // what a picture can't say; and, years on, the yard hand carrying water at the waystation past an old spear in the tool rack
+  // that he doesn't look at (played, no lines). All of it is in the waystation's yard, shot close: this needed staging, not
+  // levels. The line and the card's wording are drafts.
   async run(d) {
-    G.cinematic = true; ui.cinematic(true); ui.fade(1, 0); G.player.controlEnabled = false;
-    playMusic('well', { cross: 3, fade: 3 }); // (owner, Nov 2026) the yard's theme comes in with the road cards and runs on into the waystation
-    // (Owner, Nov 2026: tell it better.) Two pages: what he found, then the years. Things that happened, not a summary of
-    // them: the armour he sells explains the yard hand's clothes, and the caravans that stop coming are the war beginning. (Owner, Nov 2026) He comes to doubt it ever happened, and his hands forget the sword: what the waystation's lessons bring back. Drafts.
-    await d.chronicle('The road', [
-      'At the first well he asked for news of the war. They laughed, and asked him which war.',
-      'He asked again in the next town, and the next. Then he stopped asking.',
-      'There is no place for a soldier of a war that never happened. He sold the armour a piece at a time, and the sword last.',
-    ], TAP);
+    const P = G.player, L = G.level, toon = (c) => new T.MeshToonMaterial({ color: c }), tmp = [], put = (m) => { G.scene.add(m); tmp.push(m); return m; }, clear = () => { for (const m of tmp.splice(0)) G.scene.remove(m); };
+    const near = (x, z, r) => Math.hypot(P.pos.x - x, P.pos.z - z) < r;
+    ui.fade(1, 0); playMusic('well', { cross: 3, fade: 3 }); // (owner, Nov 2026) the yard's theme comes in with the road and runs on into the waystation
+
+    // ---- a well. He is still in his armour, and it is the first place he has come to
+    G.resetWorld({ site: 'way', sky: 'morning', look: 'captain', player: [...wy(-0.6, 9.6), PI], corin: null, quiet: true, amb: null });
+    G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true;
+    const W0 = wy(-6.0, 5.4), woman = new Extra({ ...LOOKS.drover, beard: 0, strap: 0, cloth: 0xb9553a, armor: 0x7c8468, under: 0xc9bd9c, sash: 0x8a6a3a, robe: 1, skin: 0xb98a66 }, ...wy(-4.25, 4.6), 0, { scale: 0.93 });
+    woman.face = woman.angleTo({ pos: { x: W0[0], z: W0[1] } }); woman.play(C(0.1, [0, pose({ spine: [0.2], neck: [0.2], shR: [-0.9, 0, 0.1], elR: [-0.5], shL: [-0.8, 0, -0.1], elL: [-0.6] })]), 0.01); // hauling on the well rope
+    cam.hold(wy3(2.6, 1.5, 12.2), wy3(-4.6, 1.2, 5.0), { lens: 0.8 }); ui.fade(0, 1.6); await d.wait(2.4);
+    G.cinematic = false; ui.cinematic(false); cam.behind(); P.controlEnabled = true; ui.objective('Ask for news of the war');
+    { const t0 = G.time; await d.until(() => P.dist(woman) < 2.7 || G.time - t0 > 40); }
+    ui.objective(''); await settled(d, 0.6); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
+    if (P.dist(woman) > 3.2) P.place(woman.pos.x + 1.9, woman.pos.z + 1.2, 0); await turnTo(d, P, P.angleTo(woman), 0.3);
+    woman.stop(0.5); woman.watch = P;
+    { const dx = woman.pos.x - P.pos.x, dz = woman.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1; cam.hold([P.pos.x - (dx / l) * 1.5 - (dz / l) * 0.75, 1.72, P.pos.z - (dz / l) * 1.5 + (dx / l) * 0.75], [woman.pos.x, 1.42, woman.pos.z], { lens: 0.72 }); } // past his shoulder, at her
+    await d.wait(1.5);
+    await d.talk([['Woman', '...Which war?']]); // (draft: the one line. His asking is not heard, and he doesn't ask again)
+    { const dx = woman.pos.x - P.pos.x, dz = woman.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1; cam.hold([woman.pos.x - (dx / l) * 0.2 + (dz / l) * 0.8, 1.6, woman.pos.z - (dz / l) * 0.2 - (dx / l) * 0.8], [P.pos.x, 1.6, P.pos.z], { lens: 0.68 }); } // and on him: nothing to say
+    woman.watch = null; woman.faceTo = woman.angleTo({ pos: { x: W0[0], z: W0[1] } }); await d.wait(1.2); P.lookP = 0.3; await d.wait(1.8); P.lookP = 0; // (she has gone back to her rope a beat sooner than is polite)
+
+    // ---- a trader's table (a hard cut). The armour, a piece at a time, and the sword last. Nobody speaks
+    woman.dispose(); G.extras.splice(G.extras.indexOf(woman), 1); P.setVisible(false);
+    const trader = new Extra(LOOKS.carter, ...wy(10.85, 3.8), -PI / 2, { scale: 0.97 }); trader.unbound = true; trader.place(...wy(10.85, 3.8), -PI / 2); trader.lookP = 0.3;
+    const RED = toon(0xb3242a), GOLD = toon(0xdcae45), STEEL = toon(0xe6e9ef), CREAM = toon(0xf1e7cf), top = 0.955;
+    const pauldron = () => { const g = new T.Group(), cap = new T.Mesh(new T.SphereGeometry(0.13, 16, 8, 0, 6.283, 0, 1.45), RED), rim = new T.Mesh(new T.TorusGeometry(0.128, 0.013, 6, 20), GOLD); rim.rotation.x = PI / 2; rim.position.y = 0.02; g.add(cap, rim); return g; };
+    const helm = () => { const g = new T.Group(), sk = new T.Mesh(new T.SphereGeometry(0.15, 14, 10), RED), br = new T.Mesh(new T.TorusGeometry(0.15, 0.014, 6, 18), GOLD), cr = new T.Mesh(new T.BoxGeometry(0.025, 0.15, 0.3), CREAM); sk.scale.y = 1.1; sk.position.y = 0.15; br.rotation.x = PI / 2; br.position.y = 0.1; cr.position.set(0, 0.36, -0.04); cr.rotation.x = -0.3; g.add(sk, br, cr); return g; };
+    const sword = () => { const g = new T.Group(), bl = new T.Mesh(new T.BoxGeometry(0.05, 0.012, 0.86), STEEL), gd = new T.Mesh(new T.BoxGeometry(0.24, 0.024, 0.035), GOLD), gp = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.18), toon(0x40434f)), pm = new T.Mesh(new T.SphereGeometry(0.03, 8, 6), GOLD); bl.position.z = 0.43; gp.position.z = -0.1; pm.position.z = -0.2; g.add(bl, gd, gp, pm); return g; };
+    const lay = (m, x, z, ry) => { m.position.set(...wy3(x, top, z)); m.rotation.y = ry; put(m); SFX.top(); };
+    cam.hold(wy3(8.55, 1.62, 3.2), wy3(9.85, 0.98, 3.9), { lens: 0.8 }); await d.wait(1.5); // over the table, from his side: the cloth, and the trader beyond it
+    lay(pauldron(), 9.62, 3.35, 0.3); await d.wait(0.7); lay(pauldron(), 9.9, 3.62, -0.5); trader.lookP = 0.42; await d.wait(1.9);
+    cam.hold(wy3(8.7, 1.5, 4.9), wy3(9.8, 1.0, 3.9), { lens: 0.75 }); await d.wait(0.5); lay(helm(), 9.72, 4.22, PI / 2 + 0.3); await d.wait(1.2); trader.lookP = 0.05; await d.wait(1.6); // the helm; and the trader looks up at whoever was under it
+    cam.hold(wy3(8.7, 1.5, 2.8), wy3(9.72, 0.97, 3.9), { lens: 0.72 }); trader.lookP = 0.42; await d.wait(1.6); // close on the cloth: and last
+    { const sw = sword(); sw.position.set(...wy3(9.42, top + 0.012, 3.88)); sw.rotation.y = 0.0; put(sw); SFX.clang(); } await d.wait(3.4);
+    clear(); trader.dispose(); G.extras.splice(G.extras.indexOf(trader), 1);
+
+    // ---- the years: one page, and only what a picture can't say
+    ui.fade(1, 0); G.cinematic = true; ui.cinematic(true);
     await d.chronicle('The years', [
+      'There is no place for a soldier of a war that never happened.',
       "He mended walls. He dug wells. He loaded other men's carts, and moved on before anyone thought to ask his name.",
-      'The realm had its peace, and never knew what it had been spared.',
       'In time even he began to doubt it. Nobody else remembered the war; perhaps there had been nothing to remember. The Door came to him only in dreams, and less often.',
       'His hands forgot the weight of a sword. He let them.',
       'Then, out past the last wells, the caravans began to come in late. Some did not come in at all.',
-      '<em>A waystation on the caravan road.</em>',
-    ], TAP);
-    ui.chronClose();
+    ], TAP); ui.chronClose();
+
+    // ---- years on: a yard hand carries water at a waystation, past the tool rack and the old spear in it
+    G.resetWorld({ site: 'way', look: 'labourer', player: [...wy(-4.0, 2.7), PI], corin: null, amb: null }); P.setVisible(true); G.cinematic = true; ui.cinematic(true); P.controlEnabled = false;
+    P.calm = true; { const b = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), toon(0x5c4028)); b.position.set(0, -0.2, 0.02); b.castShadow = true; P.rig.J.haR.add(b); } // the bucket
+    const guard = new Extra(LOOKS.wayguard, ...wy(1.7, 9.4), PI); guard.play(C(0.1, [0, pose({ neck: [0.5, 0.15, 0], chest: [0.12], spine: [0.1] }, guard.cur)]), 0.01);
+    { const wood = toon(0x6a4a2c), iron = toon(0xa9adb6), stick = (x, z, len, lean, turn, head) => { const g = new T.Group(), sh = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, len, 6), wood); sh.position.y = len / 2; g.add(sh); if (head) { head.position.y = len; g.add(head); } g.position.set(...wy3(x, 0, z)); g.rotation.set(0, turn, lean, 'YXZ'); put(g); };
+      const rail = new T.Mesh(new T.BoxGeometry(0.06, 0.06, 1.7), wood); rail.position.set(...wy3(-5.5, 1.25, 0.5)); put(rail); for (const z of [-0.3, 1.3]) { const p = new T.Mesh(new T.BoxGeometry(0.07, 1.25, 0.07), wood); p.position.set(...wy3(-5.5, 0.62, z)); put(p); }
+      stick(-5.15, 0.0, 1.5, 0.24, 0, new T.Mesh(new T.BoxGeometry(0.24, 0.04, 0.03), wood)); stick(-5.15, 0.4, 1.6, 0.22, 0, new T.Mesh(new T.BoxGeometry(0.015, 0.2, 0.15), toon(0x5d6068))); // a rake, a spade
+      stick(-5.15, 0.9, 1.95, 0.19, 0, new T.Mesh(new T.ConeGeometry(0.045, 0.3, 4), toon(0x8a8478))); } // and the spear: longer than the rest, its head gone dull
+    cam.hold(wy3(-6.7, 1.5, -0.4), wy3(-4.2, 1.0, 2.7), { lens: 0.8 }); ui.fade(0, 1.4); await d.wait(2.0); // from by the rack: the tools near, him at the well beyond
+    G.cinematic = false; ui.cinematic(false); cam.behind(-2.4); P.controlEnabled = true; ui.objective('Carry the water to the stable'); L.goal(...wy(-7.1, -2.0));
+    let done = false; camTip(d, () => done); // (the lock button's other use: here, on a walk where nothing can hurt him. It was in the walk back up)
+    { const t0 = G.time; await d.until(() => near(...wy(-7.1, -2.0), 1.5) || G.time - t0 > 45); } done = true;
+    L.marker(null); ui.objective(''); ui.hint(''); P.controlEnabled = false; G.cinematic = true; ui.cinematic(true);
+    if (!near(...wy(-7.1, -2.0), 2.5)) P.place(...wy(-7.1, -2.0), -PI / 2); await turnTo(d, P, -PI / 2, 0.4);
+    cam.hold(wy3(-4.55, 1.8, 2.05), wy3(-7.1, 1.2, -2.0), { lens: 0.7 }); // down the rack: the spear's head close and soft, and him beyond it at the trough, his back to it
+    P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.45], chest: [0.15], neck: [0.2], shR: [-0.7, 0, 0.1], elR: [-0.4] })]), 0.6); await d.wait(3.4);
+    ui.fade(1, 0); P.stop(0.1); P.state = 'loco'; clear(); // a hard cut. The waystation proper follows
   },
 });
 

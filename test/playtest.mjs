@@ -67,7 +67,7 @@ const stopAt = async (...names) => { if (names.includes(process.env.TO)) await f
 const stageIs = (n) => `G.STAGES[G.stage].name==='${n}'`;
 const log = (label, r) => console.log(label.padEnd(18), JSON.stringify(r));
 
-await page.evaluate(([from, real]) => { G.manual = true; /* the game's own frame loop stops stepping: only play() advances it, so nothing happens during a screenshot */ G.auto = !real; if (from) { document.getElementById('title').style.display = 'none'; document.getElementById('hud').style.visibility = 'visible'; G.running = true; G.player.setVisible(true); G.runFrom(from); } else G.begin(); }, [only, ['halls', 'door', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'caravan', 'tracks'].includes(ORDER[only])]);
+await page.evaluate(([from, real]) => { G.manual = true; /* the game's own frame loop stops stepping: only play() advances it, so nothing happens during a screenshot */ G.auto = !real; if (from) { document.getElementById('title').style.display = 'none'; document.getElementById('hud').style.visibility = 'visible'; G.running = true; G.player.setVisible(true); G.runFrom(from); } else G.begin(); }, [only, ['halls', 'door', 'road', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'caravan', 'tracks'].includes(ORDER[only])]);
 if (!only) {
   await play(0.3); await page.evaluate(() => { G.auto = false; }); // past the opening cards, then real timing through the prologue so the shots catch it
   await play(1.6); await page.waitForTimeout(1200); await shot('0000a-up-the-road'); /* the fade is a CSS transition, on the real clock */ await play(10, { until: "G.hitstop>0" }); await shot('0000a2-first-blow'); // he fights his way in at the gate: three shots
@@ -121,6 +121,15 @@ if (at('door')) {
   await play(4); await page.waitForTimeout(4500); await shot('00j-the-court-after'); await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('00k-the-court-after');
   await play(20, { bot: true, to: [-150, 78], until: "G.player.pos.z>66" }); await shot('00l-to-the-gate'); await play(20, { bot: true, to: [-150, 78], until: "document.getElementById('dlg').style.display==='block'" }); await play(0.8); await shot('00l2-the-watch-speaks');
   log('the gate', await play(40, { bot: true, to: [-150, 78], until: stageIs('road') }));
+}
+if (at('road')) {
+  // the road: a well, a trader's table, one card, and the yard hand carrying water (three small scenes in place of a page of cards)
+  log('road: the well', await play(20, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" })); await shot('0c1-the-well');
+  log('road: asks', await play(40, { bot: true, to: [-3.2, 125.6], tap: true, until: "G.talking" })); await shot('0c2-which-war');
+  await play(1.2, { tap: true }); await play(1.6); await shot('0c3-nothing-to-say');
+  await play(3.6); await shot('0c4-the-armour'); await play(4.2); await shot('0c5-the-helm'); await play(4.6); await shot('0c6-the-sword');
+  log('road: the years', await play(40, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" })); await shot('0c7-years-on');
+  log('road: water', await play(50, { bot: true, to: [-7.1, 118.0], until: "G.cinematic" })); await play(1.6); await shot('0c8-the-spear');
   log('road', await play(30, { tap: true, until: stageIs('waystation') }));
 }
 await stopAt('forecourt', 'halls', 'door', 'ascent', 'road'); // TO=door stops after the prologue
