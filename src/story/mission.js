@@ -1062,17 +1062,22 @@ stage('waystation', {
     { const t0 = G.time; await d.until(() => off.fixed || G.time - t0 > 8); }
     const onOfficer = (dur) => { cam.shot(wy3(1.5, 1.55, 5.4), [off.pos.x, 1.5, off.pos.z]); cam.shot(wy3(1.3, 1.55, 5.8), [off.pos.x, 1.5, off.pos.z], dur); };
     onOfficer(5);
-    await d.talk([['Lieutenant', 'Hold.'], ['Lieutenant', 'The third station this month. ...Who did this?']]);
+    await d.talk([['Lieutenant', 'Hold.'], ['Lieutenant', 'The third station this month.']]); // (review, 5 Dec 2026: "Who did this?" / "Him." read as the drover blaming him for the killing)
     for (const c of caught) { if (c.rope) c.rope.removeFromParent(); c.stop(0.9); c.watch = off; } // cut loose, they get up
     // (Owner, 2 Dec 2026: he came all the way up the yard from the house, and anyone tapping through the lines never saw him.)
     // He has been behind the cart, and has only to come round the end of it.
     drover.place(...wy(7.5, -4.4), -0.9); drover.stop(0.01); drover.lookP = 0; drover.sneak = 0; drover.setVisible(true); drover.go(...wy(4.9, -1.9), 2.2); drover.watch = off;
     cam.shot(wy3(1.5, 1.65, 4.0), wy3(5.6, 1.25, -2.4)); cam.shot(wy3(1.7, 1.62, 3.4), wy3(5.4, 1.3, -2.2), 5); // past the yard hand's shoulder, at the cart
-    await d.talk([['Drover', 'Him. The yard hand.'], ['Drover', "They spared him. I heard it. 'Leave him,' they said."], ['Drover', "Then he took the dead man's sword, and... I don't know what I saw."]]); // (what he heard behind the cart: the player knows what "he'll do" meant)
-    // (Owner, Nov 2026: he is not invited, he is taken. The column came after the fighting and saw none of it: a dead
-    // guard, the gate, and a stranger holding the guard's sword. Two stations have been opened from the inside.)
+    // (Review, 5 Dec 2026: the two who knelt roped beside him were cut loose and never asked, though they clear him of being
+    // the raiders' man.) The carter says it first, on his feet; then the drover, from the cart, says what he saw after.
+    await d.wait(0.9);
+    await d.talk([['Carter', 'They were roping him with us, sir. He was going where we were going.', () => closeOn(caught[0], off, { inside: inYard })]]);
+    cam.shot(wy3(1.5, 1.65, 4.0), wy3(5.6, 1.25, -2.4)); cam.shot(wy3(1.7, 1.62, 3.4), wy3(5.4, 1.3, -2.2), 5); // back on the cart for the drover
+    await d.talk([['Drover', "Then he took the dead man's sword, and... I don't know what I saw."]]);
+    // (Owner, Nov 2026: he is not invited, he is taken.) (Review, 5 Dec 2026: with the carter's word and the yard full of
+    // their dead, "or he is theirs" could not stand; the one charge left is the one his fighting makes: he has run from somewhere.)
     onOfficer(5);
-    await d.talk([['Lieutenant', 'What I see is a dead guard, his gate, and a stranger holding his sword.'], ['Lieutenant', 'Two stations this month were opened from the inside.'], ['Lieutenant', 'A yard hand who fights like a soldier is a deserter, or he is theirs.']]); // (draft: the charge is made here, where it is motivated, and not again at the muster)
+    await d.talk([['Lieutenant', 'A yard hand did all this.'], ['Lieutenant', 'A man who fights like that, and digs wells for his bread, has run from somewhere.']]); // (draft: the charge is made here, where it is motivated, and the muster answers it)
     s1.go(P.pos.x - 1.3, P.pos.z + 0.9, 2.0); s2.go(P.pos.x + 1.3, P.pos.z + 0.9, 2.0); s1.watch = P; s2.watch = P; // the two soldiers close in on either side of him
     cam.shot(wy3(-3.2, 2.2, 0.2), [P.pos.x, 1.3, P.pos.z + 1]); cam.shot(wy3(-3.0, 2.0, 0.6), [P.pos.x, 1.3, P.pos.z + 1], 5);
     { const t0 = G.time; await d.until(() => (s1.fixed && s2.fixed) || G.time - t0 > 5); } await d.wait(0.4); // let them reach him
@@ -1085,15 +1090,16 @@ stage('waystation', {
       const g = new T.Group(), m = (geo, c) => new T.Mesh(geo, new T.MeshToonMaterial({ color: c })), bl = m(new T.BoxGeometry(0.05, 0.012, 0.8), 0xc9ccd3), gd = m(new T.BoxGeometry(0.2, 0.022, 0.03), 0x6b6e76), gp = m(new T.BoxGeometry(0.03, 0.03, 0.16), 0x3a2c20), sh = m(new T.CylinderGeometry(0.3, 0.3, 0.03, 16), 0x6b6e76);
       bl.position.z = 0.4; gp.position.z = -0.09; sh.position.set(-0.45, 0.01, 0.15); g.add(bl, gd, gp, sh); g.position.set(P.pos.x + Math.sin(P.face) * 0.55, 0.02, P.pos.z + Math.cos(P.face) * 0.55); g.rotation.y = P.face + 1.2; G.scene.add(g); laid = g;
       P.wear('labourer'); SFX.top(); P.play(C(0.1, [0, pose({ spine: [0.75], chest: [0.25], neck: [0.2], thR: [-0.5], thL: [-0.5], knR: [0.7], knL: [0.7] })]), 0.05); await d.wait(0.5); P.stop(0.6); await d.wait(0.9); P.state = 'loco'; }
-    await d.talk([['Yard hand', 'I did not open your gate.']]);
+    await d.talk([['Yard hand', 'There is no army I ran from.']]); // (true, and he can't say why: his war never happened)
     onOfficer(6);
-    await d.talk([['Lieutenant', 'Then you can prove it in the morning, in front of my sergeant.'], ['Lieutenant', 'Hold him.']]);
+    await d.talk([['Lieutenant', 'My sergeant will find out what you are. In the morning.'], ['Lieutenant', 'Hold him.']]);
     await d.wait(0.6); ui.fade(1, 1.6); await d.wait(1.8); if (laid) G.scene.remove(laid); if (dropped) G.scene.remove(dropped);
   },
 });
 
 // Prologue 5: the muster, the next morning, in the same yard. He is brought out under guard: the officer
-// holds him for a deserter or the raiders' man, and the bout is how the sergeant means to find out which.
+// holds him for a deserter, and the bout is how the sergeant means to find out: a man who runs once runs again, so he is
+// tested by seeing whether he quits when it goes bad (review, 5 Dec 2026: the bout used to prove only that he could fight).
 // It is fought with blunted steel (G.blunt): nothing bleeds, nobody dies, and a lost bout is simply fought
 // again. Then he is put on the roll whether he likes it or not, and the clerk asks his name.
 stage('muster', {
@@ -1123,7 +1129,7 @@ stage('muster', {
     // (Owner, 2 Dec 2026: the lines came up over a wide shot of everyone standing round the ring, and it was hard to tell who
     // was who.) Each line is on whoever says it, here and through the bout; then the yard, the ring and the walk to it.
     const on = (e, to, y) => () => closeOn(e, to, { inside: inYard, y });
-    await d.talk([['Sergeant', "With your leave, sir: give him blunt steel, and I'll tell you which.", on(sgt, off)], ['Lieutenant', 'Do it.', on(off, sgt)]]);
+    await d.talk([['Sergeant', "With your leave, sir: give him blunt steel. A man who runs once runs again.", on(sgt, off)], ['Lieutenant', 'Do it.', on(off, sgt)]]);
     // (Owner, 6 Dec 2026: it cut from "Do it." straight to the soldier's line, already standing in the ring.) One high shot of the
     // yard: the soldier comes out of the company and walks into the ring from one side as the yard hand is walked to it from the
     // other; they stop a few paces apart; then his line, close.
@@ -1214,7 +1220,7 @@ stage('muster', {
     { const dx = P.pos.x - S.pos.x, dz = P.pos.z - S.pos.z, l = Math.hypot(dx, dz) || 1, mx = (P.pos.x + S.pos.x) / 2, mz = (P.pos.z + S.pos.z) / 2;
       cam.shot([mx - (dz / l) * 3.4, 1.5, mz + (dx / l) * 3.4], [mx, 1.1, mz]); cam.shot([mx - (dz / l) * 3.0, 1.4, mz + (dx / l) * 3.0], [mx, 1.1, mz], 5); }
     await d.wait(1.4);
-    await d.talk([['Sergeant', 'Enough. I yield.'], ['Sergeant', "There's your answer, sir."]]);
+    await d.talk([['Sergeant', 'Enough. I yield.'], ['Sergeant', 'He never once looked for the gate, sir.']]);
     // Then on the officer for his answer: from the ring's side of him, picked clear of the fighters and the company,
     // since the fight can end anywhere in the ring.
     { const ax = (P.pos.x + S.pos.x) / 2 - off.pos.x, az = (P.pos.z + S.pos.z) / 2 - off.pos.z, a0 = Math.atan2(ax, az), at = (a, r) => [off.pos.x + Math.sin(a) * r, off.pos.z + Math.cos(a) * r];
@@ -1223,11 +1229,23 @@ stage('muster', {
       const [x0, z0] = at(a, 3.0), [x1, z1] = at(a, 2.6), look = [off.pos.x, 1.55, off.pos.z];
       cam.shot([x0, 1.7, z0], look); cam.shot([x1, 1.65, z1], look, 4); }
     await d.wait(0.4);
-    await d.talk([['Lieutenant', 'Then he is a soldier. Put him on the roll.']]);
+    await d.talk([['Lieutenant', "Then he is a soldier. ...And I'm short of soldiers. Put him on the roll."]]);
     // The clerk's table (owner, 2 Dec 2026: no walk over to it, and no "Name?" / "Write whatever you like": straight to the
     // clerk and "Posting, sir?"). Each line on whoever says it.
     clerk.watch = off; off.watch = clerk; await d.wait(0.3);
     await d.talk([['Clerk', 'Posting, sir?', on(clerk, off)], ['Lieutenant', 'With us. The Third Company, on the wells.', on(off, clerk)], ['Clerk', '...Poor devil.', on(clerk, off)]]);
+    // (Review, 5 Dec 2026: from the kick to here everything was done to him, and the act ended on someone who had chosen
+    // nothing since the yard.) The lieutenant looks round at him, and he meets it: he turns to him and gives one nod. He has
+    // had the shard out this morning, so the player knows why he goes; this is him saying he will. No words.
+    off.watch = P; clerk.watch = P; await d.wait(0.5);
+    await turnTo(d, P, P.angleTo(off), 0.7);
+    // Side on to him, a little toward the lieutenant, so his head and the nod are in profile (from the lieutenant's side the
+    // lieutenant's own shoulder filled the frame); whichever side is inside the yard and clear of people.
+    { const a = P.face, fx = Math.sin(a), fz = Math.cos(a), clear = ([x, z]) => inYard(x, z) && [off, clerk, sgt, ...G.extras].every((e) => Math.hypot(e.pos.x - x, e.pos.z - z) > 1.4);
+      const at = (sd, k) => [P.pos.x + fz * sd * k + fx * 0.9, P.pos.z - fx * sd * k + fz * 0.9], sd = [1, -1].find((v) => clear(at(v, 2.4))) ?? 1, look = [P.pos.x + fx * 0.3, 1.55, P.pos.z + fz * 0.3];
+      cam.shot([...at(sd, 2.4)].flatMap((v, i) => i ? [1.65, v] : [v]), look, 0, { lens: 0.9 }); cam.shot([...at(sd, 2.1)].flatMap((v, i) => i ? [1.62, v] : [v]), look, 4, { lens: 0.9 }); }
+    await d.wait(1.5);
+    P.lookP = 0.32; await d.wait(0.45); P.lookP = 0; await d.wait(1.3); // (lookP is eased, so this is a nod and not a snap)
     // (Owner, 6 Dec 2026: the turn to look at the gate and the cut to black read as nothing.) The posting is the button; then the
     // camera draws slowly back and up from behind him, until he is one small figure in the ring of the company, and it fades.
     { const a = P.face, dx = Math.sin(a), dz = Math.cos(a), at = (k, y) => [P.pos.x - dx * k, y, P.pos.z - dz * k], look = [P.pos.x + dx * 1.5, 1.3, P.pos.z + dz * 1.5];
