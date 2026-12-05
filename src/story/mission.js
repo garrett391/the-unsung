@@ -922,7 +922,7 @@ stage('waystation', {
         else if (!swung && !rHint && G.time - t0 > 12) { rHint = true; ui.hint(ROLL); } // (he has kept the raider from swinging at all)
         if (P.state === 'back' && !stepped) { stepped = true; const s = 'That was a step back. To roll, hold a direction and press {d}'; if (G.focus) ui.tip(s, rolled); else ui.hint(s); } // (still slowed, if the blade is still coming)
       });
-      await d.until(rolled); rollWatch(); await back('THE ROLL', ''); // (its thought is cut: audit item 8. The heavy blow's stays, since it answers a card) await d.wait(1.6); // the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
+      await d.until(rolled); rollWatch(); await back('THE ROLL', 'I know this. ...My feet never forgot it.'); await d.wait(1.6); // (the thought is back, owner, 5 Dec 2026: the heavy blow's "And this" answers it; the audit had cut it, and a comment had swallowed the wait after it) the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
       const HEAVY = 'Hold {h} to wind up a heavy blow, then let go', heaving = () => P.state === 'wind' || (P.state === 'atk' && P.at && P.at.heavy); // (the fight comes back to speed as he starts it, so it lands in the opening)
       // (Owner, 30 Nov 2026: the tip often came up mid-combo, so in the slow motion he was still swinging strikes and holding
       // Heavy did nothing.) The tip waits until he has stopped striking for a moment, drops any strike still queued, and for
