@@ -752,7 +752,7 @@ stage('waystation', {
     // The yard's other two (owner, 5 Dec 2026): a carter at the well and the stable's keeper. When the raiders come they are
     // roped and put on their knees by the west gate tower (LINE), to be led out to the beasts on the road; the yard hand was
     // to kneel beside them (ME_AT). SW: where the dead guard's sword lies, by his hand.
-    const LINE = [[-3.7, 10.1], [-4.9, 10.0]], ME_AT = [-2.5, 10.0], SW = wy(0.9, 8.4); let dropped = null;
+    const LINE = [[-3.7, 9.2], [-4.9, 9.1]], ME_AT = [-2.5, 9.2] /* (owner, 5 Dec 2026: at 10.1 their knees and feet went into the tower's footing, which comes out to 10.8) */, SW = wy(0.9, 8.4); let dropped = null;
     const caught = [new Extra(LOOKS.carter, ...wy(-4.7, 4.6), -PI / 2), new Extra(KEEPER, ...wy(-6.0, -2.4), -PI / 2)];
     const roped = (c, at) => { if (c.bound) return; c.bound = true; if (at) c.place(...wy(...at), PI); c.to = null; c.face = PI; c.watch = null;
       const r = new T.Mesh(new T.TorusGeometry(0.07, 0.016, 5, 12), ROPE); r.position.set(0.04, -0.04, 0.02); r.rotation.y = PI / 2; c.rig.J.haL.add(r); c.rope = r;
@@ -824,7 +824,7 @@ stage('waystation', {
       march(d, R[1], ...wy(loot[0][0], loot[0][1]), 3.2).then(() => { R[1].face = loot[0][2]; }, () => {}); // and goes to the stall: the goods are going too
       // He is walked up the yard to the gate tower, where the other two kneel with their hands tied. From inside the gate,
       // the line in the foreground and the yard hand coming up the yard at them, the one with the rope behind him.
-      { const [ex, ez] = wy(...ME_AT); cam.shot(wy3(-3.0, 1.4, 5.0), wy3(-3.4, 0.9, 10.0)); cam.shot(wy3(-3.05, 1.35, 5.4), wy3(-3.3, 0.9, 10.0), 6); // the two on their knees against the gate tower, facing us; he is brought up the yard into the frame and put on his knees beside them
+      { const [ex, ez] = wy(...ME_AT); cam.shot(wy3(-3.0, 1.4, 4.3), wy3(-3.4, 0.9, 9.3)); cam.shot(wy3(-3.05, 1.35, 4.7), wy3(-3.3, 0.9, 9.3), 6); // the two on their knees against the gate tower, facing us; he is brought up the yard into the frame and put on his knees beside them
         const herd = d.every(() => { if (P.walk && !k.dead) { const l2 = Math.hypot(P.pos.x - k.pos.x, P.pos.z - k.pos.z); if (l2 > 1.5) { k.face = k.angleTo(P); k.vel.set(((P.pos.x - k.pos.x) / l2) * 2.3, 0, ((P.pos.z - k.pos.z) / l2) * 2.3); } } });
         await stroll(d, ex, ez, 1.9, 8); herd(); if (Math.hypot(P.pos.x - ex, P.pos.z - ez) > 0.5) P.place(ex, ez, P.face);
         await turnTo(d, P, PI, 0.5); P.state = 'cine'; P.play(CL.kneel, 0.3); await d.wait(0.9);
