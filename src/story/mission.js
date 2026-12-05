@@ -816,15 +816,15 @@ stage('waystation', {
         const eye = d.every(() => { R[1].face = R[1].angleTo(P); }); await d.wait(2.0); eye(); }
       await d.talk([['Second raider', "...He'll do."]]);
       // Behind the cart, the drover has heard it. (What he heard is what he tells the lieutenant: they let the yard hand be.)
-      { const ox = drover.pos.x - P.pos.x, oz = drover.pos.z - P.pos.z, ol = Math.hypot(ox, oz) || 1, cx = drover.pos.x + (ox / ol) * 1.5 + (oz / ol) * 0.5, cz = drover.pos.z + (oz / ol) * 1.5 - (ox / ol) * 0.5;
+      { const ox = drover.pos.x - P.pos.x, oz = drover.pos.z - P.pos.z, ol = Math.hypot(ox, oz) || 1, cx = drover.pos.x + (ox / ol) * 0.9 + (oz / ol) * 1.7, cz = drover.pos.z + (oz / ol) * 0.9 - (ox / ol) * 1.7; // beside and a little behind him: his face in profile at the edge of the frame, the two raiders over the yard hand beyond
         drover.to = null; drover.face = Math.atan2(-ox, -oz); drover.play(C(0.1, [0, pose({ neck: [0.1], spine: [0.25] }, PZ.d1)]), 0.3);
-        cam.shot([cx, 1.25, cz], [P.pos.x, 1.2, P.pos.z]); cam.shot([cx - (ox / ol) * 0.25, 1.22, cz - (oz / ol) * 0.25], [P.pos.x, 1.2, P.pos.z], 3); await d.wait(2.2); drover.setVisible(false); }
+        const lx = lerp(drover.pos.x, P.pos.x, 0.45), lz = lerp(drover.pos.z, P.pos.z, 0.45); cam.shot([cx, 1.35, cz], [lx, 1.1, lz]); cam.shot([cx - (ox / ol) * 0.2, 1.33, cz - (oz / ol) * 0.2], [lx, 1.1, lz], 3); await d.wait(2.2); drover.setVisible(false); }
       two(); k.stop(0.6); // the blade comes down
       await d.talk([['Second raider', 'Rope him with the others.']]);
       march(d, R[1], ...wy(loot[0][0], loot[0][1]), 3.2).then(() => { R[1].face = loot[0][2]; }, () => {}); // and goes to the stall: the goods are going too
       // He is walked up the yard to the gate tower, where the other two kneel with their hands tied. From inside the gate,
       // the line in the foreground and the yard hand coming up the yard at them, the one with the rope behind him.
-      { const [ex, ez] = wy(...ME_AT); cam.shot(wy3(-0.8, 1.5, 12.2), wy3(-4.0, 0.7, 7.0)); cam.shot(wy3(-1.0, 1.45, 11.9), wy3(-3.6, 0.75, 7.4), 6); // from the gate's mouth: the two on their knees in the foreground, him brought up the yard at them
+      { const [ex, ez] = wy(...ME_AT); cam.shot(wy3(-3.0, 1.4, 5.0), wy3(-3.4, 0.9, 10.0)); cam.shot(wy3(-3.05, 1.35, 5.4), wy3(-3.3, 0.9, 10.0), 6); // the two on their knees against the gate tower, facing us; he is brought up the yard into the frame and put on his knees beside them
         const herd = d.every(() => { if (P.walk && !k.dead) { const l2 = Math.hypot(P.pos.x - k.pos.x, P.pos.z - k.pos.z); if (l2 > 1.5) { k.face = k.angleTo(P); k.vel.set(((P.pos.x - k.pos.x) / l2) * 2.3, 0, ((P.pos.z - k.pos.z) / l2) * 2.3); } } });
         await stroll(d, ex, ez, 1.9, 8); herd(); if (Math.hypot(P.pos.x - ex, P.pos.z - ez) > 0.5) P.place(ex, ez, P.face);
         await turnTo(d, P, PI, 0.5); P.state = 'cine'; P.play(CL.kneel, 0.3); await d.wait(0.9);
