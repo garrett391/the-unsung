@@ -817,8 +817,8 @@ stage('waystation', {
       await d.talk([['Second raider', "...He'll do."]]); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
       // Behind the cart, the drover has heard it. (What he heard is what he tells the lieutenant: they let the yard hand be.)
       // Close on his face over the cart's end, crouched, looking across at them: no line, just him listening.
-      { drover.to = null; drover.place(...wy(9.4, -3.3), drover.angleTo(P)); drover.play(C(0.1, [0, pose({ neck: [-0.1], spine: [0.2] }, PZ.d1)]), 0.3); await d.wait(0.05);
-        closeOn(drover, P, { inside: inYard, y: 1.0, h: 1.15, r: 2.4, dur: 3 }); await d.wait(2.4); drover.setVisible(false); }
+      { drover.to = null; drover.place(...wy(9.4, -3.3), drover.angleTo(P)); drover.stop(0.2); drover.lookP = 0.08; await d.wait(0.05); // (standing, peering past the cart's end: a crouch clip left on him made him slide out on his knees later)
+        closeOn(drover, P, { inside: inYard, y: 1.5, h: 1.6, r: 2.4, dur: 3 }); await d.wait(2.4); drover.setVisible(false); }
       two(); k.stop(0.6); // the blade comes down
       await d.talk([['Second raider', 'Rope him with the others.']]);
       march(d, R[1], ...wy(loot[0][0], loot[0][1]), 3.2).then(() => { R[1].face = loot[0][2]; }, () => {}); // and goes to the stall: the goods are going too
@@ -971,7 +971,7 @@ stage('waystation', {
     for (const c of caught) { if (c.rope) c.rope.removeFromParent(); c.stop(0.9); c.watch = off; } // cut loose, they get up
     // (Owner, 2 Dec 2026: he came all the way up the yard from the house, and anyone tapping through the lines never saw him.)
     // He has been behind the cart, and has only to come round the end of it.
-    drover.place(...wy(7.5, -4.4), -0.9); drover.setVisible(true); drover.go(...wy(4.9, -1.9), 2.2); drover.watch = off;
+    drover.place(...wy(7.5, -4.4), -0.9); drover.stop(0.01); drover.lookP = 0; drover.setVisible(true); drover.go(...wy(4.9, -1.9), 2.2); drover.watch = off;
     cam.shot(wy3(1.5, 1.65, 4.0), wy3(5.6, 1.25, -2.4)); cam.shot(wy3(1.7, 1.62, 3.4), wy3(5.4, 1.3, -2.2), 5); // past the yard hand's shoulder, at the cart
     await d.talk([['Drover', 'Him. The yard hand.'], ['Drover', "They spared him. I heard it. 'Leave him,' they said."], ['Drover', "Then he took the dead man's sword, and... I don't know what I saw."]]); // (what he heard behind the cart: the player knows what "he'll do" meant)
     // (Owner, Nov 2026: he is not invited, he is taken. The column came after the fighting and saw none of it: a dead
