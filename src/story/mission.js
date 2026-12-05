@@ -723,9 +723,21 @@ stage('road', {
   },
 });
 
+// The waystation's people and the kick (owner, 5 Dec 2026). KEEPER: the man who keeps the stable. BOUND: on his knees, wrists
+// roped together before him. TIE: the raider bent to a kneeling man's wrists. HOLD: the yard hand's hands taken and held out.
+// RKICK: up off his knee into a front kick, the heel driven into the chest of the man tying him (the Door's chamber and
+// extension, PZ.kc / PZ.ks, risen into from a crouch instead of skipped into: an echo of that kick, not the kick itself).
+const KEEPER = { ...LOOKS.carter, armor: 0x7a5640, under: 0xb3a07e, hat: undefined, cloth: 0xd2c6aa, beard: 1, hair: 0x3a3028, sash: 0x5a3a2a };
+const ROPE = new T.MeshToonMaterial({ color: 0x8a7550 });
+const BOUND = pose({ spine: [0.2], chest: [0.06], neck: [0.34], shL: [-0.5, 0, -0.3], elL: [-1.25], haL: [0], shR: [-0.5, 0, 0.3], elR: [-1.25], haR: [0] }, PZ.kneel);
+const HOLD = pose({ spine: [0.08], neck: [0.12], shL: [-0.7, 0, -0.32], elL: [-0.95], haL: [0], shR: [-0.7, 0, 0.32], elR: [-0.95], haR: [0] }, PZ.kneelBy);
+const TIE = pose({ pos: [0, -0.1, 0], spine: [0.55], chest: [0.18], neck: [0.35], shL: [-1.05, 0, -0.25], elL: [-0.75], shR: [-1.05, 0, 0.25], elR: [-0.75], thL: [-0.4], knL: [0.6], anL: [-0.2], thR: [-0.2], knR: [0.45], anR: [-0.25] });
+const RKICK_AT = 0.3, RKICK = C(1.25, [0.13, PZ.d1, 'o'], [0.23, PZ.kc, 'o'], [RKICK_AT, PZ.ks, 'o'], [0.75, PZ.ks2], [1.25, PZ.kf]);
+
 // Prologue 4: the waystation. Years on, he is a yard hand. One raider comes in quietly behind the gate's
-// one guard and cuts him down, and the rest come in off the road at once; they take him for nobody and go for the goods; he takes up the dead
-// man's sword and shield. The first open fight of the game, in three waves, as the light goes:
+// one guard and cuts him down, and the rest come in off the road at once. They rope the yard's people to take with them, and
+// mean to kill the yard hand until one of them looks him over and says he'll do (owner, 5 Dec 2026: they were collecting him;
+// later the story shows for what). As he is being tied he kicks the man down and takes up the dead man's sword and shield. The first open fight of the game, in three waves, as the light goes:
 // raiders, then quicker ones (the roll is taught), then the one who leads them (the heavy blow).
 // A guard officer comes up the road behind them, in at the end, to see what he did.
 // He wears a head-wrap (LOOKS.labourer / drifter): nobody here knows his face either.
@@ -737,6 +749,14 @@ stage('waystation', {
     const guard = new Extra(LOOKS.wayguard, ...wy(1.7, 9.4), PI), drover = new Extra(LOOKS.drover, ...wy(6.3, 2.4), 1.2);
     guard.play(C(0.1, [0, pose({ neck: [0.5, 0.15, 0], chest: [0.12], spine: [0.1] }, guard.cur)]), 0.01); // the one man on the gate: his back to the road, dozing on his feet
     const loot = [[6.2, 4.3, 1.45], [5.6, -1.2, 1.8], [-6.6, 9.3, -0.9]]; // at the stall, the cart and the carter's load // where the first three stand over the goods, and which way they face
+    // The yard's other two (owner, 5 Dec 2026): a carter at the well and the stable's keeper. When the raiders come they are
+    // roped and put on their knees by the west gate tower (LINE), to be led out to the beasts on the road; the yard hand was
+    // to kneel beside them (ME_AT). SW: where the dead guard's sword lies, by his hand.
+    const LINE = [[-3.7, 10.1], [-4.9, 10.0]], ME_AT = [-2.5, 10.0], SW = wy(0.9, 8.4); let dropped = null;
+    const caught = [new Extra(LOOKS.carter, ...wy(-4.7, 4.6), -PI / 2), new Extra(KEEPER, ...wy(-6.0, -2.4), -PI / 2)];
+    const roped = (c, at) => { if (c.bound) return; c.bound = true; if (at) c.place(...wy(...at), PI); c.to = null; c.face = PI; c.watch = null;
+      const r = new T.Mesh(new T.TorusGeometry(0.07, 0.016, 5, 12), ROPE); r.position.set(0.04, -0.04, 0.02); r.rotation.y = PI / 2; c.rig.J.haL.add(r); c.rope = r;
+      c.play(at ? C(0.1, [0, BOUND]) : C(1.0, [0.4, PZ.d1], [1.0, BOUND]), at ? 0.01 : 0.3); OBSTACLES.push({ x: c.pos.x, z: c.pos.z, r: 0.5 }); };
     if (!G.seenWay) {
       G.seenWay = true; ui.letterbox(true); // (a turning point: the bars, as in the opening)
       // The end of a working day. He crosses the yard, and nobody looks at him.
@@ -749,7 +769,7 @@ stage('waystation', {
       cam.shot(wy3(-2.8, 1.5, 4.2), wy3(1.5, 1.4, 10.6)); cam.shot(wy3(-2.3, 1.45, 5.6), wy3(1.6, 1.35, 10.8), 5);
       await d.wait(1.9);
       // On him: he stops in his stride, and his head comes round to the gate.
-      P.walk = null; // (owner, Nov 2026: the yard's theme runs on, unbroken, until his hand closes on the sword)
+      P.walk = null;
       { const x = P.pos.x, z = P.pos.z; cam.shot([x - 0.5, 1.5, z + 2.3], [x, 1.5, z]); cam.shot([x - 0.4, 1.52, z + 1.9], [x, 1.52, z], 2); }
       turnTo(d, P, P.angleTo(guard), 0.35).catch(() => {}); await d.wait(1.1);
       // The blow, from behind. Nothing announces it.
@@ -757,7 +777,7 @@ stage('waystation', {
       await creep;
       const m = R[0].type.moves[0]; R[0].face = R[0].angleTo(guard); R[0].play(m.clip, 0.12);
       await d.wait(m.wind); SFX.swing(0.8); await d.wait(0.1);
-      { const dir = new T.Vector3(guard.pos.x - R[0].pos.x, 0, guard.pos.z - R[0].pos.z).normalize(); SFX.big(); SFX.die(); guard.flash = 1;
+      { const dir = new T.Vector3(guard.pos.x - R[0].pos.x, 0, guard.pos.z - R[0].pos.z).normalize(); SFX.big(); SFX.die(); guard.flash = 1; stopMusic(1.2); // the yard's theme goes out with him (owner, 5 Dec 2026: the fighting's comes in on the kick)
         blood(new T.Vector3(guard.pos.x, 1.15, guard.pos.z), dir, 2, true, R[0]); guard.lie(CL.death); guard.vel.copy(dir).multiplyScalar(2.5); }
       // He starts back from it: his hands come up and his weight goes onto his heels. (His face is wrapped: the body has to say it.)
       { const x = P.pos.x, z = P.pos.z, a = P.face + 0.5; cam.shot([x + Math.sin(a) * 2.1, 1.45, z + Math.cos(a) * 2.1], [x, 1.42, z]); cam.shot([x + Math.sin(a) * 2.6, 1.5, z + Math.cos(a) * 2.6], [x, 1.42, z], 1.8);
@@ -765,44 +785,85 @@ stage('waystation', {
         P.state = 'cine'; P.play(C(1.4, [0.12, start, 'o'], [0.6, start], [1.4, pose({ spine: [-0.08, 0, 0], chest: [-0.05, 0, 0], shL: [-0.3, 0, 0.3], elL: [-0.9, 0, 0], shR: [-0.25, 0, -0.3], elR: [-0.8, 0, 0] }, idle)]), 0.06); P.vel.set(-Math.sin(P.face) * 2.4, 0, -Math.cos(P.face) * 2.4); }
       await d.wait(1.4);
       // Then the rest of them come running in off the road.
-      // (owner, 19 Nov 2026: no war horn here any more; the recording didn't sound good)
+      // (Owner, 5 Dec 2026: they come for people as well as goods. The clans pay the Witches in strangers (docs/story.md, "Why
+      // the clans raid"), and this is the first time the game shows it. Nothing says so: the carter and the keeper are roped and
+      // put on their knees by the gate tower, and the yard hand is spared to be the third. He will not be tied.)
+      // The yard's own theme goes out with the guard; nothing under what follows but the wind, until the kick.
       for (const [x, z] of [[-1.4, 19], [0.5, 21.5]]) R.push(G.spawn('raider', ...wy(x, z)));
       cam.shot(wy3(-3.2, 1.5, 3.6), wy3(0.9, 1.5, 10.5)); cam.shot(wy3(-2.6, 1.4, 5), wy3(1.2, 1.3, 10.5), 3.5);
       drover.go(...wy(5.4, -3.6), 4.4); // for the cart: he is behind it until the column comes (owner, 2 Dec 2026)
+      // the second one in goes for the carter and the keeper, and drives them to the gate tower ahead of him
+      for (const [i, c] of caught.entries()) { c.watch = null; d.wait(0.5 + i * 0.6).then(() => c.go(...wy(...LINE[i]), 2.7, PI), () => {}); { const t0 = G.time; d.until(() => (c.fixed && G.time - t0 > 1.5 && Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) < 0.7) || G.time - t0 > 9).then(() => roped(c, Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) > 0.7 ? LINE[i] : null), () => {}); } }
+      march(d, R[2], ...wy(-1.6, 9.0), 5).then(() => march(d, R[2], ...wy(-4.2, 7.4), 2.4), () => {}).then(() => { R[2].stop(0.3); R[2].face = PI * 0.92 + PI; }, () => {});
       // (Owner, Nov 2026: it went straight from the kill to "leave that one"; then, that the walk up took too long.) The one who
       // killed the guard does not look round: he is already walking at the yard hand, at a stride, while the others
       // run in behind him, so he is nearly there when the camera comes back. The yard hand does not back away.
-      { const k = R[0], dx = k.pos.x - P.pos.x, dz = k.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, kx = P.pos.x + (dx / l) * 2.1, kz = P.pos.z + (dz / l) * 2.1, a = Math.atan2(dx, dz);
-        k.stop(0.3); /* out of the cut he killed the guard with: he was held in its last pose and slid across the yard */ const near = march(d, k, kx, kz, 3.1); near.catch(() => {});
+      const k = R[0], dx = k.pos.x - P.pos.x, dz = k.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, kx = P.pos.x + (dx / l) * 2.1, kz = P.pos.z + (dz / l) * 2.1, a = Math.atan2(dx, dz);
+      { k.stop(0.3); /* out of the cut he killed the guard with: he was held in its last pose and slid across the yard */ const near = march(d, k, kx, kz, 3.1); near.catch(() => {});
         march(d, R[1], ...wy(-1.6, 9.8), 5).then(() => march(d, R[1], kx + (dx / l) * 1.6 - (dz / l) * 1.3, kz + (dz / l) * 1.6 + (dx / l) * 1.3, 5), () => {}).then(() => { R[1].stop(0.3); R[1].face = R[1].angleTo(P); }, () => {}); // the second, a step behind him and to one side
-        march(d, R[2], ...wy(0.2, 12.4), 5).catch(() => {});
-        await d.wait(1.7); P.stop(0.5); P.state = 'loco'; drover.setVisible(false);
+        await d.wait(1.7); P.stop(0.5); P.state = 'loco';
         turnTo(d, P, a, 0.4).catch(() => {});
         cam.shot([P.pos.x - Math.sin(a) * 1.6 + Math.cos(a) * 0.7, 1.6, P.pos.z - Math.cos(a) * 1.6 - Math.sin(a) * 0.7], [kx, 1.4, kz]); cam.shot([P.pos.x - Math.sin(a) * 1.2 + Math.cos(a) * 0.6, 1.6, P.pos.z - Math.cos(a) * 1.2 - Math.sin(a) * 0.6], [kx, 1.45, kz], 3); // over his shoulder for the last few strides
-        await near; k.stop(0.3); k.face = k.angleTo(P); await d.wait(0.45); // he stops a sword's length off
-        const mx = (kx + P.pos.x) / 2, mz = (kz + P.pos.z) / 2, two = () => { cam.shot([mx + Math.cos(a) * 3.4, 1.6, mz - Math.sin(a) * 3.4], [mx, 1.35, mz]); cam.shot([mx + Math.cos(a) * 3.0, 1.6, mz - Math.sin(a) * 3.0], [mx, 1.35, mz], 6); }; two(); // the two of them, side on
-        await d.talk([['Raider', 'You. Are you going to give me any trouble?'], ['Second raider', "Him? He's the yard hand. He hasn't even got a knife.", () => closeOn(R[1], P, { inside: inYard })], ['Raider', "...Then stay out of our way, and you'll live.", two]]); // (each line on whoever says it: owner, 2 Dec 2026)
-        // He turns away from him, and the camera goes down to what the guard dropped.
-        turnTo(d, k, Math.atan2(loot[0][0] - (k.pos.x - WAY.x), loot[0][1] - (k.pos.z - WAY.z)), 0.6).catch(() => {});
-        cam.shot([guard.pos.x + 2.9, 2.2, guard.pos.z - 0.5], [guard.pos.x + 0.8, 0, guard.pos.z - 0.4]); cam.shot([guard.pos.x + 2.6, 2.0, guard.pos.z - 0.5], [guard.pos.x + 0.7, 0, guard.pos.z - 0.4], 4); // from his side and above, aimed short so the body and the sword sit clear of the dialogue box
-        await d.talk([['Raider', 'Load up the goods. Be quick about it.']]); }
-      loot.forEach(([x, z, f], i) => march(d, R[i], ...wy(x, z), 3.6).then(() => { R[i].face = f; }, () => {}));
-      // On him: he looks at the man on the ground, and at what the man dropped.
-      { const x = P.pos.x, z = P.pos.z; cam.shot([x + 1.1, 1.55, z + 2.6], [x, 1.5, z]); cam.shot([x + 0.9, 1.55, z + 2.2], [x, 1.5, z], 2.5); }
-      await d.wait(2.0);
-      // He walks up the yard to the body, seen from the ground beside it, and goes down on one knee.
-      cam.shot(wy3(3.7, 0.5, 10.9), wy3(1.2, 0.9, 7.5)); cam.shot(wy3(3.5, 0.55, 10.5), wy3(1.2, 0.8, 8.6), 5);
-      await stroll(d, ...wy(0.8, 8.3), 2.7, 7); // (he fell into the yard, away from the gate: this is by his shoulders)
-      await turnTo(d, P, Math.atan2(guard.pos.x - P.pos.x, guard.pos.z - 1.0 - P.pos.z), 0.4);
-      P.state = 'cine'; P.play(CL.kneel, 0.35); await d.wait(1.25);
-      // His hand closes on the grip, and the music comes up to its full weight.
-      P.wear('drifter'); guard.dress(LOOKS.wayguardBare); SFX.learn(); playMusic('granite', { cross: 1, fade: 2.5 });
+        await near; k.stop(0.3); k.face = k.angleTo(P); await d.wait(0.3); }
+      // He means to finish it: the blade goes up over his head, and he holds it there.
+      const mx = (kx + P.pos.x) / 2, mz = (kz + P.pos.z) / 2, two = () => { cam.shot([mx + Math.cos(a) * 3.4, 1.6, mz - Math.sin(a) * 3.4], [mx, 1.45, mz]); cam.shot([mx + Math.cos(a) * 3.0, 1.6, mz - Math.sin(a) * 3.0], [mx, 1.45, mz], 6); };
+      two(); k.play(CL.raise, 0.35); await d.wait(1.0);
+      // The second stops him, and comes round the yard hand, looking him over as a man looks over a beast at market.
+      await d.talk([['Second raider', 'Leave him.', () => closeOn(R[1], P, { inside: inYard })]]);
+      { const s = Math.sign((R[1].pos.x - P.pos.x) * Math.cos(a) - (R[1].pos.z - P.pos.z) * Math.sin(a)) || 1, ra = a + s * 1.55; // round to his side, away from the raised blade
+        march(d, R[1], P.pos.x + Math.sin(ra) * 1.25, P.pos.z + Math.cos(ra) * 1.25, 1.3).then(() => { R[1].stop(0.3); R[1].face = R[1].angleTo(P); }, () => {});
+        const ca = a + s * 0.75; cam.shot([P.pos.x + Math.sin(ca) * 2.5, 1.55, P.pos.z + Math.cos(ca) * 2.5], [P.pos.x, 1.45, P.pos.z]); cam.shot([P.pos.x + Math.sin(ca) * 2.2, 1.55, P.pos.z + Math.cos(ca) * 2.2], [P.pos.x, 1.47, P.pos.z], 4);
+        const eye = d.every(() => { R[1].face = R[1].angleTo(P); }); await d.wait(2.0); eye(); }
+      await d.talk([['Second raider', "...He'll do."]]);
+      // Behind the cart, the drover has heard it. (What he heard is what he tells the lieutenant: they let the yard hand be.)
+      { const ox = drover.pos.x - P.pos.x, oz = drover.pos.z - P.pos.z, ol = Math.hypot(ox, oz) || 1, cx = drover.pos.x + (ox / ol) * 1.5 + (oz / ol) * 0.5, cz = drover.pos.z + (oz / ol) * 1.5 - (ox / ol) * 0.5;
+        drover.to = null; drover.face = Math.atan2(-ox, -oz); drover.play(C(0.1, [0, pose({ neck: [0.1], spine: [0.25] }, PZ.d1)]), 0.3);
+        cam.shot([cx, 1.25, cz], [P.pos.x, 1.2, P.pos.z]); cam.shot([cx - (ox / ol) * 0.25, 1.22, cz - (oz / ol) * 0.25], [P.pos.x, 1.2, P.pos.z], 3); await d.wait(2.2); drover.setVisible(false); }
+      two(); k.stop(0.6); // the blade comes down
+      await d.talk([['Second raider', 'Rope him with the others.']]);
+      march(d, R[1], ...wy(loot[0][0], loot[0][1]), 3.2).then(() => { R[1].face = loot[0][2]; }, () => {}); // and goes to the stall: the goods are going too
+      // He is walked up the yard to the gate tower, where the other two kneel with their hands tied. From inside the gate,
+      // the line in the foreground and the yard hand coming up the yard at them, the one with the rope behind him.
+      { const [ex, ez] = wy(...ME_AT); cam.shot(wy3(-0.8, 1.5, 12.2), wy3(-4.0, 0.7, 7.0)); cam.shot(wy3(-1.0, 1.45, 11.9), wy3(-3.6, 0.75, 7.4), 6); // from the gate's mouth: the two on their knees in the foreground, him brought up the yard at them
+        const herd = d.every(() => { if (P.walk && !k.dead) { const l2 = Math.hypot(P.pos.x - k.pos.x, P.pos.z - k.pos.z); if (l2 > 1.5) { k.face = k.angleTo(P); k.vel.set(((P.pos.x - k.pos.x) / l2) * 2.3, 0, ((P.pos.z - k.pos.z) / l2) * 2.3); } } });
+        await stroll(d, ex, ez, 1.9, 8); herd(); if (Math.hypot(P.pos.x - ex, P.pos.z - ez) > 0.5) P.place(ex, ez, P.face);
+        await turnTo(d, P, PI, 0.5); P.state = 'cine'; P.play(CL.kneel, 0.3); await d.wait(0.9);
+        // the rope: a coil in the raider's off hand
+        const coil = new T.Mesh(new T.TorusGeometry(0.11, 0.022, 5, 14), ROPE); coil.position.set(0, -0.08, 0.02); k.rig.J.haL.add(coil);
+        // He comes round in front of him and bends to his wrists. Side on, low: the kneeling man, the one bending over him.
+        const fx2 = P.pos.x, fz2 = P.pos.z - 1.05; const into = march(d, k, fx2 + 0.5, fz2 - 0.3, 2.2); into.catch(() => {});
+        cam.shot([P.pos.x + 2.6, 0.95, P.pos.z - 0.45], [P.pos.x, 0.85, P.pos.z - 0.5]); cam.shot([P.pos.x + 2.3, 0.92, P.pos.z - 0.5], [P.pos.x, 0.85, P.pos.z - 0.5], 3);
+        await into; await march(d, k, fx2, fz2, 1.2); k.face = 0; k.vel.set(0, 0, 0); k.play(C(0.1, [0, TIE]), 0.45); await d.wait(0.5);
+        P.play(C(0.1, [0, HOLD]), 0.6); await d.wait(1.15); // his hands are taken, and brought together
+        // ---- The kick. Up off his knee and straight into the man's chest, the heel driven through him. The music comes in on it.
+        P.noLayer = true; P.play(RKICK, 0.05); SFX.tele(); await d.wait(RKICK_AT);
+        const hitAt = new T.Vector3(lerp(k.pos.x, P.pos.x, 0.35), 1.0, lerp(k.pos.z, P.pos.z, 0.35));
+        SFX.kick(); playMusic('granite', { cross: 0.1, fade: 0.25 }); G.hitstop = 0.14; G.shake = 0.35; G.slow = 1.2;
+        k.flash = 0.6; k.play(CL.kicked, 0.03); k.set('air'); k.yv = 3.4; k.yoff = 0.02; k.vel.set(0, 0, -7.2);
+        coil.removeFromParent(); coil.position.set(k.pos.x + 0.3, 0.03, k.pos.z + 0.2); coil.rotation.x = PI / 2; G.scene.add(coil); dropped = coil; // the rope falls where he stood
+        FX.dust.emit(hitAt, 10, 1.6, 0xb8a37c, 0.5, { grav: -1 }); FX.dust.emit(new T.Vector3(P.pos.x, 0.05, P.pos.z), 8, 1.6, 0xb8a37c, 0.5, { flat: 1, grav: -1 });
+        await d.until(() => k.state === 'down'); k.st = -3.5; // and he stays down a while
+        await d.wait(0.55); P.stop(0.35); P.state = 'loco'; await d.wait(0.2); P.noLayer = false;
+        // A look to the sword, lying by the dead man's hand.
+        cam.shot([guard.pos.x - 1.0, 0.55, guard.pos.z - 1.6], [guard.pos.x + 0.1, 0.1, guard.pos.z]); cam.shot([guard.pos.x - 0.9, 0.5, guard.pos.z - 1.4], [guard.pos.x + 0.1, 0.1, guard.pos.z], 2);
+        turnTo(d, P, Math.atan2(guard.pos.x - P.pos.x, guard.pos.z - P.pos.z), 0.25).catch(() => {}); await d.wait(0.9); }
+      // His to take: he has the yard for the few strides to it. Nobody else moves.
+      G.cinematic = false; ui.cinematic(false); ui.letterbox(false); cam.behind(-PI / 2); P.controlEnabled = true;
+      ui.objective('Take up the sword'); G.level.goal(guard.pos.x, guard.pos.z);
+      { const t0 = G.time; await d.until(() => Math.hypot(P.pos.x - SW[0], P.pos.z - SW[1]) < 1.5 || G.time - t0 > 14); }
+      if (Math.hypot(P.pos.x - SW[0], P.pos.z - SW[1]) >= 1.5) { P.controlEnabled = false; await stroll(d, SW[0], SW[1], 3.5, 4); }
+      P.controlEnabled = false; ui.objective(''); G.level.marker(null); P.walk = null; G.cinematic = true; ui.cinematic(true); P.vel.set(0, 0, 0);
+      await turnTo(d, P, Math.atan2(guard.pos.x - P.pos.x, guard.pos.z - P.pos.z), 0.2);
+      P.state = 'cine'; P.play(C(0.42, [0.32, pose({ spine: [0.5], chest: [0.2], neck: [0.25], shR: [-0.9, 0, -0.1], elR: [-0.2] }, PZ.d1)]), 0.12); await d.wait(0.4);
+      // His hand closes on the grip.
+      P.wear('drifter'); guard.dress(LOOKS.wayguardBare); SFX.learn();
       G.slow = 0.7; P.flashCol = [1, 0.8, 0.3]; P.flash = 1; shock(P.pos, 2.4, 0xffe2a0); FX.sparks.emit(new T.Vector3(P.pos.x, 0.5, P.pos.z), 40, 3, 0xffe2a0, 1.1, { grav: -2.2, spread: 0.5, boost: 1.6 }); // and something he had put down years ago is in his hand again
       cam.shot([P.pos.x - 1.5, 0.6, P.pos.z + 1.9], [P.pos.x, 0.9, P.pos.z]); cam.shot([P.pos.x - 1.8, 1.1, P.pos.z + 2.3], [P.pos.x, 1.45, P.pos.z], 2.4);
-      await d.wait(0.9); P.stop(0.7); P.state = 'loco'; P.calm = false; // he stands, and the guard comes up as it always did
-      await d.wait(1.7);
+      if (k.state === 'down') k.st = Math.max(k.st, 0.4); // the one he kicked is getting up
+      await d.wait(0.5); P.stop(0.6); P.state = 'loco'; P.calm = false; // he stands, and the guard comes up as it always did
+      await d.wait(1.5);
     } else { // a retry starts with the sword already in his hand
-      P.wear('drifter'); P.place(...wy(0.8, 8.3), 1.6); guard.lie(CL.death, true); guard.dress(LOOKS.wayguardBare); drover.setVisible(false);
+      P.wear('drifter'); P.place(...wy(0.8, 8.3), 1.6); guard.lie(CL.death, true); guard.dress(LOOKS.wayguardBare); drover.setVisible(false); caught.forEach((c, i) => roped(c, LINE[i]));
       for (const [x, z, f] of loot) { const e = G.spawn('raider', ...wy(x, z)); e.face = f; R.push(e); }
       playMusic('granite', { cross: 1, fade: 2 }); ui.fade(0, 0.8);
     }
@@ -898,7 +959,7 @@ stage('waystation', {
     }
     const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI), s1 = new Extra(LOOKS.soldier, ...wy(-1.3, 21), PI), s2 = new Extra(LOOKS.soldier, ...wy(1.2, 21.6), PI);
     cam.shot(wy3(6.5, 4.4, -9.5), wy3(0, 1, 5)); cam.shot(wy3(5.5, 3.6, -7.5), wy3(0, 1.2, 6), 6);
-    off.go(...wy(-0.5, 8.2), 2.3, PI); s1.go(...wy(-2.3, 10.4), 2.3, PI); s2.go(...wy(0.2, 10.9), 2.3, PI);
+    off.go(...wy(-0.5, 8.2), 2.3, PI); s1.go(...wy(-4.3, 8.7), 2.3, 0); s2.go(...wy(0.2, 10.9), 2.3, PI); // (one goes straight to the two on their knees by the tower)
     await stroll(d, ...wy(0.4, 2.8), 2.2, 6);
     if (Math.hypot(P.pos.x - wy(0.4, 2.8)[0], P.pos.z - wy(0.4, 2.8)[1]) > 1) P.place(...wy(0.4, 2.8), 0); // something was in his way: the next cut covers it
     await turnTo(d, P, 0, 0.5);
@@ -906,11 +967,12 @@ stage('waystation', {
     const onOfficer = (dur) => { cam.shot(wy3(1.5, 1.55, 5.4), [off.pos.x, 1.5, off.pos.z]); cam.shot(wy3(1.3, 1.55, 5.8), [off.pos.x, 1.5, off.pos.z], dur); };
     onOfficer(5);
     await d.talk([['Lieutenant', 'Hold.'], ['Lieutenant', 'The third station this month. ...Who did this?']]);
+    for (const c of caught) { if (c.rope) c.rope.removeFromParent(); c.stop(0.9); c.watch = off; } // cut loose, they get up
     // (Owner, 2 Dec 2026: he came all the way up the yard from the house, and anyone tapping through the lines never saw him.)
     // He has been behind the cart, and has only to come round the end of it.
     drover.place(...wy(7.5, -4.4), -0.9); drover.setVisible(true); drover.go(...wy(4.9, -1.9), 2.2); drover.watch = off;
     cam.shot(wy3(1.5, 1.65, 4.0), wy3(5.6, 1.25, -2.4)); cam.shot(wy3(1.7, 1.62, 3.4), wy3(5.4, 1.3, -2.2), 5); // past the yard hand's shoulder, at the cart
-    await d.talk([['Drover', 'Him. The yard hand.'], ['Drover', "He took the dead man's sword, and then... I don't know what I saw."]]);
+    await d.talk([['Drover', 'Him. The yard hand.'], ['Drover', "They spared him. I heard it. 'Leave him,' they said."], ['Drover', "Then he took the dead man's sword, and... I don't know what I saw."]]); // (what he heard behind the cart: the player knows what "he'll do" meant)
     // (Owner, Nov 2026: he is not invited, he is taken. The column came after the fighting and saw none of it: a dead
     // guard, the gate, and a stranger holding the guard's sword. Two stations have been opened from the inside.)
     onOfficer(5);
@@ -930,7 +992,7 @@ stage('waystation', {
     await d.talk([['Yard hand', 'I did not open your gate.']]);
     onOfficer(6);
     await d.talk([['Lieutenant', 'Then you can prove it in the morning, in front of my sergeant.'], ['Lieutenant', 'Hold him.']]);
-    await d.wait(0.6); ui.fade(1, 1.6); await d.wait(1.8); if (laid) G.scene.remove(laid);
+    await d.wait(0.6); ui.fade(1, 1.6); await d.wait(1.8); if (laid) G.scene.remove(laid); if (dropped) G.scene.remove(dropped);
   },
 });
 

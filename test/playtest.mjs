@@ -128,18 +128,20 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   await play(4); await shot('0e-yard');
   await play(30, { until: "G.enemies.length" }); await play(1.7); await shot('0f-raiders');
   await play(30, { until: "G.extras[0].dead" }); await play(0.5); await shot('0g-guard-falls'); await play(0.7); await shot('0g2-he-starts-back');
-  await play(30, { until: "G.talking" }); await play(0.3); await shot('0g3-sized-up'); // the one who killed the guard has walked up to him
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('goods')" }); await play(1.5); await shot('0g4-the-sword'); // and the camera goes down to what the guard dropped
-  await play(30, { tap: true, until: "!G.talking&&G.enemies[0].vel.length()>3" }); await play(1.6); await shot('0h-he-sees');
-  await play(30, { until: "G.player.walk" }); await play(2.2); await shot('0i-to-the-body');
-  await play(30, { until: "G.player.look==='drifter'" }); await play(0.4); await shot('0j-takes-the-sword'); await play(2.2); await shot('0j2-stands');
+  await play(30, { until: "G.talking" }); await play(0.3); await shot('0g3-leave-him'); // the one who killed the guard has his blade up over the yard hand
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('do.')" }); await play(0.8); await shot('0g4-hell-do');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('others')" }); await play(1.0); await shot('0g5-rope-him');
+  await play(30, { tap: true, until: "!G.talking&&G.player.walk" }); await play(3.0); await shot('0h-walked-to-the-line');
+  await play(30, { until: "G.player.noLayer" }); await play(0.33); await shot('0i-the-kick'); await play(0.5); await shot('0i2-down');
+  await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('0i3-to-the-sword');
+  await play(20, { act: "G.keys.KeyW=true; G.cam.yaw=Math.atan2(0.9-G.player.pos.x,128.4-G.player.pos.z)+Math.PI; G.cam.manualT=1e9;", until: "G.player.look==='drifter'" }); await page.evaluate(() => { G.keys.KeyW = false; }); await play(0.4); await shot('0j-takes-the-sword'); await play(1.2); await shot('0j2-stands');
   log('yard fight', await play(30, { until: "G.player.controlEnabled" })); await play(0.4); await shot('0k-fight');
   log('it comes back', await play(90, { bot: true, god: true, heavy: true, roll: true, until: "G.taughtWay" })); await play(0.3); await page.waitForTimeout(1200); await shot('0k2-it-comes-back');
   log('wave 2', await play(90, { bot: true, god: true, until: "G.enemies.some(e=>e.kind==='runner')" })); await play(2.0); await shot('0l-wave-2');
   log('wave 3', await play(120, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.kind==='chief')" })); await play(2.0); await shot('0m-leader'); await play(6, { bot: true, god: true }); await shot('0m2-leader-fight');
   log('the bead', await play(180, { bot: true, god: true, heavy: true, until: "G.beadOut" })); await play(1.9); await shot('0m1-the-bead'); // by the leader's body, faintly lit
   await play(20, { until: "G.player.state==='cine'" }); await play(1.3); await shot('0m2-takes-it'); await play(2.4); await shot('0m3-dark');
-  log('column', await play(180, { bot: true, god: true, heavy: true, until: "G.extras.length>2" })); await play(4.5); await shot('0n-column');
+  log('column', await play(180, { bot: true, god: true, heavy: true, until: "G.extras.length>4" })); await play(4.5); await shot('0n-column');
   await play(30, { until: "G.talking" }); await play(1); await shot('0o-officer');
   await play(30, { tap: true, until: "G.talking&&G.extras[1].root.visible" }); await play(1.5); await shot('0o2-drover');
   await play(30, { tap: true, until: "G.extras.some(e=>e.watch===G.player&&Math.hypot(e.pos.x-G.player.pos.x,e.pos.z-G.player.pos.z)<1.8)" }); await play(1.2); await shot('0o3-held'); // the soldiers close in on him
