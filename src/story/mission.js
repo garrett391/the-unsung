@@ -752,6 +752,7 @@ stage('waystation', {
     // The yard's other two (owner, 5 Dec 2026): a carter at the well and the stable's keeper. When the raiders come they are
     // roped and put on their knees by the west gate tower (LINE), to be led out to the beasts on the road; the yard hand was
     // to kneel beside them (ME_AT). SW: where the dead guard's sword lies, by his hand.
+    const DUCK = [7.3, 1.1], SPY = [10.0, -1.2], ROUND = [[8.2, 1.45], [10.1, 0.9]]; // the drover: where he goes down when the raiders come in (behind the sacks off the cart), the way round (over the low ends of the cart's shafts: the cart, its shafts and the stall are one ring of obstacles, so he goes unbound), and where he watches from, the cart between him and them
     const LINE = [[-3.7, 9.2], [-4.9, 9.1]], ME_AT = [-2.5, 9.2] /* (owner, 5 Dec 2026: at 10.1 their knees and feet went into the tower's footing, which comes out to 10.8) */, SW = wy(0.9, 8.4); let dropped = null;
     const caught = [new Extra(LOOKS.carter, ...wy(-4.7, 4.6), -PI / 2), new Extra(KEEPER, ...wy(-6.0, -2.4), -PI / 2)];
     const roped = (c, at) => { if (c.bound) return; c.bound = true; if (at) c.place(...wy(...at), PI); c.to = null; c.face = PI; c.watch = null;
@@ -791,7 +792,7 @@ stage('waystation', {
       // The yard's own theme plays on through the killing and drains away after "He'll do"; then only the wind, until the kick.
       for (const [x, z] of [[-1.4, 19], [0.5, 21.5]]) R.push(G.spawn('raider', ...wy(x, z)));
       cam.shot(wy3(-3.2, 1.5, 3.6), wy3(0.9, 1.5, 10.5)); cam.shot(wy3(-2.6, 1.4, 5), wy3(1.2, 1.3, 10.5), 3.5);
-      drover.go(...wy(9.4, -3.3), 4.4); // for the cart: he is behind it until the column comes (owner, 2 Dec 2026)
+      drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); // bent double, down by the cart's shafts: nobody has looked his way yet (owner, 5 Dec 2026: he is seen hiding, not found standing)
       // the second one in goes for the carter and the keeper, and drives them to the gate tower ahead of him
       for (const [i, c] of caught.entries()) { c.watch = null; d.wait(0.5 + i * 0.6).then(() => c.go(...wy(...LINE[i]), 2.7, PI), () => {}); { const t0 = G.time; d.until(() => (c.fixed && G.time - t0 > 1.5 && Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) < 0.7) || G.time - t0 > 9).then(() => roped(c, Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) > 0.7 ? LINE[i] : null), () => {}); } }
       march(d, R[2], ...wy(-1.6, 9.0), 5).then(() => march(d, R[2], ...wy(-6.1, 8.4), 2.4), () => {}).then(() => { R[2].stop(0.3); R[2].face = Math.atan2(1.6, 1.6); }, () => {}); // (he stands off to their side, clear of the shot of the line)
@@ -813,12 +814,26 @@ stage('waystation', {
       { const s = Math.sign((R[1].pos.x - P.pos.x) * Math.cos(a) - (R[1].pos.z - P.pos.z) * Math.sin(a)) || 1, ra = a + s * 1.55; // round to his side, away from the raised blade
         march(d, R[1], P.pos.x + Math.sin(ra) * 1.25, P.pos.z + Math.cos(ra) * 1.25, 1.3).then(() => { R[1].stop(0.3); R[1].face = R[1].angleTo(P); }, () => {});
         const ca = a + s * 0.75; cam.shot([P.pos.x + Math.sin(ca) * 2.5, 1.55, P.pos.z + Math.cos(ca) * 2.5], [P.pos.x, 1.45, P.pos.z]); cam.shot([P.pos.x + Math.sin(ca) * 2.2, 1.55, P.pos.z + Math.cos(ca) * 2.2], [P.pos.x, 1.47, P.pos.z], 4);
-        const eye = d.every(() => { R[1].face = R[1].angleTo(P); }); await d.wait(2.0); eye(); }
-      await d.talk([['Second raider', "...He'll do."]]); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
-      // Behind the cart, the drover has heard it. (What he heard is what he tells the lieutenant: they let the yard hand be.)
-      // Close on his face over the cart's end, crouched, looking across at them: no line, just him listening.
-      { drover.to = null; drover.place(...wy(9.4, -3.3), drover.angleTo(P)); drover.stop(0.2); drover.lookP = 0.08; await d.wait(0.05); // (standing, peering past the cart's end: a crouch clip left on him made him slide out on his knees later)
-        closeOn(drover, P, { inside: inYard, y: 1.5, h: 1.6, r: 2.4, dur: 3 }); await d.wait(2.4); drover.setVisible(false); }
+        const eye = d.every(() => { R[1].face = R[1].angleTo(P); }); await d.wait(1.3);
+        // (Owner, 5 Dec 2026: show the drover hiding and spying, and the scene as he sees it.) Over his back, crouched by the
+        // cart's shafts: the three of them a few strides off, the blade still up, the second walking round the yard hand.
+        // Every eye is on the yard hand, and he takes his chance.
+        { drover.to = null; drover.place(...wy(...DUCK), drover.angleTo(P)); drover.sneak = 1; await d.wait(0.05);
+          const b = drover.angleTo(P), bx = Math.sin(b), bz = Math.cos(b), dx0 = drover.pos.x, dz0 = drover.pos.z;
+          cam.shot([dx0 - bx * 0.85 + bz * 0.42, 1.22, dz0 - bz * 0.85 - bx * 0.42], [P.pos.x, 1.25, P.pos.z], 0, { lens: 0.8, hand: 0.015 });
+          cam.shot([dx0 - bx * 0.75 + bz * 0.38, 1.2, dz0 - bz * 0.75 - bx * 0.38], [P.pos.x, 1.25, P.pos.z], 2.4); await d.wait(2.1); eye();
+          // He goes, bent double, round the far side of the cart: from the stall's corner, the yard behind him.
+          const [hx, hz] = wy(...SPY); drover.unbound = true; const t0 = G.time;
+          cam.pan(wy3(10.4, 1.05, -3.6), [dx0, 0.75, dz0], [hx, 0.8, hz], 3.4, { lens: 0.85 });
+          for (const w of [...ROUND.map((q) => wy(...q)), [hx, hz]]) { const last = w[0] === hx; drover.go(w[0], w[1], 1.6, last ? Math.atan2(P.pos.x - hx, P.pos.z - hz) : null);
+            await d.until(() => (last ? drover.fixed : Math.hypot(drover.pos.x - w[0], drover.pos.z - w[1]) < 0.4) || G.time - t0 > 7); }
+          if (G.time - t0 > 7) drover.place(hx, hz, Math.atan2(P.pos.x - hx, P.pos.z - hz)); drover.to = null; drover.unbound = false; await d.wait(0.35);
+          // and comes up just far enough to see over the load. What he hears is what he tells the lieutenant at the end.
+          d.tween(0.5, (u) => { drover.sneak = 1 - 0.55 * u; }).catch(() => {});
+          await d.talk([['Second raider', "...He'll do.", () => { const c = drover.angleTo(P), cx = Math.sin(c), cz = Math.cos(c); cam.shot([hx - cx * 0.8 + cz * 0.35, 1.72, hz - cz * 0.8 - cx * 0.35], [P.pos.x, 1.3, P.pos.z], 0, { lens: 0.75, hand: 0.012 }); }]]); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
+          // Side on, low, off the cart's tail: he sinks back down out of sight and keeps still.
+          cam.shot([hx - 0.25, 0.98, hz - 2.0], [hx - 0.3, 1.0, hz]); cam.shot([hx - 0.25, 0.95, hz - 1.8], [hx - 0.3, 0.95, hz], 2.2);
+          await d.tween(0.6, (u) => { drover.sneak = 0.45 + 0.55 * u; drover.lookP = 0.15 * u; }); await d.wait(1.5); drover.setVisible(false); } }
       two(); k.stop(0.6); // the blade comes down
       await d.talk([['Second raider', 'Rope him with the others.']]);
       march(d, R[1], ...wy(loot[0][0], loot[0][1]), 3.2).then(() => { R[1].face = loot[0][2]; }, () => {}); // and goes to the stall: the goods are going too
@@ -971,7 +986,7 @@ stage('waystation', {
     for (const c of caught) { if (c.rope) c.rope.removeFromParent(); c.stop(0.9); c.watch = off; } // cut loose, they get up
     // (Owner, 2 Dec 2026: he came all the way up the yard from the house, and anyone tapping through the lines never saw him.)
     // He has been behind the cart, and has only to come round the end of it.
-    drover.place(...wy(7.5, -4.4), -0.9); drover.stop(0.01); drover.lookP = 0; drover.setVisible(true); drover.go(...wy(4.9, -1.9), 2.2); drover.watch = off;
+    drover.place(...wy(7.5, -4.4), -0.9); drover.stop(0.01); drover.lookP = 0; drover.sneak = 0; drover.setVisible(true); drover.go(...wy(4.9, -1.9), 2.2); drover.watch = off;
     cam.shot(wy3(1.5, 1.65, 4.0), wy3(5.6, 1.25, -2.4)); cam.shot(wy3(1.7, 1.62, 3.4), wy3(5.4, 1.3, -2.2), 5); // past the yard hand's shoulder, at the cart
     await d.talk([['Drover', 'Him. The yard hand.'], ['Drover', "They spared him. I heard it. 'Leave him,' they said."], ['Drover', "Then he took the dead man's sword, and... I don't know what I saw."]]); // (what he heard behind the cart: the player knows what "he'll do" meant)
     // (Owner, Nov 2026: he is not invited, he is taken. The column came after the fighting and saw none of it: a dead
