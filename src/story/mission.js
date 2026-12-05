@@ -16,6 +16,7 @@ import { coarse, opts } from '../core/input.js';
 import { makeStretchers } from './stretchers.js';
 import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
+import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { LOOKS, TYPES, ATK } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
@@ -67,23 +68,43 @@ const overWall = (s, kind = 'raider') => G.spawn(kind, ...wy(s * rnd(8, 10), 12.
 // (the beacon) and when the Veiled stand (the caravan). Nobody speaks of it and it has no name. If it is lit, he is watching.
 // For now it is a plain bead: what it looks like up close, and whether anyone names it, is the owner's to say.
 const BEAD0 = new T.Color(0.05, 0.11, 0.1), BEAD1 = new T.Color(0.75, 2.1, 1.9);
+// The shard's shape, made once: a convex hull round a sliver of broken glass. Its point is off to one side, as a break leaves it;
+// its base is snapped across unevenly; its faces are wider than they are thick, with a ridge down one face. Long axis is y.
+let BEAD_G = null, BEAD_E = null, BEAD_C = null;
+function beadGeo() {
+  if (BEAD_G) return;
+  const v = (x, y, z) => new T.Vector3(x, y, z), pts = [
+    v(0.006, 0.05, 0.001), v(-0.002, 0.043, 0.004), // the point, off centre, and a nick just under it
+    v(0.014, 0.012, 0.0), v(0.011, 0.016, 0.007), v(-0.012, 0.006, 0.006), v(-0.014, 0.01, -0.004), v(0.002, 0.02, -0.007), // the widest part, with a ridge down the front face
+    v(0.013, -0.026, 0.002), v(0.006, -0.032, 0.006), v(-0.004, -0.036, 0.004), v(-0.011, -0.024, -0.001), v(-0.003, -0.029, -0.005), v(0.009, -0.03, -0.004), // the snapped base, uneven
+  ];
+  BEAD_G = new ConvexGeometry(pts); BEAD_E = new T.EdgesGeometry(BEAD_G, 12);
+  BEAD_C = BEAD_G.clone(); BEAD_C.scale(0.45, 0.62, 0.4);
+}
 function makeBead() {
-  // (Owner, 6 Dec 2026: it is a shard of glass, not a bead, and unlit it looked like a dull dark ball.) A sliver with flat faces, pale
-  // sea-glass that takes the light on its edges; lit, the glow comes up from inside it. The helpers keep the name "bead".
-  const g = new T.OctahedronGeometry(0.03, 0); g.scale(0.42, 1.75, 0.26); g.rotateZ(1.25); g.rotateY(0.5);
-  const m = new T.Mesh(g, new T.MeshPhongMaterial({ color: 0xa8d2cb, emissive: BEAD0.clone(), specular: 0xffffff, shininess: 140, flatShading: true, transparent: true, opacity: 0.92 }));
-  m.k = 0; m.lit = (k) => { m.k = k; m.material.emissive.copy(BEAD0).lerp(BEAD1, clamp(k, 0, 1)); return m; };
+  // (Owner, 6 Dec 2026: it is a shard of glass, not a bead. Then, 5 Dec 2026: the flat diamond it was read as a rectangle, worse
+  // than the ball before it.) A broken sliver of pale sea-glass, about 13 cm long (17 in his hand, where it must clear his fingers): faceted faces that take the light, thin bright
+  // edges that say "cut glass" from a distance, and a core inside that the glow comes up from when lit. The helpers keep the name "bead".
+  beadGeo();
+  const m = new T.Mesh(BEAD_G, new T.MeshPhongMaterial({ color: 0x9fd0c8, emissive: BEAD0.clone(), specular: 0xffffff, shininess: 160, flatShading: true, transparent: true, opacity: 0.78, depthWrite: false }));
+  const core = new T.Mesh(BEAD_C, new T.MeshBasicMaterial({ color: BEAD0.clone() })), edge = new T.LineSegments(BEAD_E, new T.LineBasicMaterial({ color: 0xdffaf4, transparent: true, opacity: 0.85 }));
+  m.add(core, edge); m.renderOrder = 2; m.scale.setScalar(1.5); m.rotation.set(0.35, 0.5, 1.25); // (a holder sets its own turn: upright out of the top of the fist in takeOut, flat on the ground by the raid leader)
+  m.k = 0; m.lit = (k) => { m.k = k; k = clamp(k, 0, 1); m.material.emissive.copy(BEAD0).lerp(BEAD1, k * 0.55); core.material.color.copy(BEAD0).lerp(BEAD1, k); edge.material.color.setRGB(0.87 + k * 0.4, 0.98 + k * 1.1, 0.95 + k); return m; };
   return m;
 }
 const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], neck: [0.42], chest: [0.1] }); // the off hand up before him, palm up, and his head bent to it
 // He has it out: the bead on his lifted palm (lit by k), and he looks down at it. `putAway` closes the hand and it is gone.
-function takeOut(c, k = 0, t = 0.7) { const b = makeBead().lit(k); b.position.set(0, -0.12, 0.07); c.rig.J.haL.add(b); G.beadOut = b; if (c === G.player) { c.state = 'cine'; c.calm = true; } c.play(C(0.1, [0, BHOLD], [1, BHOLD]), t); return b; }
+function takeOut(c, k = 0, t = 0.7) { const b = makeBead().lit(k); b.position.set(0, -0.04, 0.035); b.rotation.set(1.57, 0, 0.3); b.scale.setScalar(2); c.rig.J.haL.add(b); G.beadOut = b; if (c === G.player) { c.state = 'cine'; c.calm = true; } c.play(C(0.1, [0, BHOLD], [1, BHOLD]), t); return b; }
 function putAway(c, b, t = 0.6) { G.beadOut = null; b.removeFromParent(); c.stop(t); if (c === G.player) c.state = 'loco'; }
 const glow = (d, b, k, dur) => { const k0 = b.k; return d.tween(dur, (u) => b.lit(k0 + (k - k0) * u * u * (3 - 2 * u))); };
 // A close shot of it in his hand, from in front of him, drifting in.
 function beadShot(c, dur = 6) {
   const s = Math.sin(c.face), k = Math.cos(c.face), gy = G.level.height(c.pos.x, c.pos.z), sc = c.scale || 1, at = (f, l, y) => [c.pos.x + s * f + k * l, gy + y * sc, c.pos.z + k * f - s * l];
-  cam.shot(at(1.75, -0.95, 1.6), at(0.24, 0.14, 1.22), 0, { lens: 0.62 }); cam.shot(at(1.6, -0.87, 1.57), at(0.24, 0.14, 1.22), dur, { ease: 'out' }); // an insert: a long lens from further off, so the hand and the bead fill the frame and the rest falls away; one slow push // (from his sword side: the shield hangs on the other arm, and would hide the hand)
+  // (5 Dec 2026: aimed at the shard itself when it is out, and nearer, so the shard is what the shot is of; it read as a speck.)
+  // (The hand's pose under BHOLD is fixed, so the shard's place is fixed against him; the hand's world position can't be read
+  // here, since takeOut and this are called in the same frame, before the hold is drawn.)
+  const L = at(0.26, 0.15, 1.3), off = (f, l, y) => [L[0] + s * f + k * l, L[1] + y, L[2] + k * f - s * l];
+  cam.shot(off(1.05, -0.62, 0.22), L, 0, { lens: 0.62 }); cam.shot(off(0.88, -0.52, 0.18), L, dur, { ease: 'out' }); // an insert: a long lens from further off, so the hand and the bead fill the frame and the rest falls away; one slow push // (from his sword side: the shield hangs on the other arm, and would hide the hand)
 }
 G.bead = { takeOut, putAway, beadShot }; // (for tests)
 // An insert (direction pass, 2.3): cut to a detail and hold it. While it holds, `o.during` may move figures who are out of the
@@ -975,7 +996,7 @@ stage('waystation', {
     if (!chief.gone) {
       ui.hideDialogue(); worn.removeFromParent(); const cl = (v, c, m) => clamp(v, c - m, c + m), sd = Math.sign(wrap(Math.atan2(WAY.x - chief.pos.x, WAY.z - chief.pos.z) - chief.face)) || 1;
       const bx = cl(chief.pos.x + Math.cos(chief.face) * 0.85 * sd, WAY.x, 9.4), bz = cl(chief.pos.z - Math.sin(chief.face) * 0.85 * sd, WAY.z, 10.4); // to his side, the side toward the middle of the yard
-      const B = makeBead().lit(0.3); B.position.set(bx, 0.026, bz); G.scene.add(B); G.beadOut = B;
+      const B = makeBead().lit(0.3); B.position.set(bx, 0.016, bz); B.rotation.set(-1.57, 0, 0.6); G.scene.add(B); G.beadOut = B;
       const ux = bx - chief.pos.x, uz = bz - chief.pos.z, ul = Math.hypot(ux, uz) || 1, around = (r, a) => { const c = Math.cos(a), s = Math.sin(a); return [bx + ((ux * c - uz * s) / ul) * r, bz + ((ux * s + uz * c) / ul) * r]; };
       const clear = ([x, z], m = 1.0) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3) && Math.hypot(P.pos.x - x, P.pos.z - z) > m;
       { const [x, z] = [0, 0.7, -0.7, 1.3, -1.3, 2.0, -2.0].map((a) => around(1.15, a)).find((p) => clear(p)) || around(1.15, 0); // low, close, from beyond it: the bead, and the body past it
