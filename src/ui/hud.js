@@ -16,6 +16,10 @@ const fill = (s) => s.replace(/\{(\w+)\}/g, (_, a) => `<b>${label(a)}</b>`);
 // (Director's audit, Dec 2026, item 11: `G.quiet`, set by `resetWorld({ quiet: true })` or by a stage, takes the HUD out of a
 // scene that is about dread or grief: an objective arrives without its flash or its two notes, there is no waypoint pointer,
 // and no nameplates. The objective's text, hints and the bars still show.)
+// On a touch screen the buttons a hint names ("{d}", "{b}"...) pulse gold while it is up (owner, 5 Dec 2026: on a phone the
+// tip said DODGE and GUARD but nothing said where they were). Only buttons named in the hint's text; cleared with the hint.
+const cue = (text) => { const want = new Set(text ? [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]) : []);
+  for (const b of document.querySelectorAll('#touch button[data-a]')) b.classList.toggle('cue', want.has(b.dataset.a)); };
 const arrive = (el) => { if (G.quiet) return; el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); if (!G.auto) SFX.cue(); };
 // 'new' comes off once the arrival has played, so `#hud.focus>#obj.new` (index.html) keeps an objective that has only just arrived
 // out of a slowed tip's dimming (owner, 30 Nov 2026: at the waystation the objective, the roll's tip and his thought came together,
@@ -191,7 +195,7 @@ export const ui = {
     $('hint').classList.add('tip'); $('hud').classList.add('focus'); G.focus = 1;
     return new Promise((res) => { tipS = { text, done, min, t: 0, dur: Math.min(7.5, 2 + text.replace(/<[^>]*>|[{}]/g, '').length * 0.055), res }; });
   },
-  hint(text, keep) { if (!keep || !text) unfocus(); const el = $('hint'); if (text) el.innerHTML = fill(text); el.style.opacity = text ? 1 : 0; if (text && text !== ui._hint) arrive(el); ui._hint = text || ''; },
+  hint(text, keep) { if (!keep || !text) unfocus(); const el = $('hint'); if (text) el.innerHTML = fill(text); el.style.opacity = text ? 1 : 0; if (text && text !== ui._hint) arrive(el); ui._hint = text || ''; cue(text); },
   // What the captain thinks: soft italic text over his head, no box. It stays only as long as it takes to read (dur is a ceiling), stops nothing and gives way to dialogue.
   // A bystander's line, said as he comes near: the dialogue box, but it stops nothing, asks for no click and goes by itself.
   // It looks different from a line that waits for a tap (owner, Nov 2026: in play it wasn't clear which was which): no prompt, lighter, and a bar that runs down to show it goes by itself.
