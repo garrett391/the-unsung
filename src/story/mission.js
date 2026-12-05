@@ -777,7 +777,7 @@ stage('waystation', {
       await creep;
       const m = R[0].type.moves[0]; R[0].face = R[0].angleTo(guard); R[0].play(m.clip, 0.12);
       await d.wait(m.wind); SFX.swing(0.8); await d.wait(0.1);
-      { const dir = new T.Vector3(guard.pos.x - R[0].pos.x, 0, guard.pos.z - R[0].pos.z).normalize(); SFX.big(); SFX.die(); guard.flash = 1; stopMusic(1.2); // the yard's theme goes out with him (owner, 5 Dec 2026: the fighting's comes in on the kick)
+      { const dir = new T.Vector3(guard.pos.x - R[0].pos.x, 0, guard.pos.z - R[0].pos.z).normalize(); SFX.big(); SFX.die(); guard.flash = 1; // (owner, 5 Dec 2026: the yard's theme plays on through the killing; it goes out slowly after "He'll do", and the fighting's comes in on the kick)
         blood(new T.Vector3(guard.pos.x, 1.15, guard.pos.z), dir, 2, true, R[0]); guard.lie(CL.death); guard.vel.copy(dir).multiplyScalar(2.5); }
       // He starts back from it: his hands come up and his weight goes onto his heels. (His face is wrapped: the body has to say it.)
       { const x = P.pos.x, z = P.pos.z, a = P.face + 0.5; cam.shot([x + Math.sin(a) * 2.1, 1.45, z + Math.cos(a) * 2.1], [x, 1.42, z]); cam.shot([x + Math.sin(a) * 2.6, 1.5, z + Math.cos(a) * 2.6], [x, 1.42, z], 1.8);
@@ -788,7 +788,7 @@ stage('waystation', {
       // (Owner, 5 Dec 2026: they come for people as well as goods. The clans pay the Witches in strangers (docs/story.md, "Why
       // the clans raid"), and this is the first time the game shows it. Nothing says so: the carter and the keeper are roped and
       // put on their knees by the gate tower, and the yard hand is spared to be the third. He will not be tied.)
-      // The yard's own theme goes out with the guard; nothing under what follows but the wind, until the kick.
+      // The yard's own theme plays on through the killing and drains away after "He'll do"; then only the wind, until the kick.
       for (const [x, z] of [[-1.4, 19], [0.5, 21.5]]) R.push(G.spawn('raider', ...wy(x, z)));
       cam.shot(wy3(-3.2, 1.5, 3.6), wy3(0.9, 1.5, 10.5)); cam.shot(wy3(-2.6, 1.4, 5), wy3(1.2, 1.3, 10.5), 3.5);
       drover.go(...wy(9.4, -3.3), 4.4); // for the cart: he is behind it until the column comes (owner, 2 Dec 2026)
@@ -814,7 +814,7 @@ stage('waystation', {
         march(d, R[1], P.pos.x + Math.sin(ra) * 1.25, P.pos.z + Math.cos(ra) * 1.25, 1.3).then(() => { R[1].stop(0.3); R[1].face = R[1].angleTo(P); }, () => {});
         const ca = a + s * 0.75; cam.shot([P.pos.x + Math.sin(ca) * 2.5, 1.55, P.pos.z + Math.cos(ca) * 2.5], [P.pos.x, 1.45, P.pos.z]); cam.shot([P.pos.x + Math.sin(ca) * 2.2, 1.55, P.pos.z + Math.cos(ca) * 2.2], [P.pos.x, 1.47, P.pos.z], 4);
         const eye = d.every(() => { R[1].face = R[1].angleTo(P); }); await d.wait(2.0); eye(); }
-      await d.talk([['Second raider', "...He'll do."]]);
+      await d.talk([['Second raider', "...He'll do."]]); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
       // Behind the cart, the drover has heard it. (What he heard is what he tells the lieutenant: they let the yard hand be.)
       // Close on his face over the cart's end, crouched, looking across at them: no line, just him listening.
       { drover.to = null; drover.place(...wy(9.4, -3.3), drover.angleTo(P)); drover.play(C(0.1, [0, pose({ neck: [-0.1], spine: [0.2] }, PZ.d1)]), 0.3); await d.wait(0.05);
