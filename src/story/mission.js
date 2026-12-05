@@ -106,7 +106,7 @@ function beadShot(c, dur = 6) {
   const L = at(0.26, 0.15, 1.3), off = (f, l, y) => [L[0] + s * f + k * l, L[1] + y, L[2] + k * f - s * l];
   cam.shot(off(1.05, -0.62, 0.22), L, 0, { lens: 0.62 }); cam.shot(off(0.88, -0.52, 0.18), L, dur, { ease: 'out' }); // an insert: a long lens from further off, so the hand and the bead fill the frame and the rest falls away; one slow push // (from his sword side: the shield hangs on the other arm, and would hide the hand)
 }
-G.bead = { takeOut, putAway, beadShot }; // (for tests)
+G.bead = { takeOut, putAway, beadShot, make: makeBead }; // (for tests)
 // An insert (direction pass, 2.3): cut to a detail and hold it. While it holds, `o.during` may move figures who are out of the
 // shot, which is what a dip to black used to be for. `o` also takes the camera's lens and hand.
 async function insert(d, pos, look, secs, o = {}) { cam.hold(pos, look, o); if (o.during) o.during(); await d.wait(secs); }
@@ -996,7 +996,7 @@ stage('waystation', {
     if (!chief.gone) {
       ui.hideDialogue(); worn.removeFromParent(); const cl = (v, c, m) => clamp(v, c - m, c + m), sd = Math.sign(wrap(Math.atan2(WAY.x - chief.pos.x, WAY.z - chief.pos.z) - chief.face)) || 1;
       const bx = cl(chief.pos.x + Math.cos(chief.face) * 0.85 * sd, WAY.x, 9.4), bz = cl(chief.pos.z - Math.sin(chief.face) * 0.85 * sd, WAY.z, 10.4); // to his side, the side toward the middle of the yard
-      const B = makeBead().lit(0.3); B.position.set(bx, 0.016, bz); B.rotation.set(-1.57, 0, 0.6); G.scene.add(B); G.beadOut = B;
+      const B = makeBead().lit(0.3); B.position.set(bx, 0.04, bz); B.rotation.set(-0.75, 0.9, 0.5); B.scale.setScalar(1.9); // (propped, one edge in the dirt and the face tipped up to the low camera: lying flat it was seen edge-on) G.scene.add(B); G.beadOut = B;
       const ux = bx - chief.pos.x, uz = bz - chief.pos.z, ul = Math.hypot(ux, uz) || 1, around = (r, a) => { const c = Math.cos(a), s = Math.sin(a); return [bx + ((ux * c - uz * s) / ul) * r, bz + ((ux * s + uz * c) / ul) * r]; };
       const clear = ([x, z], m = 1.0) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3) && Math.hypot(P.pos.x - x, P.pos.z - z) > m;
       { const [x, z] = [0, 0.7, -0.7, 1.3, -1.3, 2.0, -2.0].map((a) => around(1.15, a)).find((p) => clear(p)) || around(1.15, 0); // low, close, from beyond it: the bead, and the body past it

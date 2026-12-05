@@ -29,4 +29,7 @@ if (process.env.TRY) { for (const [i, r] of JSON.parse(process.env.TRY).entries(
 // and very close, to judge its shape
 await page.evaluate(() => { const p = new G.player.pos.constructor(); B.getWorldPosition(p); G.cam.hold([p.x + 0.22, p.y + 0.08, p.z + 0.22], [p.x, p.y, p.z], {}); B.lit(0); });
 await run(0.2); await shot('3-close-dark'); await page.evaluate(() => B.lit(1)); await run(0.2); await shot('4-close-lit');
+// lying in the dirt, as by the raid leader's body: the same low long-lens lock-off the waystation uses
+await page.evaluate(() => { G.bead.putAway(G.player, B, 0.1); const x = G.player.pos.x + 1.6, z = G.player.pos.z + 1.2; window.D = G.bead.make().lit(0.3); D.position.set(x, 0.04, z); D.rotation.set(-0.75, 0.9, 0.5); D.scale.setScalar(1.9); G.scene.add(D); G.cam.hold([x + 1.7, 0.22, z + 0.4], [x, 0.05, z], { lens: 0.66 }); });
+await run(0.2); await shot('5-ground'); await page.evaluate(() => D.lit(0.75)); await run(0.2); await shot('6-ground-lit');
 await browser.close(); server.close();
