@@ -106,7 +106,65 @@ function beadShot(c, dur = 6) {
   const L = at(0.26, 0.15, 1.3), off = (f, l, y) => [L[0] + s * f + k * l, L[1] + y, L[2] + k * f - s * l];
   cam.shot(off(1.05, -0.62, 0.22), L, 0, { lens: 0.62 }); cam.shot(off(0.88, -0.52, 0.18), L, dur, { ease: 'out' }); // an insert: a long lens from further off, so the hand and the bead fill the frame and the rest falls away; one slow push // (from his sword side: the shield hangs on the other arm, and would hide the hand)
 }
-G.bead = { takeOut, putAway, beadShot, make: makeBead }; // (for tests)
+G.bead = { takeOut, putAway, beadShot, make: makeBead, find: (...a) => findShard(...a) }; // (for tests)
+// ---- Finding the shard at the waystation (owner, 5 Dec 2026: it was hard to follow; he seemed to walk to nothing and have it
+// in his hand). The cord broke as the leader fell, and it lies in the dirt by him. The yard is quiet and he is winded where the
+// fight ended, bent over his knees; something in the dirt some way off is pulsing with light. He looks up at it, goes to it,
+// kneels and takes it, and in his hand it goes dark. He looks about him: nobody saw. No words.
+const WIND = (k) => pose({ hips: [0.12 + 0.04 * k], pos: [0, -0.1 - 0.02 * k, 0], spine: [0.42 + 0.08 * k], chest: [0.16 + 0.05 * k], neck: [-0.28 - 0.06 * k],
+  thL: [-0.42, 0.12], knL: [0.62], anL: [-0.2], thR: [-0.2, -0.12], knR: [0.5], anR: [-0.3],
+  shL: [-0.42, 0, 0.18], elL: [-0.35], shield: [0, -0.2, 0], shR: [-0.18, 0, -0.28], elR: [-0.4], haR: [0.5] }); // bent over his knees, the off hand on his thigh, the sword hanging; k: breathing out
+const WINDED = C(12, ...Array.from({ length: 14 }, (_, i) => [i * 0.85, WIND(i % 2)]));
+async function findShard(d, chief, worn) {
+  const P = G.player; ui.hideDialogue(); if (worn) worn.removeFromParent();
+  const cl = (v, c, m) => clamp(v, c - m, c + m), sd = Math.sign(wrap(Math.atan2(WAY.x - chief.pos.x, WAY.z - chief.pos.z) - chief.face)) || 1;
+  const bx = cl(chief.pos.x + Math.cos(chief.face) * 0.85 * sd, WAY.x, 9.4), bz = cl(chief.pos.z - Math.sin(chief.face) * 0.85 * sd, WAY.z, 10.4); // to his side, the side toward the middle of the yard
+  const B = makeBead().lit(0.3); B.position.set(bx, 0.04, bz); B.rotation.set(-0.75, 0.9, 0.5); B.scale.setScalar(1.9); // (propped, one edge in the dirt and the face tipped up to a low camera: lying flat it was seen edge-on)
+  G.scene.add(B); G.beadOut = B;
+  let lo = 0.12, hi = 0.5; const pulse = d.every(() => B.lit(lo + (hi - lo) * (0.5 - 0.5 * Math.cos(G.time * 3.4)))); // a slow beat of light, about two seconds
+  const free = (x, z, m = 0.35) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + m) && Math.hypot(chief.pos.x - x, chief.pos.z - z) > 0.9;
+  const lineFree = (x, z) => { const n = Math.ceil(Math.hypot(bx - x, bz - z) / 0.4); for (let i = 1; i < n - 1; i++) { const u = i / n; if (!free(x + (bx - x) * u, z + (bz - z) * u, 0.3)) return false; } return true; };
+  // Where he stands winded: where the fight left him, if the shard is some way off and he can walk straight to it; else, behind
+  // the first cut, somewhere about six metres off that he can.
+  { const dd = Math.hypot(P.pos.x - bx, P.pos.z - bz);
+    if (dd < 3.5 || dd > 10 || !free(P.pos.x, P.pos.z, 0.2) || !lineFree(P.pos.x, P.pos.z)) {
+      const a0 = Math.atan2(WAY.x - bx, WAY.z - bz); let at = null;
+      for (const r of [6, 5, 7, 4.2, 8]) { for (const a of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1, 2.7, -2.7]) { const x = bx + Math.sin(a0 + a) * r, z = bz + Math.cos(a0 + a) * r; if (free(x, z, 0.6) && lineFree(x, z)) { at = [x, z]; break; } } if (at) break; }
+      if (at) P.place(at[0], at[1], Math.atan2(bx - at[0], bz - at[1]) + 1.2); } }
+  const toB = () => Math.atan2(bx - P.pos.x, bz - P.pos.z);
+  const segOff = (x, z, px, pz, qx, qz) => { const vx = qx - px, vz = qz - pz, u = clamp(((x - px) * vx + (z - pz) * vz) / (vx * vx + vz * vz || 1), 0, 1); return Math.hypot(px + vx * u - x, pz + vz * u - z); }; // how near the line from p to q passes (x, z)
+  P.walk = null; P.state = 'cine'; P.calm = true; P.noLayer = true; P.play(WINDED, 0.6);
+  // 1. Winded: from in front of him and a little low, close; the shard is not in it.
+  { let at = null; for (const a of [0.45, -0.45, 0.9, -0.9, 0, 1.4, -1.4]) { const f = P.face + a, x = P.pos.x + Math.sin(f) * 2.5, z = P.pos.z + Math.cos(f) * 2.5; if (inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3)) { at = [x, z]; break; } }
+    at = at || [P.pos.x + Math.sin(P.face) * 2.5, P.pos.z + Math.cos(P.face) * 2.5];
+    cam.shot([at[0], 1.0, at[1]], [P.pos.x, 1.05, P.pos.z], 0, { lens: 0.8 }); cam.shot([at[0] + (P.pos.x - at[0]) * 0.12, 0.95, at[1] + (P.pos.z - at[1]) * 0.12], [P.pos.x, 1.05, P.pos.z], 3.2, { lens: 0.8, ease: 'out' }); }
+  await d.wait(2.6);
+  // 2. Something catches his eye: his head comes up and round to it, still in the close. Then what he sees, on a very long lens
+  // from his eye line: the shard in the dirt by the body, beating with light.
+  lo = 0.2; hi = 0.85; P.lookY = clamp(wrap(toB() - P.face), -1.1, 1.1); P.lookP = -0.35; await d.wait(1.3);
+  { const a = toB(), ux = Math.sin(a), uz = Math.cos(a), dd = Math.hypot(bx - P.pos.x, bz - P.pos.z), L = [bx, 0.1, bz], lens = clamp(1.6 / dd, 0.16, 0.5);
+    cam.shot([P.pos.x + ux * 0.35, 1.45, P.pos.z + uz * 0.35], L, 0, { lens }); cam.shot([P.pos.x + ux * 0.6, 1.4, P.pos.z + uz * 0.6], L, 3.0, { lens, ease: 'out' }); }
+  await d.wait(2.8);
+  // 3. He straightens and goes to it. A low lock-off from just beyond the shard: it beats in the foreground, and he walks into it.
+  P.lookY = 0; P.lookP = 0; P.stop(0.7); P.noLayer = false; P.state = 'loco'; await turnTo(d, P, toB(), 0.6);
+  const ux = (P.pos.x - bx) / (Math.hypot(P.pos.x - bx, P.pos.z - bz) || 1), uz = (P.pos.z - bz) / (Math.hypot(P.pos.x - bx, P.pos.z - bz) || 1);
+  { let at = null; for (const k of [0.6, -0.6, 1.0, -1.0, 1.4, -1.4, 0.3, -0.3]) { const x = bx - ux * 1.4 + uz * k, z = bz - uz * 1.4 - ux * k; if (inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.4) && Math.hypot(x - chief.pos.x, z - chief.pos.z) > 1.9 && segOff(chief.pos.x, chief.pos.z, x, z, P.pos.x, P.pos.z) > 1.1) { at = [x, z]; break; } } // (clear of the body and what he dropped, and not looking across it)
+    at = at || [bx - ux * 1.4, bz - uz * 1.4]; cam.hold([at[0], 0.42, at[1]], [bx + ux * 2.4, 0.8, bz + uz * 2.4], { lens: 0.72 }); }
+  const [sx, sz] = free(bx + ux * 0.62, bz + uz * 0.62, 0.15) ? [bx + ux * 0.62, bz + uz * 0.62] : [bx + ux * 0.9, bz + uz * 0.9]; // where he kneels: by it, on his own side
+  await stroll(d, sx, sz, 1.4, 9); if (Math.hypot(P.pos.x - sx, P.pos.z - sz) > 0.8) P.place(sx, sz, P.face);
+  await turnTo(d, P, toB(), 0.3); hi = 0.9;
+  // 4. He kneels and takes it, from the side.
+  { const f = P.face, fx = Math.sin(f), fz = Math.cos(f), rx = -Math.cos(f), rz = Math.sin(f); // (from his sword side: the shard is taken in the shield hand, which the shield hides from the other)
+    const cands = [[1.4, 2.4], [0.8, 2.7], [2.0, 2.0], [0.2, 2.9], [2.5, 1.2], [-0.6, 2.8], [-1.2, 2.4], [2.8, 0.2], [2.6, -0.8]].map(([a, b]) => [P.pos.x + fx * a + rx * b, P.pos.z + fz * a + rz * b]).filter(([x, z]) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3));
+    const clr = ([x, z]) => segOff(chief.pos.x, chief.pos.z, x, z, P.pos.x, P.pos.z);
+    const [x, z] = cands.find((c) => clr(c) > 1.0) || cands.sort((p, q) => clr(q) - clr(p))[0] || [P.pos.x + fx * 1.4 + rx * 2.4, P.pos.z + fz * 1.4 + rz * 2.4]; // (the sword side first; else whichever looks least across the body)
+    cam.shot([x, 1.1, z], [P.pos.x + fx * 0.35, 0.55, P.pos.z + fz * 0.35], 0, { lens: 0.8 }); }
+  P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.34], chest: [0.12], neck: [0.3], shL: [-0.85, 0, -0.1], elL: [-0.45], shR: [0.25, 0, -0.2], elR: [-0.5] }, PZ.kneelBy)]), 0.7); await d.wait(1.0);
+  pulse(); B.lit(hi); B.removeFromParent(); B.position.set(0, -0.12, 0.07); P.rig.J.haL.add(B); // it is in his hand
+  P.play(C(0.1, [0, pose({ neck: [0.45], shL: [-0.45, 0, -0.3], elL: [-1.6], shR: [0.25, 0, -0.2], elR: [-0.5] }, PZ.kneelBy)]), 0.7); await d.wait(0.5); await glow(d, B, 0, 0.8); await d.wait(0.9); // and dark
+  P.lookY = 0.75; await d.wait(0.9); P.lookY = -0.6; await d.wait(0.9); P.lookY = 0; B.removeFromParent(); G.beadOut = null; // nobody saw
+  P.stop(0.7); P.state = 'loco'; await d.wait(0.9);
+}
 // An insert (direction pass, 2.3): cut to a detail and hold it. While it holds, `o.during` may move figures who are out of the
 // shot, which is what a dip to black used to be for. `o` also takes the camera's lens and hand.
 async function insert(d, pos, look, secs, o = {}) { cam.hold(pos, look, o); if (o.during) o.during(); await d.wait(secs); }
@@ -993,26 +1051,7 @@ stage('waystation', {
     P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); G.freezeAI = true;
     // ---- The bead. The cord broke as the leader fell, and it lies in the dirt by him, faintly lit. Only the yard hand sees
     // it. He goes to it, kneels, and takes it; in his hand it goes dark. He looks about him: nobody saw. No words.
-    if (!chief.gone) {
-      ui.hideDialogue(); worn.removeFromParent(); const cl = (v, c, m) => clamp(v, c - m, c + m), sd = Math.sign(wrap(Math.atan2(WAY.x - chief.pos.x, WAY.z - chief.pos.z) - chief.face)) || 1;
-      const bx = cl(chief.pos.x + Math.cos(chief.face) * 0.85 * sd, WAY.x, 9.4), bz = cl(chief.pos.z - Math.sin(chief.face) * 0.85 * sd, WAY.z, 10.4); // to his side, the side toward the middle of the yard
-      const B = makeBead().lit(0.3); B.position.set(bx, 0.04, bz); B.rotation.set(-0.75, 0.9, 0.5); B.scale.setScalar(1.9); // (propped, one edge in the dirt and the face tipped up to the low camera: lying flat it was seen edge-on) G.scene.add(B); G.beadOut = B;
-      const ux = bx - chief.pos.x, uz = bz - chief.pos.z, ul = Math.hypot(ux, uz) || 1, around = (r, a) => { const c = Math.cos(a), s = Math.sin(a); return [bx + ((ux * c - uz * s) / ul) * r, bz + ((ux * s + uz * c) / ul) * r]; };
-      const clear = ([x, z], m = 1.0) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3) && Math.hypot(P.pos.x - x, P.pos.z - z) > m;
-      { const [x, z] = [0, 0.7, -0.7, 1.3, -1.3, 2.0, -2.0].map((a) => around(1.15, a)).find((p) => clear(p)) || around(1.15, 0); // low, close, from beyond it: the bead, and the body past it
-        cam.hold([bx + (x - bx) * 1.5, 0.22, bz + (z - bz) * 1.5], [bx, 0.05, bz], { lens: 0.66 }); } // (a lock-off on a long lens: the only thing that changes in it is the bead)
-      await d.wait(1.1); await glow(d, B, 0.75, 0.9); await glow(d, B, 0.3, 1.1); await d.wait(0.5);
-      { const [sx, sz] = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6].map((a) => around(0.62, a)).find((p) => clear(p, 0)) || around(0.62, 0); // where he kneels: by it, on a side that is clear
-        const [x, z] = [1.2, -1.2, 0.6, -0.6, 2.0, -2.0].map((a) => around(3.3, a)).find((p) => clear(p, 1.5) && Math.hypot(p[0] - sx, p[1] - sz) > 2) || around(3.3, 1.2);
-        cam.hold([x, 1.25, z], [bx, 0.55, bz]); // (a lock-off: he walks into it)
-        await stroll(d, sx, sz, 1.5, 7); if (Math.hypot(P.pos.x - sx, P.pos.z - sz) > 0.8) P.place(sx, sz, P.face);
-        await turnTo(d, P, Math.atan2(bx - P.pos.x, bz - P.pos.z), 0.4); await d.wait(0.5); }
-      P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.34], chest: [0.12], neck: [0.3], shL: [-0.85, 0, -0.1], elL: [-0.45], shR: [0.25, 0, -0.2], elR: [-0.5] }, PZ.kneelBy)]), 0.7); await d.wait(1.0);
-      B.removeFromParent(); B.position.set(0, -0.12, 0.07); P.rig.J.haL.add(B); // it is in his hand
-      P.play(C(0.1, [0, pose({ neck: [0.45], shL: [-0.45, 0, -0.3], elL: [-1.6], shR: [0.25, 0, -0.2], elR: [-0.5] }, PZ.kneelBy)]), 0.7); await d.wait(0.5); await glow(d, B, 0, 0.8); await d.wait(0.9); // and dark
-      P.lookY = 0.75; await d.wait(0.9); P.lookY = -0.6; await d.wait(0.9); P.lookY = 0; B.removeFromParent(); G.beadOut = null; // nobody saw
-      P.stop(0.7); P.state = 'loco'; await d.wait(0.9);
-    }
+    if (!chief.gone) await findShard(d, chief, worn);
     const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI), s1 = new Extra(LOOKS.soldier, ...wy(-1.3, 21), PI), s2 = new Extra(LOOKS.soldier, ...wy(1.2, 21.6), PI);
     cam.shot(wy3(6.5, 4.4, -9.5), wy3(0, 1, 5)); cam.shot(wy3(5.5, 3.6, -7.5), wy3(0, 1.2, 6), 6);
     off.go(...wy(-0.5, 8.2), 2.3, PI); s1.go(...wy(-1.9, 10.0), 2.3); s2.go(...wy(0.2, 10.9), 2.3, PI); // one goes to the two on their knees by the tower: through the gate first (a straight line from the road ran him into the west tower), then across to them
