@@ -791,10 +791,10 @@ stage('waystation', {
       // The yard's own theme goes out with the guard; nothing under what follows but the wind, until the kick.
       for (const [x, z] of [[-1.4, 19], [0.5, 21.5]]) R.push(G.spawn('raider', ...wy(x, z)));
       cam.shot(wy3(-3.2, 1.5, 3.6), wy3(0.9, 1.5, 10.5)); cam.shot(wy3(-2.6, 1.4, 5), wy3(1.2, 1.3, 10.5), 3.5);
-      drover.go(...wy(5.4, -3.6), 4.4); // for the cart: he is behind it until the column comes (owner, 2 Dec 2026)
+      drover.go(...wy(9.4, -3.3), 4.4); // for the cart: he is behind it until the column comes (owner, 2 Dec 2026)
       // the second one in goes for the carter and the keeper, and drives them to the gate tower ahead of him
       for (const [i, c] of caught.entries()) { c.watch = null; d.wait(0.5 + i * 0.6).then(() => c.go(...wy(...LINE[i]), 2.7, PI), () => {}); { const t0 = G.time; d.until(() => (c.fixed && G.time - t0 > 1.5 && Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) < 0.7) || G.time - t0 > 9).then(() => roped(c, Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) > 0.7 ? LINE[i] : null), () => {}); } }
-      march(d, R[2], ...wy(-1.6, 9.0), 5).then(() => march(d, R[2], ...wy(-4.2, 7.4), 2.4), () => {}).then(() => { R[2].stop(0.3); R[2].face = PI * 0.92 + PI; }, () => {});
+      march(d, R[2], ...wy(-1.6, 9.0), 5).then(() => march(d, R[2], ...wy(-6.1, 8.4), 2.4), () => {}).then(() => { R[2].stop(0.3); R[2].face = Math.atan2(1.6, 1.6); }, () => {}); // (he stands off to their side, clear of the shot of the line)
       // (Owner, Nov 2026: it went straight from the kill to "leave that one"; then, that the walk up took too long.) The one who
       // killed the guard does not look round: he is already walking at the yard hand, at a stride, while the others
       // run in behind him, so he is nearly there when the camera comes back. The yard hand does not back away.
@@ -816,9 +816,9 @@ stage('waystation', {
         const eye = d.every(() => { R[1].face = R[1].angleTo(P); }); await d.wait(2.0); eye(); }
       await d.talk([['Second raider', "...He'll do."]]);
       // Behind the cart, the drover has heard it. (What he heard is what he tells the lieutenant: they let the yard hand be.)
-      { const ox = drover.pos.x - P.pos.x, oz = drover.pos.z - P.pos.z, ol = Math.hypot(ox, oz) || 1, cx = drover.pos.x + (ox / ol) * 0.9 + (oz / ol) * 1.7, cz = drover.pos.z + (oz / ol) * 0.9 - (ox / ol) * 1.7; // beside and a little behind him: his face in profile at the edge of the frame, the two raiders over the yard hand beyond
-        drover.to = null; drover.face = Math.atan2(-ox, -oz); drover.play(C(0.1, [0, pose({ neck: [0.1], spine: [0.25] }, PZ.d1)]), 0.3);
-        const lx = lerp(drover.pos.x, P.pos.x, 0.45), lz = lerp(drover.pos.z, P.pos.z, 0.45); cam.shot([cx, 1.35, cz], [lx, 1.1, lz]); cam.shot([cx - (ox / ol) * 0.2, 1.33, cz - (oz / ol) * 0.2], [lx, 1.1, lz], 3); await d.wait(2.2); drover.setVisible(false); }
+      // Close on his face over the cart's end, crouched, looking across at them: no line, just him listening.
+      { drover.to = null; drover.place(...wy(9.4, -3.3), drover.angleTo(P)); drover.play(C(0.1, [0, pose({ neck: [-0.1], spine: [0.2] }, PZ.d1)]), 0.3); await d.wait(0.05);
+        closeOn(drover, P, { inside: inYard, y: 1.0, h: 1.15, r: 2.4, dur: 3 }); await d.wait(2.4); drover.setVisible(false); }
       two(); k.stop(0.6); // the blade comes down
       await d.talk([['Second raider', 'Rope him with the others.']]);
       march(d, R[1], ...wy(loot[0][0], loot[0][1]), 3.2).then(() => { R[1].face = loot[0][2]; }, () => {}); // and goes to the stall: the goods are going too
