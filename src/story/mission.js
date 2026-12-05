@@ -727,7 +727,7 @@ stage('road', {
 // roped together before him. TIE: the raider bent to a kneeling man's wrists. HOLD: the yard hand's hands taken and held out.
 // RKICK: up off his knee into a front kick, the heel driven into the chest of the man tying him (the Door's chamber and
 // extension, PZ.kc / PZ.ks, risen into from a crouch instead of skipped into: an echo of that kick, not the kick itself).
-const KEEPER = { ...LOOKS.carter, armor: 0x7a5640, under: 0xb3a07e, hat: undefined, cloth: 0xd2c6aa, beard: 1, hair: 0x3a3028, sash: 0x5a3a2a };
+const KEEPER = LOOKS.keeper;
 const ROPE = new T.MeshToonMaterial({ color: 0x8a7550 });
 const BOUND = pose({ spine: [0.2], chest: [0.06], neck: [0.34], shL: [-0.5, 0, -0.3], elL: [-1.25], haL: [0], shR: [-0.5, 0, 0.3], elR: [-1.25], haR: [0] }, PZ.kneel);
 const HOLD = pose({ spine: [0.08], neck: [0.12], shL: [-0.7, 0, -0.32], elL: [-0.95], haL: [0], shR: [-0.7, 0, 0.32], elR: [-0.95], haR: [0] }, PZ.kneelBy);
