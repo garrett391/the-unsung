@@ -959,7 +959,8 @@ stage('waystation', {
     }
     const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI), s1 = new Extra(LOOKS.soldier, ...wy(-1.3, 21), PI), s2 = new Extra(LOOKS.soldier, ...wy(1.2, 21.6), PI);
     cam.shot(wy3(6.5, 4.4, -9.5), wy3(0, 1, 5)); cam.shot(wy3(5.5, 3.6, -7.5), wy3(0, 1.2, 6), 6);
-    off.go(...wy(-0.5, 8.2), 2.3, PI); s1.go(...wy(-4.3, 8.7), 2.3, 0); s2.go(...wy(0.2, 10.9), 2.3, PI); // (one goes straight to the two on their knees by the tower)
+    off.go(...wy(-0.5, 8.2), 2.3, PI); s1.go(...wy(-1.9, 10.0), 2.3); s2.go(...wy(0.2, 10.9), 2.3, PI); // one goes to the two on their knees by the tower: through the gate first (a straight line from the road ran him into the west tower), then across to them
+    d.until(() => s1.fixed || s1.watch === P).then(() => { if (s1.watch !== P) s1.go(...wy(-4.2, 7.9), 2.0, 0); }, () => {});
     await stroll(d, ...wy(0.4, 2.8), 2.2, 6);
     if (Math.hypot(P.pos.x - wy(0.4, 2.8)[0], P.pos.z - wy(0.4, 2.8)[1]) > 1) P.place(...wy(0.4, 2.8), 0); // something was in his way: the next cut covers it
     await turnTo(d, P, 0, 0.5);
