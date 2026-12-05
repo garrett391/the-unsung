@@ -137,8 +137,8 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   await play(30, { tap: true, until: "!G.talking&&G.player.walk" }); await play(3.0); await shot('0h-walked-to-the-line');
   await play(30, { until: "G.player.lookP>0.2" }); for (const [t, n] of [[0.8, 'at-the-rope'], [1.5, 'the-line'], [2.2, 'the-sword'], [2.0, 'hands'], [1.6, 'he-decides']]) { await play(t); await shot('0h2-' + n); } // on his knees, taking it in, until he decides
   await play(30, { until: "G.player.noLayer" }); await play(0.33); await shot('0i-the-kick'); await play(0.5); await shot('0i2-down');
-  await play(30, { until: "G.player.controlEnabled" }); await play(0.3); await shot('0i3-to-the-sword');
-  await play(20, { act: "G.keys.KeyW=true; G.cam.yaw=Math.atan2(0.9-G.player.pos.x,128.4-G.player.pos.z)+Math.PI; G.cam.manualT=1e9;", until: "G.player.look==='drifter'" }); await page.evaluate(() => { G.keys.KeyW = false; }); await play(0.4); await shot('0j-takes-the-sword'); await play(1.2); await shot('0j2-stands');
+  await play(30, { until: "G.player.walk" }); await play(0.5); await shot('0i3-to-the-sword'); await play(0.6); await shot('0i4-runs');
+  await play(20, { until: "G.player.look==='drifter'" }); await play(0.4); await shot('0j-takes-the-sword'); await play(1.2); await shot('0j2-stands');
   log('yard fight', await play(30, { until: "G.player.controlEnabled" })); await play(0.4); await shot('0k-fight');
   log('it comes back', await play(90, { bot: true, god: true, heavy: true, roll: true, until: "G.taughtWay" })); await play(0.3); await page.waitForTimeout(1200); await shot('0k2-it-comes-back');
   log('wave 2', await play(90, { bot: true, god: true, until: "G.enemies.some(e=>e.kind==='runner')" })); await play(2.0); await shot('0l-wave-2');

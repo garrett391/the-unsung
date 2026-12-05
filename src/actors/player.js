@@ -182,7 +182,7 @@ export class Player extends Char {
     }
   }
   update(dt) {
-    const now = G.time; this.inv -= dt; this.aT += dt; this.gait = this.walk ? 2.9 : 1; // a walked-to-a-point pace takes real steps: about 0.65 m each
+    const now = G.time; this.inv -= dt; this.aT += dt; this.gait = this.walk && this.walk.sp < RUN * 0.75 ? 2.9 : 1; // a walked-to-a-point pace takes real steps: about 0.65 m each (a scripted run keeps the running stride)
     const blockHeld = I.block && this.controlEnabled;
     // The shield's glow (Char.animate draws it): a flash as it comes up, a faint light while it is up, a flare when it stops a blow. `guarding` is what the HUD's ring shows.
     this.guarding = blockHeld && this.state === 'loco' && !this.dead; if (this.guarding && !this.wasGuard) this.shPop = Math.max(this.shPop || 0, 0.75); this.wasGuard = this.guarding;
@@ -281,7 +281,7 @@ export function pickLock(auto) {
   const p = G.player; let b = null, bs = 1e9; const fy = cam.yaw + PI;
   for (const e of G.targets()) {
     if (e.dead || !e.root.visible) continue; const d = p.dist(e); if (d > (auto ? 12 : 18)) continue;
-    const s = d + (auto ? 0 : Math.abs(wrap(p.angleTo(e) - fy)) * 5); if (s < bs) { bs = s; b = e; }
+    const s = d + (auto ? 0 : Math.abs(wrap(p.angleTo(e) - fy)) * 5) + (e.hold ? 30 : 0); if (s < bs) { bs = s; b = e; } // (a foe held out of the fight, e.g. the waystation's raiders at the goods during the lessons, is chosen only when nobody else is in range)
   }
   return b;
 }

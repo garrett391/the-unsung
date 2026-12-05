@@ -880,14 +880,13 @@ stage('waystation', {
         FX.dust.emit(hitAt, 10, 1.6, 0xb8a37c, 0.5, { grav: -1 }); FX.dust.emit(new T.Vector3(P.pos.x, 0.05, P.pos.z), 8, 1.6, 0xb8a37c, 0.5, { flat: 1, grav: -1 });
         await d.until(() => k.state === 'down'); k.st = -3.5; // and he stays down a while
         await d.wait(0.55); P.stop(0.35); P.state = 'loco'; await d.wait(0.2); P.noLayer = false;
-        // A look to the sword, lying by the dead man's hand.
-        cam.shot([guard.pos.x - 1.0, 0.55, guard.pos.z - 1.6], [guard.pos.x + 0.1, 0.1, guard.pos.z]); cam.shot([guard.pos.x - 0.9, 0.5, guard.pos.z - 1.4], [guard.pos.x + 0.1, 0.1, guard.pos.z], 2);
-        turnTo(d, P, Math.atan2(guard.pos.x - P.pos.x, guard.pos.z - P.pos.z), 0.25).catch(() => {}); await d.wait(0.9); }
-      // His to take: he has the yard for the few strides to it. Nobody else moves.
-      G.cinematic = false; ui.cinematic(false); ui.letterbox(false); cam.behind(-PI / 2); P.controlEnabled = true;
-      ui.objective('Take up the sword'); G.level.goal(guard.pos.x, guard.pos.z);
-      { const t0 = G.time; await d.until(() => Math.hypot(P.pos.x - SW[0], P.pos.z - SW[1]) < 1.5 || G.time - t0 > 14); }
-      if (Math.hypot(P.pos.x - SW[0], P.pos.z - SW[1]) >= 1.5) { P.controlEnabled = false; await stroll(d, SW[0], SW[1], 3.5, 4); }
+        // He goes for the sword (owner, 5 Dec 2026: the run is part of the scene; play is handed over with it in his hand). From
+        // beyond the sword, low and long, looking back along his run: the dead man's hand in the foreground and him coming at it.
+        { const dx = SW[0] - P.pos.x, dz = SW[1] - P.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+          const c0 = [SW[0] + ux * 2.6 - uz * 0.9, 0.55, SW[1] + uz * 2.6 + ux * 0.9], lk = [SW[0] - ux * 1.2, 0.7, SW[1] - uz * 1.2];
+          cam.shot(c0, lk, 0, { lens: 0.7 }); cam.shot([c0[0] + ux * 0.3, 0.5, c0[2] + uz * 0.3], [SW[0], 0.55, SW[1]], 1.8);
+          await d.wait(0.25); await stroll(d, SW[0] - ux * 0.55, SW[1] - uz * 0.55, 5.6, 4); }
+      }
       P.controlEnabled = false; ui.objective(''); G.level.marker(null); P.walk = null; G.cinematic = true; ui.cinematic(true); P.vel.set(0, 0, 0);
       await turnTo(d, P, Math.atan2(guard.pos.x - P.pos.x, guard.pos.z - P.pos.z), 0.2);
       P.state = 'cine'; P.play(C(0.42, [0.32, pose({ spine: [0.5], chest: [0.2], neck: [0.25], shR: [-0.9, 0, -0.1], elR: [-0.2] }, PZ.d1)]), 0.12); await d.wait(0.4);
@@ -908,7 +907,7 @@ stage('waystation', {
     // are taught, as things remembered). One raider comes for him while the others are still at the
     // goods; each skill, the first time he uses it, returns with a flash and its name. Once, not on a retry.
     if (!G.taughtWay) {
-      const foe = R[0]; for (const e of R) e.hold = e !== foe; foe.spare = true; foe.cd = 2.6; // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
+      const foe = R[0]; for (const e of R) e.hold = e !== foe; foe.spare = true; foe.cd = 2.6; P.lock = foe; // (locked on to him for the player, this once: owner, 5 Dec 2026, the lock kept finding a raider the other way) // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
       const back = async (name, thought) => { SFX.learn(); ui.objective(''); ui.banner(name, 2.2); ui.hint(''); if (thought) ui.thought(thought, 4.5); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; G.slow = Math.max(G.slow, 0.5); shock(P.pos, 2, 0xffe2a0); await d.wait(1.1); P.flashCol = [1, 0.15, 0.1]; };
       // (Owner, 29 Nov 2026: the slowed tip came up the moment the sword was in his hand, before anyone had swung, so it read
       // as being told to roll before the fight had started.) Each tip now waits for the moment it is about. The objective
