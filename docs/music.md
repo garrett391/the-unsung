@@ -138,7 +138,7 @@ Candidates in the same folders for the cues still synthesized, not yet cut: swin
 
 ### Birds in the restored court (2 Dec 2026)
 
-`public/sfx/birds.mp3`: 42.5 s from 50.5 s of "MOROCCO Desert Camp Morning Birds 2.wav" (Sonniss GDC 2019 picks, ambience), mono, 32 kHz, high-passed twice at 700 Hz to take out the rumble, raised 38 dB (the recording is very quiet), then denoised hard (`afftdn=nr=30:nf=-25`: the owner heard hiss after the first, light pass) and low-passed at 10 kHz. Played by `SFX.amb('birds', 0.3, 5)` in the `ascent` stage once he is out in the court, looped with a 2.5 s crossfade made in the browser. The level is a guess for the owner's ear.
+`public/sfx/birds.mp3`: 42.5 s from 50.5 s of "MOROCCO Desert Camp Morning Birds 2.wav" (Sonniss GDC 2019 picks, ambience), mono, 32 kHz, high-passed twice at 700 Hz to take out the rumble, raised 38 dB (the recording is very quiet), then denoised hard (`afftdn=nr=30:nf=-25`: the owner heard hiss after the first, light pass) and low-passed at 10 kHz. Played by `SFX.amb('birds', 0.3, 5)` in the `ascent` stage once he is out in the court, looped with a 2.5 s crossfade made in the browser. The level is a guess for the owner's ear. Second pass (owner, Dec 2026: "very wavy when the birds aren't whistling"): the hard denoise had left the wind's remains at 0.7 to 1.5 kHz as a watery, flickering band between calls. Re-cut from the shipped mp3 (the source wasn't to hand): high-passed steeply at 1.9 kHz (six poles) and low-passed at 8.5 kHz. The birds are 2 to 7 kHz and keep their level; the gaps are a steady faint hiss. A gate was tried and dropped: it made the hiss pump.
 
 ### Footsteps (1 Dec 2026)
 
