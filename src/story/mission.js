@@ -117,20 +117,20 @@ const WIND = (k) => pose({ hips: [0.12 + 0.04 * k], pos: [0, -0.1 - 0.02 * k, 0]
 const WINDED = C(12, ...Array.from({ length: 14 }, (_, i) => [i * 0.85, WIND(i % 2)]));
 async function findShard(d, chief, worn) {
   const P = G.player; ui.hideDialogue(); if (worn) worn.removeFromParent();
-  const cl = (v, c, m) => clamp(v, c - m, c + m), sd = Math.sign(wrap(Math.atan2(WAY.x - chief.pos.x, WAY.z - chief.pos.z) - chief.face)) || 1;
-  const bx = cl(chief.pos.x + Math.cos(chief.face) * 0.85 * sd, WAY.x, 9.4), bz = cl(chief.pos.z - Math.sin(chief.face) * 0.85 * sd, WAY.z, 10.4); // to his side, the side toward the middle of the yard
+  // Staged in the middle of the yard, whatever corner the fight ended in (owner, 5 Dec 2026: a leader beaten against a wall put
+  // the shard out of the shots). Behind the first cut his body is laid out mid-yard, with one of his men dead near him.
+  chief.pos.x = wy(-2.2, 2.6)[0]; chief.pos.z = wy(-2.2, 2.6)[1]; chief.face = PI / 2; chief.vel.set(0, 0, 0);
+  { const r = new Extra(TYPES.raider.look, ...wy(2.1, 2.4), -2.3); r.lie(CL.death, true); }
+  const [bx, bz] = wy(-0.6, 4.2); // the shard: fallen from his throat as he went down, the body lying off to the south-west of it
   const B = makeBead().lit(0.3); B.position.set(bx, 0.04, bz); B.rotation.set(-0.75, 0.9, 0.5); B.scale.setScalar(1.9); // (propped, one edge in the dirt and the face tipped up to a low camera: lying flat it was seen edge-on)
   G.scene.add(B); G.beadOut = B;
   let lo = 0.12, hi = 0.5; const pulse = d.every(() => B.lit(lo + (hi - lo) * (0.5 - 0.5 * Math.cos(G.time * 3.4)))); // a slow beat of light, about two seconds
   const free = (x, z, m = 0.35) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + m) && Math.hypot(chief.pos.x - x, chief.pos.z - z) > 0.9;
   const lineFree = (x, z) => { const n = Math.ceil(Math.hypot(bx - x, bz - z) / 0.4); for (let i = 1; i < n - 1; i++) { const u = i / n; if (!free(x + (bx - x) * u, z + (bz - z) * u, 0.3)) return false; } return true; };
-  // Where he stands winded: where the fight left him, if the shard is some way off and he can walk straight to it; else, behind
-  // the first cut, somewhere about six metres off that he can.
-  { const dd = Math.hypot(P.pos.x - bx, P.pos.z - bz);
-    if (dd < 3.5 || dd > 10 || !free(P.pos.x, P.pos.z, 0.2) || !lineFree(P.pos.x, P.pos.z)) {
-      const a0 = Math.atan2(WAY.x - bx, WAY.z - bz); let at = null;
-      for (const r of [6, 5, 7, 4.2, 8]) { for (const a of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1, 2.7, -2.7]) { const x = bx + Math.sin(a0 + a) * r, z = bz + Math.cos(a0 + a) * r; if (free(x, z, 0.6) && lineFree(x, z)) { at = [x, z]; break; } } if (at) break; }
-      if (at) P.place(at[0], at[1], Math.atan2(bx - at[0], bz - at[1]) + 1.2); } }
+  // Where he stands winded: six metres south of it, so he walks in square to the body and the low camera beyond the shard
+  // never looks across it (else the nearest clear place round it).
+  { let at = null; for (const a of [0, 0.4, -0.4, 0.8, -0.8]) for (const r of [6, 5, 7]) { const x = bx - Math.sin(a) * r, z = bz - Math.cos(a) * r; if (!at && free(x, z, 0.6) && lineFree(x, z)) at = [x, z]; }
+    at = at || [bx, bz - 6]; P.place(at[0], at[1], Math.atan2(bx - at[0], bz - at[1]) + 1.2); }
   const toB = () => Math.atan2(bx - P.pos.x, bz - P.pos.z);
   const segOff = (x, z, px, pz, qx, qz) => { const vx = qx - px, vz = qz - pz, u = clamp(((x - px) * vx + (z - pz) * vz) / (vx * vx + vz * vz || 1), 0, 1); return Math.hypot(px + vx * u - x, pz + vz * u - z); }; // how near the line from p to q passes (x, z)
   P.walk = null; P.state = 'cine'; P.calm = true; P.noLayer = true; P.play(WINDED, 0.6);

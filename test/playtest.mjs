@@ -145,7 +145,7 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   log('wave 3', await play(120, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.kind==='chief')" })); await play(2.0); await shot('0m-leader'); await play(6, { bot: true, god: true }); await shot('0m2-leader-fight');
   log('the bead', await play(180, { bot: true, god: true, heavy: true, until: "G.beadOut" })); await play(1.9); await shot('0m1-the-bead'); // by the leader's body, faintly lit
   await play(20, { until: "G.player.state==='cine'" }); await play(1.3); await shot('0m2-takes-it'); await play(2.4); await shot('0m3-dark');
-  log('column', await play(180, { bot: true, god: true, heavy: true, until: "G.extras.length>4" })); await play(4.5); await shot('0n-column');
+  log('column', await play(180, { bot: true, god: true, heavy: true, until: "G.extras.length>5" })); await play(4.5); await shot('0n-column');
   await play(30, { until: "G.talking" }); await play(1); await shot('0o-officer');
   await play(30, { tap: true, until: "G.talking&&G.extras[1].root.visible" }); await play(1.5); await shot('0o2-drover');
   await play(30, { tap: true, until: "G.extras.some(e=>e.watch===G.player&&Math.hypot(e.pos.x-G.player.pos.x,e.pos.z-G.player.pos.z)<1.8)" }); await play(1.2); await shot('0o3-held'); // the soldiers close in on him
