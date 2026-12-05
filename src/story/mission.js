@@ -830,7 +830,8 @@ stage('waystation', {
           if (G.time - t0 > 7) drover.place(hx, hz, Math.atan2(P.pos.x - hx, P.pos.z - hz)); drover.to = null; drover.unbound = false; await d.wait(0.35);
           // and comes up just far enough to see over the load. What he hears is what he tells the lieutenant at the end.
           d.tween(0.5, (u) => { drover.sneak = 1 - 0.55 * u; }).catch(() => {});
-          await d.talk([['Second raider', "...He'll do.", () => { const c = drover.angleTo(P), cx = Math.sin(c), cz = Math.cos(c); cam.shot([hx - cx * 0.8 + cz * 0.35, 1.72, hz - cz * 0.8 - cx * 0.35], [P.pos.x, 1.3, P.pos.z], 0, { lens: 0.75, hand: 0.012 }); }]]); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
+          SFX.amb('wind', 0.36, 5); // under it all now, and nothing else once the theme has gone
+      await d.talk([['Second raider', "...He'll do.", () => { const c = drover.angleTo(P), cx = Math.sin(c), cz = Math.cos(c); cam.shot([hx - cx * 0.8 + cz * 0.35, 1.72, hz - cz * 0.8 - cx * 0.35], [P.pos.x, 1.3, P.pos.z], 0, { lens: 0.75, hand: 0.012 }); }]]); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
           // Side on, low, off the cart's tail: he sinks back down out of sight and keeps still.
           cam.shot([hx - 0.25, 0.98, hz - 2.0], [hx - 0.3, 1.0, hz]); cam.shot([hx - 0.25, 0.95, hz - 1.8], [hx - 0.3, 0.95, hz], 2.2);
           await d.tween(0.6, (u) => { drover.sneak = 0.45 + 0.55 * u; drover.lookP = 0.15 * u; }); await d.wait(1.5); drover.setVisible(false); } }
@@ -848,12 +849,32 @@ stage('waystation', {
         // He comes round in front of him and bends to his wrists. Side on, low: the kneeling man, the one bending over him.
         const fx2 = P.pos.x, fz2 = P.pos.z - 1.05; const into = march(d, k, fx2 + 0.5, fz2 - 0.3, 2.2); into.catch(() => {});
         cam.shot([P.pos.x + 2.6, 0.95, P.pos.z - 0.45], [P.pos.x, 0.85, P.pos.z - 0.5]); cam.shot([P.pos.x + 2.3, 0.92, P.pos.z - 0.5], [P.pos.x, 0.85, P.pos.z - 0.5], 3);
-        await into; await march(d, k, fx2, fz2, 1.2); k.face = 0; k.vel.set(0, 0, 0); k.play(C(0.1, [0, TIE]), 0.45); await d.wait(0.5);
-        P.play(C(0.1, [0, HOLD]), 0.6); await d.wait(1.15); // his hands are taken, and brought together
+        await into; await march(d, k, fx2, fz2, 1.2); k.face = 0; k.vel.set(0, 0, 0); k.stop(0.4); // stands over him with the rope, and waits
+        // (Owner, 5 Dec 2026: a few seconds here, the wind, and him on his knees taking it in until he decides.) The man in
+        // front of him stands over him with the rope and waits for his hands. He doesn't give them. He looks at the rope; along the line
+        // at the other two, where the third raider is pulling the carter's knot tight; across at the dead man's sword. The man
+        // says "Hands." His hands come forward, slowly. A breath of stillness; his eyes come up to the man's face. Then the kick.
+        // No music: only the wind. Shots: off his right front at his eye height, the man standing to one side of the frame (WHO; while the man is bent to his wrists, his back and arms cover him from in front and side on, so the man waits upright until the hands come); over each shoulder for
+        // what he sees.
+        { const px = P.pos.x, pz = P.pos.z, r2 = R[2], WHO = (k2) => { cam.shot([px + 2.35, 1.05, pz - 1.45], [px - 0.1, 1.0, pz - 0.35]); cam.shot([px + 2.1, 1.05, pz - 1.3], [px - 0.1, 1.0, pz - 0.35], k2); };
+          if (!r2.dead) march(d, r2, ...wy(LINE[0][0], LINE[0][1] - 1.0), 2.0).then(() => { r2.stop(0.2); r2.face = 0; r2.play(C(0.1, [0, TIE]), 0.4); return d.wait(2.2); }).then(() => { r2.stop(0.5); r2.face = r2.angleTo(P); }, () => {});
+          P.play(C(0.8, [0.8, PZ.kneelBy]), 0.7); // up off his heels, back straight: not beaten, taking it in
+          WHO(4); P.lookP = 0.22; await d.wait(1.1); // down at the rope in the man's hands
+          P.lookY = 1.15; P.lookP = 0.06; await d.wait(0.55); // along the line
+          cam.shot([px + 0.55, 1.45, pz + 1.5], [px - 1.9, 0.75, pz - 0.2]); cam.shot([px + 0.5, 1.42, pz + 1.35], [px - 1.9, 0.75, pz - 0.2], 1.8); await d.wait(1.6);
+          WHO(3); P.lookY = -1.15; P.lookP = 0.12; await d.wait(0.8); // and the other way, past the man, to the gate
+          cam.shot([px + 0.22, 1.2, pz + 0.6], [SW[0], 0.15, SW[1]], 0, { lens: 0.55 }); cam.shot([px + 0.22, 1.18, pz + 0.5], [SW[0], 0.12, SW[1]], 1.6); await d.wait(1.4); // the sword, by the dead man's hand
+          P.lookY = 0; P.lookP = 0.18; cam.shot([px + 0.55, 1.15, pz + 0.75], [k.pos.x, 1.0, k.pos.z]); await d.wait(0.35);
+          ui.say('Raider', 'Hands.', 2.0); await d.wait(1.2);
+          WHO(3); P.play(C(0.1, [0, HOLD]), 1.3); await d.wait(1.5); // they come forward, slowly
+          await d.wait(0.4); P.lookP = -0.14; await d.wait(0.75); // and he looks up at him
+          P.lookP = 0; P.lookY = 0; ui.hideDialogue();
+          cam.shot([px + 2.6, 0.95, pz - 0.45], [px, 0.85, pz - 0.5]); cam.shot([px + 2.4, 0.93, pz - 0.48], [px, 0.85, pz - 0.5], 2); // cut to side on: the man bends to the wrists with the rope, and the kick takes him bent over
+          k.play(C(0.1, [0, TIE]), 0.55); await d.wait(0.6); }
         // ---- The kick. Up off his knee and straight into the man's chest, the heel driven through him. The music comes in on it.
         P.noLayer = true; P.play(RKICK, 0.05); SFX.tele(); await d.wait(RKICK_AT);
         const hitAt = new T.Vector3(lerp(k.pos.x, P.pos.x, 0.35), 1.0, lerp(k.pos.z, P.pos.z, 0.35));
-        SFX.kick(); playMusic('granite', { cross: 0.1, fade: 0.25 }); G.hitstop = 0.14; G.shake = 0.35; G.slow = 1.2;
+        SFX.kick(); playMusic('granite', { cross: 0.1, fade: 0.25 }); SFX.amb(null, 0, 4); G.hitstop = 0.14; G.shake = 0.35; G.slow = 1.2;
         k.flash = 0.6; k.play(CL.kicked, 0.03); k.set('air'); k.yv = 3.4; k.yoff = 0.02; k.vel.set(0, 0, -7.2);
         coil.removeFromParent(); coil.position.set(k.pos.x + 0.3, 0.03, k.pos.z + 0.2); coil.rotation.x = PI / 2; G.scene.add(coil); dropped = coil; // the rope falls where he stood
         FX.dust.emit(hitAt, 10, 1.6, 0xb8a37c, 0.5, { grav: -1 }); FX.dust.emit(new T.Vector3(P.pos.x, 0.05, P.pos.z), 8, 1.6, 0xb8a37c, 0.5, { flat: 1, grav: -1 });
