@@ -1052,32 +1052,54 @@ stage('waystation', {
     // ---- The bead. The cord broke as the leader fell, and it lies in the dirt by him, faintly lit. Only the yard hand sees
     // it. He goes to it, kneels, and takes it; in his hand it goes dark. He looks about him: nobody saw. No words.
     if (!chief.gone) await findShard(d, chief, worn);
+    // ---- The column (owner, 5 Dec 2026: it was choppy, and the talk jumped to conclusions). In his order, and held, not cut
+    // line by line: they come in at the gate and stop at what they see, a man standing among the dead with a bloody blade;
+    // "Hold"; what happened here; the drover, the one of them not tied, comes out from behind the cart and tells it; the
+    // lieutenant puts it to him that stations have been opened from inside; the two still roped by the tower say he was
+    // roped with them; and the lieutenant jumps to the one answer left: no yard hand fights like that, so he is a deserter.
     const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI), s1 = new Extra(LOOKS.soldier, ...wy(-1.3, 21), PI), s2 = new Extra(LOOKS.soldier, ...wy(1.2, 21.6), PI);
-    cam.shot(wy3(6.5, 4.4, -9.5), wy3(0, 1, 5)); cam.shot(wy3(5.5, 3.6, -7.5), wy3(0, 1.2, 6), 6);
-    off.go(...wy(-0.5, 8.2), 2.3, PI); s1.go(...wy(-1.9, 10.0), 2.3); s2.go(...wy(0.2, 10.9), 2.3, PI); // one goes to the two on their knees by the tower: through the gate first (a straight line from the road ran him into the west tower), then across to them
-    d.until(() => s1.fixed || s1.watch === P).then(() => { if (s1.watch !== P) s1.go(...wy(-4.2, 7.9), 2.0, 0); }, () => {});
+    P.wet = 1; // the blade is red
+    for (const c of caught) c.watch = null; // still on their knees, roped, by the tower
+    drover.place(...wy(7.3, -4.6), -0.9); drover.stop(0.01); drover.watch = null; drover.lookP = 0.2; drover.sneak = 1; drover.setVisible(true); // down behind the cart's load, where he hid
+    // 1. Wide, from the back of the yard: the dead, the yard hand walking out into the middle of it, and the column coming in at the arch.
+    cam.shot(wy3(6.5, 4.4, -9.5), wy3(0, 1, 5)); cam.shot(wy3(5.5, 3.6, -7.5), wy3(0, 1.2, 6), 7);
+    off.go(...wy(-0.5, 8.2), 2.0, PI); s1.go(...wy(-2.7, 10.2), 2.0, PI); s2.go(...wy(2.2, 10.6), 2.0, PI); // (wide of him, clear of the shot over his shoulder)
     await stroll(d, ...wy(0.4, 2.8), 2.2, 6);
     if (Math.hypot(P.pos.x - wy(0.4, 2.8)[0], P.pos.z - wy(0.4, 2.8)[1]) > 1) P.place(...wy(0.4, 2.8), 0); // something was in his way: the next cut covers it
     await turnTo(d, P, 0, 0.5);
     { const t0 = G.time; await d.until(() => off.fixed || G.time - t0 > 8); }
+    off.watch = P; s1.watch = P; s2.watch = P;
+    // 2. What they see: over the lieutenant's shoulder, down the yard at him, the bodies about him and the blade in his hand.
+    { const dx = P.pos.x - off.pos.x, dz = P.pos.z - off.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, sx = -uz, sz = ux;
+      const look = [P.pos.x, 1.15, P.pos.z]; cam.shot([off.pos.x - ux * 2.4 + sx * 1.0, 1.75, off.pos.z - uz * 2.4 + sz * 1.0], look, 0, { lens: 0.85 }); cam.shot([off.pos.x - ux * 2.1 + sx * 0.95, 1.72, off.pos.z - uz * 2.1 + sz * 0.95], look, 6, { lens: 0.85 }); } // (his shoulder at the edge of frame, not filling it)
+    await d.wait(1.6);
+    await d.talk([['Lieutenant', 'Hold! Stay where you are.']]);
+    // 3. On the lieutenant, and he stays on him: one shot for everything he says until somebody else speaks.
     const onOfficer = (dur) => { cam.shot(wy3(1.5, 1.55, 5.4), [off.pos.x, 1.5, off.pos.z]); cam.shot(wy3(1.3, 1.55, 5.8), [off.pos.x, 1.5, off.pos.z], dur); };
-    onOfficer(5);
-    await d.talk([['Lieutenant', 'Hold.'], ['Lieutenant', 'The third station this month.']]); // (review, 5 Dec 2026: "Who did this?" / "Him." read as the drover blaming him for the killing)
-    for (const c of caught) { if (c.rope) c.rope.removeFromParent(); c.stop(0.9); c.watch = off; } // cut loose, they get up
-    // (Owner, 2 Dec 2026: he came all the way up the yard from the house, and anyone tapping through the lines never saw him.)
-    // He has been behind the cart, and has only to come round the end of it.
-    drover.place(...wy(7.5, -4.4), -0.9); drover.stop(0.01); drover.lookP = 0; drover.sneak = 0; drover.setVisible(true); drover.go(...wy(4.9, -1.9), 2.2); drover.watch = off;
-    cam.shot(wy3(1.5, 1.65, 4.0), wy3(5.6, 1.25, -2.4)); cam.shot(wy3(1.7, 1.62, 3.4), wy3(5.4, 1.3, -2.2), 5); // past the yard hand's shoulder, at the cart
-    // (Review, 5 Dec 2026: the two who knelt roped beside him were cut loose and never asked, though they clear him of being
-    // the raiders' man.) The carter says it first, on his feet; then the drover, from the cart, says what he saw after.
-    await d.wait(0.9);
-    await d.talk([['Carter', 'They were roping him with us, sir. He was going where we were going.', () => closeOn(caught[0], off, { inside: inYard })]]);
-    cam.shot(wy3(1.5, 1.65, 4.0), wy3(5.6, 1.25, -2.4)); cam.shot(wy3(1.7, 1.62, 3.4), wy3(5.4, 1.3, -2.2), 5); // back on the cart for the drover
-    await d.talk([['Drover', "Then he took the dead man's sword, and... I don't know what I saw."]]);
-    // (Owner, Nov 2026: he is not invited, he is taken.) (Review, 5 Dec 2026: with the carter's word and the yard full of
-    // their dead, "or he is theirs" could not stand; the one charge left is the one his fighting makes: he has run from somewhere.)
-    onOfficer(5);
-    await d.talk([['Lieutenant', 'A yard hand did all this.'], ['Lieutenant', 'A man who fights like that, and digs wells for his bread, has run from somewhere.']]); // (draft: the charge is made here, where it is motivated, and the muster answers it)
+    onOfficer(6);
+    await d.talk([['Lieutenant', '...What happened here?']]);
+    // 4. The drover: one held two-shot from the yard's west side, the cart and the yard hand both in it. He comes up from behind
+    // the load, round the end of the cart, and says it when he has got to the yard hand; the camera only drifts in.
+    { const mx = (P.pos.x + wy(4.9, -1.9)[0]) / 2, mz = (P.pos.z + wy(4.9, -1.9)[1]) / 2, look = [mx, 1.25, mz];
+      cam.shot(wy3(-3.6, 1.75, -4.2), look, 0, { lens: 0.9 }); cam.shot(wy3(-3.0, 1.7, -3.4), look, 9, { lens: 0.9, ease: 'io' }); }
+    await d.wait(0.7);
+    await d.tween(0.9, (u) => { drover.sneak = 1 - u; drover.lookP = 0.2 * (1 - u); });
+    drover.unbound = true; drover.go(...wy(5.6, -2.8), 1.6); await d.wait(0.6); drover.go(...wy(4.9, -1.9), 1.8); drover.watch = off;
+    { const t0 = G.time; await d.until(() => drover.fixed || G.time - t0 > 4); } drover.unbound = false; await d.wait(0.3);
+    await d.talk([['Drover', 'Raiders, sir. They cut the guard down and roped the others, to take them.'], ['Drover', "Then he took up the guard's sword, and... I don't know what I saw."]]);
+    // 5. The challenge, on the lieutenant.
+    onOfficer(7);
+    await d.talk([['Lieutenant', 'Two other stations were hit this month. Both were opened from the inside.'], ['Lieutenant', 'And here is the yard hand. The last man standing, with a sword in his hand.']]);
+    // 6. The two still roped by the tower: a two-shot of them from in front, on their knees, the soldier standing over them.
+    { const a = caught[0].pos, b = caught[1].pos, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, look = [mx, 0.95, mz];
+      for (const c of caught) c.watch = off;
+      cam.shot([mx + 2.3, 1.35, mz - 2.3], look, 0, { lens: 0.9 }); cam.shot([mx + 2.1, 1.3, mz - 2.0], look, 6, { lens: 0.9 }); }
+    await d.wait(0.5);
+    await d.talk([['Carter', 'He was roped with us, sir! They were taking him too.'], ['Keeper', 'He was on his knees right here. ...Then he wasn\'t.']]);
+    s1.go(...wy(-4.2, 7.9), 1.6, 0); d.wait(1.4).then(() => { for (const c of caught) { if (c.rope) c.rope.removeFromParent(); c.stop(0.9); } }, () => {}); // and the soldier cuts them loose, under the next shot
+    // 7. The conclusion, on the lieutenant.
+    onOfficer(6);
+    await d.talk([['Lieutenant', 'So a yard hand did all this.'], ['Lieutenant', "No yard hand fights like that. You're a soldier, and you've run from somewhere."]]); // (draft: the charge the muster answers)
     s1.go(P.pos.x - 1.3, P.pos.z + 0.9, 2.0); s2.go(P.pos.x + 1.3, P.pos.z + 0.9, 2.0); s1.watch = P; s2.watch = P; // the two soldiers close in on either side of him
     cam.shot(wy3(-3.2, 2.2, 0.2), [P.pos.x, 1.3, P.pos.z + 1]); cam.shot(wy3(-3.0, 2.0, 0.6), [P.pos.x, 1.3, P.pos.z + 1], 5);
     { const t0 = G.time; await d.until(() => (s1.fixed && s2.fixed) || G.time - t0 > 5); } await d.wait(0.4); // let them reach him

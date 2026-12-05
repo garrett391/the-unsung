@@ -146,9 +146,11 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   log('the bead', await play(180, { bot: true, god: true, heavy: true, until: "G.beadOut" })); await play(1.9); await shot('0m1-the-bead'); // by the leader's body, faintly lit
   await play(20, { until: "G.player.state==='cine'" }); await play(1.3); await shot('0m2-takes-it'); await play(2.4); await shot('0m3-dark');
   log('column', await play(180, { bot: true, god: true, heavy: true, until: "G.extras.length>5" })); await play(4.5); await shot('0n-column');
-  await play(30, { until: "G.talking" }); await play(1); await shot('0o-officer');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('roping him')" }); await play(1.2); await shot('0o1-carter'); // the man roped beside him speaks for him
-  await play(30, { tap: true, until: "G.talking&&G.extras[1].root.visible" }); await play(1.5); await shot('0o2-drover');
+  await play(30, { until: "G.talking" }); await play(1); await shot('0o-hold'); // over the lieutenant's shoulder: what they see
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('What happened')" }); await play(1); await shot('0o0-officer');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Raiders, sir')" }); await play(1.2); await shot('0o1-drover'); // he has come out from behind the cart
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('inside')" }); await play(1.2); await shot('0o2-challenge');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('roped with us')" }); await play(1.2); await shot('0o2b-roped'); // the two still roped by the tower
   await play(30, { tap: true, until: "G.extras.some(e=>e.watch===G.player&&Math.hypot(e.pos.x-G.player.pos.x,e.pos.z-G.player.pos.z)<1.8)" }); await play(1.2); await shot('0o3-held'); // the soldiers close in on him
   await play(12, { tap: true, until: "G.player.state==='cine'&&!G.talking" }); await play(1.5); await shot('0o4-lays-it-down'); // told to put it down, he does
   log('to muster', await play(60, { tap: true, until: stageIs('muster') }));
