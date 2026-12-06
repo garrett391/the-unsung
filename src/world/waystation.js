@@ -140,11 +140,17 @@ export function buildWaystation(scene, ox, oz) {
   box(2.2, 0.08, 0.42, mWood, -5.6, 0.48, -11.72); for (const x of [-6.5, -4.7]) box(0.1, 0.46, 0.36, mWoodD, x, 0.23, -11.72);
 
   // the well, west of the way in, under a small pitched roof, on its own round of stone
-  { const x = -6.0, z = 5.4; add(new T.CylinderGeometry(1.12, 1.24, 0.86, 18), mStone, x, 0.43, z); add(new T.TorusGeometry(1.06, 0.13, 8, 20), mStone, x, 0.86, z).rotation.x = PI / 2;
-    const d = new T.Mesh(new T.CircleGeometry(0.98, 18), mIn); d.rotation.x = -PI / 2; d.position.set(x, 0.84, z); g.add(d);
+  { const x = -6.0, z = 5.4; add(new T.CylinderGeometry(1.12, 1.24, 0.86, 18, 1, true), mStone, x, 0.43, z); /* open: a closed drum capped the shaft */ add(new T.TorusGeometry(1.06, 0.13, 8, 20), mStone, x, 0.86, z).rotation.x = PI / 2;
+    // (Owner, 6 Dec 2026: the well had no water: its mouth was a flat black disc at the rim.) A stone shaft inside the rim,
+    // and the water standing in it about a hand's span down, catching the sky, with a pale line where it meets the stone.
+    { const WY = 0.56, sh = toon(0x5e523f, { side: T.BackSide });
+      add(new T.CylinderGeometry(0.98, 0.98, 0.86 - WY + 0.02, 18, 1, true), sh, x, (0.86 + WY) / 2, z).castShadow = false;
+      const wm = toon(0x24383a, { shine: 0.5 }), w = new T.Mesh(new T.CircleGeometry(0.98, 24), wm); w.rotation.x = -PI / 2; w.position.set(x, WY, z); w.receiveShadow = true; g.add(w);
+      const rim = new T.Mesh(new T.RingGeometry(0.9, 0.98, 24), new T.MeshBasicMaterial({ color: 0xbcd2cc, transparent: true, opacity: 0.22, depthWrite: false })); rim.rotation.x = -PI / 2; rim.position.set(x, WY + 0.004, z); g.add(rim);
+      const ring = new T.Mesh(new T.RingGeometry(0.05, 0.075, 16), rim.material); ring.rotation.x = -PI / 2; ring.position.set(x, WY + 0.005, z); g.add(ring); } // where the rope goes in
     for (const s of [-1, 1]) { box(0.15, 2.5, 0.15, mWood, x + s * 1.12, 1.25, z); const r = box(2.7, 0.07, 1.0, mWoodD, x, 2.78, z + s * 0.4); r.rotation.x = s * 0.62; }
     add(new T.CylinderGeometry(0.09, 0.09, 2.5, 8), mWoodD, x, 2.1, z).rotation.z = PI / 2; stick(V(x + 1.3, 2.1, z), V(x + 1.3, 1.8, z + 0.25), 0.03, mIron);
-    stick(V(x, 2.1, z), V(x, 0.7, z), 0.022, mRope); add(new T.CylinderGeometry(0.19, 0.15, 0.32, 10), mWood, x + 0.55, 1.06, z + 0.9); add(new T.TorusGeometry(0.185, 0.02, 5, 12), mIron, x + 0.55, 1.2, z + 0.9).rotation.x = PI / 2;
+    stick(V(x, 2.1, z), V(x, 0.5, z), 0.022, mRope); add(new T.CylinderGeometry(0.19, 0.15, 0.32, 10), mWood, x + 0.55, 1.06, z + 0.9); add(new T.TorusGeometry(0.185, 0.02, 5, 12), mIron, x + 0.55, 1.2, z + 0.9).rotation.x = PI / 2;
     block(x, z, 1.5); }
 
   // lean-to stable against the west wall: thatch on posts, a trough, hay
