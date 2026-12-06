@@ -1080,7 +1080,11 @@ stage('waystation', {
     await d.talk([['Lieutenant', '...What happened here?']]);
     // 4. The drover: one held two-shot from the yard's west side, the cart and the yard hand both in it. He comes up from behind
     // the load, round the end of the cart, and says it when he has got to the yard hand; the camera only drifts in.
-    { const mx = (P.pos.x + wy(4.9, -1.9)[0]) / 2, mz = (P.pos.z + wy(4.9, -1.9)[1]) / 2, look = [mx, 1.25, mz];
+    // On a phone held upright the two of them are too far apart for one frame (owner, 6 Dec 2026: the drover was cut off at
+    // the edge): there the shot is his alone, from the same side, a longer lens on where he comes to stand.
+    if (innerWidth < innerHeight) { const look = wy3(4.9, 1.3, -1.9);
+      cam.shot(wy3(-1.6, 1.7, -5.0), look, 0, { lens: 0.75 }); cam.shot(wy3(-1.1, 1.65, -4.6), look, 9, { lens: 0.75, ease: 'io' }); }
+    else { const mx = (P.pos.x + wy(4.9, -1.9)[0]) / 2, mz = (P.pos.z + wy(4.9, -1.9)[1]) / 2, look = [mx, 1.25, mz];
       cam.shot(wy3(-3.6, 1.75, -4.2), look, 0, { lens: 0.9 }); cam.shot(wy3(-3.0, 1.7, -3.4), look, 9, { lens: 0.9, ease: 'io' }); }
     await d.wait(0.7);
     await d.tween(0.9, (u) => { drover.sneak = 1 - u; drover.lookP = 0.2 * (1 - u); });
@@ -1093,7 +1097,8 @@ stage('waystation', {
     // 6. The two still roped by the tower: a two-shot of them from in front, on their knees, the soldier standing over them.
     { const a = caught[0].pos, b = caught[1].pos, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, look = [mx, 0.95, mz];
       for (const c of caught) c.watch = off;
-      cam.shot([mx + 2.3, 1.35, mz - 2.3], look, 0, { lens: 0.9 }); cam.shot([mx + 2.1, 1.3, mz - 2.0], look, 6, { lens: 0.9 }); }
+      const k = innerWidth < innerHeight ? 1.45 : 1; // (further back on an upright phone, so both of them are in it)
+      cam.shot([mx + 2.3 * k, 1.35, mz - 2.3 * k], look, 0, { lens: 0.9 }); cam.shot([mx + 2.1 * k, 1.3, mz - 2.0 * k], look, 6, { lens: 0.9 }); }
     await d.wait(0.5);
     await d.talk([['Carter', 'He was roped with us, sir! They were taking him too.'], ['Keeper', 'He was on his knees right here. ...Then he wasn\'t.']]);
     s1.go(...wy(-4.2, 7.9), 1.6, 0); d.wait(1.4).then(() => { for (const c of caught) { if (c.rope) c.rope.removeFromParent(); c.stop(0.9); } }, () => {}); // and the soldier cuts them loose, under the next shot
