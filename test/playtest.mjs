@@ -231,28 +231,34 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   log('to the boy', await walk([[2.6, -33], [3, -28], [6, -20], [8.6, -13.2]], "G.cinematic")); await play(40, { until: "G.talking" }); await play(1.0); await shot('0z5-beside-him');
   await play(30, { tap: true, until: dtxt('/^He was/') }); await play(0.6); await shot('0z6-he-was');
   await play(30, { tap: true, until: dtxt('/sunrise/') }); await play(0.6); await shot('0z6b-water'); await play(3.5); await shot('0z6c-alone');
-  // the next sunrise: he is up at the well with a shield waiting when the boy comes for water; then the javelin drill on the pan (the bot does each move)
-  log('sunrise', await play(60, { tap: true, until: "G.talking&&" + dtxt("/killed him/") })); await play(0.8); await shot('0z7b-javelins');
-  log('the pan', await play(60, { tap: true, until: "G.player.controlEnabled&&G.enemies.length>0" })); await play(0.6); await page.waitForTimeout(1500); await shot('0z8-the-pan');
+  // the next sunrise: he brings the buckler from the grave to the well and the boy finds it; they walk out past the stakes in play,
+  // Hale and Brann get up from the fire and follow; then the javelin drill on the pan (the bot does each move), and the boy remembers
+  log('sunrise', await play(60, { until: "G.player.state==='cine'&&G.level.site==='front'" })); await play(0.4); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
+  await play(60, { until: "G.talking&&" + dtxt('/promised/') }); await play(0.8); await shot('0z7a-promised');
+  await play(60, { tap: true, until: "G.talking&&" + dtxt('/javelins/') }); await play(0.8); await shot('0z7b-javelins');
+  await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0z7c-out');
+  log('past the fire', await walk([[2.4, -38.5], [2.6, -35.2]], "G.cinematic")); await play(1.5); await shot('0z7d-they-follow');
+  log('the pan', await walk([[2.8, -32.5], [3.2, -28.5]], "G.cinematic")); await play(60, { until: "G.player.controlEnabled&&G.enemies.length>0" }); await play(0.6); await page.waitForTimeout(1500); await shot('0z8-the-pan');
   const free = "G.player.controlEnabled&&!G.cinematic"; // (the banter of the drill goes by itself: the bot waits for each of Corin's goes to end)
-  log('side roll', await play(60, { act: D.side, until: "G.cinematic" })); await play(1.2); await shot('0z9-corins-go');
+  log('side roll', await play(60, { act: D.side, until: "G.cinematic" })); await play(1.6); await shot('0z9-corins-go');
   await play(60, { tap: true, until: free }); await page.evaluate(() => { window.PAR = 0; G.on((k) => { if (k === 'javParried') window.PAR++; }); });
   log('parried', await play(60, { act: D.parry, until: "window.PAR>0" })); await play(0.7, { act: "{G.keys.KeyL=false;}" }); await shot('0z10-at-his-feet'); // (the prompt over it, R THROW)
   log('thrown back', await play(60, { act: D.parry, until: "G.cinematic" })); await play(60, { until: "G.stuck.length>0||" + free }); await play(0.3); await shot('0z10b-corin-knocks-it-down');
   await play(60, { tap: true, until: free });
   log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
-  await play(60, { tap: true, until: free });
-  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(1.0); await shot('0z12-he-turns-it');
-  await play(60, { tap: true, until: free });
-  log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
-  await play(30, { tap: true, until: dtxt('/water after/') }); await play(0.3); await shot('0z13-after');
+  await play(30, { until: dtxt('/Lucky/') }); await play(3.4); await shot('0z12-he-remembers'); await play(4.0); await shot('0z12b-nod'); await play(4.0); await shot('0z13-goes-down');
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
 await stopAt('picket');
 // The wash (excursion 1): open country again, at its own place.
 const walkW = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-330 + x, -120 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-330 + x}),G.player.pos.z-(${-120 + z}))<1.6` }); if (await page.evaluate(until)) break; } return r; };
 if (at('caravan')) { // the stripe at the picket, the old road, the stopped caravan and the drover under it; then the ambush in the narrows on the way back
-  await play(60, { tap: true, until: "G.extras.length>0" }); await play(0.4); await page.waitForTimeout(2500); await shot('1a0-whetstone'); // the sergeant, off duty: the whetstone, then the corporal's grave
+  // weeks later, the same place and hour: the sword lessons (riposte, rolling cut), then the sergeant at his whetstone
+  log('weeks later', await play(60, { tap: true, until: "G.player.controlEnabled&&G.corin.root.visible" })); await play(0.5); await shot('1a00-weeks-later');
+  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(1.0); await shot('1a01-he-turns-it');
+  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" });
+  log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
+  await play(60, { tap: true, until: "G.extras.length>0&&!G.corin.root.visible" }); await play(0.4); await page.waitForTimeout(2500); await shot('1a0-whetstone'); // the sergeant, off duty: the whetstone, then the corporal's grave
   await play(60, { tap: true, until: "G.talking" }); await play(0.5); await shot('1a1-the-grave');
   await play(60, { tap: true, until: dtxt('/salt caravan/') }); await play(1.0); await page.waitForTimeout(2500); await shot('1a-picket');
   await play(30, { tap: true, until: dtxt('/It was his/') }); await play(1.0); await shot('1b-the-stripe');

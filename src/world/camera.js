@@ -43,12 +43,14 @@ cam.release = () => { cam.cine = null; cam.lens = 1; cam.hand = 0; };
 // quarter of a second. Moving the camera by hand calls it off.
 cam.recenter = () => { cam.swing = { yaw: G.player.face + PI, t: G.time }; };
 // Behind him, or (yaw) on a given side of him, for when what is behind him is a wall or a gate leaf.
-cam.behind = (yaw) => { cam.cine = null; cam.lens = 1; cam.hand = 0; cam.swing = null; cam.yaw = yaw == null ? G.player.face + PI : yaw; cam.pitch = 0.3; updateCamera(0, true); };
+// dur: ease there from the shot on screen instead of cutting (a hand-over that should not jump: the picket's drill).
+cam.behind = (yaw, dur = 0) => { const p0 = cam.pos.clone(), l0 = cam.look.clone(), k0 = cam.lens; cam.cine = null; cam.lens = 1; cam.hand = 0; cam.swing = null; cam.blend = null; cam.yaw = yaw == null ? G.player.face + PI : yaw; cam.pitch = 0.3; updateCamera(0, true); if (dur > 0) cam.blend = { p0, l0, k0, t: 0, dur }; };
+const bP = new T.Vector3(), bL = new T.Vector3();
 
 export function updateCamera(dt, snap) {
   const camera = G.camera, sh = G.shake;
   if (cam.cine) {
-    const c = cam.cine; c.t += dt; ct += dt; const u = c.dur ? c.ease(Math.min(1, c.t / c.dur)) : 1;
+    cam.blend = null; const c = cam.cine; c.t += dt; ct += dt; const u = c.dur ? c.ease(Math.min(1, c.t / c.dur)) : 1;
     if (c.follow) followTo(c);
     cam.pos.lerpVectors(c.p0, c.p1, u); cam.look.lerpVectors(c.l0, c.l1, u); cam.lens = lerp(c.k0, c.k1, u); cam.hand = lerp(c.h0, c.h1, u); setLens(cam.lens);
     // Shake in a scene is weight, not video jitter: a few quick sines under the same G.shake (play's own shake, below, is untouched).
@@ -84,5 +86,7 @@ export function updateCamera(dt, snap) {
   // fits): it goes over his head, and a little slower, instead of whipping through him in a tenth of a second.
   let rate = 11; if (indoors() && !snap) { const gap = Math.hypot(cDes.x - cam.pos.x, cDes.z - cam.pos.z); if (gap > 2.5) { cDes.y += Math.min(1.2, (gap - 2.5) * 0.25); rate = 6; } }
   cam.pos.lerp(cDes, snap ? 1 : 1 - Math.exp(-rate * dt)); cam.look.lerp(cLook, snap ? 1 : 1 - Math.exp(-13 * dt));
-  camera.position.set(cam.pos.x + rnd(-sh, sh), Math.max(0.35 + (G.level ? G.level.height(cam.pos.x, cam.pos.z) : 0), cam.pos.y + rnd(-sh, sh)), cam.pos.z + rnd(-sh, sh)); camera.lookAt(cam.look);
+  const b = cam.blend; bP.copy(cam.pos); bL.copy(cam.look);
+  if (b) { b.t += dt; const u = sstep(Math.min(1, b.t / b.dur)); bP.lerpVectors(b.p0, cam.pos, u); bL.lerpVectors(b.l0, cam.look, u); setLens(lerp(b.k0, 1, u)); if (u >= 1) cam.blend = null; } // (cam.behind with a duration: from the last shot to the chase camera, which goes on following him meanwhile)
+  camera.position.set(bP.x + rnd(-sh, sh), Math.max(0.35 + (G.level ? G.level.height(bP.x, bP.z) : 0), bP.y + rnd(-sh, sh)), bP.z + rnd(-sh, sh)); camera.lookAt(bL);
 }

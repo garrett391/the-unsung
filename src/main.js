@@ -38,9 +38,12 @@ let lockSpin = 0;
 
 G.spawn = (kind, x, z, o) => { const e = new Enemy(kind, x, z, o); G.enemies.push(e); return e; };
 G.clearEnemies = () => { clearMissiles(); for (const e of G.enemies) e.dispose(); G.enemies.length = 0; for (const e of G.extras) e.dispose(); G.extras.length = 0; for (const e of G.allies) e.dispose(); G.allies.length = 0; };
+// A thing a stage puts in the world for a scene (a shield on a grave, a broken javelin): removed by the next resetWorld.
+G.props = []; G.prop = (obj) => { G.scene.add(obj); G.props.push(obj); return obj; };
 G.enlist = (o) => { const a = new Ally(o); G.allies.push(a); return a; }; // a soldier who fights beside him (actors/ally.js)
 // Put the world in a known state for the start of a stage.
 G.resetWorld = (o) => {
+  for (const m of G.props) m.removeFromParent(); G.props.length = 0;
   G.clearEnemies(); if (G.stretchers) { G.stretchers.dispose(); G.stretchers = null; } player.wear(o.look || 'captain'); player.reset(...o.player); G.blunt = false; G.spar = !!o.spar; G.boss = null; G.hold = null; G.freezeAI = false; G.cinematic = false; G.hitstop = G.slow = G.hurt = 0; G.focus = 0; G.quiet = !!o.quiet; G.wantHeavy = false; clearBlood(); clearBeams(); clearGlass(); { const night = o.sky === 'night', bed = o.amb !== undefined ? o.amb : { halls: 'room', fore: o.after ? null : 'fire', front: night ? 'fire' : 'wind', wash: 'wind', hollow: 'wind' }[o.site] || (o.gate === 'door' ? 'room' : null); SFX.amb(bed, bed === 'room' ? 0.24 : bed === 'fire' ? 0.3 : 0.26, 2.5); } /* the place's bed of sound (audio.js); a stage may ask for another after */;
   ui.holdBar(false); ui.objective(''); ui.hint(''); ui.thought(''); ui.hideDialogue(); ui.cinematic(false); ui.letterbox(false); level.marker(null); level.setSite(o.site || 'ruins', o); level.setDawn(0); level.flare = 0; level.setGate(o.gate || 'sanctum');
   if (o.corin) { corin.setVisible(true); corin.wear(o.corinLook, o.corinScale); corin.place(o.corin[0], o.corin[1], o.corin[2]); corin.setMode(o.corin[3]); } else corin.setVisible(false); // (corinLook, corinScale: the boy he is in Act I; the squire of the first night otherwise)
@@ -60,7 +63,7 @@ const loadReached = () => { const r = new Set([STAGES[0].name]); try { for (cons
 const reached = loadReached();
 const writeSave = (k) => { reached.add(STAGES[k].name); try { localStorage.setItem(SAVE, STAGES[k].name); localStorage.setItem(REACHED, JSON.stringify([...reached])); } catch (_) { /* storage blocked: play on without saving */ } if (G.drawChapters) G.drawChapters(); };
 G.finish = () => { if (G.auto) return; try { localStorage.removeItem(SAVE); } catch (_) { /* storage blocked */ } }; // chapters reached are kept
-const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'ascent', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'picket', taughtCrowd: 'tracks' }; // which chapter teaches what (the last two by teaching Corin)
+const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'ascent', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'picket', taughtSword: 'caravan', taughtCrowd: 'tracks' }; // which chapter teaches what (the last two by teaching Corin)
 const LABEL = { forecourt: 'the forecourt', halls: 'the halls', door: 'the Glass Door', waystation: 'the waystation', muster: 'the muster', patrol: 'the patrol', beacon: 'the beacon', picket: 'the well picket', caravan: 'the lost caravan', tracks: 'the tracks north', spar: 'the ruins', raid: 'the raid', hold: 'the Narrows', vessa: 'Vessa' };
 
 // Play the stages in order starting at i. Retrying a checkpoint calls this again.
@@ -160,7 +163,7 @@ function leave(from) {
 }
 // Replaying a chapter plays it as if for the first time: the cutscenes and lessons that a retry skips are shown again.
 // (Its own lessons, that is: runFrom marks the earlier chapters' as learned. Picking the Glass Door used to teach lock, strike and shield over again.)
-const fresh = () => { G.seenFore = G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenTracks = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtCrowd = false; };
+const fresh = () => { G.seenFore = G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenTracks = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtSword = G.taughtCrowd = false; };
 // The list is grouped by act, numbered, and quiet: rows of text, not a column of boxed buttons. A chapter not yet reached
 // shows no name (some are spoilers); the one being played is marked (on the title, the one CONTINUE goes to).
 const ACTS = [['Prologue', ['forecourt', 'halls', 'door']], ['The years between', ['waystation', 'muster']], ['The Western Watch', ['patrol', 'beacon', 'picket', 'caravan', 'tracks']]], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
