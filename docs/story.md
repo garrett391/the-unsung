@@ -58,7 +58,7 @@ The war keeps taking the people who know him. The Door took everyone who knew hi
 
 A first spacing, to be argued with:
 - **The corporal** (Corin's brother): dies of the beacon wound, early. The cost that puts Corin with the captain.
-- **Brann:** on the patrol he says "I'm sticking close to him." He dies close to him, in Act II, on one of the raids aimed at the captain personally.
+- **Brann:** on the patrol, cut down to one knee in the riverbed and saved by the yard hand, he gets up, looks at him, and from then on walks at his shoulder (nothing is said; the line "I'm sticking close to him" was cut, 6 Dec 2026). He dies close to him, in Act II, on one of the raids aimed at the captain personally.
 - **Hale:** the one who always gives the captain the credit ("That was him, Corporal"). Killed in the run-up to the Long Cut, so the losses are already stacking when Corin goes.
 - **Corin:** the Long Cut.
 - **Wren** survives. She is one of the soldiers Corin saves in the Long Cut, and she is the teacher in the epilogue. The captain held a rock so she could climb; Corin held a pass so she could live. Someone has to survive to carry the lesson.

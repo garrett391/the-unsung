@@ -1406,9 +1406,12 @@ stage('muster', {
 // beacon's rock; he gets to them, and holds the rock while one of them climbs to light it. All lines are drafts.
 const fr = (x, z) => [FRONT.x + x, FRONT.z + z], fr3 = (x, y, z) => [FRONT.x + x, y + G.level.height(FRONT.x + x, FRONT.z + z), FRONT.z + z]; // (fr3: y is above the ground at that point)
 const LINE = { ...LOOKS.soldier, eye: undefined };
-const file = (at) => [ // the two who go with him: each has his own place behind the captain's shoulder
+// Brann's place from the riverbed on (owner, 6 Dec 2026): at the yard hand's shoulder, where the flank was. Kept in every chapter after.
+const SHOULDER = [-1.9, 1.3]; // (his right; with the squad, where Corin has the right, the left: SHOULDER_L)
+const SHOULDER_L = [1.9, 1.3];
+const file = (at, shoulder = false) => [ // the two who go with him: each has his own place behind the captain's shoulder
   G.enlist({ soldier: true, name: 'HALE', look: { ...LINE, hair: 0x4a3424 }, scale: 1.0, slot: [3.4, 1.8], at: at[0] }),
-  G.enlist({ soldier: true, name: 'BRANN', look: { ...LINE, skin: 0xb98a66, hair: 0x1e1814 }, scale: 0.96, slot: [-3.6, 3.0], at: at[1] })];
+  G.enlist({ soldier: true, name: 'BRANN', look: { ...LINE, skin: 0xb98a66, hair: 0x1e1814 }, scale: 0.96, slot: shoulder ? SHOULDER : [-3.6, 3.0], at: at[1] })];
 // Raiders getting up out of the sand at these points; `marks` sets some of them on the soldiers instead of on him.
 const ambush = (list, marks = []) => list.map(([kind, x, z], i) => { const e = G.spawn(kind, ...fr(x, z), { rise: true }); if (marks[i]) e.mark = marks[i]; return e; });
 const rallyAll = () => { for (const a of G.allies) a.rally(); };
@@ -1530,25 +1533,27 @@ stage('patrol', {
     const [hale, brann] = file([[...fr(-0.6, -40.6), 1.9], [...fr(0.4, -38.6), 2.3]]);
     camp(d, 'day', { // (drafts) he has been here nine days
       cook: [['Cook', "Up to the beacon? Take a heel of bread off the table. I'll not have it said I sent a man out empty."]],
-      dice: [['Soldier', 'In or out? ...Out, then. Mind my light.'], ['Soldier', 'Leave him be. He put Hale on his back the first day.']],
+      dice: [['Soldier', 'In or out? ...Out, then. Mind my light.']],
       wheel: [['Soldier', "The sand gets in the edge. You'll be doing this every night, same as me."], [ME, 'I know.']],
       lookout: [['Sentry', "Not a thing moving out there since first light. Three days of that now. I don't like it."]],
       water: [['Soldier', 'Twenty buckets for the trough, and the sun drinks half of it.']],
     });
-    cam.shot(fr3(-6.5, 2.6, -48.5), fr3(2.5, 1.3, -40)); cam.shot(fr3(-4.5, 2.0, -46.5), fr3(2.8, 1.3, -40), 8); ui.fade(0, 2.4);
-    await d.wait(2.2); await turnTo(d, P, P.angleTo(sgt), 0.5);
-    await d.talk([
-      ['Sergeant', "The beacon on the north rock has been dark three days running."],
-      ['Sergeant', "We sent three up there the first morning to investigate, and we haven't heard a thing since."],
-      ['Sergeant', 'Hale, Brann, go and find out why that beacon is dark. Take the yard hand with you.', () => { cam.shot(fr3(0.9, 1.75, -44.9), [sgt.pos.x, sgt.pos.y + 1.55, sgt.pos.z]); cam.shot(fr3(1.0, 1.7, -44.5), [sgt.pos.x, sgt.pos.y + 1.55, sgt.pos.z], 6); }], // over his shoulder, at the sergeant
-    ]);
-    cam.shot(fr3(2.4, 1.6, -41.6), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z]); cam.shot(fr3(2.2, 1.6, -41.9), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z], 5);
-    await d.talk([['Hale', "Him, Sergeant? He's been with us nine days."], ['Sergeant', 'And he put the both of you on your knees on the first one. Go.']]);
-    G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = 0; cam.behind(); P.controlEnabled = true; G.freezeAI = false;
+    // The briefing (owner, 6 Dec 2026: it was five taps). Timed, three set-ups, and the problem is seen before it is explained:
+    // first a long lens from the lookout's stones, over the rise, to the beacon standing on its rock with no smoke over it.
+    const B = fr3(28, 13, 53);
+    cam.shot(fr3(9.1, 2.05, -36.0), B, 0, { lens: 0.42 }); cam.shot(fr3(9.1, 1.95, -35.5), B, 9, { lens: 0.38 }); ui.fade(0, 2.4);
+    await d.wait(2.6); P.face = P.angleTo(sgt);
+    await pass(d, 'Sergeant', "Dark three days now. I sent three men up there. None came back.");
+    await d.wait(0.4);
+    await pass(d, 'Sergeant', 'Hale. Brann. Find out why. Take the yard hand.', () => { cam.shot(fr3(0.9, 1.75, -44.9), [sgt.pos.x, sgt.pos.y + 1.55, sgt.pos.z]); cam.shot(fr3(1.0, 1.7, -44.5), [sgt.pos.x, sgt.pos.y + 1.55, sgt.pos.z], 6); }); // over his shoulder, at the sergeant
+    await pass(d, 'Hale', "Him? He's been with us nine days.", () => { cam.shot(fr3(2.4, 1.6, -41.6), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z]); cam.shot(fr3(2.2, 1.6, -41.9), [hale.pos.x, hale.pos.y + 1.5, hale.pos.z], 5); });
+    await pass(d, 'Sergeant', 'And he put you both on your backs on the first. Go.');
+    G.cinematic = false; ui.cinematic(false); P.calm = false; P.face = 0; cam.behind(null, 0.8); P.controlEnabled = true; G.freezeAI = false;
     // A place is reached inside its pillar of light (owner, 28 Nov 2026: the next thing used to start a few metres past it), or
     // on going by it (`past`).
     const reach = (x, z, past, r = 2.6) => d.until(() => Math.hypot(P.pos.x - FRONT.x - x, P.pos.z - FRONT.z - z) < r || (past && past()));
-    ui.objective('Go north, over the rise'); L.marker(...fr(8, -12.5));
+    const GOAL = 'Find out why the beacon is dark'; // the mission is what he carries (owner, 6 Dec 2026); the ways to it are only steps
+    ui.objective(GOAL); L.marker(...fr(8, -12.5));
     // The top of the rise, where the ways part: the riverbed north, the open shelf east. He won't take them into the riverbed
     // with the high ground unlooked at (owner's idea, 28 Nov 2026: use the side ground first, and meet the javelins there, alone,
     // so the tip about them comes when one is really aimed at him). Said in passing: nothing to tap.
@@ -1557,27 +1562,79 @@ stage('patrol', {
     ui.objective('Look over the high ground to the east'); L.marker(...fr(30, -15.5));
     await glance(d, ...fr(30, -15.5), { hold: 1.5 }); // (owner, 2 Dec 2026: the objective changed while he was still looking north, and it wasn't clear the way had) the camera turns to the new way, and back
     await reach(30, -15.5, () => P.pos.x > FRONT.x + 33 || P.pos.z > FRONT.z - 1); L.marker(null); // (or he went down the riverbed anyway: they get up all the same, and come to him)
+    // Nothing happens in sight of the picket (owner, 6 Dec 2026: the first ambush got up a few metres past the stakes, with a
+    // dozen of the line looking on and nobody coming). Every point a raider gets up at below was checked by line of sight from
+    // the lookout's stones, the gap in the stakes, the fire and the tents: the rise hides them all. The shelf east of the crest
+    // and the low ground below it are out of view; the crest itself is not.
+    // The trap: the two throwers on the shelf are the bait. When the second one goes down, the rest get up round the patrol, two of
+    // them on the side toward the riverbed, so the way back west is shut. One fight that gets worse, where there were two.
     const offJ = javelins(d, 'Brann');
     const w0 = ambush([['skirmisher', 44, -9], ['skirmisher', 41.5, -17.5]]);
-    actOne(true); SFX.tele(); ui.say('Brann', 'Up there! In the sand!', 2.6); for (const e of w0) e.cd = rnd(1.2, 2); // (direction pass: no cut to them. Of the three ambushes only the riverbed's, which needs its ground shown, keeps its glance)
+    actOne(true); SFX.tele(); ui.say('Brann', 'Up there! In the sand!', 2.6); for (const e of w0) e.cd = rnd(1.2, 2); // (direction pass: no cut to them. Of the ambushes only the riverbed's, which needs its ground shown, keeps its glance)
     ui.objective('Run the throwers down');
-    await d.until(() => live() === 0); await d.wait(0.9); rallyAll();
-    // and the rest of them, between the patrol and the riverbed
-    const w1 = ambush([['raider', 24, -13], ['raider', 18, -18], ['raider', 6, -6], ['runner', 14, -12], ['raider', 3, -3]], [null, hale, brann]); // (the rest find their own fights, Enemy.share)
-    SFX.tele(); ui.say('Brann', 'Behind us!', 2.0); for (const e of w1) e.cd = rnd(1.4, 2.4); // (no glance: the shout turns the player round, which is the point; a little longer before the first blow, since nothing is shown)
+    await d.until(() => w0.filter((e) => !e.dead).length <= 1);
+    await d.until(() => live() === 0 || w0.some((e) => !e.dead && P.dist(e) < 3.5)); // as the last one is caught, or falls
+    {
+      const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), me = [P.pos.x - FRONT.x, P.pos.z - FRONT.z];
+      const pick = (pool, n, got) => { for (const p of pool) { if (got.length >= n) break; if (near(p, me) > 6.5 && got.every((q) => near(p, q) > 5)) got.push(p); } return got; }; // (out of his reach as they get up, and not in a clump)
+      const west = pick([[28, -12], [30, -17], [32, -8], [36, -12]], 2, []), all = pick([[46, -14], [48, -8], [44, -4], [42, -13], [50, -12], [38, -16], [34, -19], [36, -12]], 5, west.slice());
+      for (const p of [[28, -12], [30, -17], [32, -8], [36, -12], [46, -14], [48, -8], [44, -4], [42, -13], [50, -12], [38, -16], [34, -19]]) if (all.length < 5 && near(p, me) > 4 && all.every((q) => near(p, q) > 2.5)) all.push(p); // (never fewer than five)
+      const kinds = ['raider', 'raider', 'runner', 'raider', 'raider'];
+      const w1 = ambush(all.map((p, i) => [kinds[i], ...p]), [null, null, hale, brann]); // (the rest find their own fights, Enemy.share)
+      SFX.tele(); ui.say('Hale', "It's a trap! They're all around us!", 2.6); for (const e of w1) e.cd = rnd(1.4, 2.4); // (no glance: the shout turns the player round)
+    }
     ui.objective('Cut them down');
     await d.until(() => live() === 0); await d.wait(0.9); rallyAll();
-    ui.say('Hale', 'They were waiting on that beacon. For whoever came.', 3.6);
     ui.objective('Follow the dry riverbed north'); L.marker(...fr(-9, 4));
+    // Why the riverbed after all (owner, 6 Dec 2026): they knew a patrol would keep out of it, so they waited up here; now the
+    // high ground is spent and it is the only way left. Passing lines, as they walk (cut short by a fight or a scene).
+    let chatEnd = G.time; { let t = 0; for (const [who, text] of [['Hale', 'They were waiting up here. They knew nobody takes the riverbed.'], ['Brann', "Because nobody walks out of it."], [ME, "Then we'd best walk out of it. Eyes on the banks."]]) { const dur = 1.6 + text.length * 0.05; d.wait(t).then(() => { if (!G.talking && !G.cinematic && !live()) ui.say(who, text, dur); }, () => {}); t += dur + 0.5; } chatEnd = G.time + t; }
+    // At the riverbed's mouth, out of sight of the picket: one of the line, face down with a javelin in his back, his head toward
+    // home. Nobody says who he was. Hale goes and kneels by him; the camera holds a beat, low, and they go on.
+    const RUN = [-4, 2]; // (on the riverbed's level floor: on the slope above it he lay flat across a hill and seemed to float)
+    const runner = new Extra({ ...LINE, hair: 0x5a4030 }, ...fr(...RUN), PI - 0.35, { scale: 0.98 }); runner.idle = null; runner.lie(C(0.1, [0, PZ.prone]), true);
+    { const g = new T.Group(), wood = km(0x6e4e30), sh = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 1.3, 6), wood); sh.position.y = 0.6; const fl = new T.Mesh(new T.BoxGeometry(0.006, 0.06, 0.16), km(0x8a3226)); fl.position.set(0, 1.15, 0.04); g.add(sh, fl);
+      const [jx, jz] = fr(RUN[0] + Math.sin(PI - 0.35) * 0.62, RUN[1] + Math.cos(PI - 0.35) * 0.62); g.position.set(jx, G.level.height(jx, jz) + 0.2, jz); g.rotation.set(-0.7, PI - 0.35, 0, 'YXZ'); g.traverse((m) => { m.castShadow = true; }); G.prop(g); } // in his back, leaning back the way it came
+    await d.until(() => (Math.hypot(P.pos.x - runner.pos.x, P.pos.z - runner.pos.z) < 6.5 && G.time > chatEnd) || (P.pos.z > FRONT.z + 5.5 && P.pos.x < FRONT.x - 5)); // (the talk on the way finishes first: the beat is silent)
+    if (Math.hypot(P.pos.x - runner.pos.x, P.pos.z - runner.pos.z) < 7 && !live()) {
+      await settled(d, 1); P.controlEnabled = false; P.calm = true; G.cinematic = true; ui.cinematic(true); G.freezeAI = true; L.marker(null); ui.hideDialogue();
+      P.face = P.angleTo(runner); P.stop(0.4);
+      const by = fr(RUN[0] + 1.0, RUN[1] + 0.35), hk = hale.dist(runner) < 30;
+      const gy = G.level.height(runner.pos.x, runner.pos.z);
+      cam.shot(fr3(RUN[0] - 2.75, 0.8, RUN[1] - 0.75), [runner.pos.x + 0.45, gy + 0.5, runner.pos.z - 0.05], 0, { lens: 0.8 }); cam.shot(fr3(RUN[0] - 2.55, 0.72, RUN[1] - 0.95), [runner.pos.x + 0.5, gy + 0.55, runner.pos.z - 0.1], 6.5, { lens: 0.76 }); // low, side on to him (his head toward home), from the side Hale is not on
+      if (hk) { hale.setMode('cine'); await march(d, hale, ...by, hale.dist(runner) > 8 ? 5.2 : 2.8); hale.vel.set(0, 0, 0); /* (march leaves him moving, and in 'cine' nothing brakes him: he walked on up the riverbed) */ hale.stop(0.2); hale.face = hale.angleTo(runner); hale.play(C(0.1, [0, pose({ spine: [0.3], chest: [0.1], neck: [0.3], shR: [-0.95, 0, 0.15], elR: [-0.35] }, PZ.kneelBy)]), 0.6); }
+      await d.wait(3.2);
+      if (hk) { hale.play(C(0.1, [0, PZ.guard]), 0.7); await d.wait(0.6); hale.setMode('battle'); }
+      G.freezeAI = false; G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(null, 0.8); P.controlEnabled = true;
+      L.marker(...fr(-9, 4));
+    }
     // The riverbed. Both ends at once, and out of the pocket on its west bank.
     await reach(-9, 4, () => P.pos.z > FRONT.z + 5.5 && P.pos.x < FRONT.x - 5); L.marker(null);
-    const w2 = ambush([['raider', -16.5, 19], ['bulwark', -14.5, 23.5], ['runner', -3, -1.5], ['runner', -24.5, 10], ['raider', -27, 8], ['raider', -5, -4], ['skirmisher', -22, 13], ['skirmisher', -12, 26]], [brann, hale]);
+    // Brann is the one the Breaker goes for (owner, 6 Dec 2026: "I'm sticking close to him" was said, not shown; it plants that
+    // Brann dies close to him, Act II). Cut on the rise, he goes down to one knee under it; if the yard hand cuts down whoever is
+    // over him, Brann gets up, looks at him, and from then on walks at his shoulder. Nothing is said.
+    brann.hp = Math.min(brann.hp, brann.maxHp * 0.45);
+    const w2 = ambush([['raider', -16.5, 19], ['bulwark', -14.5, 23.5], ['runner', -3, -1.5], ['runner', -24.5, 10], ['raider', -27, 8], ['raider', -5, -4], ['skirmisher', -22, 13], ['skirmisher', -12, 26]], [hale, brann]);
+    let over = [], saved = false;
+    const offDown = G.on((k, e) => {
+      if (k === 'allyDown' && e.ally === brann) over = G.enemies.filter((f) => !f.dead && f.dist(brann) < 4.5);
+      else if (k === 'kill' && brann.out && over.includes(e.enemy) && G.time < (e.enemy.mineT || 0)) saved = true; // (mineT: the yard hand cut him in the last six seconds)
+    });
     G.freezeAI = true; SFX.tele(); ui.say('Hale', "They're at both ends! Back to back!", 3.5);
     await glance(d, ...fr(-15.5, 21), { hold: 1.7 }); G.freezeAI = false; for (const e of w2) e.cd = rnd(0.8, 2.2);
     ui.objective('Cut your way out of the riverbed');
-    await d.until(() => live() === 0); await d.wait(0.9); rallyAll();
-    ui.say('Brann', "...I'm sticking close to him.", 3.0);
-    ui.objective('Go on, to the beacon'); L.marker(...fr(-6, 31));
+    await d.until(() => live() === 0); await d.wait(0.9);
+    if (typeof offDown === 'function') offDown();
+    if (saved) { // his look, and the nod; he walks in at the shoulder in play
+      await settled(d, 1); P.controlEnabled = false; P.calm = true; G.cinematic = true; ui.cinematic(true); G.freezeAI = true;
+      const down = brann.out; brann.setMode('cine'); brann.out = false; brann.hp = brann.maxHp * 0.6; if (down) brann.play(C(0.1, [0, PZ.kneel]), 0.01); P.face = P.angleTo(brann); P.stop(0.3);
+      brann.face = brann.angleTo(P); closeOn(brann, P, { r: 2.7, y: down ? 1.1 : 1.45, dur: 4 }); // on Brann, from in front: he gets up looking at the man who cut down the one over him
+      await d.wait(0.5); if (down) { brann.play(C(1.3, [0, PZ.kneel], [1.3, PZ.guard, 'io']), 0.2); await d.wait(1.5); } else await d.wait(0.6);
+      brann.play(C(1.1, [0, PZ.guard], [0.4, pose({ neck: [0.38], spine: [0.08] }, PZ.guard), 'io'], [1.1, PZ.guard, 'io']), 0.2); await d.wait(1.3);
+      brann.setMode('battle'); G.freezeAI = false; G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(null, 0.8); P.controlEnabled = true;
+    }
+    brann.slot = SHOULDER; rallyAll();
+    ui.objective(GOAL); L.marker(...fr(-6, 31));
     await reach(-6, 31, () => P.pos.z > FRONT.z + 31.5, 3); L.marker(null);
     offJ(); G.carry = { hale, brann, run: G.runId };
   },
@@ -1588,7 +1645,7 @@ stage('beacon', {
   async run(d) {
     const P = G.player, L = G.level; let hale, brann;
     if (G.carry && G.carry.run === G.runId && L.site === 'front') { ({ hale, brann } = G.carry); } // straight on from the riverbed, still under the morning's sky
-    else { ui.fade(1, 0); G.resetWorld({ site: 'front', sky: ['day', 'dusk'], look: 'ranker', player: [...fr(-8.5, 29.5), 0.7], corin: null }); [hale, brann] = file([[...fr(-10.5, 28), 0.7], [...fr(-9, 27), 0.7]]); cam.behind(); ui.fade(0, 0.8); }
+    else { ui.fade(1, 0); G.resetWorld({ site: 'front', sky: ['day', 'dusk'], look: 'ranker', player: [...fr(-8.5, 29.5), 0.7], corin: null }); [hale, brann] = file([[...fr(-10.5, 28), 0.7], [...fr(-9, 27), 0.7]], true); cam.behind(); ui.fade(0, 0.8); }
     G.carry = null; G.maxAtk = 2; actOne(true); ui.objective(''); ui.hint('');
     // Under the rock: what is left of the patrol. Two on their feet with their backs to it, the corporal down, one more who can climb.
     const foot = fr(18.4, 42.8), post = (name, x, z, f, o) => { const a = G.enlist({ soldier: true, name, look: { ...LINE, ...o }, scale: 0.98, at: [...fr(x, z), f] }); a.post = [...fr(x, z), f]; a.hp = a.maxHp = 150; return a; };
@@ -2083,7 +2140,7 @@ const WREN = { ...LINE, skin: 0xc4926c, hair: 0x2a1c14 };
 // With no `at`, each is put in his place for the way the corporal faces (Ally.fallIn), ready to march.
 const squad = (at) => {
   const mk = (name, look, scale, slot, i) => { const a = G.enlist({ soldier: true, name, look, scale, slot, at: at && at[i] }); if (!at) a.fallIn(); return a; };
-  const S = { hale: mk('HALE', { ...LINE, hair: 0x4a3424 }, 1.0, [4.2, 2.6], 0), brann: mk('BRANN', { ...LINE, skin: 0xb98a66, hair: 0x1e1814 }, 0.96, [-4.0, 3.4], 1), wren: mk('WREN', WREN, 0.98, [0.9, 6.2], 2), corin: mk('CORIN', LOOKS.lad, 0.86, [-1.6, 1.5], 3) };
+  const S = { hale: mk('HALE', { ...LINE, hair: 0x4a3424 }, 1.0, [4.2, 2.6], 0), brann: mk('BRANN', { ...LINE, skin: 0xb98a66, hair: 0x1e1814 }, 0.96, SHOULDER_L, 1), wren: mk('WREN', WREN, 0.98, [0.9, 6.2], 2), corin: mk('CORIN', LOOKS.lad, 0.86, [-1.6, 1.5], 3) };
   S.corin.hp = S.corin.maxHp = 150; return S;
 };
 stage('caravan', {
@@ -2306,7 +2363,7 @@ stage('caravan', {
       // run, as raiders do, and go back under the sand.
       S.corin.post = [...wa(SIT[0] + bx * 1.15 + bz * 0.7, SIT[1] + bz * 1.15 - bx * 0.7), sitF];
       const w1 = surround(ring(7.5, 15.5, 15, 12.5, 5), ['raider', 'raider', 'runner', 'raider', 'skirmisher'], 3);
-      G.freezeAI = true; wash(true); SFX.tele(); ui.say('Corin', 'Corporal! In the sand! All round us!', 3.0); // (owner, 22 Nov 2026: the raiders say nothing; one of his own shouts it)
+      G.freezeAI = true; wash(true); SFX.tele(); ui.say('Corin', 'Corporal! In the sand! All around us!', 3.0); // (owner, 22 Nov 2026: the raiders say nothing; one of his own shouts it)
       await glance(d, ...wa(7.5, 15.5), { from: wa3(5.0, 10.5, 3.0), y: 0.4, hold: 2.8 }); // from high over the wash: the whole ring of them
       give(); G.maxAtk = 2; for (const e of w1) e.cd = rnd(0.8, 2.5); ui.objective('Hold the bend');
       const left = () => w1.filter((e) => !e.dead).length, t0 = G.time;
@@ -2331,7 +2388,7 @@ stage('caravan', {
     const veiled = surround(ring(-1.2, -13.5, 7, 12, 6), ['veiled'], 2); for (const e of veiled) e.hold = true;
     G.freezeAI = true; wash(true); await d.wait(1.0);
     { const v = veiled.reduce((a, b) => (b.pos.z < a.pos.z ? b : a)); await glance(d, v.pos.x, v.pos.z, { hold: 2.4, back: 7, h: 2.2, y: 1.5 }); } // they stand, and say nothing
-    ui.say('Wren', "Corporal. In white, all round us. ...They're just standing there.", 3.4); quiet = G.time + 3.8;
+    ui.say('Wren', "Corporal. In white, all around us. ...They're just standing there.", 3.4); quiet = G.time + 3.8;
     { const was = P.controlEnabled; P.controlEnabled = false; G.cinematic = true; ui.cinematic(true); await settled(d, 0.6); // the bead (see takeOut): lit, in his hand, as they stand there. (It replaces the thought "...Their blades. Glass.")
       const b = takeOut(P, 1, 0.4); beadShot(P, 4); await d.wait(2.0); putAway(P, b, 0.3); P.calm = false; cam.release(); cam.behind(); G.cinematic = false; ui.cinematic(false); P.controlEnabled = was; P.buf.a = ''; }
     G.freezeAI = false; G.maxAtk = 3; ui.objective('Stand with Corin');

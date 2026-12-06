@@ -191,18 +191,19 @@ const dtxt = (re) => `${re}.test(document.getElementById('dtxt').textContent)`, 
 const walk = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [260 + x, -160 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${260 + x}),G.player.pos.z-(${-160 + z}))<1.6` }); if (await page.evaluate(until)) break; } return r; };
 const clear = "!G.enemies.some(e=>!e.dead)", foes = "G.enemies.some(e=>!e.dead)";
 if (at('patrol')) {
-  log('picket', await play(60, { tap: true, until: "G.talking" })); await play(1.2); await page.waitForTimeout(2500); await shot('0t-picket');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Take the yard hand')" }); await play(1.5); await page.waitForTimeout(2500); await shot('0t1-sent'); // the sergeant sends the three of them
-  await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0t2-sets-out');
+  log('picket', await play(60, { tap: true, until: "(G.ui._full||'').includes('Dark three days')" })); await play(1.2); await page.waitForTimeout(2500); await shot('0t-beacon-dark'); // the briefing goes by on its own: first, the beacon with no smoke
+  await play(30, { until: "(G.ui._full||'').includes('Take the yard hand')" }); await play(1.5); await page.waitForTimeout(2500); await shot('0t1-sent'); // the sergeant sends the three of them
+  await play(60, { until: "G.player.controlEnabled" }); await play(0.5); await shot('0t2-sets-out');
   log('the rise', await walk([[3, -30], [8, -17], [8, -12.5], [20, -17], [30, -15.5], [36, -14]], foes)); await play(1.5); await shot('0u-throwers'); // the top of the rise, then east along the high ground: two throwers get up
   await play(20, { until: "G.player.controlEnabled" });
-  log('throwers', await play(180, { bot: true, god: true, heavy: true, until: clear })); await shot('0u1-run-down');
-  await play(30, { until: foes }); await play(1.5); await shot('0u-out-of-the-sand'); // and the rest, between them and the riverbed
-  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('0u2-on-the-rise');
-  log('wave 1', await play(180, { bot: true, god: true, heavy: true, until: clear })); await play(1.5); await page.waitForTimeout(600); await shot('0u3-cleared');
-  log('riverbed', await walk([[22, -18], [8, -17], [5, -8], [-2, -2], [-9, 4], [-13, 9], [-15, 12]], foes)); await play(1.5); await shot('0v-riverbed');
-  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('0v2-ambush');
+  log('throwers', await play(180, { bot: true, god: true, heavy: true, until: "G.enemies.length>2" })); await play(1.5); await shot('0u-the-trap'); // the bait: as the last thrower goes, the rest get up round them
+  log('the trap', await play(180, { bot: true, god: true, heavy: true, until: clear })); await play(1.5); await page.waitForTimeout(600); await shot('0u3-cleared');
+  log('the runner', await walk([[22, -14], [10, -8], [4, -3], [-1, -1]], "G.cinematic")); await play(4.5); await shot('0u4-the-runner'); await play(2.2); await shot('0u4b-hale-kneels'); // dead at the riverbed's mouth, a javelin in his back; Hale kneels
+  await play(20, { until: "G.player.controlEnabled" });
+  log('riverbed', await walk([[-2, -2], [-9, 4], [-13, 9], [-15, 12]], foes)); await play(1.5); await shot('0v-riverbed');
+  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('0v2-ambush'); if (process.env.DOWN) { /* DOWN=1: Brann is beaten down in the riverbed and the yard hand is put by the man over him, so his beat plays (0v3-brann) */ await page.evaluate("(()=>{const b=G.allies.find(a=>a.type.name==='BRANN');b.hp=1;})()"); log('brann', await play(40, { until: "G.allies.find(a=>a.type.name==='BRANN').out" })); await page.evaluate("(()=>{const b=G.allies.find(a=>a.type.name==='BRANN');for(const e of G.enemies)if(!e.dead&&e.dist(b)<4.5){G.player.place(e.pos.x+1.2,e.pos.z,0);G.player.lock=e;}})()"); }
   log('wave 2', await play(240, { bot: true, god: true, heavy: true, until: clear })); await play(1.5);
+  if (await page.evaluate("G.cinematic")) { await play(2.6); await shot('0v3-brann'); await play(20, { until: "G.player.controlEnabled" }); } // if he cut down the man over Brann: Brann's look
   log('to the basin', await walk([[-9, 4], [-15, 12], [-16, 20], [-12, 27], [-4, 32], [0, 35]], stageIs('beacon')));
 }
 if (at('beacon')) {
