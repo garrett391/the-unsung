@@ -178,6 +178,16 @@ function camTip(d, gone = () => false) {
   if (G.taughtCam || G.auto) return; G.taughtCam = true;
   d.wait(1.6).then(() => { if (gone()) return; ui.hint(CAMTIP); const t0 = G.time; return d.until(() => cam.swing || gone() || G.time - t0 > 12); }).then(() => d.wait(cam.swing ? 1.2 : 0)).then(() => { if (ui._hint === CAMTIP) ui.hint(''); }, () => {});
 }
+// Somebody about his work while a scene opens (owner, 6 Dec 2026: the yard's people stood like statues). The steps go round
+// until something else is wanted of him: unchore(e) stops it at once, before the stage gives him new orders. A step is
+// ['go', x, z, sp, face, kind] (walk there, with a chore such as 'carry' laid over the walk), ['do', kind, secs] (a chore from
+// extra.js, or null to stand), or a function (show or hide what he carries). Extras walk straight: lay the points round props.
+async function chores(d, e, steps) { const me = (e.chore = {});
+  while (e.chore === me && !e.dead) for (const s of steps) { if (e.chore !== me || e.dead) return;
+    if (typeof s === 'function') { s(); continue; }
+    if (s[0] === 'go') { e.work = s[5] ? { kind: s[5], t0: G.time } : null; e.go(s[1], s[2], s[3] || 1.3, s[4] ?? null); const t0 = G.time; await d.until(() => e.chore !== me || (e.fixed && e.faceTo == null) || G.time - t0 > 9); }
+    else { e.work = s[1] ? { kind: s[1], t0: G.time } : null; await d.wait(s[2]); } } }
+const unchore = (e) => { e.chore = null; e.work = null; e.unbound = false; if (e.held) e.held.visible = false; };
 async function stroll(d, x, z, sp, max = 8) { const P = G.player, w = (P.walk = { x, z, sp }), t0 = G.time; await d.until(() => P.walk !== w || Math.hypot(P.pos.x - x, P.pos.z - z) < 0.2 || G.time - t0 > max); if (P.walk === w) P.walk = null; }
 // A close shot of whoever is speaking (owner, 2 Dec 2026: at the muster everyone stands round a ring, and the box's label was
 // all there was to say who spoke). From about three metres, on the side of whoever he is speaking to (`to`), from a spot
@@ -840,7 +850,7 @@ stage('waystation', {
     ui.fade(1, 0); G.resetWorld({ site: 'way', look: 'labourer', player: [...wy(-2.4, -9.6), 0.75], corin: null });
     const P = G.player, L = G.level, R = []; G.cinematic = true; ui.cinematic(true); P.controlEnabled = false; P.calm = true; G.freezeAI = true; G.maxAtk = 1; preloadMusic('granite');
     const guard = new Extra(LOOKS.wayguard, ...wy(1.7, 9.4), PI), drover = new Extra(LOOKS.drover, ...wy(6.3, 2.4), 1.2);
-    guard.play(C(0.1, [0, pose({ neck: [0.5, 0.15, 0], chest: [0.12], spine: [0.1] }, guard.cur)]), 0.01); // the one man on the gate: his back to the road, dozing on his feet
+    guard.play(C(0.1, [0, pose({ neck: [0.05, 0.15, 0], chest: [0.06], spine: [0.08] }, guard.cur)]), 0.01); guard.work = { kind: 'doze', t0: G.time }; // the one man on the gate: his back to the road, dozing on his feet (his head sinks, and jerks up)
     const loot = [[6.2, 4.3, 1.45], [5.6, -1.2, 1.8], [-6.6, 9.3, -0.9]]; // at the stall, the cart and the carter's load // where the first three stand over the goods, and which way they face
     // The yard's other two (owner, 5 Dec 2026): a carter at the well and the stable's keeper. When the raiders come they are
     // roped and put on their knees by the west gate tower (LINE), to be led out to the beasts on the road; the yard hand was
@@ -862,6 +872,14 @@ stage('waystation', {
         await d.tween(0.3, (u) => { c.lookP = 0.22 * Math.sin(u * PI); }); await d.wait(0.35); } finally { c.lookP = 0; blade.visible = true; if (!r.dead && r.clip === TYING) r.stop(0.4); const x0 = r.pos.x, z0 = r.pos.z, l = Math.hypot(x0 - c.pos.x, z0 - c.pos.z) || 1, k = Math.max(0, 1.45 - l) / l; d.tween(0.4, (u) => { r.pos.x = x0 + (x0 - c.pos.x) * k * u; r.pos.z = z0 + (z0 - c.pos.z) * k * u; }).then(() => { r.unbound = false; }, () => { r.unbound = false; }); await d.wait(0.4).catch(() => {}); } }; // and a step back out before he walks on
     if (!G.seenWay) {
       G.seenWay = true; ui.letterbox(true); // (a turning point: the bars, as in the opening)
+      // The end of a working day, and everyone at it: the carter winds up a bucket at the well, the keeper carries hay from the
+      // bales to the trough, the drover sets his stall straight (owner, 6 Dec 2026: they stood about like statues).
+      { const [c0, k0] = caught; c0.place(...wy(-4.25, 5.35), -PI / 2); chores(d, c0, [['do', 'crank', 3.6], ['do', null, 1.1], ['do', 'crank', 2.8], ['do', 'reach', 1.8]]).catch(() => {});
+        const hay = new T.Mesh(new T.BoxGeometry(0.5, 0.28, 0.34), km(0xc2a55e)); hay.position.set(0, -0.06, 0.4); hay.visible = false; k0.rig.J.chest.add(hay); k0.held = hay;
+        k0.place(...wy(-7.2, -6.0), -PI / 2);
+        chores(d, k0, [['do', 'lift', 1.4], () => { hay.visible = true; }, ['go', ...wy(-6.5, -4.4), 1.2, null, 'carry'], ['go', ...wy(-7.35, -2.5), 1.2, -PI / 2, 'carry'], ['do', 'toss', 0.4], () => { hay.visible = false; }, ['do', 'toss', 0.6], ['do', null, 0.5],
+          ['go', ...wy(-6.5, -4.4), 1.4], ['go', ...wy(-7.2, -6.0), 1.4, -PI / 2]]).catch(() => {});
+        drover.unbound = true; drover.place(...wy(8.8, 3.3), PI / 2); /* (up against his trestle: the stall's obstacles held him a metre and a half off it, among the bowls) */ chores(d, drover, [['do', 'reach', 3.4], ['go', ...wy(8.8, 4.4), 1.0, PI / 2], ['do', 'reach', 3.4], ['go', ...wy(8.8, 3.3), 1.0, PI / 2]]).catch(() => {}); }
       // The end of a working day. He crosses the yard, and nobody looks at him.
       cam.shot(wy3(-6.4, 2.3, -10.4), wy3(0.6, 1.5, -2)); cam.shot(wy3(-5.6, 2.0, -8.8), wy3(1.2, 1.5, 0), 7); ui.fade(0, 2.4); playMusic('well', { cross: 2, fade: 2.5 }); // the yard's own quiet theme // from beside the house door, past the awning post, up the yard to the gate
       stroll(d, ...wy(2.4, -2.2), 1.25, 9).catch(() => {});
@@ -894,9 +912,9 @@ stage('waystation', {
       // The yard's own theme plays on through the killing and his walk to the line, and drains away as he kneels; then only the wind, until the kick.
       for (const [x, z] of [[-1.4, 19], [0.5, 21.5]]) R.push(G.spawn('raider', ...wy(x, z)));
       cam.shot(wy3(-3.2, 1.5, 3.6), wy3(0.9, 1.5, 10.5)); cam.shot(wy3(-2.6, 1.4, 5), wy3(1.2, 1.3, 10.5), 3.5);
-      drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); // bent double, down by the cart's shafts: nobody has looked his way yet (owner, 5 Dec 2026: he is seen hiding, not found standing)
+unchore(drover);       drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); // bent double, down by the cart's shafts: nobody has looked his way yet (owner, 5 Dec 2026: he is seen hiding, not found standing)
       // the second one in goes for the carter and the keeper, and drives them to the gate tower ahead of him
-      for (const [i, c] of caught.entries()) { c.watch = null; d.wait(0.5 + i * 0.6).then(() => c.go(...wy(...LINE[i]), 2.7, PI), () => {}); { const t0 = G.time; d.until(() => (c.fixed && G.time - t0 > 1.5 && Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) < 0.7) || G.time - t0 > 9).then(() => knelt(c, Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) > 0.7 ? LINE[i] : null), () => {}); } }
+      for (const [i, c] of caught.entries()) { c.watch = null; unchore(c); d.wait(0.5 + i * 0.6).then(() => c.go(...wy(...LINE[i]), 2.7, PI), () => {}); { const t0 = G.time; d.until(() => (c.fixed && G.time - t0 > 1.5 && Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) < 0.7) || G.time - t0 > 9).then(() => knelt(c, Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) > 0.7 ? LINE[i] : null), () => {}); } }
       march(d, R[2], ...wy(-1.6, 9.0), 5).then(() => march(d, R[2], ...wy(-6.1, 8.2), 2.4)).then(() => { R[2].stop(0.3); R[2].face = Math.atan2(1.6, 1.6); const t0 = G.time; return d.until(() => caught[1].knelt || G.time - t0 > 8); })
         .then(() => march(d, R[2], ...wy(LINE[1][0], LINE[1][1] - 1.45), 2.0)).then(() => tie(R[2], caught[1])) // he ties the keeper's wrists there and then; the carter's are tied later, in view, as the yard hand watches
         .then(() => march(d, R[2], ...wy(-6.1, 8.2), 1.8)).then(() => { R[2].stop(0.3); R[2].face = Math.atan2(1.6, 1.6); }).catch(() => {}); // (then he stands off to their side, clear of the shot of the line)
@@ -948,7 +966,7 @@ stage('waystation', {
       // He is walked up the yard to the gate tower, where the other two kneel with their hands tied. From inside the gate,
       // the line in the foreground and the yard hand coming up the yard at them, the one with the rope behind him.
       { const [ex, ez] = wy(...ME_AT); cam.shot(wy3(-3.0, 1.4, 4.3), wy3(-3.4, 0.9, 9.3)); cam.shot(wy3(-3.05, 1.35, 4.7), wy3(-3.3, 0.9, 9.3), 6); // the two on their knees against the gate tower, facing us; he is brought up the yard into the frame and put on his knees beside them
-        const herd = d.every(() => { if (P.walk && !k.dead) { const l2 = Math.hypot(P.pos.x - k.pos.x, P.pos.z - k.pos.z); if (l2 > 1.5) { k.face = k.angleTo(P); k.vel.set(((P.pos.x - k.pos.x) / l2) * 2.3, 0, ((P.pos.z - k.pos.z) / l2) * 2.3); } } });
+        const herd = d.every(() => { if (P.walk && !k.dead) { const l2 = Math.hypot(P.pos.x - k.pos.x, P.pos.z - k.pos.z), sp = clamp(1.9 + (l2 - 1.7) * 2.2, 0, 2.6); k.face = k.angleTo(P); k.vel.set(((P.pos.x - k.pos.x) / l2) * sp, 0, ((P.pos.z - k.pos.z) / l2) * sp); } }); // (a steady pace at his heels: it used to stop dead inside 1.5 m and lunge again past it, so his stride, and the sword in his hand, throbbed)
         await stroll(d, ex, ez, 1.9, 8); herd(); if (Math.hypot(P.pos.x - ex, P.pos.z - ez) > 0.5) P.place(ex, ez, P.face);
         await turnTo(d, P, PI, 0.5); P.state = 'cine'; P.play(CL.kneel, 0.3); await d.wait(0.9);
         // the rope: a coil in the raider's off hand
