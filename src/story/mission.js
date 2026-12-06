@@ -1346,8 +1346,9 @@ const ME = 'Yard hand';
 }
 const javelins = (d, who) => d.every(() => { // (owner, 28 Nov 2026: it used to come up at the first javelin thrown at anyone, often while he was fighting someone else; now only as a thrower's arm goes back at him)
   const P = G.player; if (G.seenJav || !P.controlEnabled || G.cinematic || G.talking || !G.enemies.some((e) => !e.dead && !e.mark && e.state === 'wind' && e.mv && e.mv.throw)) return;
-  G.seenJav = true; const tip = 'A javelin: face it with your shield up ({b}), or roll aside ({d})';
-  ui.tip(tip, () => P.guarding || P.state === 'roll').then(() => { ui.say(who, 'Javelins! Shields up!', 2.6); return d.wait(5); }).then(() => { if (ui._hint === tip) ui.hint(''); }, () => {});
+  // (owner, 6 Dec 2026: what to do about one is taught to Corin at the picket's sunrise; here, only how to see it coming)
+  G.seenJav = true; const tip = 'Javelin! The red mark round you shows where the throw is coming from';
+  ui.tip(tip, () => false).then(() => { ui.say(who, 'Javelins! Shields up!', 2.6); return d.wait(5); }).then(() => { if (ui._hint === tip) ui.hint(''); }, () => {});
 });
 // The picket's people (owner, 23 Nov 2026: the camp he keeps coming back to should be lived in; the tents and the rest are in
 // front.js). Who is about depends on the hour:
@@ -1482,6 +1483,7 @@ stage('beacon', {
     const onBoy = () => { boy.play(C(0.1, [0, PRESS]), 0.4); cam.shot(fr3(17.6, 1.2, 43.0), [boy.pos.x, boy.pos.y + 0.95, boy.pos.z], 0, { lens: 0.8 }); cam.shot(fr3(17.45, 1.2, 42.9), [boy.pos.x, boy.pos.y + 0.95, boy.pos.z], 4, { lens: 0.8 }); }; // (owner, 6 Dec 2026: on him when he speaks, and doing something)
     const boy = new Extra(BOY, ...fr(19.5, 44.7), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PZ.kneelBy]), 0.01);
     snapped(...fr(17.15, 43.35), 0.9, true); // the javelin they pulled out of him, broken, beside him (owner, 6 Dec 2026: so the boy's "that's what killed him" at the picket has been seen)
+    corp.unbound = boy.unbound = true; // (they sit inside the obstacle below: confined, the boy was pushed out to its edge, a metre off his brother)
     OBSTACLES.push({ x: (corp.pos.x + boy.pos.x) / 2, z: (corp.pos.z + boy.pos.z) / 2, r: 1.25 }); // (owner, 6 Dec 2026: raiders stuck on the wounded man and the boy; walkers steer round them now. setSite lays the list afresh)
     G.spawn('raider', ...fr(11.5, 39.5)).mark = p1; G.spawn('raider', ...fr(14, 36.5)).mark = p1; G.spawn('raider', ...fr(21, 35.5)).mark = wren; G.spawn('bulwark', ...fr(24, 38.5)).mark = wren; G.spawn('runner', ...fr(9, 44));
     G.spawn('raider', ...fr(4, 38)); G.spawn('runner', ...fr(26, 34)); G.spawn('skirmisher', ...fr(8, 52)); G.spawn('skirmisher', ...fr(31, 37));
