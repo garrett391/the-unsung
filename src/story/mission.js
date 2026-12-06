@@ -889,7 +889,9 @@ stage('waystation', {
       const mx = (kx + P.pos.x) / 2, mz = (kz + P.pos.z) / 2, two = () => { cam.shot([mx + Math.cos(a) * 3.4, 1.6, mz - Math.sin(a) * 3.4], [mx, 1.45, mz]); cam.shot([mx + Math.cos(a) * 3.0, 1.6, mz - Math.sin(a) * 3.0], [mx, 1.45, mz], 6); };
       two(); k.play(CL.raise, 0.35); await d.wait(1.0);
       // The second stops him, and comes round the yard hand, looking him over as a man looks over a beast at market.
-      await d.talk([['Second raider', 'Leave him.', () => closeOn(R[1], P, { inside: inYard })]]);
+      // (Owner, 6 Dec 2026: the raiders' three lines go by on a timer, not a tap: smoother.)
+      const line = async (who, text, f) => { if (f) f(); const dur = 1.5 + text.length * 0.05; ui.say(who, text, dur); await d.wait(dur + 0.3); };
+      await line('Second raider', 'Leave him.', () => closeOn(R[1], P, { inside: inYard }));
       { const s = Math.sign((R[1].pos.x - P.pos.x) * Math.cos(a) - (R[1].pos.z - P.pos.z) * Math.sin(a)) || 1, ra = a + s * 1.55; // round to his side, away from the raised blade
         march(d, R[1], P.pos.x + Math.sin(ra) * 1.25, P.pos.z + Math.cos(ra) * 1.25, 1.3).then(() => { R[1].stop(0.3); R[1].face = R[1].angleTo(P); }, () => {});
         const ca = a + s * 0.75; cam.shot([P.pos.x + Math.sin(ca) * 2.5, 1.55, P.pos.z + Math.cos(ca) * 2.5], [P.pos.x, 1.45, P.pos.z]); cam.shot([P.pos.x + Math.sin(ca) * 2.2, 1.55, P.pos.z + Math.cos(ca) * 2.2], [P.pos.x, 1.47, P.pos.z], 4);
@@ -910,12 +912,12 @@ stage('waystation', {
           // and comes up just far enough to see over the load. What he hears is what he tells the lieutenant at the end.
           d.tween(0.5, (u) => { drover.sneak = 1 - 0.55 * u; }).catch(() => {});
           SFX.amb('wind', 0.36, 5); // under it all now, and nothing else once the theme has gone
-      await d.talk([['Second raider', "...He'll do.", () => { const c = drover.angleTo(P), cx = Math.sin(c), cz = Math.cos(c); cam.shot([hx - cx * 0.8 + cz * 0.35, 1.72, hz - cz * 0.8 - cx * 0.35], [P.pos.x, 1.3, P.pos.z], 0, { lens: 0.75, hand: 0.012 }); }]]); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
+      await line('Second raider', "...He'll do.", () => { const c = drover.angleTo(P), cx = Math.sin(c), cz = Math.cos(c); cam.shot([hx - cx * 0.8 + cz * 0.35, 1.72, hz - cz * 0.8 - cx * 0.35], [P.pos.x, 1.3, P.pos.z], 0, { lens: 0.75, hand: 0.012 }); }); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
           // Side on, low, off the cart's tail: he sinks back down out of sight and keeps still.
           cam.shot([hx - 0.25, 0.98, hz - 2.0], [hx - 0.3, 1.0, hz]); cam.shot([hx - 0.25, 0.95, hz - 1.8], [hx - 0.3, 0.95, hz], 2.2);
           await d.tween(0.6, (u) => { drover.sneak = 0.45 + 0.55 * u; drover.lookP = 0.15 * u; }); await d.wait(1.5); drover.setVisible(false); } }
       two(); k.stop(0.6); // the blade comes down
-      await d.talk([['Second raider', 'Rope him with the others.']]);
+      await line('Second raider', 'Rope him with the others.');
       march(d, R[1], ...wy(loot[0][0], loot[0][1]), 3.2).then(() => { R[1].face = loot[0][2]; }, () => {}); // and goes to the stall: the goods are going too
       // He is walked up the yard to the gate tower, where the other two kneel with their hands tied. From inside the gate,
       // the line in the foreground and the yard hand coming up the yard at them, the one with the rope behind him.
