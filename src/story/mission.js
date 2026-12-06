@@ -1465,7 +1465,7 @@ const ME = 'Yard hand';
 const javelins = (d, who) => d.every(() => { // (owner, 28 Nov 2026: it used to come up at the first javelin thrown at anyone, often while he was fighting someone else; now only as a thrower's arm goes back at him)
   const P = G.player; if (G.seenJav || !P.controlEnabled || G.cinematic || G.talking || !G.enemies.some((e) => !e.dead && !e.mark && e.state === 'wind' && e.mv && e.mv.throw)) return;
   // (owner, 6 Dec 2026: what to do about one is taught to Corin at the picket's sunrise; here, only how to see it coming)
-  G.seenJav = true; const tip = 'Javelin! The red mark round you shows where the throw is coming from';
+  G.seenJav = true; const tip = 'Javelin! The red mark around you shows where the throw is coming from';
   ui.tip(tip, () => false).then(() => { ui.say(who, 'Javelins! Shields up!', 2.6); return d.wait(5); }).then(() => { if (ui._hint === tip) ui.hint(''); }, () => {});
 });
 // The picket's people (owner, 23 Nov 2026: the camp he keeps coming back to should be lived in; the tents and the rest are in
@@ -1558,7 +1558,7 @@ stage('patrol', {
     // with the high ground unlooked at (owner's idea, 28 Nov 2026: use the side ground first, and meet the javelins there, alone,
     // so the tip about them comes when one is really aimed at him). Said in passing: nothing to tap.
     await reach(8, -12.5, () => P.pos.z > FRONT.z - 9); L.marker(null);
-    ui.say('Hale', "Riverbed's the quick way up.", 2.4); d.wait(2.7).then(() => { if (!G.talking && !live()) ui.say(ME, 'And the narrow one. The high ground first.', 3.0); }, () => {});
+    ui.say(ME, "That riverbed's a trap waiting to happen. We go the long way, east.", 4.4); // (owner, 6 Dec 2026: his call alone; Hale's pushback was cut)
     ui.objective('Look over the high ground to the east'); L.marker(...fr(30, -15.5));
     await glance(d, ...fr(30, -15.5), { hold: 1.5 }); // (owner, 2 Dec 2026: the objective changed while he was still looking north, and it wasn't clear the way had) the camera turns to the new way, and back
     await reach(30, -15.5, () => P.pos.x > FRONT.x + 33 || P.pos.z > FRONT.z - 1); L.marker(null); // (or he went down the riverbed anyway: they get up all the same, and come to him)
@@ -1588,7 +1588,7 @@ stage('patrol', {
     ui.objective('Follow the dry riverbed north'); L.marker(...fr(-9, 4));
     // Why the riverbed after all (owner, 6 Dec 2026): they knew a patrol would keep out of it, so they waited up here; now the
     // high ground is spent and it is the only way left. Passing lines, as they walk (cut short by a fight or a scene).
-    let chatEnd = G.time; { let t = 0; for (const [who, text] of [['Hale', 'They were waiting up here. They knew nobody takes the riverbed.'], ['Brann', "Because nobody walks out of it."], [ME, "Then we'd best walk out of it. Eyes on the banks."]]) { const dur = 1.6 + text.length * 0.05; d.wait(t).then(() => { if (!G.talking && !G.cinematic && !live()) ui.say(who, text, dur); }, () => {}); t += dur + 0.5; } chatEnd = G.time + t; }
+    let chatEnd = G.time; { let t = 0; for (const [who, text] of [['Hale', 'They knew we would keep out of the riverbed.'], ['Brann', "Then there'll be more of them waiting up this way."], [ME, 'Back down the riverbed, then. Watch the banks.']]) { const dur = 1.6 + text.length * 0.05; d.wait(t).then(() => { if (!G.talking && !G.cinematic && !live()) ui.say(who, text, dur); }, () => {}); t += dur + 0.5; } chatEnd = G.time + t; }
     // At the riverbed's mouth, out of sight of the picket: one of the line, face down with a javelin in his back, his head toward
     // home. Nobody says who he was. Hale goes and kneels by him; the camera holds a beat, low, and they go on.
     const RUN = [-4, 2]; // (on the riverbed's level floor: on the slope above it he lay flat across a hill and seemed to float)
@@ -1603,7 +1603,7 @@ stage('patrol', {
       const gy = G.level.height(runner.pos.x, runner.pos.z);
       cam.shot(fr3(RUN[0] - 2.75, 0.8, RUN[1] - 0.75), [runner.pos.x + 0.45, gy + 0.5, runner.pos.z - 0.05], 0, { lens: 0.8 }); cam.shot(fr3(RUN[0] - 2.55, 0.72, RUN[1] - 0.95), [runner.pos.x + 0.5, gy + 0.55, runner.pos.z - 0.1], 6.5, { lens: 0.76 }); // low, side on to him (his head toward home), from the side Hale is not on
       if (hk) { hale.setMode('cine'); await march(d, hale, ...by, hale.dist(runner) > 8 ? 5.2 : 2.8); hale.vel.set(0, 0, 0); /* (march leaves him moving, and in 'cine' nothing brakes him: he walked on up the riverbed) */ hale.stop(0.2); hale.face = hale.angleTo(runner); hale.play(C(0.1, [0, pose({ spine: [0.3], chest: [0.1], neck: [0.3], shR: [-0.95, 0, 0.15], elR: [-0.35] }, PZ.kneelBy)]), 0.6); }
-      await d.wait(3.2);
+      if (hk) { await d.wait(1.2); const t = "He's one of the three the sergeant sent up."; ui.say('Hale', t, 1.6 + t.length * 0.05); await d.wait(1.6 + t.length * 0.05 + 0.4); } else await d.wait(3.2); // (owner, 6 Dec 2026: who he was, said by the one kneeling, in passing)
       if (hk) { hale.play(C(0.1, [0, PZ.guard]), 0.7); await d.wait(0.6); hale.setMode('battle'); }
       G.freezeAI = false; G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(null, 0.8); P.controlEnabled = true;
       L.marker(...fr(-9, 4));
@@ -1618,14 +1618,14 @@ stage('patrol', {
     let over = [], saved = false;
     const offDown = G.on((k, e) => {
       if (k === 'allyDown' && e.ally === brann) over = G.enemies.filter((f) => !f.dead && f.dist(brann) < 4.5);
-      else if (k === 'kill' && brann.out && over.includes(e.enemy) && G.time < (e.enemy.mineT || 0)) saved = true; // (mineT: the yard hand cut him in the last six seconds)
+      else if (k === 'kill' && brann.out && over.includes(e.enemy) && G.time < (e.enemy.mineT || 0) && e.enemy.dist(brann) < 5 && P.dist(brann) < 6) saved = true; // (mineT: the yard hand cut him in the last six seconds)
     });
     G.freezeAI = true; SFX.tele(); ui.say('Hale', "They're at both ends! Back to back!", 3.5);
     await glance(d, ...fr(-15.5, 21), { hold: 1.7 }); G.freezeAI = false; for (const e of w2) e.cd = rnd(0.8, 2.2);
     ui.objective('Cut your way out of the riverbed');
     await d.until(() => live() === 0); await d.wait(0.9);
     if (typeof offDown === 'function') offDown();
-    if (saved) { // his look, and the nod; he walks in at the shoulder in play
+    if (saved && P.dist(brann) < 9) { // (owner, 6 Dec 2026: only if he is still near Brann when the fight ends; from across the riverbed the getting up and the nod read oddly) his look, and the nod; he walks in at the shoulder in play
       await settled(d, 1); P.controlEnabled = false; P.calm = true; G.cinematic = true; ui.cinematic(true); G.freezeAI = true;
       const down = brann.out; brann.setMode('cine'); brann.out = false; brann.hp = brann.maxHp * 0.6; if (down) brann.play(C(0.1, [0, PZ.kneel]), 0.01); P.face = P.angleTo(brann); P.stop(0.3);
       brann.face = brann.angleTo(P); closeOn(brann, P, { r: 2.7, y: down ? 1.1 : 1.45, dur: 4 }); // on Brann, from in front: he gets up looking at the man who cut down the one over him
