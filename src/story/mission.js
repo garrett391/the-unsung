@@ -1621,17 +1621,14 @@ const ots = (a, b, ha = 1.7, hb = 1.5) => {
 // ---- Things the picket's story is told with (owner, 6 Dec 2026: show where the boy's shield came from, and what killed his brother).
 // Each is a group made in its own frame; G.prop puts it in the world until the next resetWorld.
 const KMAT = {}, km = (c) => KMAT[c] || (KMAT[c] = new T.MeshToonMaterial({ color: c }));
-// The corporal's buckler: a round board, a rim and a boss, its face along +z (so lookAt turns the face to a point).
-function buckler() {
-  const g = new T.Group(), board = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.045, 22), km(0x5e4228)); board.rotation.x = PI / 2;
-  const rim = new T.Mesh(new T.TorusGeometry(0.3, 0.018, 6, 26), km(0x7c7e84)), boss = new T.Mesh(new T.SphereGeometry(0.085, 12, 7, 0, PI * 2, 0, PI / 2), km(0x8a8c92)); boss.rotation.x = PI / 2; boss.position.z = 0.02;
-  g.add(board, rim, boss); g.traverse((m) => { m.castShadow = true; }); return g;
-}
-// A short sword, point along +y from the grip's foot.
-function shortSword() {
-  const g = new T.Group(), steel = km(0xb4b8be), bl = new T.Mesh(new T.BoxGeometry(0.045, 0.6, 0.012), steel), gd = new T.Mesh(new T.BoxGeometry(0.18, 0.028, 0.04), steel), gr = new T.Mesh(new T.CylinderGeometry(0.018, 0.02, 0.12, 6), km(0x3a2a1c)), pm = new T.Mesh(new T.SphereGeometry(0.03, 8, 6), steel);
-  bl.position.y = 0.46; gd.position.y = 0.15; gr.position.y = 0.075; g.add(bl, gd, gr, pm); g.traverse((m) => { m.castShadow = true; }); return g;
-}
+// The corporal's buckler and a short sword: copies of the boy's own (LOOKS.lad, on G.corin, who is out of sight in these scenes or
+// already wearing it), so that what he picks up at the well is what he carries from then on. The buckler's face is along +z, its
+// top up (so lookAt turns the face to a point); the sword's point is along +y from the grip.
+const copyOf = (src, rx, basis) => { const C = G.corin; if (C.lookName !== 'lad') C.wear('lad', BOY_SCALE); const g = new T.Group(), inner = new T.Group();
+  for (const ch of src(C.rig).children) if (ch.isMesh) { const m = ch.clone(); m.castShadow = true; inner.add(m); }
+  if (basis) inner.setRotationFromMatrix(new T.Matrix4().makeBasis(...basis)); else inner.rotation.x = rx; g.add(inner); return g; };
+const buckler = () => copyOf((r) => r.J.shield, 0, [new T.Vector3(0, 0, 1), new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0)]); // (in its joint it faces along x and is long along z)
+const shortSword = () => copyOf((r) => r.wTip.parent, -PI / 2); // (in his hand the blade runs along z)
 // The corporal's own sword, lying on his grave: nobody came for it (the caravan's opening has the sergeant sharpen it there).
 function graveSword() {
   const sw = new T.Group(), steel = km(0xc9ced4), dark = km(0x3a2a1c);
@@ -1820,7 +1817,8 @@ stage('picket', {
     await d.wait(0.6); lad.stop(0.5); await d.wait(0.5);
     const kn = [WELL[0] + wu * 2.35 + wv * 0.15, WELL[1] + wv * 2.35 - wu * 0.15]; lad.go(...fr(...kn), 1.1, Math.atan2(-wu, -wv)); await d.until(() => !lad.to); await d.wait(0.5);
     lad.play(C(1.4, [0, PZ.kneelBy], [0.7, PZ.kneelBy], [1.4, pose({ spine: [0.32], neck: [0.38], shR: [-0.8, 0, 0.12], elR: [-0.3] }, PZ.kneelBy)]), 0.6); // down, and a hand on its rim
-    { const cx = WELL[0] + wu * 1.5 - wv * 0.95, cz = WELL[1] + wv * 1.5 + wu * 0.95; cam.hold(fr3(cx, 0.9, cz), [lad.pos.x, lad.pos.y + 0.62, lad.pos.z], { lens: 0.8 }); } // from the well's side: his face, over the buckler
+    { const f = lad.face, fx = Math.sin(f), fz = Math.cos(f), cand = [1, -1].map((k) => [lad.pos.x + fx * 1.55 + fz * 1.55 * k, lad.pos.z + fz * 1.55 - fx * 1.55 * k]), [cx, cz] = cand.sort((p, q) => Math.hypot(q[0] - P.pos.x, q[1] - P.pos.z) - Math.hypot(p[0] - P.pos.x, p[1] - P.pos.z))[0];
+      cam.hold([cx, L.height(cx, cz) + 0.95, cz], [lad.pos.x + fx * 0.3, lad.pos.y + 0.6, lad.pos.z + fz * 0.3], { lens: 0.85 }); } // three-quarter front, low, on the side away from the man: his face, and the buckler under his hand
     await d.wait(2.2);
     await d.talk([['Corin', '...Then teach me javelins.'], [null, 0.7], ['Corin', "That's what killed him."]]);
     await d.wait(1.2);
@@ -1835,7 +1833,7 @@ stage('picket', {
     playMusic('well', { cross: 3, fade: 6, over: true, vol: 0.5 }); // quietly as they go out; it comes up at the laugh
     giveS(); ui.objective('Take Corin out past the stakes'); L.goal(...fr(3.4, -27.6));
     const follow = d.every(() => { // at his left shoulder, a step behind, at about his pace
-      const v = Math.hypot(P.vel.x, P.vel.z), h = v > 0.6 ? Math.atan2(P.vel.x, P.vel.z) : P.face, tx = P.pos.x + Math.cos(h) * 1.3 - Math.sin(h) * 0.9, tz = P.pos.z - Math.sin(h) * 1.3 - Math.cos(h) * 0.9;
+      const v = Math.hypot(P.vel.x, P.vel.z), h = v > 0.6 ? Math.atan2(P.vel.x, P.vel.z) : P.face, tx = P.pos.x - Math.cos(h) * 1.3 - Math.sin(h) * 0.9, tz = P.pos.z + Math.sin(h) * 1.3 - Math.cos(h) * 0.9; // (his left: the camera behind his right shoulder sees them both)
       if (Math.hypot(tx - lad.pos.x, tz - lad.pos.z) > 0.7) lad.go(tx, tz, clamp(v * 1.15 + 0.4, 1.4, 5.2)); });
     let hup = false; const up = d.every(() => {
       if (hup) return; if (P.dist(hl) < 7) at(hl, P); if (P.dist(bn) < 6) at(bn, P);
@@ -1865,7 +1863,7 @@ stage('picket', {
     // The boy's go: he walks from where he watches to his mark, the corporal steps off the line between him and Hale if he is on it,
     // and the camera eases to the master's side. After it the boy goes back to watch as the corporal is handed back.
     const goes = async () => {
-      take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine');
+      await d.wait(1.0); take(); // (the move's banner clears first) ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine');
       const ax = MK[0], az = MK[1], dx = H.pos.x - ax, dz = H.pos.z - az, l = Math.hypot(dx, dz), t = clamp(((P.pos.x - ax) * dx + (P.pos.z - az) * dz) / (l * l), -0.3, 1.1), px = ax + dx * t, pz = az + dz * t, off = Math.hypot(P.pos.x - px, P.pos.z - pz);
       const walks = [runTo(d, Co, ...MK, 2.2, 3)];
       if (off < 2.6) { const nx = -dz / l, nz = dx / l; walks.push(stroll(d, px + nx * MS * 3.0, pz + nz * MS * 3.0, 2.0, 2.5)); } // (to the far side of the line from the camera, so he never stands in front of the boy)
@@ -2029,7 +2027,7 @@ stage('caravan', {
         await teach(d, 'RIPOSTE', 'Show Corin: turn his cut, and strike back', 'Tap {b} just as his sword lands, then strike ({l}) while he reels', () => rip);
         offR(); await settled(d, 1.2);
         // Corin's go: a slow cut at him, and the boy turns it
-        take(); Co.setMode('cine'); Co.stop(0.2); P.lock = null;
+        await d.wait(1.0); take(); // (the move's banner clears first) Co.setMode('cine'); Co.stop(0.2); P.lock = null;
         { const f = P.angleTo(Co), x = P.pos.x + Math.sin(f) * 2.1, z = P.pos.z + Math.cos(f) * 2.1; await runTo(d, Co, x, z, 2.0, 2); Co.face = Co.angleTo(P); P.face = P.angleTo(Co); }
         { const b = beside(P, Co, 4.4, 1.7); cam.shot(b[0], b[1], 0.8); } await banter(d, [[ME, "Your turn. I'll go slow."]]);
         P.state = 'cine'; P.cineTrail = true; P.play(C(1.15, [0.42, PZ.l1w], [0.64, PZ.l1s, 'o'], [0.82, PZ.l1f], [1.15, PZ.guard]), 0.2);

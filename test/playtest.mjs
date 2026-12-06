@@ -233,7 +233,7 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   await play(30, { tap: true, until: dtxt('/sunrise/') }); await play(0.6); await shot('0z6b-water'); await play(3.5); await shot('0z6c-alone');
   // the next sunrise: he brings the buckler from the grave to the well and the boy finds it; they walk out past the stakes in play,
   // Hale and Brann get up from the fire and follow; then the javelin drill on the pan (the bot does each move), and the boy remembers
-  log('sunrise', await play(60, { until: "G.player.state==='cine'&&G.level.site==='front'" })); await play(0.4); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
+  await play(60, { tap: true, until: "G.extras.some(e=>e.type.name==='HALE')" }); log('sunrise', await play(60, { until: "G.player.state==='cine'" })); await play(0.4); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
   await play(60, { until: "G.talking&&" + dtxt('/promised/') }); await play(0.8); await shot('0z7a-promised');
   await play(60, { tap: true, until: "G.talking&&" + dtxt('/javelins/') }); await play(0.8); await shot('0z7b-javelins');
   await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0z7c-out');
@@ -246,7 +246,7 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   log('thrown back', await play(60, { act: D.parry, until: "G.cinematic" })); await play(60, { until: "G.stuck.length>0||" + free }); await play(0.3); await shot('0z10b-corin-knocks-it-down');
   await play(60, { tap: true, until: free });
   log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
-  await play(30, { until: dtxt('/Lucky/') }); await play(3.4); await shot('0z12-he-remembers'); await play(4.0); await shot('0z12b-nod'); await play(4.0); await shot('0z13-goes-down');
+  await play(10.2); await shot('0z12-he-remembers'); await play(4.4); await shot('0z12b-nod'); await play(4.6); await shot('0z13-goes-down'); // (timed from Hale going down: passing lines type out in real time, faster than the bot plays, so their text can't be waited on)
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
 await stopAt('picket');
