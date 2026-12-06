@@ -1614,8 +1614,8 @@ const beside = (a, b, dist = 6.5, h = 2.0, only = 0) => {
 };
 // Over one figure's shoulder at another (a, b: who; ha: the camera's height above a's ground; hb: the height looked at on b).
 // Well back and out to the side, so a big man in armour doesn't fill the frame and hide a boy behind him.
-const ots = (a, b, ha = 1.7, hb = 1.5) => {
-  const L = G.level, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, x = a.pos.x - ux * 2.2 - uz * 1.5, z = a.pos.z - uz * 2.2 + ux * 1.5;
+const ots = (a, b, ha = 1.7, hb = 1.5, side = 1) => { // (side -1: over the other shoulder)
+  const L = G.level, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, x = a.pos.x - ux * 2.2 - uz * 1.5 * side, z = a.pos.z - uz * 2.2 + ux * 1.5 * side;
   return [[x, L.height(x, z) + ha, z], [b.pos.x, L.height(b.pos.x, b.pos.z) + hb, b.pos.z]];
 };
 // ---- Things the picket's story is told with (owner, 6 Dec 2026: show where the boy's shield came from, and what killed his brother).
@@ -1794,7 +1794,7 @@ stage('picket', {
     const dw = [0.75 - WELL[0], -44.4 - WELL[1]], dl = Math.hypot(...dw), wu = dw[0] / dl, wv = dw[1] / dl; // out from the well toward where he stands
     await turnTo(d, P, Math.atan2(-wu, -wv), 0.5);
     // he lays them down: close and low, cut as he bends
-    cam.hold(fr3(0.75 - wv * 2.7 + wu * 0.5, 1.05, -44.4 + wu * 2.7 + wv * 0.5), fr3(0.15, 0.5, -44.75), { lens: 0.85 }); // (side on, from the north of the well: the buckler going down is in the shot, not behind him)
+    G.beat = 'lay'; cam.hold(fr3(0.75 - wv * 2.7 + wu * 0.5, 1.05, -44.4 + wu * 2.7 + wv * 0.5), fr3(0.15, 0.5, -44.75), { lens: 0.85 }); // (side on, from the north of the well: the buckler going down is in the shot, not behind him)
     P.state = 'cine'; P.play(C(1.6, [0.55, PZ.jg], [1.05, PZ.jg])); await d.wait(0.7);
     const kit = new T.Group(); G.prop(kit); carry.removeFromParent();
     const kb = buckler(), ks = shortSword(); kit.add(kb, ks); // the buckler propped on the well's footing against its wall, the sword leaning beside it
@@ -1937,7 +1937,9 @@ stage('picket', {
       cam.hold([Co.pos.x + ox * 3.0 - oz * 1.1, Co.pos.y + 1.05, Co.pos.z + oz * 3.0 + ox * 1.1], [Co.pos.x, Co.pos.y + 0.85, Co.pos.z], { lens: 0.8 }); // in front of him as he comes round: his face
       await d.wait(0.6); await d.tween(1.8, (u) => { Co.face = wrap(f0 + df * u * u * (3 - 2 * u)); }); }
     G.beat = 'grave'; await d.wait(2.6); // (G.beat: for the playtest's shots)
-    cam.hold(...ots(Co, P, 1.3, 1.55), { lens: 0.85 }); await d.wait(1.4); P.lookP = 0.3; G.beat = 'nod'; await d.wait(0.8); P.lookP = 0; await d.wait(1.0); // the corporal has seen it: a nod, and he lets him go
+    { const sh = [1, -1].map((k) => ots(Co, P, 1.3, 1.55, k)), far = (c) => Math.hypot(c[0][0] - H.pos.x, c[0][2] - H.pos.z) + Math.hypot((c[0][0] + Co.pos.x) / 2 - H.pos.x, (c[0][2] + Co.pos.z) / 2 - H.pos.z);
+      cam.hold(...sh.sort((p, q) => far(q) - far(p))[0], { lens: 0.85 }); } // (over whichever of the boy's shoulders Hale isn't standing at)
+    await d.wait(1.4); P.lookP = 0.3; G.beat = 'nod'; await d.wait(0.8); P.lookP = 0; await d.wait(1.0); // the corporal has seen it: a nod, and he lets him go
     // the boy goes back down for his bucket, and leaves him standing on the pan
     Co.setMode('cine'); runTo(d, Co, ...fr(2.6, -33.4), 1.4, 14).catch(() => {});
     { const [cx, cz] = fr(1.8, -40.5), dx = cx - P.pos.x, dz = cz - P.pos.z, l = Math.hypot(dx, dz), ux2 = dx / l, uz2 = dz / l;

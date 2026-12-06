@@ -233,7 +233,7 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   await play(30, { tap: true, until: dtxt('/sunrise/') }); await play(0.6); await shot('0z6b-water'); await play(3.5); await shot('0z6c-alone');
   // the next sunrise: he brings the buckler from the grave to the well and the boy finds it; they walk out past the stakes in play,
   // Hale and Brann get up from the fire and follow; then the javelin drill on the pan (the bot does each move), and the boy remembers
-  await play(60, { tap: true, until: "G.extras.some(e=>e.type.name==='HALE')" }); log('sunrise', await play(60, { until: "G.player.state==='cine'" })); await play(0.4); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
+  await play(60, { tap: true, until: "G.extras.some(e=>e.type.name==='HALE')" }); log('sunrise', await play(60, { until: "G.beat==='lay'" })); await play(0.9); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
   await play(60, { until: "G.talking&&" + dtxt('/promised/') }); await play(0.8); await shot('0z7a-promised');
   await play(60, { tap: true, until: "G.talking&&" + dtxt('/javelins/') }); await play(0.8); await shot('0z7b-javelins');
   await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0z7c-out');
