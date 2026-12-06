@@ -92,6 +92,12 @@ export class Enemy extends Char {
     const t_counter = (e) => e.type.counter && Math.random() < e.type.counter;
     const dir = tmpA.subVectors(this.pos, from.pos).setY(0).normalize(), hp = new T.Vector3().copy(this.pos).addScaledVector(dir, -0.4).setY(this.pos.y + 1.1 * this.scale + this.yoff);
     const facing = Math.abs(wrap(Math.atan2(-dir.x, -dir.z) - this.face)) < 1.25;
+    // turns: a lesson's foe (the waystation, owner, 6 Dec 2026) who turns every strike aside on his blade, so mashing strikes
+    // neither wears him down nor shoves him into a corner; a heavy blow goes through, and ends him unless he is `spare`.
+    if (this.turns && !a.crit && !a.missile) {
+      if (!a.heavy) { SFX.clang(); FX.sparks.emit(hp, 9, 4, 0xffe0a0, 0.25, { boost: 1.5 }); this.flashCol = WHITE; this.flash = 0.35; this.vel.addScaledVector(dir, 1.2); if (!a.quiet) { G.hitstop = Math.max(G.hitstop, 0.04); G.shake = Math.max(G.shake, 0.08); } return 'block'; }
+      if (!this.spare) dmg = Math.max(dmg, this.hp);
+    }
     if (this.type.shield && facing && !this.open && (this.state === 'chase' || this.state === 'circle' || this.state === 'wind') && !a.crit) {
       if (a.poise < 3) {
         // A type with `guard` has a guard that takes that many light blows (3 otherwise) and is whole again once it has been left

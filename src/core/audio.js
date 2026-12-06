@@ -138,7 +138,7 @@ function looped(buf, x = 2.5) {
   return out;
 }
 function ambience(name, vol = 0.3, fade = 3) {
-  if (name && name === ambWant) return;
+  if (name && name === ambWant) { if (amb && AC) try { const t = AC.currentTime, g = amb.g; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(vol, t + fade); } catch (e) { /* ignore */ } return; } // the bed already playing: only its level changes (the yard's own wind brought up for the roping: it used to be left as it was)
   if (amb && AC) { const { s, g } = amb; amb = null; try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05); } catch (e) { /* ignore */ } }
   ambWant = name || null; if (!name) return; makeContext(); if (!AC) return;
   const start = () => {

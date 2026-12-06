@@ -208,6 +208,7 @@ export const ui = {
     void el.offsetWidth; el.classList.add('on');
     ui._th = setTimeout(() => { el.classList.remove('on'); el.classList.add('out'); }, Math.min(dur, 1.4 + text.length * 0.045) * 1000);
   },
+  thoughtOut() { const el = $('thought'); clearTimeout(ui._th); if (el.classList.contains('on')) { el.classList.remove('on'); el.classList.add('out'); } }, // let a thought go early, with its usual fade
   holdBar(on) { $('hold').style.display = on ? 'block' : 'none'; },
   banner(text, dur = 2) { const b = $('banner'); b.textContent = text; b.classList.toggle('long', text.length > 16); b.style.opacity = 1; clearTimeout(ui._bh); ui._bh = setTimeout(() => (b.style.opacity = 0), dur * 1000); },
   fade(to, sec = 1, col) { const f = $('fade'); if (to < 1 && ui._fade !== 0 && G.warm) G.warm(); ui._fade = to; /* coming up from a covered screen: the frame about to be shown is drawn first (main.js) */ if (col || ui._fc) f.style.background = (ui._fc = col) || ''; f.style.transitionDuration = sec + 's'; f.style.opacity = to; }, // col: a wash of some other colour than the dark (it stays until a fade without one)

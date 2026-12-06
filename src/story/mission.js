@@ -16,6 +16,7 @@ import { coarse, opts } from '../core/input.js';
 import { makeStretchers } from './stretchers.js';
 import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
+import { JI } from '../actors/rig.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { LOOKS, TYPES, ATK } from '../actors/data.js';
 
@@ -813,12 +814,22 @@ const KEEPER = LOOKS.keeper;
 const ROPE = new T.MeshToonMaterial({ color: 0x8a7550 });
 const BOUND = pose({ spine: [0.2], chest: [0.06], neck: [0.34], shL: [-0.5, 0, -0.3], elL: [-1.25], haL: [0], shR: [-0.5, 0, 0.3], elR: [-1.25], haR: [0] }, PZ.kneel);
 const HOLD = pose({ spine: [0.08], neck: [0.12], shL: [-0.7, 0, -0.32], elL: [-0.95], haL: [0], shR: [-0.7, 0, 0.32], elR: [-0.95], haR: [0] }, PZ.kneelBy);
-const TIE = pose({ pos: [0, -0.1, 0], spine: [0.55], chest: [0.18], neck: [0.35], shL: [-1.05, 0, -0.25], elL: [-0.75], shR: [-1.05, 0, 0.25], elR: [-0.75], thL: [-0.4], knL: [0.6], anL: [-0.2], thR: [-0.2], knR: [0.45], anR: [-0.25] });
+const TIE = pose({ pos: [0, -0.14, 0.16], spine: [0.72], chest: [0.24], neck: [0.2], shL: [-1.2, 0, -0.22], elL: [-0.45], shR: [-1.2, 0, 0.22], elR: [-0.45], thL: [-0.4], knL: [0.6], anL: [-0.2], thR: [-0.2], knR: [0.45], anR: [-0.25] });
+// KNELT: on his knees, hands on his thighs, not yet tied. TYING: the raider really ties a man's wrists: bends, winds the rope
+// hand over hand, and pulls the knot tight (owner, 6 Dec 2026: he only held his hands there, and the kneelers had theirs out already).
+const KNELT = pose({ spine: [0.24], chest: [0.08], neck: [0.42], shL: [-0.22, 0, -0.1], elL: [-0.75], haL: [0], shR: [-0.22, 0, 0.1], elR: [-0.75], haR: [0] }, PZ.kneel);
+const WRISTS = pose({ shL: [-0.95, 0, -0.26], elL: [-0.5], shR: [-0.95, 0, 0.26], elR: [-0.5], spine: [0.3], chest: [0.12] }, BOUND); // the kneeler's hands pulled out to the man tying them
+const TIE_A = pose({ shL: [-1.2, 0, -0.18], elL: [-0.3], haL: [0.45], shR: [-1.05, 0, 0.3], elR: [-0.75], haR: [-0.4] }, TIE), TIE_B = pose({ shL: [-1.05, 0, -0.3], elL: [-0.75], haL: [-0.4], shR: [-1.2, 0, 0.18], elR: [-0.3], haR: [0.45] }, TIE);
+const TIE_Y = pose({ spine: [0.42], shL: [-0.75, 0, -0.5], elL: [-1.25], shR: [-0.75, 0, 0.5], elR: [-1.25] }, TIE);
+const TYING = C(2.4, [0.3, TIE], [0.58, TIE_A], [0.84, TIE_B], [1.1, TIE_A], [1.36, TIE_B], [1.6, TIE], [1.8, TIE_Y, 'o'], [2.4, TIE_Y]);
+// Out of breath: a heave of the chest and shoulders laid over whatever pose an enemy is in (a beaten man on his knees).
+const panting = function (c) { const o = this._pant || (this._pant = new Float32Array(c.length)); o.set(c); const b = Math.sin(G.time * 7.2), j = (n, a, v) => { o[JI[n] * 3 + a] += v; };
+  j('chest', 0, -0.1 * b); j('spine', 0, 0.07 + 0.04 * b); j('neck', 0, 0.06 * b); j('shL', 2, 0.07 * b); j('shR', 2, -0.07 * b); j('shL', 0, 0.04 * b); j('shR', 0, 0.04 * b); o[c.length - 2] += 0.012 * b; return o; };
 const RKICK_AT = 0.3, RKICK = C(1.25, [0.13, PZ.d1, 'o'], [0.23, PZ.kc, 'o'], [RKICK_AT, PZ.ks, 'o'], [0.75, PZ.ks2], [1.25, PZ.kf]);
 
 // Prologue 4: the waystation. Years on, he is a yard hand. One raider comes in quietly behind the gate's
 // one guard and cuts him down, and the rest come in off the road at once. They rope the yard's people to take with them, and
-// mean to kill the yard hand until one of them looks him over and says he'll do (owner, 5 Dec 2026: they were collecting him;
+// mean to kill the yard hand until one of them looks him over and says they can use him (owner, 5 Dec 2026: they were collecting him;
 // later the story shows for what). As he is being tied he kicks the man down and takes up the dead man's sword and shield. The first open fight of the game, in three waves, as the light goes:
 // raiders, then quicker ones (the roll is taught), then the one who leads them (the heavy blow).
 // A guard officer comes up the road behind them, in at the end, to see what he did.
@@ -835,11 +846,20 @@ stage('waystation', {
     // roped and put on their knees by the west gate tower (LINE), to be led out to the beasts on the road; the yard hand was
     // to kneel beside them (ME_AT). SW: where the dead guard's sword lies, by his hand.
     const DUCK = [7.3, 1.1], SPY = [10.0, -1.2], ROUND = [[8.2, 1.45], [10.1, 0.9]]; // the drover: where he goes down when the raiders come in (behind the sacks off the cart), the way round (over the low ends of the cart's shafts: the cart, its shafts and the stall are one ring of obstacles, so he goes unbound), and where he watches from, the cart between him and them
-    const LINE = [[-3.7, 9.2], [-4.9, 9.1]], ME_AT = [-2.5, 9.2] /* (owner, 5 Dec 2026: at 10.1 their knees and feet went into the tower's footing, which comes out to 10.8) */, SW = wy(0.9, 8.4); let dropped = null;
+    let camYaw = -PI / 2; const LINE = [[-3.7, 9.2], [-4.9, 9.1]], ME_AT = [-2.5, 9.2] /* (owner, 5 Dec 2026: at 10.1 their knees and feet went into the tower's footing, which comes out to 10.8) */, SW = wy(0.9, 8.4); let dropped = null;
     const caught = [new Extra(LOOKS.carter, ...wy(-4.7, 4.6), -PI / 2), new Extra(KEEPER, ...wy(-6.0, -2.4), -PI / 2)];
-    const roped = (c, at) => { if (c.bound) return; c.bound = true; if (at) c.place(...wy(...at), PI); c.to = null; c.face = PI; c.watch = null;
+    // knelt: put on his knees at the line, hands on his thighs, not yet tied. bind: his wrists roped before him. tie: a raider
+    // bends to him and does it, in view: the hands are pulled out, the rope wound on and the knot yanked tight.
+    const knelt = (c, at) => { if (c.knelt) return; c.knelt = true; c.unbound = true; /* (inside the obstacle laid for him: bound, he was pushed out of it, most of a metre north into the tower's footing, and the man tying him then stood where he should have knelt) */ if (at) c.place(...wy(...at), PI); c.to = null; c.face = PI; c.watch = null;
+      c.play(at ? C(0.1, [0, KNELT]) : C(1.0, [0.4, PZ.d1], [1.0, KNELT]), at ? 0.01 : 0.3); OBSTACLES.push({ x: c.pos.x, z: c.pos.z, r: 0.5 }); };
+    const bind = (c, dur = 0.01) => { if (c.bound) return; c.bound = true;
       const r = new T.Mesh(new T.TorusGeometry(0.07, 0.016, 5, 12), ROPE); r.position.set(0.04, -0.04, 0.02); r.rotation.y = PI / 2; c.rig.J.haL.add(r); c.rope = r;
-      c.play(at ? C(0.1, [0, BOUND]) : C(1.0, [0.4, PZ.d1], [1.0, BOUND]), at ? 0.01 : 0.3); OBSTACLES.push({ x: c.pos.x, z: c.pos.z, r: 0.5 }); };
+      c.play(C(0.1, [0, BOUND]), dur); };
+    const roped = (c, at) => { knelt(c, at); bind(c); };
+    const tie = async (r, c) => { if (c.bound || r.dead) return; const blade = r.rig.wTip.parent; r.vel.set(0, 0, 0); r.face = r.angleTo(c); r.unbound = true; /* (he walks up to a mark well clear of the kneeler's obstacle, and takes the last step in free of it: with his mark on its edge he was squeezed through the line and stuck behind it) */ blade.visible = false; r.play(TYING, 0.3); // (his blade is put away while both hands work: a cheat)
+      { const x0 = r.pos.x, z0 = r.pos.z, l = Math.hypot(x0 - c.pos.x, z0 - c.pos.z) || 1, x1 = c.pos.x + ((x0 - c.pos.x) / l) * 1.02, z1 = c.pos.z + ((z0 - c.pos.z) / l) * 1.02; /* (no nearer: the kneeler is an obstacle half a metre round, and at 0.74 he stood in it and could not walk away) */ d.tween(0.3, (u) => { r.pos.x = lerp(x0, x1, u); r.pos.z = lerp(z0, z1, u); }).catch(() => {}); } // a last half step in, so his hands are at the wrists
+      try { await d.wait(0.3); bind(c, 0.45); c.play(C(0.1, [0, WRISTS]), 0.45); c.rope.visible = false; await d.wait(0.5); c.rope.visible = true; await d.wait(1.0); c.play(C(0.1, [0, BOUND]), 0.5); // the hands are pulled out to him; the rope goes on; and the knot is yanked tight
+        await d.tween(0.3, (u) => { c.lookP = 0.22 * Math.sin(u * PI); }); await d.wait(0.35); } finally { c.lookP = 0; blade.visible = true; if (!r.dead && r.clip === TYING) r.stop(0.4); const x0 = r.pos.x, z0 = r.pos.z, l = Math.hypot(x0 - c.pos.x, z0 - c.pos.z) || 1, k = Math.max(0, 1.45 - l) / l; d.tween(0.4, (u) => { r.pos.x = x0 + (x0 - c.pos.x) * k * u; r.pos.z = z0 + (z0 - c.pos.z) * k * u; }).then(() => { r.unbound = false; }, () => { r.unbound = false; }); await d.wait(0.4).catch(() => {}); } }; // and a step back out before he walks on
     if (!G.seenWay) {
       G.seenWay = true; ui.letterbox(true); // (a turning point: the bars, as in the opening)
       // The end of a working day. He crosses the yard, and nobody looks at him.
@@ -860,7 +880,7 @@ stage('waystation', {
       await creep;
       const m = R[0].type.moves[0]; R[0].face = R[0].angleTo(guard); R[0].play(m.clip, 0.12);
       await d.wait(m.wind); SFX.swing(0.8); await d.wait(0.1);
-      { const dir = new T.Vector3(guard.pos.x - R[0].pos.x, 0, guard.pos.z - R[0].pos.z).normalize(); SFX.big(); SFX.die(); guard.flash = 1; // (owner, 5 Dec 2026: the yard's theme plays on through the killing; it goes out slowly after "He'll do", and the fighting's comes in on the kick)
+      { const dir = new T.Vector3(guard.pos.x - R[0].pos.x, 0, guard.pos.z - R[0].pos.z).normalize(); SFX.big(); SFX.die(); guard.flash = 1; // (owner, 5 Dec 2026: the yard's theme plays on through the killing; it goes out as he is put on his knees, and the fighting's comes in on the kick)
         blood(new T.Vector3(guard.pos.x, 1.15, guard.pos.z), dir, 2, true, R[0]); guard.lie(CL.death); guard.vel.copy(dir).multiplyScalar(2.5); }
       // He starts back from it: his hands come up and his weight goes onto his heels. (His face is wrapped: the body has to say it.)
       { const x = P.pos.x, z = P.pos.z, a = P.face + 0.5; cam.shot([x + Math.sin(a) * 2.1, 1.45, z + Math.cos(a) * 2.1], [x, 1.42, z]); cam.shot([x + Math.sin(a) * 2.6, 1.5, z + Math.cos(a) * 2.6], [x, 1.42, z], 1.8);
@@ -871,13 +891,15 @@ stage('waystation', {
       // (Owner, 5 Dec 2026: they come for people as well as goods. The clans pay the Witches in strangers (docs/story.md, "Why
       // the clans raid"), and this is the first time the game shows it. Nothing says so: the carter and the keeper are roped and
       // put on their knees by the gate tower, and the yard hand is spared to be the third. He will not be tied.)
-      // The yard's own theme plays on through the killing and drains away after "He'll do"; then only the wind, until the kick.
+      // The yard's own theme plays on through the killing and his walk to the line, and drains away as he kneels; then only the wind, until the kick.
       for (const [x, z] of [[-1.4, 19], [0.5, 21.5]]) R.push(G.spawn('raider', ...wy(x, z)));
       cam.shot(wy3(-3.2, 1.5, 3.6), wy3(0.9, 1.5, 10.5)); cam.shot(wy3(-2.6, 1.4, 5), wy3(1.2, 1.3, 10.5), 3.5);
       drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); // bent double, down by the cart's shafts: nobody has looked his way yet (owner, 5 Dec 2026: he is seen hiding, not found standing)
       // the second one in goes for the carter and the keeper, and drives them to the gate tower ahead of him
-      for (const [i, c] of caught.entries()) { c.watch = null; d.wait(0.5 + i * 0.6).then(() => c.go(...wy(...LINE[i]), 2.7, PI), () => {}); { const t0 = G.time; d.until(() => (c.fixed && G.time - t0 > 1.5 && Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) < 0.7) || G.time - t0 > 9).then(() => roped(c, Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) > 0.7 ? LINE[i] : null), () => {}); } }
-      march(d, R[2], ...wy(-1.6, 9.0), 5).then(() => march(d, R[2], ...wy(-6.1, 8.4), 2.4), () => {}).then(() => { R[2].stop(0.3); R[2].face = Math.atan2(1.6, 1.6); }, () => {}); // (he stands off to their side, clear of the shot of the line)
+      for (const [i, c] of caught.entries()) { c.watch = null; d.wait(0.5 + i * 0.6).then(() => c.go(...wy(...LINE[i]), 2.7, PI), () => {}); { const t0 = G.time; d.until(() => (c.fixed && G.time - t0 > 1.5 && Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) < 0.7) || G.time - t0 > 9).then(() => knelt(c, Math.hypot(c.pos.x - wy(...LINE[i])[0], c.pos.z - wy(...LINE[i])[1]) > 0.7 ? LINE[i] : null), () => {}); } }
+      march(d, R[2], ...wy(-1.6, 9.0), 5).then(() => march(d, R[2], ...wy(-6.1, 8.2), 2.4)).then(() => { R[2].stop(0.3); R[2].face = Math.atan2(1.6, 1.6); const t0 = G.time; return d.until(() => caught[1].knelt || G.time - t0 > 8); })
+        .then(() => march(d, R[2], ...wy(LINE[1][0], LINE[1][1] - 1.45), 2.0)).then(() => tie(R[2], caught[1])) // he ties the keeper's wrists there and then; the carter's are tied later, in view, as the yard hand watches
+        .then(() => march(d, R[2], ...wy(-6.1, 8.2), 1.8)).then(() => { R[2].stop(0.3); R[2].face = Math.atan2(1.6, 1.6); }).catch(() => {}); // (then he stands off to their side, clear of the shot of the line)
       // (Owner, Nov 2026: it went straight from the kill to "leave that one"; then, that the walk up took too long.) The one who
       // killed the guard does not look round: he is already walking at the yard hand, at a stride, while the others
       // run in behind him, so he is nearly there when the camera comes back. The yard hand does not back away.
@@ -914,8 +936,9 @@ stage('waystation', {
           if (G.time - t0 > 7) drover.place(hx, hz, Math.atan2(P.pos.x - hx, P.pos.z - hz)); drover.to = null; drover.unbound = false; await d.wait(0.35);
           // and comes up just far enough to see over the load. What he hears is what he tells the lieutenant at the end.
           d.tween(0.5, (u) => { drover.sneak = 1 - 0.55 * u; }).catch(() => {});
-          SFX.amb('wind', 0.36, 5); // under it all now, and nothing else once the theme has gone
-      await line('Second raider', "...He'll do.", () => { const c = drover.angleTo(P), cx = Math.sin(c), cz = Math.cos(c); cam.shot([hx - cx * 0.8 + cz * 0.35, 1.72, hz - cz * 0.8 - cx * 0.35], [P.pos.x, 1.3, P.pos.z], 0, { lens: 0.75, hand: 0.012 }); }); stopMusic(7); // the yard's theme drains away under what follows (owner, 5 Dec 2026)
+      // (Owner, 6 Dec 2026: "He'll do" wasn't plain enough; they are taking him. And the music goes out here again, slowly,
+      // so the wind is heard under the walk to the line: bringing it in only at the line was tried and undone.)
+      await line('Second raider', "...We can use him.", () => { const c = drover.angleTo(P), cx = Math.sin(c), cz = Math.cos(c); cam.shot([hx - cx * 0.8 + cz * 0.35, 1.72, hz - cz * 0.8 - cx * 0.35], [P.pos.x, 1.3, P.pos.z], 0, { lens: 0.75, hand: 0.012 }); stopMusic(7); SFX.amb('wind', 0.6, 6); });
           // Side on, low, off the cart's tail: he sinks back down out of sight and keeps still.
           cam.shot([hx - 0.25, 0.98, hz - 2.0], [hx - 0.3, 1.0, hz]); cam.shot([hx - 0.25, 0.95, hz - 1.8], [hx - 0.3, 0.95, hz], 2.2);
           await d.tween(0.6, (u) => { drover.sneak = 0.45 + 0.55 * u; drover.lookP = 0.15 * u; }); await d.wait(1.5); drover.setVisible(false); } }
@@ -941,7 +964,7 @@ stage('waystation', {
         // No music: only the wind. Shots: off his right front at his eye height, the man standing to one side of the frame (WHO; while the man is bent to his wrists, his back and arms cover him from in front and side on, so the man waits upright until the hands come); over each shoulder for
         // what he sees.
         { const px = P.pos.x, pz = P.pos.z, r2 = R[2], WHO = (k2) => { cam.shot([px + 2.35, 1.05, pz - 1.45], [px - 0.1, 1.0, pz - 0.35]); cam.shot([px + 2.1, 1.05, pz - 1.3], [px - 0.1, 1.0, pz - 0.35], k2); };
-          if (!r2.dead) march(d, r2, ...wy(LINE[0][0], LINE[0][1] - 1.0), 2.0).then(() => { r2.stop(0.2); r2.face = 0; r2.play(C(0.1, [0, TIE]), 0.4); return d.wait(2.2); }).then(() => { r2.stop(0.5); r2.face = r2.angleTo(P); }, () => {});
+          if (!r2.dead) march(d, r2, ...wy(LINE[0][0], LINE[0][1] - 1.45), 2.0).then(() => tie(r2, caught[0])).then(() => march(d, r2, ...wy(loot[1][0], loot[1][1]), 2.6)).then(() => { r2.stop(0.3); r2.face = loot[1][2]; }).catch(() => {}); // the carter's wrists, in the shot along the line; then he goes back to the goods at the cart, out of the way of what follows
           P.play(C(0.8, [0.8, PZ.kneelBy]), 0.7); // up off his heels, back straight: not beaten, taking it in
           WHO(4); P.lookP = 0.22; await d.wait(1.1); // down at the rope in the man's hands
           P.lookY = 1.15; P.lookP = 0.06; await d.wait(0.55); // along the line
@@ -980,18 +1003,32 @@ stage('waystation', {
       cam.shot([P.pos.x - 1.5, 0.6, P.pos.z + 1.9], [P.pos.x, 0.9, P.pos.z]); cam.shot([P.pos.x - 1.8, 1.1, P.pos.z + 2.3], [P.pos.x, 1.45, P.pos.z], 2.4);
       if (k.state === 'down') k.st = Math.max(k.st, 0.4); // the one he kicked is getting up
       await d.wait(0.5); P.stop(0.6); P.state = 'loco'; P.calm = false; // he stands, and the guard comes up as it always did
-      await d.wait(1.5);
+      await d.wait(0.9);
+      // (Owner, 6 Dec 2026: the lesson was fought by the well and the gate tower, with a held raider standing in it.) The fight
+      // is taken out into the open yard before it is handed over: the one he kicked gets up and backs off to find room, the
+      // yard hand walks out from under the gate at him, and the other two are across the yard at the goods, told to stay there.
+      caught.forEach((c, i) => roped(c, c.knelt ? null : LINE[i])); if (!R[2].dead) { R[2].place(...wy(loot[1][0], loot[1][1]), loot[1][2]); }
+      ui.say('Raider', 'You should have stayed on your knees.', 2.6); // (draft; owner, 6 Dec 2026: the one he kicked says it as he gets up, not the second raider)
+      { const [fx, fz] = wy(-1.5, 0.2), [hx, hz] = wy(-1.5, 4.8), t0 = G.time; await d.until(() => !['air', 'down', 'getup'].includes(k.state) || G.time - t0 > 3);
+        cam.shot(wy3(2.9, 2.0, 9.4), wy3(-1.5, 1.1, 2.0)); cam.shot(wy3(2.3, 1.8, 8.4), wy3(-1.5, 1.15, 1.8), 3.2);
+        const off0 = march(d, k, fx, fz, 3.2).catch(() => {}); await stroll(d, hx, hz, 1.9, 4); await off0; k.vel.set(0, 0, 0); await turnTo(d, k, k.angleTo(P), 0.3); }
+      camYaw = undefined; // behind him, down the yard at the man (he is out in the open now, the gate well behind the camera)
     } else { // a retry starts with the sword already in his hand
       P.wear('drifter'); P.place(...wy(0.8, 8.3), 1.6); guard.lie(CL.death, true); guard.dress(LOOKS.wayguardBare); drover.setVisible(false); caught.forEach((c, i) => roped(c, LINE[i]));
       for (const [x, z, f] of loot) { const e = G.spawn('raider', ...wy(x, z)); e.face = f; R.push(e); }
       playMusic('granite', { cross: 1, fade: 2 }); ui.fade(0, 0.8);
     }
-    P.flashCol = [1, 0.15, 0.1]; G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; P.face = P.angleTo(R[0]); cam.behind(-PI / 2); P.controlEnabled = true; G.freezeAI = false; for (const e of R) e.cd = rnd(1.4, 2.6); // from the west, looking across him to the stall: straight behind him is the gate's leaf, which filled a phone's screen (owner, Nov 2026)
+    P.flashCol = [1, 0.15, 0.1]; G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; P.face = P.angleTo(R[0]); cam.behind(camYaw); P.controlEnabled = true; G.freezeAI = false; for (const e of R) e.cd = rnd(1.4, 2.6); // from the west, looking across him to the stall: straight behind him is the gate's leaf, which filled a phone's screen (owner, Nov 2026)
     // It comes back to him (owner, Nov 2026: the sword in his hand is where the roll and the heavy blow
     // are taught, as things remembered). One raider comes for him while the others are still at the
     // goods; each skill, the first time he uses it, returns with a flash and its name. Once, not on a retry.
     if (!G.taughtWay) {
-      const foe = R[0]; for (const e of R) e.hold = e !== foe; foe.spare = true; foe.firm = true; foe.cd = 2.6; P.lock = foe; // (locked on to him for the player, this once: owner, 5 Dec 2026, the lock kept finding a raider the other way) // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
+      const foe = R[0]; for (const e of R) e.hold = e !== foe; foe.spare = true; foe.turns = true; foe.cd = 2.6; P.lock = foe;
+      // (Owner, 6 Dec 2026: striking forever was awkward, he was shoved into a corner, and a held raider got cut down where he
+      // stood.) The lesson's man turns every strike aside on his blade (`turns`): sparks, no wound, hardly a shove; so the roll
+      // and the heavy blow are what the fight asks for, and the heavy blow, once it is being taught, ends him. The two at the
+      // goods watch him (they turn as he moves), and one he walks up to stops waiting and fights.
+      const idle = d.every((dt) => { for (const e of R) if (e.hold && !e.dead) { e.turnTo(e.angleTo(P), 4, dt); if (e.hp < e.maxHp) e.hold = false; /* (only one he cuts: at 2.8 m a roll carried him into one, owner, 6 Dec 2026) */ } }); // (locked on to him for the player, this once: owner, 5 Dec 2026, the lock kept finding a raider the other way) // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
       const back = async (name, thought) => { SFX.learn(); ui.objective(''); ui.banner(name, 2.2); ui.hint(''); if (thought) ui.thought(thought, 4.5); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; G.slow = Math.max(G.slow, 0.5); shock(P.pos, 2, 0xffe2a0); await d.wait(1.1); P.flashCol = [1, 0.15, 0.1]; };
       // (Owner, 29 Nov 2026: the slowed tip came up the moment the sword was in his hand, before anyone had swung, so it read
       // as being told to roll before the fight had started.) Each tip now waits for the moment it is about. The objective
@@ -1000,28 +1037,33 @@ stage('waystation', {
       // parried). Either is a plain hint if its moment has not come in 12 s. Doing the thing untold passes too.
       // (Owner, Nov 2026.) Only a roll counts: a step back used to pass for one. A step back gets a nudge instead.
       const ROLL = 'Roll: hold a direction and press {d}', rolled = () => P.state === 'roll';
-      ui.objective('Remember how to get clear of a blade'); let swung = false, rHint = false, stepped = false; const t0 = G.time;
+      G.wantRoll = true; ui.objective('Remember how to get clear of a blade'); let swung = false, rHint = false, stepped = false; const t0 = G.time;
       const rollWatch = d.every(() => {
         if (!swung && foe.state === 'wind' && P.state !== 'roll') { swung = true; ui.tip(ROLL, rolled); } // the blade is coming
         else if (!swung && foe.state !== 'wind' && foe.state !== 'strike' && G.time - t0 > 6 && P.dist(foe) < 3.2 && foe.cd > 0.3) foe.cd = 0.3; // close and nothing coming yet: he swings now, so the tip's moment always comes
         else if (!swung && !rHint && G.time - t0 > 12) { rHint = true; ui.hint(ROLL); } // (he has kept away from the raider altogether)
         if (P.state === 'back' && !stepped) { stepped = true; const s = 'That was a step back. To roll, hold a direction and press {d}'; if (G.focus) ui.tip(s, rolled); else ui.hint(s); } // (still slowed, if the blade is still coming)
       });
-      await d.until(rolled); rollWatch(); await back('THE ROLL', 'I know this. ...My feet never forgot it.'); await d.wait(1.6); // (the thought is back, owner, 5 Dec 2026: the heavy blow's "And this" answers it; the audit had cut it, and a comment had swallowed the wait after it) the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
+      await d.until(rolled); rollWatch(); G.wantRoll = false; await back('THE ROLL', 'I know this. ...My feet never forgot it.'); // (owner, 6 Dec 2026: the gap before the heavy blow was odd; it now follows at once, below) // (the thought is back, owner, 5 Dec 2026: the heavy blow's "And this" answers it; the audit had cut it, and a comment had swallowed the wait after it) the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
       const HEAVY = 'Hold {h} to wind up a heavy blow, then let go', heaving = () => P.state === 'wind' || (P.state === 'atk' && P.at && P.at.heavy); // (the fight comes back to speed as he starts it, so it lands in the opening)
       // (Owner, 30 Nov 2026: the tip often came up mid-combo, so in the slow motion he was still swinging strikes and holding
       // Heavy did nothing.) The tip waits until he has stopped striking for a moment, drops any strike still queued, and for
       // the length of the lesson (G.wantHeavy, player.js) Heavy pressed mid-combo is not turned into the bash and a Heavy
       // held as a strike ends starts the wind-up.
-      ui.objective('Remember how to end it in one blow'); let opened = false, hHint = false, struck = -9; const t1 = G.time; G.wantHeavy = true;
+      ui.objective('Remember how to end it in one blow'); let opened = false, hHint = false, struck = -9; const t1 = G.time; G.wantHeavy = true; foe.spare = false; // (from here the heavy blow kills him)
+      // (Owner, 6 Dec 2026: after the roll the heavy blow should come at once.) The swing he rolled under has left the raider
+      // reeling: he is held off balance, and the heavy blow's tip comes right on the roll's name, while the opening is there.
+      // (Half a second for the roll's thought to be read first; then it goes as the tip comes, so they are not on top of each other.)
+      if (!foe.dead && P.dist(foe) < 4.5) { foe.stagDur = 3.2; foe.set('stagger'); foe.play(CL.stun, 0.12); foe.cd = 3.5; await d.wait(0.5);
+        if (!foe.dead) { if (P.buf.a === 'l') P.buf.a = ''; ui.thoughtOut(); opened = true; ui.tip(HEAVY, heaving); } }
       const openWatch = d.every(() => {
         if (P.state === 'atk' || (P.buf.a === 'l' && G.time - P.buf.t < 0.3)) struck = G.time;
         const open = (foe.state === 'recover' || foe.state === 'parried') && (P.state === 'loco' || P.state === 'parry' || G.time - t1 > 5) && P.dist(foe) < 4.5 && (G.time - struck > 0.35 || G.time - t1 > 5); // (after 5 s it comes mid-combo too: a player who never stops striking never got it; G.wantHeavy turns a held Heavy into the wind-up as the strike ends)
         if (!opened && open && G.time - t1 > 2) { opened = true; if (P.buf.a === 'l') P.buf.a = ''; ui.tip(HEAVY, heaving); } // (not on top of the roll's banner and thought)
         else if (!opened && !hHint && G.time - t1 > 12) { hHint = true; ui.hint(HEAVY); }
       });
-      await d.until(() => P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0); openWatch(); G.wantHeavy = false; await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
-      G.taughtWay = true; foe.spare = false; foe.firm = false; for (const e of R) e.hold = false; await d.wait(1.6); // (as above)
+      await d.until(() => foe.dead || (P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0)); openWatch(); G.wantHeavy = false; await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
+      G.taughtWay = true; foe.spare = false; foe.turns = false; idle(); for (const e of R) e.hold = false; await d.wait(1.6); // (as above)
     }
     ui.objective('Drive the raiders out of the yard');
     await d.until(() => live() === 0); await d.wait(0.9);
@@ -1105,7 +1147,8 @@ stage('waystation', {
     await d.talk([['Lieutenant', "Two stations were opened from the inside this month. And here's the yard hand: the last man standing, with a sword in his hand."]]);
     // 5. The two still roped by the tower: a two-shot of them from in front, on their knees, the soldier standing over them.
     { const a = caught[0].pos, b = caught[1].pos, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, look = [mx, 0.95, mz];
-      for (const c of caught) c.watch = off;
+      // (Owner, 6 Dec 2026: the two of them swivelled round on their knees together.) Kneeling, only their heads come round to him, one after the other.
+      caught.forEach((c, i) => d.wait(i * 0.55).then(() => { const y = clamp(wrap(c.angleTo(off) - c.face), -1.1, 1.1); return d.tween(0.55, (u) => { const e = u * u * (3 - 2 * u); c.lookY = y * e; c.lookP = -0.1 * e; }); }).catch(() => {}));
       const k = innerWidth < innerHeight ? 1.45 : 1; // (further back on an upright phone, so both of them are in it)
       cam.shot([mx + 2.3 * k, 1.35, mz - 2.3 * k], look, 0, { lens: 0.9 }); cam.shot([mx + 2.1 * k, 1.3, mz - 2.0 * k], look, 7, { lens: 0.9 }); }
     await d.wait(0.5);
@@ -1113,9 +1156,15 @@ stage('waystation', {
     await pass(d, 'Keeper', "He was on his knees right here. ...Then he wasn't.");
     // 6. The conclusion, on the lieutenant: the alibi only makes it worse.
     onOfficer(6);
-    s1.go(...wy(-4.2, 7.9), 1.6, 0); d.wait(1.4).then(() => { for (const c of caught) { if (c.rope) c.rope.removeFromParent(); c.stop(0.9); } }, () => {}); // and the soldier cuts them loose, under this shot (in theirs he walked across the lens)
+    s1.go(...wy(-4.3, 7.9), 1.6, 0); // and the soldier cuts them loose, under this shot (in theirs he walked across the lens): one, then the other; he bends to each, the rope comes away, and the man gets up off his knees in his own time
+    const freed = (async () => { const t0 = G.time; await d.until(() => s1.fixed || G.time - t0 > 4); s1.watch = null;
+      for (const c of caught) { await turnTo(d, s1, s1.angleTo(c), 0.3); await d.tween(0.35, (u) => { s1.sneak = 0.5 * u; }); await d.wait(0.3);
+        if (c.rope) c.rope.removeFromParent(); const y0 = c.lookY || 0; c.play(C(0.9, [0.3, KNELT], [0.9, PZ.d1]), 0.25); d.tween(0.6, (u) => { c.lookY = y0 * (1 - u); c.lookP = -0.1 * (1 - u); }).catch(() => {});
+        d.wait(0.9).then(() => { c.stop(0.7); return d.wait(0.9); }).then(() => { c.watch = off; }).catch(() => {});
+        await d.tween(0.3, (u) => { s1.sneak = 0.5 * (1 - u); }); }
+    })().catch(() => { s1.sneak = 0; });
     await d.talk([['Lieutenant', "Then no yard hand fights like that. You're a soldier, and you've run from somewhere."]]); // (draft: the charge the muster answers)
-    s1.go(P.pos.x - 1.3, P.pos.z + 0.9, 2.0); s2.go(P.pos.x + 1.3, P.pos.z + 0.9, 2.0); s1.watch = P; s2.watch = P; // the two soldiers close in on either side of him
+    await freed; s1.go(P.pos.x - 1.3, P.pos.z + 0.9, 2.0); s2.go(P.pos.x + 1.3, P.pos.z + 0.9, 2.0); s1.watch = P; s2.watch = P; // the two soldiers close in on either side of him
     cam.shot(wy3(-3.2, 2.2, 0.2), [P.pos.x, 1.3, P.pos.z + 1]); cam.shot(wy3(-3.0, 2.0, 0.6), [P.pos.x, 1.3, P.pos.z + 1], 5);
     { const t0 = G.time; await d.until(() => (s1.fixed && s2.fixed) || G.time - t0 > 5); } await d.wait(0.2); // let them reach him
     await pass(d, 'Lieutenant', 'Put it down.');
@@ -1125,18 +1174,20 @@ stage('waystation', {
     // (audit) and he does: down on a bend, the dead guard's sword and shield laid on the ground at his feet, and up again with empty hands
     let laid = null;
     { P.state = 'cine'; P.play(C(0.1, [0, pose({ spine: [0.75], chest: [0.25], neck: [0.2], shR: [-0.8, 0, 0.1], elR: [-0.25], thR: [-0.5], thL: [-0.5], knR: [0.7], knL: [0.7] })]), 0.5); await d.wait(0.65);
-      const g = new T.Group(), m = (geo, c) => new T.Mesh(geo, new T.MeshToonMaterial({ color: c })), bl = m(new T.BoxGeometry(0.05, 0.012, 0.8), 0xc9ccd3), gd = m(new T.BoxGeometry(0.2, 0.022, 0.03), 0x6b6e76), gp = m(new T.BoxGeometry(0.03, 0.03, 0.16), 0x3a2c20), sh = m(new T.CylinderGeometry(0.3, 0.3, 0.03, 16), 0x6b6e76);
-      bl.position.z = 0.4; gp.position.z = -0.09; sh.position.set(-0.45, 0.01, 0.15); g.add(bl, gd, gp, sh); g.position.set(P.pos.x + Math.sin(P.face) * 0.55, 0.02, P.pos.z + Math.cos(P.face) * 0.55); g.rotation.y = P.face + 1.2; G.scene.add(g); laid = g;
+      // (Owner, 6 Dec 2026: what lay on the ground was not what he had carried.) The sword and shield laid down are copies of the ones in his hands, made before he is re-dressed.
+      const g = new T.Group(), flat = (src, x, y, z, ry) => { const h = new T.Group(), inner = new T.Group(); for (const ch of src.children) if (ch.isMesh) { const c = ch.clone(); c.traverse((q) => { if (q.isMesh) { q.material = q.material.clone(); q.castShadow = true; } }); inner.add(c); }
+        inner.rotation.z = PI / 2; h.add(inner); h.position.set(x, y, z); h.rotation.y = ry; g.add(h); }; // (on its flat: the blade's edge and the shield's face are along x in their joints)
+      flat(P.rig.wTip.parent, 0, 0.02, 0, 0); flat(P.rig.J.shield, -0.5, 0.04, 0.2, 0.5); g.position.set(P.pos.x + Math.sin(P.face) * 0.55, 0.02, P.pos.z + Math.cos(P.face) * 0.55); g.rotation.y = P.face + 1.2; G.scene.add(g); laid = g;
       P.wear('labourer'); SFX.top(); P.play(C(0.1, [0, pose({ spine: [0.75], chest: [0.25], neck: [0.2], thR: [-0.5], thL: [-0.5], knR: [0.7], knL: [0.7] })]), 0.05); await d.wait(0.5); P.stop(0.6); await d.wait(0.9); P.state = 'loco'; }
     await d.talk([['Yard hand', 'There is no army I ran from.']]); // (true, and he can't say why: his war never happened)
     // No answer. The lieutenant looks at him a long moment, and the two soldiers take him by the arms: that is "hold him".
     // (The order to find out what he is was given here and again at the muster; it is said once, there.)
     onOfficer(5); await d.wait(1.8);
-    { const a = P.face, rx = Math.cos(a), rz = -Math.sin(a); const k = (s1.pos.x - P.pos.x) * rx + (s1.pos.z - P.pos.z) * rz > 0 ? 1 : -1; /* each on the side he is already on */ s1.go(P.pos.x + k * rx * 0.62, P.pos.z + k * rz * 0.62, 1.4); s2.go(P.pos.x - k * rx * 0.62, P.pos.z - k * rz * 0.62, 1.4); }
+    { const a = P.face, rx = Math.cos(a), rz = -Math.sin(a); const k = (s1.pos.x - P.pos.x) * rx + (s1.pos.z - P.pos.z) * rz > 0 ? 1 : -1; /* each on the side he is already on */ P.fixed = true; /* (owner, 6 Dec 2026: coming in to take his arms they shouldered him back a step) */ const gap = P.radius + s1.radius + 0.2; /* (just outside where the figures are pushed apart: nearer, they could never reach the mark and walked on the spot beside him) */ s1.go(P.pos.x + k * rx * gap, P.pos.z + k * rz * gap, 1.4); s2.go(P.pos.x - k * rx * gap, P.pos.z - k * rz * gap, 1.4); }
     cam.shot(wy3(-0.6, 2.0, 6.4), [P.pos.x, 1.2, P.pos.z]); cam.shot(wy3(-0.5, 2.3, 6.9), [P.pos.x, 1.2, P.pos.z], 4);
     { const t0 = G.time; await d.until(() => (s1.fixed && s2.fixed) || G.time - t0 > 3); }
     for (const sx of [s1, s2]) { sx.watch = null; d.tween(0.4, (u) => { sx.face = sx.angleTo(P); sx.point = 0.5 * u; }).catch(() => {}); } // a hand on each arm
-    await d.wait(0.6); ui.fade(1, 1.6); await d.wait(1.8); if (laid) G.scene.remove(laid); if (dropped) G.scene.remove(dropped);
+    await d.wait(0.6); ui.fade(1, 1.6); await d.wait(1.8); P.fixed = false; if (laid) G.scene.remove(laid); if (dropped) G.scene.remove(dropped);
   },
 });
 
@@ -1155,7 +1206,7 @@ stage('muster', {
     // is an Extra at the ring's edge (an Enemy standing by could be locked on to and struck).
     const T1 = G.spawn('trooper', ...wy(1.5, 0.9), { spare: true }); T1.face = PI;
     const sgt = new Extra(TYPES.sergeant.look, ...wy(-1.2, 3.6), 2.6, { scale: TYPES.sergeant.scale }); sgt.watch = P;
-    const off = new Extra(LOOKS.officer, ...wy(1.9, -6.4), PI), clerk = new Extra(LOOKS.clerk, ...wy(7.6, -9.3), 0, { scale: 0.96 }); clerk.watch = P;
+    const off = new Extra(LOOKS.officer, ...wy(5.2, -6.2), 0.4), /* (owner, 6 Dec 2026: by the table from the start, turned to the ring and his sergeant; he used to stand before the yard hand with his back to the man asking his leave, then walk here) */ clerk = new Extra(LOOKS.clerk, ...wy(7.6, -9.3), 0, { scale: 0.96 }); clerk.watch = P;
     const co = []; for (const [a, r] of [[0.5, 6.8], [1.25, 6.8], [-0.6, 6.8], [-1.35, 5.6], [-2.3, 6.8]]) { const e = new Extra(LOOKS.soldier, ring[0] + Math.sin(a) * r, ring[1] + Math.cos(a) * r, a + PI, /* the company, standing well back from the ring */ { scale: 0.97 + Math.abs(a) * 0.02 }); e.watch = P; co.push(e); }
     const guards = [new Extra(LOOKS.soldier, ...wy(0.4, -9.5), 0), new Extra(LOOKS.soldier, ...wy(2.6, -9.5), 0)]; // his escort
     // The officer stands in front of him to put it to him (owner, Nov 2026: he used to speak from behind the camera, and on a
@@ -1166,31 +1217,55 @@ stage('muster', {
     { P.place(...wy(-5.6, -8.4), 0); for (const g of guards) g.setVisible(false); const b = takeOut(P, 0, 0.01); beadShot(P, 9); ui.fade(0, 2.0); await d.wait(3.4); // (off by the west wall, on his own: the escort comes for him after)
       await glow(d, b, 1, 0.5); await d.wait(1.1); await glow(d, b, 0, 1.3); await d.wait(1.0);
       putAway(P, b, 0.6); P.lookY = -0.5; P.lookP = -0.12; await d.wait(1.5); ui.fade(1, 0.5); await d.wait(0.7); P.lookY = 0; P.lookP = 0; P.calm = true; P.place(...wy(1.5, -8.6), 0); for (const g of guards) g.setVisible(true); }
-    off.watch = P; cam.shot(wy3(-4.2, 1.9, -8.9), wy3(1.75, 1.35, -7.4)); cam.shot(wy3(-3.6, 1.85, -8.7), wy3(1.75, 1.35, -7.4), 7); ui.fade(0, 1.2);
+    off.watch = sgt; cam.shot(wy3(-4.2, 1.9, -8.9), wy3(1.75, 1.35, -7.4)); cam.shot(wy3(-3.6, 1.85, -8.7), wy3(1.75, 1.35, -7.4), 7); ui.fade(0, 1.2);
     await d.wait(1.8);
     // (Owner, 2 Dec 2026: the lines came up over a wide shot of everyone standing round the ring, and it was hard to tell who
     // was who.) Each line is on whoever says it, here and through the bout; then the yard, the ring and the walk to it.
     const on = (e, to, y) => () => closeOn(e, to, { inside: inYard, y, h: y && y < 1.3 ? y - 0.3 : undefined }); // (a kneeling man, head bowed, is shot from below his eyes, up under the brim: from standing height, and even from his eye level, it was the top of a helm)
     // The test, made plain (review, 6 Dec 2026): the gate stands open behind the ring through every round, so "he never once
     // looked for the gate" at the end pays off something the player has seen. The lieutenant's answer is a nod.
-    await d.talk([['Sergeant', "With your leave, sir: blunt steel, and leave the gate open. A man who runs once runs again.", on(sgt, off)]]);
+    await pass(d, 'Sergeant', "With your leave, sir: blunt steel, and leave the gate open. A man who runs once runs again.", on(sgt, off)); // (owner, 6 Dec 2026: the muster's talk goes by on its own; only the verdict waits for a tap)
     on(off, sgt)(); await d.wait(0.9); await d.tween(0.35, (u) => { off.lookP = 0.3 * Math.sin(u * PI / 2); }); await d.wait(0.15); await d.tween(0.45, (u) => { off.lookP = 0.3 * Math.cos(u * PI / 2); }); await d.wait(0.5);
     // (Owner, 6 Dec 2026: it cut from "Do it." straight to the soldier's line, already standing in the ring.) One high shot of the
     // yard: the soldier comes out of the company and walks into the ring from one side as the yard hand is walked to it from the
     // other; they stop a few paces apart; then his line, close.
-    off.go(...wy(5.2, -6.2), 1.4); // back to his place by the table, out of the way to the ring
+    off.watch = P;
     T1.place(...wy(6.5, 2.5), -2.2);
     cam.shot(wy3(-7.0, 6.4, -10.5), wy3(2.0, 0.6, -1.2), 0, { lens: 1.0 }); cam.shot(wy3(-5.6, 5.4, -9.2), wy3(2.0, 0.8, -1.4), 8, { lens: 1.0 });
     guards[0].go(...wy(-0.6, -7.6), 1.8); guards[1].go(...wy(3.6, -7.6), 1.8); for (const g of guards) { g.watch = P; } // they walk him to the ring and stand off behind it
     { const in1 = march(d, T1, ...wy(1.5, 0.9), 1.9).catch(() => {}); await stroll(d, ...wy(1.5, -3.9), 2.0, 5); await in1; T1.vel.set(0, 0, 0); await turnTo(d, T1, T1.angleTo(P), 0.3); await d.wait(0.5); }
     await pass(d, 'Soldier', 'Whenever you like, yard hand.', on(T1, P));
-    // A round: fought until the other yields. Beaten, he is stood up and they go again.
+    // (Owner, 6 Dec 2026: when he lost a bout nothing showed it; the fight just stopped.) Beaten, he goes down on one knee,
+    // head down and heaving (the beaten soldiers' own `panting`, laid over his layer), seen low from his side with the man
+    // who put him there standing over him; the line is said over his shoulder, up at that man; then he gets up.
+    const floored = async (E, again, cover) => {
+      G.freezeAI = true; P.controlEnabled = false; P.lock = null; G.boss = null; G.slow = 0.6; await settled(d, 0.6);
+      P.state = 'cine'; P.calm = true; P.vel.set(0, 0, 0); P.face = P.angleTo(E); P.play(CL.kneel, 0.15); P.lookP = 0.4;
+      const base = Object.getPrototypeOf(P).layer; P.layer = (c) => panting.call(P, base.call(P, c));
+      E.vel.set(0, 0, 0); E.face = E.angleTo(P);
+      const a = P.face, fx = Math.sin(a), fz = Math.cos(a), dE = Math.max(1.2, P.dist(E)); // his facing, toward the man
+      // low, off his sword side and a little behind: him on his knee in the near half, the man standing over him beyond
+      const tall = innerWidth < innerHeight, lat = tall ? 1.15 : 2.9, bk = tall ? 2.3 : 0.9; // (an upright phone sees about 35° across: from the side he fell out of the frame, so there it is from behind him, the two in depth)
+      const side = (k) => { const cx = P.pos.x + Math.cos(a) * k * lat - fx * bk, cz = P.pos.z - Math.sin(a) * k * lat - fz * bk; return [cx, cz]; };
+      const sd = [-1, 1].map(side).find(([x, z]) => G.level.height(x, z) < 0.5 && Math.abs(x - WAY[0]) < 10 && Math.abs(z - WAY[1]) < 11) || side(-1);
+      const mid = [P.pos.x + fx * dE * 0.45, 0.95, P.pos.z + fz * dE * 0.45];
+      cam.shot([sd[0], 0.8, sd[1]], mid, 0, { lens: 0.9 }); cam.shot([sd[0] + fx * 0.3, 0.76, sd[1] + fz * 0.3], mid, 2.2, { lens: 0.9 });
+      await d.wait(1.5);
+      // over his shoulder, from low behind him, up at the man who beat him
+      const over = () => { const r = [Math.cos(a), -Math.sin(a)], k = ((sd[0] - P.pos.x) * r[0] + (sd[1] - P.pos.z) * r[1]) > 0 ? 0.7 : -0.7, bx = P.pos.x - fx * 1.7 + r[0] * k, bz = P.pos.z - fz * 1.7 + r[1] * k;
+        cam.shot([bx, 1.15, bz], [E.pos.x, 1.45, E.pos.z], 0, { lens: 0.85 }); cam.shot([bx + fx * 0.15, 1.12, bz + fz * 0.15], [E.pos.x, 1.5, E.pos.z], 3, { lens: 0.85 }); };
+      await pass(d, ...again, over);
+      if (cover) await cover(); // (round three resets everyone behind a dip to black, with him still down)
+      P.lookP = 0; delete P.layer; P.stop(0.9); await d.wait(cover ? 0.1 : 1.0);
+      P.state = 'loco'; P.calm = false; P.hp = 100; P.st = 100;
+    };
+    // A round: fought until the other yields. Beaten, he is put down, gets up, and they go again.
     const round = async (E, again) => {
       P.calm = false; P.face = P.angleTo(E); cam.behind(); P.controlEnabled = true; G.freezeAI = false; G.boss = E; E.cd = 1.6;
       for (;;) {
         await d.until(() => E.hp <= 1 || P.hp <= 1); if (E.hp <= 1) break;
-        G.freezeAI = true; await settled(d, 1); await pass(d, ...again); // beaten: they go again (it goes by: no tap between tries)
-        P.hp = 100; E.hp = E.maxHp; G.freezeAI = false; E.cd = 1.6;
+        await floored(E, again); // beaten: they go again (it goes by: no tap between tries)
+        E.hp = E.maxHp; P.face = P.angleTo(E); cam.behind(); P.controlEnabled = true; G.boss = E; G.freezeAI = false; E.cd = 1.6;
       }
     };
     G.cinematic = false; ui.cinematic(false); playMusic('measure', { cross: 1.5, fade: 2 }); // the bout's own music: a contest, not a battle
@@ -1198,7 +1273,7 @@ stage('muster', {
     await round(T1, ['Soldier', 'Up. Again.']);
     // The soldier yields, and the sergeant takes the ring. The change-over is behind a short dip to black.
     ui.objective(''); G.boss = null; G.slow = 0.8; await settled(d); P.controlEnabled = false; P.lock = null; P.calm = true; G.freezeAI = true;
-    T1.stagDur = 1e9; T1.open = false; T1.set('stagger'); T1.vel.set(0, 0, 0); T1.trailOn = false; T1.yoff = 0; T1.play(CL.kneel, 0.3);
+    T1.stagDur = 1e9; T1.open = false; T1.set('stagger'); T1.vel.set(0, 0, 0); T1.trailOn = false; T1.yoff = 0; T1.play(CL.kneel, 0.3); T1.layer = panting;
     await d.wait(1.2);
     await pass(d, 'Soldier', "I yield. ...Sergeant, he's more than he looks.", on(T1, P, 1.0)); await pass(d, 'Sergeant', 'I have eyes. Out of the ring, lad.', on(sgt, T1));
     ui.fade(1, 0.5); await d.wait(0.7);
@@ -1223,7 +1298,7 @@ stage('muster', {
     // then get up and walk back to the line, the sergeant stays on his knees. A lost round is fought again, all three.
     G.slow = 0.8; ui.objective(''); ui.hint(''); G.boss = null; await settled(d);
     P.controlEnabled = false; P.lock = null; P.calm = true; G.freezeAI = true;
-    const kneelDown = (e) => { e.dead = true; e.solid = e.fixed = true; /* still in the way: he could be walked through */ e.hold = true; e.stagDur = 1e9; e.open = false; e.set('stagger'); e.vel.set(0, 0, 0); e.trailOn = false; e.yoff = 0; e.play(CL.kneel, 0.3); e.yT = G.time; };
+    const kneelDown = (e) => { e.dead = true; e.solid = e.fixed = true; /* still in the way: he could be walked through */ e.hold = true; e.stagDur = 1e9; e.open = false; e.set('stagger'); e.vel.set(0, 0, 0); e.trailOn = false; e.yoff = 0; e.play(CL.kneel, 0.3); e.yT = G.time; e.layer = panting; /* beaten and blown: he heaves for breath on his knees (owner, 6 Dec 2026) */ };
     kneelDown(S);
     await d.wait(1.2);
     await pass(d, 'Sergeant', 'On my knees is not the same as yielding.', on(S, P, 1.0)); await pass(d, 'Sergeant', 'Hale. Brann. In the ring.');
@@ -1231,13 +1306,12 @@ stage('muster', {
     pair.forEach((e, i) => e.go(...spots[i], 2.2, PI));
     cam.shot(wy3(-5.5, 3.2, -9.5), wy3(1.5, 1.2, 0.5)); cam.shot(wy3(-4.2, 2.6, -8.6), wy3(1.5, 1.2, 0.5), 5);
     await d.wait(2.2);
-    // Three on one: the lieutenant's look asks it, the sergeant answers it (the one line of the round that is the test itself), and a nod.
-    on(off, S)(); await d.wait(1.3);
-    await d.talk([['Sergeant', "He hasn't quit yet, sir. Let's see it go bad.", on(S, off, 1.0)]]);
-    on(off, S)(); await d.wait(0.6); await d.tween(0.35, (u) => { off.lookP = 0.3 * Math.sin(u * PI / 2); }); await d.tween(0.45, (u) => { off.lookP = 0.3 * Math.cos(u * PI / 2); });
+    // Three on one: the lieutenant asks it, the sergeant answers it (the one line of the round that is the test itself), and a nod.
+    // (Owner, 6 Dec 2026: the silent look at the lieutenant read as a camera bug; he says it, and both lines go by on their own.)
+    await pass(d, 'Sergeant', "He hasn't quit yet, sir. Let's see it go bad.", on(S, off, 1.0));
     { const t0 = G.time; await d.until(() => pair.every((e) => !e.to) || G.time - t0 > 4); }
     const HP3 = 0.55, TROOP = 72; let out = []; // he gets up with a little over half of himself; the two fresh ones are lighter than the first soldier
-    const rise = (e) => { e.dead = false; e.solid = e.fixed = false; e.hold = false; e.stagDur = 0.3; e.st = 0; e.stop(0.5); e.set('circle'); };
+    const rise = (e) => { e.layer = null; e.dead = false; e.solid = e.fixed = false; e.hold = false; e.stagDur = 0.3; e.st = 0; e.stop(0.5); e.set('circle'); };
     const ready = () => { // the two soldiers become foes where they stand; the sergeant gets up
       const T = pair.map((x, i) => { x.setVisible(false); x.place(-200, -200 - i * 3, 0); const e = G.spawn('trooper', ...spots[i], { spare: true }); e.yoff = 0; e.set('circle'); e.face = PI; e.hp = e.maxHp = TROOP; e.home = home[i]; e.title = i ? 'BRANN' : 'HALE'; /* the two he will go on patrol with: the bar says who */ return e; });
       rise(S); S.hp = Math.round(S.maxHp * HP3); return [S, ...T];
@@ -1246,7 +1320,7 @@ stage('muster', {
     playMusic('measure', { cross: 0.5, fade: 1 });
     const count = () => foes.filter((e) => e.dead).length;
     const obj = d.every(() => { if (!G.talking) ui.objective(`Make them yield (${count()}/3)`); });
-    const walkOff = d.every(() => { for (const e of foes) if (e !== S && e.dead && !e.gone && G.time - e.yT > 1.8) { // a yielded soldier gets up and goes back to the line
+    const walkOff = d.every(() => { for (const e of foes) if (e !== S && e.dead && !e.gone && G.time - e.yT > 1e9) { // (owner, 6 Dec 2026: nobody walks off now; a beaten man stays on his knees until all three have yielded, then they get up together: below) // a yielded soldier gets up and goes back to the line
       e.gone = true; const x = new Extra(e.type.look, e.pos.x, e.pos.z, e.face, { scale: e.type.scale }); x.play(CL.kneel, 0, CL.kneel.dur); x.stop(0.6); x.go(...e.home, 1.8); x.watch = P; out.push(x); } });
     G.maxAtk = 2;
     for (;;) {
@@ -1254,22 +1328,26 @@ stage('muster', {
       ui.objective('Make them yield (0/3)');
       await d.until(() => { for (const e of foes) if (!e.dead && e.hp <= 1) { kneelDown(e); if (e === S) G.boss = null; } return foes.every((e) => e.dead) || P.hp <= 1; });
       if (foes.every((e) => e.dead)) break;
-      G.freezeAI = true; await settled(d, 1); await pass(d, 'Sergeant', 'Again. All of you.');
-      ui.fade(1, 0.5); await d.wait(0.6); // behind a dip to black, everyone back to their marks
-      for (const e of foes) if (e !== S) e.gone = true;
-      for (const x of out) { x.setVisible(false); x.place(-200, -220, 0); } out = [];
-      foes = ready(); S.place(...wy(1.5, 0.9), PI); P.place(...wy(1.5, -3.9), 0); P.hp = 100; P.st = 100; P.lock = null; cam.behind(); ui.fade(0, 0.6); await d.wait(0.6);
+      { let near = S, nd = 1e9; for (const e of foes) if (!e.dead && P.dist(e) < nd) { nd = P.dist(e); near = e; } // the one standing over him
+        await floored(near, ['Sergeant', 'Again. All of you.'], async () => {
+          ui.fade(1, 0.5); await d.wait(0.6); // behind a dip to black, everyone back to their marks
+          for (const e of foes) if (e !== S) e.gone = true;
+          for (const x of out) { x.setVisible(false); x.place(-200, -220, 0); } out = [];
+          foes = ready(); S.place(...wy(1.5, 0.9), PI); P.place(...wy(1.5, -3.9), 0); P.lock = null; }); }
+      cam.behind(); ui.fade(0, 0.6); await d.wait(0.6);
     }
     obj(); walkOff(); G.maxAtk = 1;
     // He yields. The clerk's table.
     tick(); offR(); G.slow = 0.8; ui.objective(''); ui.hint(''); G.boss = null; playMusic('well', { cross: 3, fade: 4 }); await settled(d); // and the yard's again for the clerk's table; it runs on under the Act I cards
     P.controlEnabled = false; P.lock = null; P.calm = true; G.freezeAI = true; G.cinematic = true; ui.cinematic(true);
     if (!S.dead) kneelDown(S);
-    if (innerWidth < innerHeight) on(S, P, 1.0)(); // (an upright phone: the two-shot's middle is the empty ground between them, so it is his alone)
+    // All three get up, one after another, and stand where they are, blown: heads down, heaving (the breath stays on them: `panting`).
+    await d.wait(0.8); foes.forEach((e, i) => d.wait(i * 0.45).then(() => { e.stop(1.0); return turnTo(d, e, e.angleTo(P), 0.8); }).catch(() => {})); await d.wait(2.0);
+    if (innerWidth < innerHeight) on(S, P)(); // (an upright phone: the two-shot's middle is the empty ground between them, so it is his alone)
     else { const dx = P.pos.x - S.pos.x, dz = P.pos.z - S.pos.z, l = Math.hypot(dx, dz) || 1, mx = (P.pos.x + S.pos.x) / 2, mz = (P.pos.z + S.pos.z) / 2;
       cam.shot([mx - (dz / l) * 3.4, 1.5, mz + (dx / l) * 3.4], [mx, 1.1, mz]); cam.shot([mx - (dz / l) * 3.0, 1.4, mz + (dx / l) * 3.0], [mx, 1.1, mz], 5); }
     await d.wait(1.4);
-    await d.talk([['Sergeant', 'Enough. I yield. ...He never once looked for the gate, sir.']]);
+    await pass(d, 'Sergeant', 'Enough. I yield. ...He never once looked for the gate, sir.');
     // Then on the officer for his answer: from the ring's side of him, picked clear of the fighters and the company,
     // since the fight can end anywhere in the ring.
     { const ax = (P.pos.x + S.pos.x) / 2 - off.pos.x, az = (P.pos.z + S.pos.z) / 2 - off.pos.z, a0 = Math.atan2(ax, az), at = (a, r) => [off.pos.x + Math.sin(a) * r, off.pos.z + Math.cos(a) * r];

@@ -248,6 +248,7 @@ export class Player extends Char {
       if (this.state === 'atk' && this.aT >= a.dur) { this.state = 'loco'; this.stop(0.14); }
       // (Owner, 6 Dec 2026: mid-combo when the heavy blow's tip came up, holding Heavy did nothing until the strike played out,
       // which in the tip's slow motion was a long time.) While it is being taught, a held Heavy cuts a light strike off at once.
+      if (this.state === 'atk' && G.wantRoll && this.controlEnabled && this.take('d')) { if (this.st >= 12) { this.trailOn = false; this.startDodge(); } else G.emit('tired'); } // (owner, 6 Dec 2026: likewise the roll, while it is being taught: Dodge cuts a strike off at once)
       if (this.state === 'atk' && G.wantHeavy && I.heavy && this.controlEnabled && !a.heavy && this.st >= 8) { this.state = 'wind'; this.aT = 0; this.charge = 0; this.fullCue = false; this.trailOn = false; this.buf.a = ''; this.aim(); this.play(CL.hw, 0.12); }
       this.speedN = 0;
     } else if (S_ === 'wind') {

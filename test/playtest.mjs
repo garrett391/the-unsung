@@ -131,11 +131,11 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   await play(30, { until: "(G.ui._full||'').includes('Leave')" }); await play(0.3); await shot('0g3-leave-him'); // the one who killed the guard has his blade up over the yard hand
   await play(2.0); await play(2.6); await shot('0g3b-drover-sees'); // over the drover's back, crouched by the cart's shafts
   await play(1.9); await shot('0g3c-drover-goes');
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('do.')" }); await play(0.8); await shot('0g4-hell-do'); // over him, peering across the cart
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('use him')" }); await play(0.8); await shot('0g4-use-him'); // over him, peering across the cart
   await play(1.8); await play(1.6); await shot('0g4b-drover-hides');
   await play(30, { tap: true, until: "(G.ui._full||'').includes('others')" }); await play(1.0); await shot('0g5-rope-him');
   await play(30, { tap: true, until: "!G.talking&&G.player.walk" }); await play(3.0); await shot('0h-walked-to-the-line');
-  await play(30, { until: "G.player.lookP>0.2" }); for (const [t, n] of [[0.8, 'at-the-rope'], [1.5, 'the-line'], [2.2, 'the-sword'], [2.0, 'hands'], [1.6, 'he-decides']]) { await play(t); await shot('0h2-' + n); } // on his knees, taking it in, until he decides
+  await play(30, { until: "G.player.lookP>0.2" }); for (const [t, n] of [[0.8, 'at-the-rope'], [1.5, 'the-line'], [2.2, 'the-sword'], [2.0, 'hands'], [1.6, 'he-decides']]) { log(n, await play(t)); await shot('0h2-' + n); } // on his knees, taking it in, until he decides
   await play(30, { until: "G.player.noLayer" }); await play(0.33); await shot('0i-the-kick'); await play(0.5); await shot('0i2-down');
   await play(30, { until: "G.player.walk" }); await play(0.5); await shot('0i3-to-the-sword'); await play(0.6); await shot('0i4-runs');
   await play(20, { until: "G.player.look==='drifter'" }); await play(0.4); await shot('0j-takes-the-sword'); await play(1.2); await shot('0j2-stands');
@@ -158,7 +158,7 @@ await stopAt('waystation');
 if (at('muster')) {
   await play(20, { until: "G.beadOut" }); await play(2.6); await shot('0p0-the-bead'); await play(20, { until: "G.beadOut&&G.beadOut.k>0.9" }); await play(0.4); await shot('0p0b-it-lights');
   await play(30, { until: "!G.beadOut" }); await play(4); await shot('0p-muster');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('blunt steel')" }); await play(1.0); await shot('0p2-sergeant-asks'); // each line on whoever says it
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('blunt steel')" }); await play(1.0); await shot('0p2-sergeant-asks'); // each line on whoever says it
   await play(30, { tap: true, until: "G.extras.some(e=>e.lookP>0.2)" }); await play(0.2); await shot('0p3-lieutenant'); // his answer is a nod
   await play(30, { tap: true, until: "!G.talking&&G.enemies[0]&&G.enemies[0].vel.length()>0.5" }); await play(1.6); await shot('0p3b-walks-in'); // the soldier comes into the ring, from above
   await play(30, { tap: true, until: "(G.ui._full||'').includes('Whenever')" }); await play(1.0); await shot('0p4-soldier'); // (before it: the high shot of him walking into the ring)
