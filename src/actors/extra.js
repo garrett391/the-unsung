@@ -29,6 +29,9 @@ function alive(o, { k = 1, seed = 0 }, talk) {
 //   lie()               dead on the ground (and no longer in anyone's way)
 //   lookP, lookY        tip the head up (negative) or down, turn it left or right
 //   voice               the label his lines go under when he has no name over his head (he gestures as he speaks)
+//   plead, point, pant  (0 to 1) gestures laid over whatever he is doing, walking included: arms out wide and low, hands open,
+//                       begging; the right arm thrown out straight ahead at shoulder height (turn him with watch to aim it, and
+//                       his head back with lookY); short fast breaths, shoulders heaving. Tween them: they are applied as set.
 //   sneak (0 to 1)      crouched: bent over on bent knees, standing or walking (keep his speed down: about 1.5)
 //   live = { k, seed }  someone sitting or standing about while a scene plays: he breathes, shifts a little now and then,
 //                       and while his name is the one on the dialogue box (G.speaker) he lifts a hand and nods as he talks
@@ -86,12 +89,20 @@ export class Extra extends Char {
     if (this.live) { const nm = this.voice || this.type.name; this.talkK = damp(this.talkK, nm && G.speaker === nm ? 1 : 0, 3, dt); } // (voice: the speaker label of someone with no nameplate)
   }
   layer(c) {
-    const y = this.lookY + this.headY, p = this.lookP, k = this.sneak || 0; if (!y && !p && !this.live && !k) return c;
+    const y = this.lookY + this.headY, p = this.lookP, k = this.sneak || 0, pl = this.plead || 0, pt = this.point || 0, pa = this.pant || 0; if (!y && !p && !this.live && !k && !pl && !pt && !pa) return c;
     const o = this.out || (this.out = new Float32Array(c.length)); o.set(c);
     if (k) { // bent double and on bent knees, standing or walking (half of PZ.d1's crouch, laid over whatever the legs are doing), the head kept up to see
       const J = (n, a, v) => { o[JI[n] * 3 + a] += v * k; };
       J('hips', 0, 0.12); J('spine', 0, 0.42); J('chest', 0, 0.12); J('neck', 0, -0.38); J('thL', 0, -0.5); J('knL', 0, 0.95); J('anL', 0, 0.15); J('thR', 0, -0.5); J('knR', 0, 0.95); J('anR', 0, 0.15);
       J('shL', 0, -0.25); J('elL', 0, -0.5); J('shR', 0, -0.25); J('elR', 0, -0.5); o[c.length - 2] -= 0.24 * k; }
+    if (pl) { // begging: arms out low and wide, hands open, hunched toward whoever he begs, head pushed forward
+      add(o, 'spine', 0.16 * pl); add(o, 'chest', 0.06 * pl); add(o, 'neck', -0.12 * pl);
+      add(o, 'shL', -0.55 * pl, 0, -0.5 * pl); add(o, 'elL', -0.55 * pl); add(o, 'haL', 0.35 * pl); add(o, 'shR', -0.55 * pl, 0, 0.5 * pl); add(o, 'elR', -0.55 * pl); add(o, 'haR', 0.35 * pl); // (open and wide, not up before the face: that read as fists)
+      const sh = 0.05 * pl * Math.sin(G.time * 23); add(o, 'elL', sh); add(o, 'elR', -sh); } // (and they shake)
+    if (pt) { // the arm thrown out straight at whoever he faces, the body leaning after it
+      const i = JI.shR * 3, e = JI.elR * 3; o[i] += (-1.5 - o[i]) * pt; o[i + 1] += (0 - o[i + 1]) * pt; o[i + 2] += (0.08 - o[i + 2]) * pt; o[e] += (-0.08 - o[e]) * pt; o[e + 1] *= 1 - pt; o[e + 2] *= 1 - pt;
+      add(o, 'haR', 0.1 * pt); add(o, 'spine', 0.08 * pt, 0.12 * pt); add(o, 'chest', 0, 0.1 * pt); }
+    if (pa) { const b = Math.sin(G.time * 9); add(o, 'chest', -0.06 * pa * b); add(o, 'spine', 0.05 * pa + 0.02 * pa * b); add(o, 'shL', 0, 0, 0.05 * pa * b); add(o, 'shR', 0, 0, -0.05 * pa * b); add(o, 'neck', 0.03 * pa * b); }
     o[JI.neck * 3 + 1] += y * 0.7; o[JI.chest * 3 + 1] += y * 0.3; o[JI.neck * 3] += p * 0.8; o[JI.chest * 3] += p * 0.2;
     if (this.live) alive(o, this.live, this.talkK);
     return o;

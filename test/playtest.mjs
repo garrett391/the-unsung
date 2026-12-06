@@ -146,9 +146,8 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   log('the bead', await play(180, { bot: true, god: true, heavy: true, until: "G.beadOut" })); await play(1.9); await shot('0m1-the-bead'); // by the leader's body, faintly lit
   await play(20, { until: "G.player.state==='cine'" }); await play(1.3); await shot('0m2-takes-it'); await play(2.4); await shot('0m3-dark');
   log('column', await play(180, { bot: true, god: true, heavy: true, until: "G.extras.length>5" })); await play(4.5); await shot('0n-column');
-  await play(30, { until: "G.talking" }); await play(1); await shot('0o-hold'); // over the lieutenant's shoulder: what they see
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('What happened')" }); await play(1); await shot('0o0-officer');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Raiders, sir')" }); await play(1.2); await shot('0o1-drover'); // he has come out from behind the cart
+  await play(30, { until: "(G.ui._full||'').includes('Hold!')" }); await play(1); await shot('0o-hold'); // over the lieutenant's shoulder: what they see
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Raiders, sir')" }); await play(2.4); await shot('0o1-drover'); // he has come round the cart at a run, and points at the yard hand // he has come out from behind the cart
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('inside')" }); await play(1.2); await shot('0o2-challenge');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('roped with us')" }); await play(1.2); await shot('0o2b-roped'); // the two still roped by the tower
   await play(30, { tap: true, until: "G.extras.some(e=>e.watch===G.player&&Math.hypot(e.pos.x-G.player.pos.x,e.pos.z-G.player.pos.z)<1.8)" }); await play(1.2); await shot('0o3-held'); // the soldiers close in on him
@@ -160,9 +159,9 @@ if (at('muster')) {
   await play(20, { until: "G.beadOut" }); await play(2.6); await shot('0p0-the-bead'); await play(20, { until: "G.beadOut&&G.beadOut.k>0.9" }); await play(0.4); await shot('0p0b-it-lights');
   await play(30, { until: "!G.beadOut" }); await play(4); await shot('0p-muster');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('blunt steel')" }); await play(1.0); await shot('0p2-sergeant-asks'); // each line on whoever says it
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Do it')" }); await play(1.0); await shot('0p3-lieutenant');
+  await play(30, { tap: true, until: "G.extras.some(e=>e.lookP>0.2)" }); await play(0.2); await shot('0p3-lieutenant'); // his answer is a nod
   await play(30, { tap: true, until: "!G.talking&&G.enemies[0]&&G.enemies[0].vel.length()>0.5" }); await play(1.6); await shot('0p3b-walks-in'); // the soldier comes into the ring, from above
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Whenever')" }); await play(1.0); await shot('0p4-soldier'); // (before it: the high shot of him walking into the ring)
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Whenever')" }); await play(1.0); await shot('0p4-soldier'); // (before it: the high shot of him walking into the ring)
   log('bout', await play(40, { tap: true, until: "G.player.controlEnabled" })); await play(0.5); await shot('0q-bout');
   await play(6, { bot: true, god: true }); await shot('0q2-bout');
   log('round two', await play(180, { bot: true, god: true, heavy: true, tap: true, until: "G.enemies.some(e=>e.kind==='sergeant')&&G.player.controlEnabled&&!G.talking" })); await play(1.0); await shot('0q3-sergeant'); // the soldier yields, and the sergeant takes the ring
@@ -170,8 +169,8 @@ if (at('muster')) {
   log('round three', await play(240, { bot: true, god: true, heavy: true, tap: true, until: "G.enemies.filter(e=>e.kind==='trooper').length===2&&G.player.controlEnabled&&!G.talking" })); await play(1.0); await shot('0q5-three'); // he calls two of the line into the ring
   log('yields', await play(300, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(2.0); await shot('0r-yields');
   await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Then he is')" }); await play(1.5); await shot('0r2-officer'); // the officer answers the sergeant
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Posting')" }); await play(1.2); await shot('0s-clerk');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('on the wells')" }); await play(1.2); await shot('0s2-posting'); await play(3, { tap: true, until: "!G.talking" }); await play(0.5); await shot('0s3-close'); await play(8, { until: "G.player.lookP>0.3" }); await play(0.3); await shot('0s3b-nod'); await play(4.0); await shot('0s4-drawn-back');
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Posting')" }); await play(1.2); await shot('0s-clerk');
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('on the wells')" }); await play(1.2); await shot('0s2-posting'); await play(3, { tap: true, until: "!G.talking" }); await play(0.5); await shot('0s3-close'); await play(8, { until: "G.player.lookP>0.3" }); await play(0.3); await shot('0s3b-nod'); await play(4.0); await shot('0s4-drawn-back');
   log('to act one', await play(60, { tap: true, until: stageIs('patrol') }));
 }
 await stopAt('muster');
