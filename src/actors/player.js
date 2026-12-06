@@ -246,6 +246,9 @@ export class Player extends Char {
         else if (this.take('l', 0.2) && this.aT >= a.dur - 0.12) this.startAtk('l1');
       }
       if (this.state === 'atk' && this.aT >= a.dur) { this.state = 'loco'; this.stop(0.14); }
+      // (Owner, 6 Dec 2026: mid-combo when the heavy blow's tip came up, holding Heavy did nothing until the strike played out,
+      // which in the tip's slow motion was a long time.) While it is being taught, a held Heavy cuts a light strike off at once.
+      if (this.state === 'atk' && G.wantHeavy && I.heavy && this.controlEnabled && !a.heavy && this.st >= 8) { this.state = 'wind'; this.aT = 0; this.charge = 0; this.fullCue = false; this.trailOn = false; this.buf.a = ''; this.aim(); this.play(CL.hw, 0.12); }
       this.speedN = 0;
     } else if (S_ === 'wind') {
       this.vel.multiplyScalar(Math.exp(-12 * dt)); this.speedN = 0;

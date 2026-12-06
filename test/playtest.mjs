@@ -128,12 +128,12 @@ if (at('waystation')) { // real timing through the opening, so the shots catch i
   await play(4); await shot('0e-yard');
   await play(30, { until: "G.enemies.length" }); await play(1.7); await shot('0f-raiders');
   await play(30, { until: "G.extras[0].dead" }); await play(0.5); await shot('0g-guard-falls'); await play(0.7); await shot('0g2-he-starts-back');
-  await play(30, { until: "G.talking" }); await play(0.3); await shot('0g3-leave-him'); // the one who killed the guard has his blade up over the yard hand
-  await play(0.2, { tap: true }); await play(2.6); await shot('0g3b-drover-sees'); // over the drover's back, crouched by the cart's shafts
+  await play(30, { until: "(G.ui._full||'').includes('Leave')" }); await play(0.3); await shot('0g3-leave-him'); // the one who killed the guard has his blade up over the yard hand
+  await play(2.0); await play(2.6); await shot('0g3b-drover-sees'); // over the drover's back, crouched by the cart's shafts
   await play(1.9); await shot('0g3c-drover-goes');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('do.')" }); await play(0.8); await shot('0g4-hell-do'); // over him, peering across the cart
-  await play(0.3, { tap: true }); await play(1.6); await shot('0g4b-drover-hides');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('others')" }); await play(1.0); await shot('0g5-rope-him');
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('do.')" }); await play(0.8); await shot('0g4-hell-do'); // over him, peering across the cart
+  await play(1.8); await play(1.6); await shot('0g4b-drover-hides');
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('others')" }); await play(1.0); await shot('0g5-rope-him');
   await play(30, { tap: true, until: "!G.talking&&G.player.walk" }); await play(3.0); await shot('0h-walked-to-the-line');
   await play(30, { until: "G.player.lookP>0.2" }); for (const [t, n] of [[0.8, 'at-the-rope'], [1.5, 'the-line'], [2.2, 'the-sword'], [2.0, 'hands'], [1.6, 'he-decides']]) { await play(t); await shot('0h2-' + n); } // on his knees, taking it in, until he decides
   await play(30, { until: "G.player.noLayer" }); await play(0.33); await shot('0i-the-kick'); await play(0.5); await shot('0i2-down');
