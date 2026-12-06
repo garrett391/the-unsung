@@ -121,6 +121,7 @@ export class Enemy extends Char {
     if (this.state === 'air') { this.yv = Math.max(this.yv, 3.5); return 'hit'; }
     if (this.state === 'down') return 'hit';
     if (this.state === 'flee') return 'hit'; // one who has broken keeps running, cut or not
+    if (this.firm && this.state !== 'parried' && !a.crit) return 'hit'; // a lesson's foe (`firm`): strikes cut him but don't stop him, so his swing still comes (the waystation, owner, 6 Dec 2026)
     this.poise -= a.poise || 1;
     // A boss that was just staggered can't be chained into another one.
     if (this.type.boss && G.time < (this.armorT || 0) && this.state !== 'parried') { this.poise = Math.max(this.poise, 1); return 'hit'; }

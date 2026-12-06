@@ -986,7 +986,7 @@ stage('waystation', {
     // are taught, as things remembered). One raider comes for him while the others are still at the
     // goods; each skill, the first time he uses it, returns with a flash and its name. Once, not on a retry.
     if (!G.taughtWay) {
-      const foe = R[0]; for (const e of R) e.hold = e !== foe; foe.spare = true; foe.cd = 2.6; P.lock = foe; // (locked on to him for the player, this once: owner, 5 Dec 2026, the lock kept finding a raider the other way) // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
+      const foe = R[0]; for (const e of R) e.hold = e !== foe; foe.spare = true; foe.firm = true; foe.cd = 2.6; P.lock = foe; // (locked on to him for the player, this once: owner, 5 Dec 2026, the lock kept finding a raider the other way) // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
       const back = async (name, thought) => { SFX.learn(); ui.objective(''); ui.banner(name, 2.2); ui.hint(''); if (thought) ui.thought(thought, 4.5); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; G.slow = Math.max(G.slow, 0.5); shock(P.pos, 2, 0xffe2a0); await d.wait(1.1); P.flashCol = [1, 0.15, 0.1]; };
       // (Owner, 29 Nov 2026: the slowed tip came up the moment the sword was in his hand, before anyone had swung, so it read
       // as being told to roll before the fight had started.) Each tip now waits for the moment it is about. The objective
@@ -998,7 +998,8 @@ stage('waystation', {
       ui.objective('Remember how to get clear of a blade'); let swung = false, rHint = false, stepped = false; const t0 = G.time;
       const rollWatch = d.every(() => {
         if (!swung && foe.state === 'wind' && P.state !== 'roll') { swung = true; ui.tip(ROLL, rolled); } // the blade is coming
-        else if (!swung && !rHint && G.time - t0 > 12) { rHint = true; ui.hint(ROLL); } // (he has kept the raider from swinging at all)
+        else if (!swung && foe.state !== 'wind' && foe.state !== 'strike' && G.time - t0 > 6 && P.dist(foe) < 3.2 && foe.cd > 0.3) foe.cd = 0.3; // close and nothing coming yet: he swings now, so the tip's moment always comes
+        else if (!swung && !rHint && G.time - t0 > 12) { rHint = true; ui.hint(ROLL); } // (he has kept away from the raider altogether)
         if (P.state === 'back' && !stepped) { stepped = true; const s = 'That was a step back. To roll, hold a direction and press {d}'; if (G.focus) ui.tip(s, rolled); else ui.hint(s); } // (still slowed, if the blade is still coming)
       });
       await d.until(rolled); rollWatch(); await back('THE ROLL', 'I know this. ...My feet never forgot it.'); await d.wait(1.6); // (the thought is back, owner, 5 Dec 2026: the heavy blow's "And this" answers it; the audit had cut it, and a comment had swallowed the wait after it) the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
@@ -1010,12 +1011,12 @@ stage('waystation', {
       ui.objective('Remember how to end it in one blow'); let opened = false, hHint = false, struck = -9; const t1 = G.time; G.wantHeavy = true;
       const openWatch = d.every(() => {
         if (P.state === 'atk' || (P.buf.a === 'l' && G.time - P.buf.t < 0.3)) struck = G.time;
-        const open = (foe.state === 'recover' || foe.state === 'parried') && (P.state === 'loco' || P.state === 'parry') && P.dist(foe) < 4.5 && G.time - struck > 0.35;
+        const open = (foe.state === 'recover' || foe.state === 'parried') && (P.state === 'loco' || P.state === 'parry' || G.time - t1 > 5) && P.dist(foe) < 4.5 && (G.time - struck > 0.35 || G.time - t1 > 5); // (after 5 s it comes mid-combo too: a player who never stops striking never got it; G.wantHeavy turns a held Heavy into the wind-up as the strike ends)
         if (!opened && open && G.time - t1 > 2) { opened = true; if (P.buf.a === 'l') P.buf.a = ''; ui.tip(HEAVY, heaving); } // (not on top of the roll's banner and thought)
         else if (!opened && !hHint && G.time - t1 > 12) { hHint = true; ui.hint(HEAVY); }
       });
       await d.until(() => P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0); openWatch(); G.wantHeavy = false; await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
-      G.taughtWay = true; foe.spare = false; for (const e of R) e.hold = false; await d.wait(1.6); // (as above)
+      G.taughtWay = true; foe.spare = false; foe.firm = false; for (const e of R) e.hold = false; await d.wait(1.6); // (as above)
     }
     ui.objective('Drive the raiders out of the yard');
     await d.until(() => live() === 0); await d.wait(0.9);
