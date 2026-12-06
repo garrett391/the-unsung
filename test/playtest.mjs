@@ -246,7 +246,7 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   log('thrown back', await play(60, { act: D.parry, until: "G.cinematic" })); await play(60, { until: "G.stuck.length>0||" + free }); await play(0.3); await shot('0z10b-corin-knocks-it-down');
   await play(60, { tap: true, until: free });
   log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
-  await play(10.2); await shot('0z12-he-remembers'); await play(4.4); await shot('0z12b-nod'); await play(4.6); await shot('0z13-goes-down'); // (timed from Hale going down: passing lines type out in real time, faster than the bot plays, so their text can't be waited on)
+  await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(0.4); await shot('0z12b-nod'); await play(60, { until: "G.beat==='down'" }); await play(1.5); await shot('0z13-goes-down'); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
 await stopAt('picket');

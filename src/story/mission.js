@@ -1794,7 +1794,7 @@ stage('picket', {
     const dw = [0.75 - WELL[0], -44.4 - WELL[1]], dl = Math.hypot(...dw), wu = dw[0] / dl, wv = dw[1] / dl; // out from the well toward where he stands
     await turnTo(d, P, Math.atan2(-wu, -wv), 0.5);
     // he lays them down: close and low, cut as he bends
-    cam.hold(fr3(3.2, 1.0, -42.5), fr3(0.2, 0.45, -44.8), { lens: 0.85 });
+    cam.hold(fr3(0.75 - wv * 2.7 + wu * 0.5, 1.05, -44.4 + wu * 2.7 + wv * 0.5), fr3(0.15, 0.5, -44.75), { lens: 0.85 }); // (side on, from the north of the well: the buckler going down is in the shot, not behind him)
     P.state = 'cine'; P.play(C(1.6, [0.55, PZ.jg], [1.05, PZ.jg])); await d.wait(0.7);
     const kit = new T.Group(); G.prop(kit); carry.removeFromParent();
     const kb = buckler(), ks = shortSword(); kit.add(kb, ks); // the buckler propped on the well's footing against its wall, the sword leaning beside it
@@ -1817,8 +1817,8 @@ stage('picket', {
     await d.wait(0.6); lad.stop(0.5); await d.wait(0.5);
     const kn = [WELL[0] + wu * 2.35 + wv * 0.15, WELL[1] + wv * 2.35 - wu * 0.15]; lad.go(...fr(...kn), 1.1, Math.atan2(-wu, -wv)); await d.until(() => !lad.to); await d.wait(0.5);
     lad.play(C(1.4, [0, PZ.kneelBy], [0.7, PZ.kneelBy], [1.4, pose({ spine: [0.32], neck: [0.38], shR: [-0.8, 0, 0.12], elR: [-0.3] }, PZ.kneelBy)]), 0.6); // down, and a hand on its rim
-    { const f = lad.face, fx = Math.sin(f), fz = Math.cos(f), cand = [1, -1].map((k) => [lad.pos.x + fx * 1.55 + fz * 1.55 * k, lad.pos.z + fz * 1.55 - fx * 1.55 * k]), [cx, cz] = cand.sort((p, q) => Math.hypot(q[0] - P.pos.x, q[1] - P.pos.z) - Math.hypot(p[0] - P.pos.x, p[1] - P.pos.z))[0];
-      cam.hold([cx, L.height(cx, cz) + 0.95, cz], [lad.pos.x + fx * 0.3, lad.pos.y + 0.6, lad.pos.z + fz * 0.3], { lens: 0.85 }); } // three-quarter front, low, on the side away from the man: his face, and the buckler under his hand
+    { const f = lad.face, fx = Math.sin(f), fz = Math.cos(f), cand = [1, -1].map((k) => [lad.pos.x + fx * 0.9 + fz * 3.0 * k, lad.pos.z + fz * 0.9 - fx * 3.0 * k]), [cx, cz] = cand.sort((p, q) => Math.hypot(q[0] - P.pos.x, q[1] - P.pos.z) - Math.hypot(p[0] - P.pos.x, p[1] - P.pos.z))[0];
+      cam.hold([cx, L.height(cx, cz) + 0.9, cz], [lad.pos.x + fx * 0.45, lad.pos.y + 0.6, lad.pos.z + fz * 0.45], { lens: 0.7 }); } // in profile, low and off a little ahead, on the side away from the man: his face and the buckler under his hand (nearer, the camera stood in the well)
     await d.wait(2.2);
     await d.talk([['Corin', '...Then teach me javelins.'], [null, 0.7], ['Corin', "That's what killed him."]]);
     await d.wait(1.2);
@@ -1863,7 +1863,7 @@ stage('picket', {
     // The boy's go: he walks from where he watches to his mark, the corporal steps off the line between him and Hale if he is on it,
     // and the camera eases to the master's side. After it the boy goes back to watch as the corporal is handed back.
     const goes = async () => {
-      await d.wait(1.0); take(); // (the move's banner clears first) ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine');
+      await d.wait(1.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine'); // (the wait: the move's banner has faded first)
       const ax = MK[0], az = MK[1], dx = H.pos.x - ax, dz = H.pos.z - az, l = Math.hypot(dx, dz), t = clamp(((P.pos.x - ax) * dx + (P.pos.z - az) * dz) / (l * l), -0.3, 1.1), px = ax + dx * t, pz = az + dz * t, off = Math.hypot(P.pos.x - px, P.pos.z - pz);
       const walks = [runTo(d, Co, ...MK, 2.2, 3)];
       if (off < 2.6) { const nx = -dz / l, nz = dx / l; walks.push(stroll(d, px + nx * MS * 3.0, pz + nz * MS * 3.0, 2.0, 2.5)); } // (to the far side of the line from the camera, so he never stands in front of the boy)
@@ -1936,13 +1936,13 @@ stage('picket', {
     { const GRV = fr(-4.6, -52.4), to = Math.atan2(GRV[0] - Co.pos.x, GRV[1] - Co.pos.z), f0 = Co.face, df = wrap(to - f0), ox = Math.sin(to), oz = Math.cos(to);
       cam.hold([Co.pos.x + ox * 3.0 - oz * 1.1, Co.pos.y + 1.05, Co.pos.z + oz * 3.0 + ox * 1.1], [Co.pos.x, Co.pos.y + 0.85, Co.pos.z], { lens: 0.8 }); // in front of him as he comes round: his face
       await d.wait(0.6); await d.tween(1.8, (u) => { Co.face = wrap(f0 + df * u * u * (3 - 2 * u)); }); }
-    await d.wait(2.6);
-    cam.hold(...ots(Co, P, 1.3, 1.55), { lens: 0.85 }); await d.wait(1.4); P.lookP = 0.3; await d.wait(0.8); P.lookP = 0; await d.wait(1.0); // the corporal has seen it: a nod, and he lets him go
+    G.beat = 'grave'; await d.wait(2.6); // (G.beat: for the playtest's shots)
+    cam.hold(...ots(Co, P, 1.3, 1.55), { lens: 0.85 }); await d.wait(1.4); P.lookP = 0.3; G.beat = 'nod'; await d.wait(0.8); P.lookP = 0; await d.wait(1.0); // the corporal has seen it: a nod, and he lets him go
     // the boy goes back down for his bucket, and leaves him standing on the pan
     Co.setMode('cine'); runTo(d, Co, ...fr(2.6, -33.4), 1.4, 14).catch(() => {});
     { const [cx, cz] = fr(1.8, -40.5), dx = cx - P.pos.x, dz = cz - P.pos.z, l = Math.hypot(dx, dz), ux2 = dx / l, uz2 = dz / l;
       cam.hold([P.pos.x - ux2 * 4.6 + uz2 * 1.2, L.height(P.pos.x, P.pos.z) + 2.1, P.pos.z - uz2 * 4.6 - ux2 * 1.2], fr3(1.8, 0.9, -40.5), { lens: 0.75 }); }
-    await d.wait(5.0); ui.fade(1, 2.6); await d.wait(3.0);
+    G.beat = 'down'; await d.wait(5.0); ui.fade(1, 2.6); await d.wait(3.0);
   },
 });
 
@@ -2027,7 +2027,7 @@ stage('caravan', {
         await teach(d, 'RIPOSTE', 'Show Corin: turn his cut, and strike back', 'Tap {b} just as his sword lands, then strike ({l}) while he reels', () => rip);
         offR(); await settled(d, 1.2);
         // Corin's go: a slow cut at him, and the boy turns it
-        await d.wait(1.0); take(); // (the move's banner clears first) Co.setMode('cine'); Co.stop(0.2); P.lock = null;
+        await d.wait(1.6); take(); Co.setMode('cine'); Co.stop(0.2); P.lock = null; // (the wait: the move's banner has faded first)
         { const f = P.angleTo(Co), x = P.pos.x + Math.sin(f) * 2.1, z = P.pos.z + Math.cos(f) * 2.1; await runTo(d, Co, x, z, 2.0, 2); Co.face = Co.angleTo(P); P.face = P.angleTo(Co); }
         { const b = beside(P, Co, 4.4, 1.7); cam.shot(b[0], b[1], 0.8); } await banter(d, [[ME, "Your turn. I'll go slow."]]);
         P.state = 'cine'; P.cineTrail = true; P.play(C(1.15, [0.42, PZ.l1w], [0.64, PZ.l1s, 'o'], [0.82, PZ.l1f], [1.15, PZ.guard]), 0.2);
