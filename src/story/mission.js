@@ -2104,7 +2104,10 @@ stage('lesson', {
     await d.wait(0.2); P.stop(0.5); P.state = 'loco'; P.rig.wTip.parent.visible = true; await d.wait(0.6);
     // and steps off, and stands looking east, where the sun will come up and the boy will come from
     await stroll(d, ...fr(1.0, -42.75), 1.2, 3); await turnTo(d, P, PI / 2 + 0.15, 0.6);
-    cam.hold(tall ? fr3(-1.7, 1.95, -41.0) : fr3(-0.7, 1.75, -42.1), fr3(4.6, 1.0, -44.5), { lens: tall ? 0.95 : 0.75 }); // over his shoulder (upright: further back, or his back was the whole frame), east, as the boy comes in from the tents
+    // over his shoulder, east, as the boy comes in from the tents (upright: from further north, so he is the edge of a narrow frame
+    // and the boy's line is clear of him; straight behind, his back stood over the boy all the way in)
+    if (tall) cam.hold(fr3(-1.6, 2.0, -40.0), fr3(5.0, 0.95, -44.6), { lens: 1.05 });
+    else cam.hold(fr3(-0.7, 1.75, -42.1), fr3(4.6, 1.0, -44.5), { lens: 0.75 });
     lad.go(...fr(6.2, -44.6), 1.3); await d.until(() => !lad.to); lad.watch = P; await d.wait(0.6); // he sees him there, and slows
     lad.watch = null; lad.go(...fr(4.0, -44.6), 0.8, -PI / 2); await d.until(() => !lad.to); await d.wait(0.4);
     lad.lookP = 0.35; lad.lookY = 0.12; await d.wait(1.8); // and what is by the well: his brother's
