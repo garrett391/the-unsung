@@ -1967,6 +1967,8 @@ stage('picket', {
     KID(); await turnHead(boy, corp, 0.4, -0.18); no(boy); await d.wait(0.7); shove(); // up at his brother's face, shaking his head
     await pass(d, 'Corin', "Don't. Don't say it like it's done.");
     CORP(); turnHead(corp, P, 0.8); turnHead(boy, P, 0.7, -0.1); await d.wait(0.9); // and both of them look at him (owner: the line on the one who says it)
+    await pass(d, 'Corporal', 'You kept us alive on that rock.');
+    await d.wait(0.4);
     await pass(d, 'Corporal', 'Keep him alive.');
     HIM(); await d.wait(1.6); // then on him, and nothing, then:
     await pass(d, ME, '...As long as I can.');
