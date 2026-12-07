@@ -2096,9 +2096,9 @@ function teeFloor(d, tee, to, ms) {
     // as far from his lane as he is from his own, then sets off, so they come by each other in the middle on their own lanes
     // (the boy, waiting his turn, steps off as the man passes the tee). Waiting for the man to reach his lane had the boy leave the
     // side mark just as the man walked onto it.
-    const off = toS, away = Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.3 && !outer(off), past = () => !away || Math.hypot(off.pos.x - OUT[0], off.pos.z - OUT[1]) < 2.2;
+    const off = toS, away = Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.3 && !outer(off), clear = () => Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.0, past = () => clear() && (!away || Math.hypot(off.pos.x - OUT[0], off.pos.z - OUT[1]) < 2.2); // (clear: and never before the tee is a metre clear: the boy sets off at full pace while the man is still turning off it)
     const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK) : strollPath(d, toSide(P), sp, 8, 1.1, yieldK);
-    const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 6) : walkPath(d, Co, toTee(Co), 2.4));
+    const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 6, 1.3, yieldK) : walkPath(d, Co, toTee(Co), 2.4, yieldK)); // (both slow if they close: on their lanes they never do)
     try { await Promise.all([sideWalk, teeWalk]); }
     finally { glance(); P.lookY = 0; }
     await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
