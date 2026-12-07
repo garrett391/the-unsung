@@ -2078,11 +2078,17 @@ function walkPath(d, c, pts, sp, pace, max = 8, ahead = 1.1) { const t0 = G.time
 function teeFloor(d, tee, to, ms) {
   const P = G.player, tl = Math.hypot(to[0] - tee[0], to[1] - tee[1]) || 1, ux = (to[0] - tee[0]) / tl, uz = (to[1] - tee[1]) / tl, fx = -uz * ms, fz = ux * ms;
   const at = (u, f) => [tee[0] + ux * u + fx * f, tee[1] + uz * u + fz * f], loc = (c) => { const dx = c.pos.x - tee[0], dz = c.pos.z - tee[1]; return [dx * ux + dz * uz, dx * fx + dz * fz]; };
-  const SIDE = at(-2.4, 2.6), WATCH = at(Math.min(1.6, tl * 0.4), 0.6);
+  // the side mark, and the two lanes between it and the tee (see below): the first of a few places where the mark and the lanes
+  // are clear of props (at the picket's fire the first choice stood in the stores, and he never got to it)
+  const lanes = (su, sf) => { const l = Math.hypot(su, sf), du = su / l, df = sf / l, nu = df, nf = -du, k = nu > 0 ? 1.2 : -1.2; // (n: across the way between them, toward the partner)
+    return { s: [su, sf], i: [su / 2 + nu * k, sf / 2 + nf * k], o: [su / 2 - nu * k, sf / 2 - nf * k] }; };
+  const free = ([u, f], m = 0.75) => { const [x, z] = at(u, f); return OBSTACLES.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + m); };
+  const pick = [[-2.4, 2.6], [-3.0, 1.9], [-1.8, 3.2], [-3.4, 1.2], [-2.4, 3.4], [-1.2, 3.6]].map((c) => lanes(...c)).find((c) => free(c.s, 0.9) && free(c.i) && free(c.o)) || lanes(-2.4, 2.6);
+  const SIDE = at(...pick.s), WATCH = at(Math.min(1.6, tl * 0.4), 0.6);
   // Two lanes between the tee and the side mark, side by side and 1.5 m apart, as two people pass in a corridor: the one going to
   // the tee keeps to the partner's side of the straight line, the one going to the side mark to the other (2.4 m apart at their
   // corners, and walked with a short look ahead so they keep to them: at 1.5 m, cutting the corners, they brushed shoulders).
-  const IN = at(-0.32, 2.12), OUT = at(-2.08, 0.48), outer = (c) => loc(c)[1] >= 1.6 && loc(c)[0] > -1.4; // (outer: already out on the far side, by the tee-goer's lane)
+  const IN = at(...pick.i), OUT = at(...pick.o), outer = (c) => loc(c)[1] >= 1.6 && loc(c)[0] > -1.4; // (outer: already out on the far side, by the tee-goer's lane)
   const toTee = (c) => [[c.pos.x, c.pos.z], IN, tee];
   const toSide = (c) => outer(c) ? [[c.pos.x, c.pos.z], at(-1.0, Math.max(loc(c)[1], 3.8)), SIDE] /* round outside the other's lane */ : [[c.pos.x, c.pos.z], OUT, SIDE];
   const face = (c, t) => { const [x, z] = Array.isArray(t) ? t : [t.pos.x, t.pos.z]; return Math.atan2(x - c.pos.x, z - c.pos.z); };
@@ -2805,7 +2811,7 @@ stage('tracks', {
       // Corin's go: the first one doesn't move him; leaning into it, the second does
       take(); P.lock = null; master(B); await FL.swap(P, Co, B); P.face = P.angleTo(Co); // he steps off the tee and the boy up onto it
       { const f = B.angleTo(Co), x = B.pos.x + Math.sin(f) * 1.9, z = B.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 2.0, 3); Co.face = Co.angleTo(B); } // and in to shield's reach
-      cam.shot(...beside(Co, B, 4.6, 1.7, MS)); await banter(d, [[CPL, 'Your turn.']]);
+      cam.shot(...beside(Co, B, 4.6, 1.7)); await banter(d, [[CPL, 'Your turn.']]); // (free to pick its clear side: kept to the master's, a log filled the foreground)
       const shove = async (k) => { Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.f1, 0.05); await d.wait(0.17);
         if (k) B.takeHit(ATK.f1, Co, 0); else { SFX.clang(); B.vel.addScaledVector(Co.fwd(new T.Vector3()), 1.1); B.recoil = 1; } await d.wait(0.5); Co.stop(0.25); };
       await shove(false); await d.wait(0.4);
@@ -2821,7 +2827,7 @@ stage('tracks', {
       // Corin's go: Hale is too big for him to lift
       master(Hm); await FL.swap(P, Co, Hm); P.face = P.angleTo(Co);
       { const f = Hm.angleTo(Co), x = Hm.pos.x + Math.sin(f) * 1.9, z = Hm.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 2.0, 3); Co.face = Co.angleTo(Hm); }
-      cam.shot(...beside(Co, Hm, 4.6, 1.7, MS)); await banter(d, [['Hale', "...I didn't ask for this."], [CPL, 'Your turn.']]);
+      cam.shot(...beside(Co, Hm, 4.6, 1.7)); await banter(d, [['Hale', "...I didn't ask for this."], [CPL, 'Your turn.']]);
       Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.l2, 0.06); SFX.swing(1.1); await d.wait(0.3); Co.play(CL.f2, 0.06); SFX.swing(0.85); await d.wait(0.23);
       Hm.takeHit({ dmg: 0, knock: 3, poise: 9, stop: 0.06 }, Co, 0); await d.wait(0.6); Co.stop(0.25); await d.wait(0.5);
       await banter(d, [['Hale', "You'll want to grow a bit first."], ['Corin', '...I will.', 1.6]]);
