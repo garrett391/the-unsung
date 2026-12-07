@@ -2070,7 +2070,7 @@ function walkPath(d, c, pts, sp, pace, max = 8, ahead = 1.1) { const t0 = G.time
   const aim = () => { let bi = 0, bt = 0, bd = Infinity; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, t = clamp(((c.pos.x - ax) * vx + (c.pos.z - az) * vz) / l2, 0, 1), dd = Math.hypot(ax + vx * t - c.pos.x, az + vz * t - c.pos.z); if (dd < bd) { bd = dd; bi = i; bt = t; } }
     let left = ahead, i = bi, t = bt; while (i < pts.length - 1) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az) || 1e-3, r = (1 - t) * l; if (r >= left) { const k = t + left / l; return [ax + (bx - ax) * k, az + (bz - az) * k]; } left -= r; i++; t = 0; } return [ex, ez]; };
   const stop = d.every(() => { const [x, z] = aim(), dx = x - c.pos.x, dz = z - c.pos.z, l = Math.hypot(dx, dz) || 1e-3, e = Math.hypot(ex - c.pos.x, ez - c.pos.z); if (e < 0.15) { c.vel.set(0, 0, 0); return; } const v = sp * Math.min(1, e / 0.5) * (pace ? pace() : 1); c.face = Math.atan2(dx, dz); c.vel.set((dx / l) * v, 0, (dz / l) * v); });
-  return d.until(() => Math.hypot(ex - c.pos.x, ez - c.pos.z) < 0.2 || G.time - t0 > max).then(() => { stop(); c.vel.set(0, 0, 0); }, (err) => { stop(); c.vel.set(0, 0, 0); throw err; }); }
+  return d.until(() => c.walkCut || Math.hypot(ex - c.pos.x, ez - c.pos.z) < 0.2 || G.time - t0 > max).then(() => { stop(); c.vel.set(0, 0, 0); }, (err) => { stop(); c.vel.set(0, 0, 0); throw err; }); }
 // tee: [x, z]; to: [x, z] down the line it faces (the partner); ms: the side of that line the camera is on (beside()'s `s`).
 // Returns at(u, f) (u along the line toward the partner, f across it away from the camera), loc(fig), SIDE, WATCH, and
 // swap(toSide, toTee, faceTee): the two (the player and G.corin, either way round) change places; the one on the tee ends facing
@@ -2104,6 +2104,16 @@ function teeFloor(d, tee, to, ms) {
     const o = OBSTACLES.reduce((b, q) => (!b || Math.hypot(q.x - here[0], q.z - here[1]) - q.r < Math.hypot(b.x - here[0], b.z - here[1]) - b.r ? q : b), null);
     if (o) { const dx = here[0] - o.x, dz = here[1] - o.z, l = Math.hypot(dx, dz) || 1, st = [here[0] + (dx / l) * 1.2, here[1] + (dz / l) * 1.2]; for (const w of [...ways]) ways.push([here, st, ...w.slice(1)]); }
     return ways.find(clearWay) || ways[0]; };
+  // A walk that notices when it is stuck (hardly moved for most of a second while it means to move: pushed against something the
+  // check before it set off did not foresee, like someone walking back to his mark) and sets off again from where it is, by
+  // whatever way is clear from there (the way back to the side mark looks again, and if need be steps back off the nearest prop).
+  const go = async (c, path, sp, pace) => { const P = G.player;
+    for (let k = 0; k < 3; k++) {
+      let last = [c.pos.x, c.pos.z], lt = G.time, cut = false;
+      const watch = d.every(() => { if (Math.hypot(c.pos.x - last[0], c.pos.z - last[1]) > 0.25) { last = [c.pos.x, c.pos.z]; lt = G.time; } else if (G.time - lt > 0.9 && (!pace || pace() > 0.5) && !cut) { cut = true; if (c === P) P.walk = null; else c.walkCut = true; } else if (pace && pace() <= 0.5) lt = G.time; });
+      try { await (c === P ? strollPath(d, path(), sp, 9, 0.55, pace) : walkPath(d, c, path(), sp, pace, 9, 0.55)); } finally { watch(); c.walkCut = false; }
+      if (!cut) return; if (G.drill) G.drill.replans = (G.drill.replans || 0) + 1;
+    } };
   const face = (c, t) => { const [x, z] = Array.isArray(t) ? t : [t.pos.x, t.pos.z]; return Math.atan2(x - c.pos.x, z - c.pos.z); };
   const swap = async (toS, toT, faceTee = to) => {
     // (he gives way only to someone moving: given way to the boy standing on the tee, the man crawled until he ran out of time)
@@ -2121,8 +2131,8 @@ function teeFloor(d, tee, to, ms) {
     // and he steps up to the head of his lane (IN, 2 m short of the tee) at once, and waits there until the tee is a metre clear:
     // both lanes start and end at the two marks, so leaving the side mark late had him meet the other arriving at it
     const onDeck = (c, k = giveTo(toS)) => () => Math.hypot(c.pos.x - tee[0], c.pos.z - tee[1]) < 2.2 && !clear() ? 0 : k();
-    const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK, 8, 0.55) : strollPath(d, toSide(P), sp, 8, 0.55, yieldK);
-    const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 9, 0.55, onDeck(P)) : walkPath(d, Co, toTee(Co), 2.4, onDeck(Co), 10, 0.55)); // (both slow if they close)
+    const sideWalk = go(man ? Co : P, () => toSide(man ? Co : P), man ? 2.4 : sp, yieldK);
+    const teeWalk = d.until(past).then(() => go(toT, () => toTee(toT), toT === P ? 2.3 : 2.4, onDeck(toT))); // (both slow if they close)
     try { await Promise.all([sideWalk, teeWalk]); rec.end = [loc(P), loc(Co)].map((q) => q.map((v) => +v.toFixed(1))); rec.side = pick.s; } // (for the tests: where they ended up)
     finally { glance(); P.lookY = 0; }
     await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
