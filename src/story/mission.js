@@ -2810,6 +2810,7 @@ stage('tracks', {
       G.spar = true; G.blunt = true; G.freezeAI = true;
       // one tee for the drill (teeFloor), facing the two partners: he shows each move from it and the boy steps up into his place
       const TEE = fr(3.9, -37.6), TO = fr(1.15, -38.0), MS = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: TO[0], z: TO[1] } }, 7.5, 2.2).s, FL = teeFloor(d, TEE, TO, MS);
+      const homed = (e) => { const t1 = G.time; return d.until(() => !e.home || Math.hypot(e.pos.x - e.home[0], e.pos.z - e.home[1]) < 0.4 || G.time - t1 > 5); }; // (a partner thrown by the last move walks back to his mark before the boy's go: stepping in to him off the line wedged the boy against a prop on the way back)
       const master = (who) => cam.shot(...beside({ pos: { x: TEE[0], z: TEE[1] } }, who, 7.5, 2.2, MS), 0.9);
       const Co = G.corin; Co.wear('lad', 0.86); Co.setVisible(true); Co.place(...FL.SIDE, 0); Co.face = Math.atan2(FL.WATCH[0] - Co.pos.x, FL.WATCH[1] - Co.pos.z); Co.setMode('idle');
       const B = drillWith('drillshield', 'BRANN', { ...TYPES.drillshield.look, skin: 0xb98a66, hair: 0x1e1814 }, 0.96, fr(1.3, -36.4), 0), Hm = drillWith('drillman', 'HALE', { ...TYPES.drillman.look, hair: 0x4a3424 }, 1.0, fr(1.0, -39.6), 0);
@@ -2824,7 +2825,7 @@ stage('tracks', {
       await teach(d, 'SHIELD BASH', 'Show Corin: go through a shield', 'Strike ({l}), then heavy ({h}) straight after', () => bashed);
       await settled(d, 1.2); { const t1 = G.time; await d.until(() => B.state === 'chase' || B.state === 'circle' || G.time - t1 > 3); }
       // Corin's go: the first one doesn't move him; leaning into it, the second does
-      take(); P.lock = null; master(B); await FL.swap(P, Co, B); P.face = P.angleTo(Co); // he steps off the tee and the boy up onto it
+      take(); P.lock = null; master(B); await homed(B); await FL.swap(P, Co, B); P.face = P.angleTo(Co); // he steps off the tee and the boy up onto it
       { const f = B.angleTo(Co), x = B.pos.x + Math.sin(f) * 1.9, z = B.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 2.0, 3); Co.face = Co.angleTo(B); } // and in to shield's reach
       cam.shot(...beside(Co, B, 4.6, 1.7)); await banter(d, [[CPL, 'Your turn.']]); // (free to pick its clear side: kept to the master's, a log filled the foreground)
       const shove = async (k) => { Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.f1, 0.05); await d.wait(0.17);
@@ -2840,7 +2841,7 @@ stage('tracks', {
       { const t1 = G.time; await d.until(() => Hm.state === 'chase' || Hm.state === 'circle' || G.time - t1 > 4); } await settled(d, 1.2);
       take(); P.lock = null;
       // Corin's go: Hale is too big for him to lift
-      master(Hm); await FL.swap(P, Co, Hm); P.face = P.angleTo(Co);
+      master(Hm); await homed(Hm); await FL.swap(P, Co, Hm); P.face = P.angleTo(Co);
       { const f = Hm.angleTo(Co), x = Hm.pos.x + Math.sin(f) * 1.9, z = Hm.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 2.0, 3); Co.face = Co.angleTo(Hm); }
       cam.shot(...beside(Co, Hm, 4.6, 1.7)); await banter(d, [['Hale', "...I didn't ask for this."], [CPL, 'Your turn.']]);
       Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.l2, 0.06); SFX.swing(1.1); await d.wait(0.3); Co.play(CL.f2, 0.06); SFX.swing(0.85); await d.wait(0.23);
