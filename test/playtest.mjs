@@ -225,17 +225,17 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   await play(20, { tap: true, until: "(G.ui._full||'').includes('Keep him alive')" }); await play(0.6); await shot('0z3b-asked');
   await play(20, { tap: true, until: "(G.ui._full||'').includes('want you to get up')" }); await play(0.6); await shot('0z3c-get-up');
   await play(4.0); await shot('0z3d-his-hand'); await play(3.2); await shot('0z3e-gone'); await play(3.0); await shot('0z3e2-bowed'); await play(7); await shot('0z3f-they-stand');
-  await play(30, { until: dtxt('/yours now/') }); await play(0.6); await shot('0z4a-the-grave');
-  await play(30, { tap: true, until: "!G.talking&&G.player.pos.z<-200" }); await play(4.5); await shot('0z4b-on-the-crest');
+  await play(30, { until: "(G.ui._full||'').includes('yours now')" }); await play(0.6); await shot('0z4a-the-grave');
+  await play(30, { until: "(G.ui._full||'').includes('asking for anything')" }); await play(30, { until: "G.player.pos.z<-200" }); await play(4.5); await shot('0z4b-on-the-crest');
   await play(30, { until: "G.player.controlEnabled" }); await play(0.5); await shot('0z4-morning');
-  log('to the boy', await walk([[2.6, -33], [3, -28], [6, -20], [8.6, -13.2]], "G.cinematic")); await play(40, { until: "G.talking" }); await play(1.0); await shot('0z5-beside-him');
-  await play(30, { tap: true, until: dtxt('/^He was/') }); await play(0.6); await shot('0z6-he-was');
-  await play(30, { tap: true, until: dtxt('/sunrise/') }); await play(0.6); await shot('0z6b-water'); await play(3.5); await shot('0z6c-alone');
+  log('to the boy', await walk([[2.6, -33], [3, -28], [6, -20], [8.6, -13.2]], "G.cinematic")); await play(40, { until: "(G.ui._full||'').includes('keep me alive')" }); await play(1.0); await shot('0z5-beside-him');
+  await play(30, { until: "(G.ui._full||'').includes('He was.')" }); await play(0.6); await shot('0z6-he-was');
+  await play(30, { until: "(G.ui._full||'').includes('water at sunrise')" }); await play(0.6); await shot('0z6b-water'); await play(3.5); await shot('0z6c-alone');
   // the next sunrise: he brings the buckler from the grave to the well and the boy finds it; they walk out past the stakes in play,
   // Hale and Brann get up from the fire and follow; then the javelin drill on the pan (the bot does each move), and the boy remembers
   await play(60, { tap: true, until: "G.extras.some(e=>e.type.name==='HALE')" }); log('sunrise', await play(60, { until: "G.beat==='lay'" })); await play(0.9); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
-  await play(60, { until: "G.talking&&" + dtxt('/promised/') }); await play(0.8); await shot('0z7a-promised');
-  await play(60, { tap: true, until: "G.talking&&" + dtxt('/javelins/') }); await play(0.8); await shot('0z7b-javelins');
+  await play(60, { until: "(G.ui._full||'').includes('promised')" }); await play(0.8); await shot('0z7a-promised');
+  await play(60, { until: "(G.ui._full||'').includes('teach me javelins')" }); await play(0.8); await shot('0z7b-javelins');
   await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0z7c-out');
   log('past the fire', await walk([[2.4, -38.5], [2.6, -35.2]], "G.cinematic")); await play(1.5); await shot('0z7d-they-follow');
   log('the pan', await walk([[2.8, -32.5], [3.2, -28.5]], "G.cinematic")); await play(60, { until: "G.player.controlEnabled&&G.enemies.length>0" }); await play(0.6); await page.waitForTimeout(1500); await shot('0z8-the-pan');

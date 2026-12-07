@@ -1877,7 +1877,7 @@ stage('picket', {
     // ---- Direction (owner, 4 Dec 2026: the picket was long, clicky and chattering, and didn't mourn; "say more with less").
     // Nobody passes a remark tonight or this morning: the company are people here by what they do (Hale's head follows him in,
     // Brann won't look up, Wren on her knees at her hands). The corporal says four things. He dies on screen, without a word: the
-    // music goes out, there is only the fire, and the men round it get up one at a time. All lines are drafts.
+    // music goes out, there is only the fire, and the men round it get up one at a time.
     const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); L.marker(null); ui.hideDialogue(); };
     const give = () => { G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; cam.behind(); P.controlEnabled = true; };
     const sit = (look, x, z, scale, name, kind, turn, seed) => { const e = new Extra(look, ...fr(x, z), toFire(x, z) + turn, { scale, name }); e.unbound = true; e.play(C(0.1, [0, SEAT(scale, kind)]), 0.01); e.live = { k: 0.7, seed }; return e; };
@@ -1973,7 +1973,8 @@ stage('picket', {
     L.front.camp({ grave: true }); camp(d, 'day'); // the camp goes about its morning, and nobody says anything to him
     { const [a, b] = GR(0.5, -2.0), [c, e] = GR(-0.4, 1.2); cam.shot(fr3(a, 0.5, b), fr3(c, 1.1, e), 0, { lens: 0.8 }); cam.shot(fr3(a, 0.62, b), fr3(c, 1.15, e), 12, { lens: 0.76 }); } // low, past the cairn and his helm, up at the two of them
     ui.fade(0, 2.6); await d.wait(4.0);
-    await d.talk([['Sergeant', "The boy's yours now."], [null, 1.0], [ME, "I don't know what I can give him."], ['Sergeant', "He isn't asking for anything."]]);
+    // (owner, 6 Dec 2026: nothing after the death waits for a tap, as nothing before it does)
+    await pass(d, 'Sergeant', "The boy's yours now."); await d.wait(1.0); await pass(d, ME, "I don't know what I can give him."); await pass(d, 'Sergeant', "He isn't asking for anything.");
     // he doesn't say where: he looks, and we see
     await d.wait(0.6); sg.lookP = -0.05; sg.faceTo = sg.angleTo(kid); await d.wait(1.4);
     cam.shot(fr3(0.5, 4.2, -46.0), eye(kid, 0.5), 0, { lens: 0.26 }); cam.shot(fr3(0.5, 4.2, -46.0), eye(kid, 0.6), 6, { lens: 0.24 }); // on the long lens, up through the camp to a small figure on the crest
@@ -1990,13 +1991,13 @@ stage('picket', {
     const rear = () => [MX - ux * 6.5, Math.max(L.height(MX - ux * 6.5, MZ - uz * 6.5), MY) + 1.9, MZ - uz * 6.5], ahead = [MX + ux * 30, rear()[1] - 2.6, MZ + uz * 30]; // behind the two of them, along the line to the beacon
     cam.shot(rear(), ahead, 0, { lens: 1.0 }); { const b = rear(); cam.shot([b[0] - ux * 0.9, b[1] + 0.15, b[2] - uz * 0.9], ahead, 14, { lens: 1.0 }); } // two small figures, and the fire his brother died to keep lit
     await d.wait(3.0);
-    await d.talk([['Corin', "He said you'd keep me alive. He didn't say I had to like it."], [ME, "You don't have to."]]);
+    await pass(d, 'Corin', "He said you'd keep me alive. He didn't say I had to like it."); await pass(d, ME, "You don't have to.");
     await d.wait(2.4);
-    await d.talk([['Corin', '...He was better than you.'], [null, 0.8], [ME, 'He was.']]);
+    await pass(d, 'Corin', '...He was better than you.'); await d.wait(0.8); await pass(d, ME, 'He was.');
     await d.wait(3.0);
     kid.live = null; kid.stop(1.0); await d.wait(1.2); kid.watch = null; kid.faceTo = kid.angleTo(P); await d.wait(0.8); // up, and he looks down at him at last
     cam.shot(...ots(kid, P, 1.25, 0.9), 0, { lens: 0.85 });
-    await d.talk([['Corin', "I fetch the water at sunrise. If you want any, be up."]]);
+    await pass(d, 'Corin', "I fetch the water at sunrise. If you want any, be up.");
     kid.go(...fr(6.0, -24.0), 1.3); { const b = rear(); cam.shot([b[0] - ux * 2.5, b[1] + 0.6, b[2] - uz * 2.5], ahead, 0, { lens: 1.0 }); } // and goes down to the camp, and leaves him sitting there
     await d.wait(4.5); stopMusic(5); ui.fade(1, 2.4); await d.wait(2.8); P.noLayer = false; P.state = 'loco'; // (his brother's music goes out with the scene: the next sunrise opens on the wind)
 
@@ -2045,7 +2046,7 @@ stage('picket', {
     lad.lookP = 0.35; lad.lookY = 0.12; await d.wait(1.8); // and what is by the well: his brother's
     lad.lookP = 0; lad.lookY = 0; lad.watch = P; await d.wait(0.9);
     cam.hold(...ots(lad, P, 1.25, 1.55), { lens: 0.85 }); await d.wait(0.6); // the man, over the boy's shoulder: he speaks first
-    await d.talk([[ME, "I promised your brother I'd keep you alive as long as I could."], [null, 0.9], [ME, '...You need to learn.']]);
+    await pass(d, ME, "I promised your brother I'd keep you alive as long as I could."); await d.wait(0.9); await pass(d, ME, '...You need to learn.');
     // the boy puts his bucket down, goes to the buckler and kneels to it
     cam.hold(...ots(P, lad, 1.7, 1.0), { lens: 0.85 }); lad.watch = null;
     lad.play(C(1.3, [0.5, PZ.jg], [0.8, PZ.jg])); await d.wait(0.65);
@@ -2056,7 +2057,7 @@ stage('picket', {
     { const f = lad.face, fx = Math.sin(f), fz = Math.cos(f), cand = [1, -1].map((k) => [lad.pos.x + fx * 0.9 + fz * 3.0 * k, lad.pos.z + fz * 0.9 - fx * 3.0 * k]), [cx, cz] = cand.sort((p, q) => Math.hypot(q[0] - P.pos.x, q[1] - P.pos.z) - Math.hypot(p[0] - P.pos.x, p[1] - P.pos.z))[0];
       cam.hold([cx, L.height(cx, cz) + 0.9, cz], [lad.pos.x + fx * 0.45, lad.pos.y + 0.6, lad.pos.z + fz * 0.45], { lens: 0.7 }); } // in profile, low and off a little ahead, on the side away from the man: his face and the buckler under his hand (nearer, the camera stood in the well)
     await d.wait(2.2);
-    await d.talk([['Corin', '...Then teach me javelins.'], [null, 0.7], ['Corin', "That's what killed him."]]);
+    await pass(d, 'Corin', '...Then teach me javelins.'); await d.wait(0.7); await pass(d, 'Corin', "That's what killed him.");
     await d.wait(1.2);
     // he takes them up himself
     lad.play(C(0.9, [0.5, PZ.jg]), 0.4); await d.wait(0.55); kit.removeFromParent(); lad.rig.wTip.parent.visible = true; lad.rig.J.shield.visible = true;
@@ -2295,7 +2296,7 @@ stage('caravan', {
         s0.place(...fr(gx + 1.05, gz + 0.1), -PI / 2 + 0.25); s0.play(C(0.1, [0, PZ.kneelBy]), 0.01); s0.lookP = 0.25;
         P.setVisible(true); P.place(...fr(gx + 3.4, gz + 2.3), 0); P.face = P.angleTo(s0); P.calm = true;
         cam.hold(fr3(gx + 0.4, 0.9, gz + 3.6), fr3(gx + 0.5, 0.55, gz), { lens: 0.85 }); await d.wait(3.6);
-        await d.talk([['Sergeant', "His sword's with the boy now. ...I put an edge on it for him."]]); // (draft)
+        await d.talk([['Sergeant', "His sword's with the boy now. ...I put an edge on it for him."]]);
         await d.wait(2.2); ui.fade(1, 1.4); await d.wait(1.6); s0.dispose(); G.extras.splice(G.extras.indexOf(s0), 1); P.place(...fr(2.2, -36.0), 0); }
       const sgt = new Extra(TYPES.sergeant.look, ...fr(0.9, -38.4), 0, { scale: TYPES.sergeant.scale }); sgt.watch = P; P.face = P.angleTo(sgt);
       S = squad([[...fr(4.6, -35.6), -2.4], [...fr(-0.8, -35.0), 2.6], [...fr(3.8, -33.8), -2.8], [...fr(3.7, -42.9), 2.6]]);
