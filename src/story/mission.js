@@ -1837,8 +1837,8 @@ const FLAT = C(0.8, [0.08, PZ.hit, 'o'], [0.4, PZ.d1], [0.8, PZ.down, 'i']), UPA
 // On a phone held upright (about 35° across) two figures far apart don't fit side by side: the middle of the frame was the empty
 // ground between them. There the camera goes behind `a` and a little to the side, and looks down the line past him at `b`, the two
 // in depth (owner, 6 Dec 2026: people cut off on phones).
-const beside = (a, b, dist = 6.5, h = 2.0, only = 0) => {
-  const L = G.level, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, deep = innerWidth < innerHeight && l / 2 > dist * 0.2;
+const beside = (a, b, dist = 6.5, h = 2.0, only = 0, wide = false) => { // (wide: as on a wide screen whatever the screen: to decide a side of the line, not to frame a shot)
+  const L = G.level, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, deep = !wide && innerWidth < innerHeight && l / 2 > dist * 0.2;
   const mx = deep ? a.pos.x + ux * l * 0.55 : (a.pos.x + b.pos.x) / 2, mz = deep ? a.pos.z + uz * l * 0.55 : (a.pos.z + b.pos.z) / 2, my = L.height(mx, mz) + 1.0;
   let best = null, bs = -1e9;
   for (const s of only ? [only] : [1, -1]) for (const k of [1, 0.72]) {
@@ -2135,7 +2135,7 @@ function teeFloor(d, tee, to, ms) {
     // as far from his lane as he is from his own, then sets off, so they come by each other in the middle on their own lanes
     // (the boy, waiting his turn, steps off as the man passes the tee). Waiting for the man to reach his lane had the boy leave the
     // side mark just as the man walked onto it.
-    const off = toS, away = Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.3 && !outer(off), clear = () => Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.0, past = () => !away || Math.hypot(off.pos.x - OUT[0], off.pos.z - OUT[1]) < 2.2;
+    const off = toS, away = Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.3 && !outer(off), clear = () => Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.0, t0 = G.time, past = () => !away || Math.hypot(off.pos.x - OUT[0], off.pos.z - OUT[1]) < 2.2 || Math.hypot(off.pos.x - SIDE[0], off.pos.z - SIDE[1]) < 3.2 || G.time - t0 > 5; // (or he is nearly at the side mark, by whatever way: waiting for him to pass a point his way did not go by, the boy stood on the mark and the man pressed against him for ever)
     // and he steps up to the head of his lane (IN, 2 m short of the tee) at once, and waits there until the tee is a metre clear:
     // both lanes start and end at the two marks, so leaving the side mark late had him meet the other arriving at it
     const onDeck = (c, k = giveTo(toS)) => () => Math.hypot(c.pos.x - tee[0], c.pos.z - tee[1]) < 2.2 && !clear() ? 0 : k();
@@ -2265,7 +2265,7 @@ stage('lesson', {
     // ---- on the pan. The two who will be partners swap for the drill's figures behind the cut (the same looks, standing where they stood).
     // One tee for the drill (teeFloor): the man shows each move from it, and the boy steps up into the place he has just left.
     const HM = fr(4.6, -19.0), TEE = fr(2.2, -26.6);
-    const MSH = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the tee and Hale's mark, and every shot of the drill on that side
+    const MSH = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4, 0, true).s; // the master (MS: its side as on a wide screen: an upright phone's master is from behind him, and its side put the watcher in the foreground): side on to the tee and Hale's mark, and every shot of the drill on that side
     const FL = teeFloor(d, TEE, HM, MS), { at, loc, SIDE, WATCH } = FL, fx = at(0, 1)[0] - TEE[0], fz = at(0, 1)[1] - TEE[1]; // (fx, fz: across the line, away from the camera)
     const H = drillWith('drill', 'HALE', HALE, 1.0, [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
@@ -2827,7 +2827,7 @@ stage('tracks', {
       kid.setVisible(false); sgt.watch = null; sgt.place(...fr(7.4, -33.6), 0); sgt.watch = P; L.setSky('dawn'); L.setDawn(0); // (behind the black: the sun is never moved in view)
       G.spar = true; G.blunt = true; G.freezeAI = true;
       // one tee for the drill (teeFloor), facing the two partners: he shows each move from it and the boy steps up into his place
-      const TEE = fr(3.9, -37.6), TO = fr(1.15, -38.0), MS = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: TO[0], z: TO[1] } }, 7.5, 2.2).s, FL = teeFloor(d, TEE, TO, MS);
+      const TEE = fr(3.9, -37.6), TO = fr(1.15, -38.0), MS = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: TO[0], z: TO[1] } }, 7.5, 2.2, 0, true).s, FL = teeFloor(d, TEE, TO, MS);
       const homed = (e) => { const t1 = G.time; return d.until(() => !e.home || Math.hypot(e.pos.x - e.home[0], e.pos.z - e.home[1]) < 0.4 || G.time - t1 > 5); }; // (a partner thrown by the last move walks back to his mark before the boy's go: stepping in to him off the line wedged the boy against a prop on the way back)
       const master = (who) => cam.shot(...beside({ pos: { x: TEE[0], z: TEE[1] } }, who, 7.5, 2.2, MS), 0.9);
       const Co = G.corin; Co.wear('lad', 0.86); Co.setVisible(true); Co.place(...FL.SIDE, 0); Co.face = Math.atan2(FL.WATCH[0] - Co.pos.x, FL.WATCH[1] - Co.pos.z); Co.setMode('idle');
