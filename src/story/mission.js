@@ -189,6 +189,18 @@ async function chores(d, e, steps) { const me = (e.chore = {});
     else { e.work = s[1] ? { kind: s[1], t0: G.time } : null; await d.wait(s[2]); } } }
 const unchore = (e) => { e.chore = null; e.work = null; e.unbound = false; if (e.held) e.held.visible = false; };
 async function stroll(d, x, z, sp, max = 8) { const P = G.player, w = (P.walk = { x, z, sp }), t0 = G.time; await d.until(() => P.walk !== w || Math.hypot(P.pos.x - x, P.pos.z - z) < 0.2 || G.time - t0 > max); if (P.walk === w) P.walk = null; }
+// The same along a line of points [[x, z], ...], in one smooth walk: he heads for a point `ahead` metres on along the line from
+// wherever he is on it, so he rounds its corners in a curve and never stops at one (owner, 6 Dec 2026: two strolls in a row
+// made a square turn halfway).
+async function strollPath(d, pts, sp, max = 12, ahead = 1.3) {
+  const P = G.player, w = (P.walk = { x: pts[0][0], z: pts[0][1], sp }), t0 = G.time, [ex, ez] = pts[pts.length - 1];
+  const carrot = () => { let bi = 0, bt = 0, bd = Infinity; // the nearest point on the line to him
+    for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, t = clamp(((P.pos.x - ax) * vx + (P.pos.z - az) * vz) / l2, 0, 1), dd = Math.hypot(ax + vx * t - P.pos.x, az + vz * t - P.pos.z); if (dd < bd) { bd = dd; bi = i; bt = t; } }
+    let left = ahead, i = bi, t = bt; // then on along it
+    while (i < pts.length - 1) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az), r = (1 - t) * l; if (r >= left) { const u = t + left / l; w.x = ax + (bx - ax) * u; w.z = az + (bz - az) * u; return; } left -= r; i++; t = 0; }
+    w.x = ex; w.z = ez; };
+  await d.until(() => { if (P.walk !== w) return true; carrot(); return Math.hypot(P.pos.x - ex, P.pos.z - ez) < 0.2 || G.time - t0 > max; }); if (P.walk === w) P.walk = null;
+}
 // A close shot of whoever is speaking (owner, 2 Dec 2026: at the muster everyone stands round a ring, and the box's label was
 // all there was to say who spoke). From about three metres, on the side of whoever he is speaking to (`to`), from a spot
 // that has a clear line to him past the other figures and the props; it drifts in. o.y: how high to look (a kneeling man),
@@ -1862,6 +1874,26 @@ function graveSword() {
   s.rotation.x = PI / 2; const flat = new T.Group(); flat.rotation.z = PI / 2; flat.add(s); g.add(flat); /* (turned on its flat: it lay on its edge with the guard standing up) */ const [wx, , wz] = fr3(x, 0, z), [mx, , mz] = fr3(-4.6, 0, -52.4);
   g.position.set(wx, Math.max(G.level.height(mx, mz), G.level.height(wx, wz)) + 0.37, wz); g.rotation.y = Math.atan2(-c, sn); return g;
 }
+// The buckler and the short sword laid against the picket's well, out along (wu, wv) from its middle (owner, 6 Dec 2026: they
+// went into its wall and lip). Both are placed from their own measured size against the well's shape in front.js: the stone
+// footing's top 0.12 m up, the wall's outer face running in from r 1.35 at its foot to 1.25 at 0.82, the lip's roll (r 1.25,
+// tube 0.16) at 0.84. The buckler stands on the footing with its top edge leant on the wall; the sword stands on its point on
+// the footing with the blade just under the guard resting on the outside of the lip, its flat to the front.
+function propAtWell(kb, ks, wu, wv) {
+  const L = G.level, [cx, cz] = fr(-1.5, -45.5), h = L.height(cx, cz), wall = (y) => 1.35 - 0.1 * clamp((y + 0.06) / 0.88, 0, 1), yaw = Math.atan2(wu, wv);
+  const put = (o, r, y, side, q) => { o.quaternion.copy(q); o.position.set(cx + wu * r - wv * side, h + y, cz + wv * r + wu * side); };
+  const box = (o) => { o.position.set(0, 0, 0); o.quaternion.identity(); o.updateMatrixWorld(true); return new T.Box3().setFromObject(o); };
+  const qY = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw), X = new T.Vector3(1, 0, 0);
+  // the buckler: its back's bottom edge on the footing 1.55 out, leant back until its back's top edge meets the wall
+  { const b = box(kb), back = b.min.z, rb = 1.55, foot = 0.12;
+    const tilt = (t) => new T.Quaternion().setFromAxisAngle(X, -t), at = (t, y) => new T.Vector3(0, y, back).applyQuaternion(tilt(t)); // (in the well's radial plane: z out, y up)
+    let lo = 0, hi = 0.8; for (let i = 0; i < 24; i++) { const t = (lo + hi) / 2, p0 = at(t, b.min.y), p1 = at(t, b.max.y), rTop = rb + p1.z - p0.z, yTop = foot + p1.y - p0.y; if (rTop - 0.015 > wall(yTop)) lo = t; else hi = t; }
+    const p = at(hi, b.min.y); put(kb, rb - p.z, foot - p.y, 0, qY.clone().multiply(tilt(hi))); }
+  // the sword, 0.45 to the side: point on the footing, the blade leant on the lip, the hilt standing above it
+  { const b = box(ks), t = 0.22, c = Math.cos(t), sn = Math.sin(t), tr = 1.25 + 0.175 * c, ty = 0.84 + 0.175 * sn, low = (ty - 0.13) / c, up = Math.max(0, b.max.y - low); // (it touches the lip's roll where the roll's edge runs along it; its point on the footing)
+    const q = qY.clone().multiply(new T.Quaternion().setFromAxisAngle(X, PI - t)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), PI / 2)); // (tip down and out; turned on its own length so the flat faces out)
+    put(ks, tr - up * sn, ty + up * c, 0.45, q); }
+}
 // A javelin snapped in two, lying where it was pulled out of him (the beacon, and by the trough the night he dies).
 function snapped(x, z, yaw, blood = false) {
   const g = new T.Group(), wood = km(0x6e4e30), y = G.level.height(x, z) + 0.025;
@@ -2035,16 +2067,14 @@ stage('picket', {
 
     // One held wide: the well, the palms and the grave behind it, and him coming from it.
     cam.hold(fr3(6.4, 2.1, -40.0), fr3(-2.0, 0.9, -49.0), { lens: 0.8 }); ui.fade(0, 3.0); await d.wait(3.4);
-    P.lookP = 0; await stroll(d, ...fr(1.3, -48.2), 1.4, 7); await stroll(d, ...fr(0.75, -44.4), 1.4, 6);
+    P.lookP = 0; await strollPath(d, [[-3.1, -50.3], [0.4, -48.9], [2.15, -46.6], [0.75, -44.4]].map(([x, z]) => fr(x, z)), 1.4, 12); // (one curve round the well's east side, outside the bucket by it at (0.9, -46.8) and inside the waterskins' tripod)
     const dw = [0.75 - WELL[0], -44.4 - WELL[1]], dl = Math.hypot(...dw), wu = dw[0] / dl, wv = dw[1] / dl; // out from the well toward where he stands
     await turnTo(d, P, Math.atan2(-wu, -wv), 0.5);
     // he lays them down: close and low, cut as he bends
     G.beat = 'lay'; cam.hold(fr3(0.75 - wv * 2.7 + wu * 0.5, 1.05, -44.4 + wu * 2.7 + wv * 0.5), fr3(0.15, 0.5, -44.75), { lens: 0.85 }); // (side on, from the north of the well: the buckler going down is in the shot, not behind him)
     P.state = 'cine'; P.play(C(1.6, [0.55, PZ.jg], [1.05, PZ.jg])); await d.wait(0.7);
     const kit = new T.Group(); G.prop(kit); carry.removeFromParent();
-    const kb = buckler(), ks = shortSword(); kit.add(kb, ks); // the buckler propped on the well's footing against its wall, the sword leaning beside it
-    { const bx = WELL[0] + wu * 1.6, bz = WELL[1] + wv * 1.6, [wx, wz] = fr(bx, bz), gy = L.height(wx, wz); kb.position.set(wx, gy + 0.42, wz); kb.lookAt(...fr3(bx + wu * 1.0, 0.85, bz + wv * 1.0));
-      const [sx, sz] = fr(bx - wv * 0.45, bz + wu * 0.45); ks.position.set(sx, gy + 0.14, sz); ks.rotation.set(-0.28, Math.atan2(wu, wv), 0, 'YXZ'); }
+    const kb = buckler(), ks = shortSword(); kit.add(kb, ks); propAtWell(kb, ks, wu, wv); // the buckler propped on the well's footing against its wall, the sword point down beside it with its guard on the lip
     await d.wait(0.9); P.stop(0.5); P.state = 'loco'; P.rig.wTip.parent.visible = true; await d.wait(0.6);
     // and steps off, and stands looking east, where the sun will come up and the boy will come from
     await stroll(d, ...fr(1.0, -42.75), 1.2, 3); await turnTo(d, P, PI / 2 + 0.15, 0.6);
