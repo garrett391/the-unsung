@@ -2,6 +2,7 @@
 // struck down at once (the muster's are brought to 1 hp, so they yield). A still at each new line, and every SHOTEVERY
 // seconds of game time between (default 1.2). Taps through tapped lines after TAPWAIT seconds (default 1.6).
 //   npm run build && node test/column.mjs            (test/shots/col-*.png; W=390 H=780 for a phone; FROM=muster for that only; ALL=1 for the waystation's raid too)
+//   FROM=beacon: the beacon's scenes (stills only while it is a cutscene; stops at the picket)
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import { readFile, mkdir, readdir, unlink } from 'node:fs/promises';
@@ -35,12 +36,12 @@ for (let sec = 0; sec < 900; ) {
       if (G.ui._full !== line && document.getElementById('dlg').style.display === 'block') { out.line = G.ui._full; out.wait = document.getElementById('dlg').classList.contains('wait'); out.t = i / 60; break; }
       if (st() !== s0) { out.stage = st(); break; }
     }
-    out.show = st() !== 'waystation' || G.extras.length > 5; if (out.show) G.step(1 / 60); out.name = st(); return out;
+    out.show = st() === 'beacon' ? G.cinematic : st() !== 'waystation' || G.extras.length > 5; if (out.show) G.step(1 / 60); out.name = st(); return out;
   }, { EVERY, TAP });
   sec += r.t ?? EVERY; taps += r.tap || 0;
   if (r.line) { if (r.wait) console.log('TAP ', r.line); else { says++; console.log('pass', r.line); } await page.evaluate(async () => { for (let i = 0; i < 50; i++) { G.step(1 / 60, true); for (let k = 0; k < 24; k++) await null; } G.step(1 / 60); }); }
   if (r.show || r.line) await shot((r.line ? (r.wait ? 'T-' : 'S-') : '') + r.name);
-  if (r.stage === 'patrol' || (r.stage && process.env.ONE)) break;
+  if (r.stage === 'patrol' || r.stage === 'picket' || (r.stage && process.env.ONE)) break;
 }
 console.log(`taps on lines: ${taps}`);
 await browser.close(); server.close();

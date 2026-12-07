@@ -1438,6 +1438,7 @@ const GSEAT = (scale = 1, kind = 'hug', h = 0.2) => pose({ pos: [0, h / scale - 
 // The corporal's last moments against the trough (the picket): his hand off the wound and out to the boy kneeling at his side.
 const REACH = pose({ neck: [0.2, 0.45, 0.05], shL: [-0.75, 0, -0.35], elL: [-0.35], haL: [0.2] }, PZ.sit);
 const PRESS = pose({ spine: [0.34], chest: [0.1], neck: [0.12], shR: [-0.95, 0, -0.28], elR: [-0.45], shL: [-0.95, 0, 0.28], elL: [-0.45] }, PZ.kneelBy); // both hands pressed on his brother's wound (the beacon, and the picket)
+const HAUL = pose({ spine: [0.3], chest: [0.08], neck: [-0.15], shR: [-0.75, 0, -1.15], elR: [-0.35], haR: [0.2] }, PZ.sit); // (the beacon) leaning forward off the rock, his right arm out for the boy at his side to get under (for a right arm, out is -z)
 // What he goes by on the frontier (owner, 16 Nov 2026: he answers his own people; asked his name, he gives his old job). His speaker label too, until he is made captain.
 const ME = 'Yard hand';
 // The first javelin on the frontier: a slowed tip, then one of the line shouts it, in the patrol only (owner, 23 Nov 2026: it was shouted again in later chapters). Returns its stop. (Defined after the lock reminder, below.)
@@ -1652,11 +1653,18 @@ stage('beacon', {
     const p1 = post('SOLDIER', 15.4, 41.6, -2.2, { hair: 0x6a4a2a }), wren = post('WREN', 19.6, 40.2, 2.8, { skin: 0xc4926c, hair: 0x2a1c14 });
     const corp = new Extra({ ...LINE, weapon: 'none', shield: undefined, hair: 0x8a8680 }, ...fr(18.2, 44.0), -2.6); corp.play(C(0.1, [0, PZ.sit]), 0.01);
     // Corin (story, 16 Nov 2026): the corporal's kid brother and his runner, a boy, on his knees beside him. Nobody's target.
-    const onBoy = () => { boy.play(C(0.1, [0, PRESS]), 0.4); cam.shot(fr3(17.6, 1.2, 43.0), [boy.pos.x, boy.pos.y + 0.95, boy.pos.z], 0, { lens: 0.8 }); cam.shot(fr3(17.45, 1.2, 42.9), [boy.pos.x, boy.pos.y + 0.95, boy.pos.z], 4, { lens: 0.8 }); }; // (owner, 6 Dec 2026: on him when he speaks, and doing something)
-    const boy = new Extra(BOY, ...fr(19.5, 44.7), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PZ.kneelBy]), 0.01);
-    snapped(...fr(17.15, 43.35), 0.9, true); // the javelin they pulled out of him, broken, beside him (owner, 6 Dec 2026: so the boy's "that's what killed him" at the picket has been seen)
+    // Everything in the scenes here is placed from where the corporal sits (owner, 6 Dec 2026: the shots wanted revisiting): `a` across
+    // his front (+ is the boy's side), `n` out from him, away from the rock. The rock is behind him, so no camera has n < 0.
+    const CF = -2.6, ux = Math.sin(CF), uz = Math.cos(CF), at = (a, n) => [corp.pos.x - uz * a + ux * n, corp.pos.z + ux * a + uz * n], c3 = (a, n, y) => { const [x, z] = at(a, n); return [x, L.height(x, z) + y, z]; };
+    const eye = (c, h) => [c.pos.x, L.height(c.pos.x, c.pos.z) + h, c.pos.z];
+    // Corin (story, 16 Nov 2026): the corporal's kid brother and his runner, a boy, on his knees at his side with both hands on the wound,
+    // leaning his weight into it (owner, 6 Dec 2026: more physically animated; he used to kneel behind him against the rock, still)
+    const boy = new Extra(BOY, ...at(0.85, 0.3), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PRESS]), 0.01); boy.work = { kind: 'press', t0: G.time + 1.4 };
+    const shove = () => { boy.work = { kind: 'press', t0: G.time }; }; // (a hard push, then on as before)
+    const turnHead = (e, to, dur = 0.5, p = e.lookP) => { const y0 = e.lookY, p0 = e.lookP, y1 = to == null ? 0 : clamp(wrap(e.angleTo(to) - e.face), -1.1, 1.1); return d.tween(dur, (u) => { const k = u * u * (3 - 2 * u); e.lookY = lerp(y0, y1, k); e.lookP = lerp(p0, p, k); }).catch(() => {}); }; // (an Extra's head is applied as set: tween it)
+    snapped(...at(-0.75, 0.75), 0.9, true); // the javelin they pulled out of him, broken, beside him (owner, 6 Dec 2026: so the boy's "that's what killed him" at the picket has been seen)
     corp.unbound = boy.unbound = true; // (they sit inside the obstacle below: confined, the boy was pushed out to its edge, a metre off his brother)
-    OBSTACLES.push({ x: (corp.pos.x + boy.pos.x) / 2, z: (corp.pos.z + boy.pos.z) / 2, r: 1.25 }); // (owner, 6 Dec 2026: raiders stuck on the wounded man and the boy; walkers steer round them now. setSite lays the list afresh)
+    OBSTACLES.push({ x: (corp.pos.x + boy.pos.x) / 2, z: (corp.pos.z + boy.pos.z) / 2, r: 1.15 }); // (owner, 6 Dec 2026: raiders stuck on the wounded man and the boy; walkers steer round them now. setSite lays the list afresh)
     G.spawn('raider', ...fr(11.5, 39.5)).mark = p1; G.spawn('raider', ...fr(14, 36.5)).mark = p1; G.spawn('raider', ...fr(21, 35.5)).mark = wren; G.spawn('bulwark', ...fr(24, 38.5)).mark = wren; G.spawn('runner', ...fr(9, 44));
     G.spawn('raider', ...fr(4, 38)); G.spawn('runner', ...fr(26, 34)); G.spawn('skirmisher', ...fr(8, 52)); G.spawn('skirmisher', ...fr(31, 37));
     await settled(d, 1); ui.say('Hale', "There, under the rock! They're still standing.", 4);
@@ -1667,25 +1675,48 @@ stage('beacon', {
     P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); G.freezeAI = true; ui.objective('');
     ui.fade(1, 0.5); await d.wait(0.6); // (wherever the fight ended, they would be standing in the shot)
     L.setSky('day', 'dusk'); L.setDawn(0); // the day has gone on (unseen: the sun is never moved in view, except slowly through the hold)
-    P.place(...fr(16.4, 42.0), 0); P.face = P.angleTo(corp); P.state = 'loco'; P.stop(0.1);
-    for (const [a, x, z] of [[hale, 12.4, 40.0], [brann, 15.0, 38.6], [p1, 16.8, 46.6], [wren, 20.4, 42.4]]) { a.rally(); a.place(...fr(x, z), 0); a.face = a.angleTo(corp); a.post = [...fr(x, z), a.face]; a.set('loco'); a.stop(0.1); }
-    cam.shot(fr3(12.6, 1.7, 44.4), fr3(18.0, 0.9, 43.4)); cam.shot(fr3(13.2, 1.5, 44.2), fr3(18.0, 0.9, 43.4), 9); ui.fade(0, 0.7); await d.wait(0.9);
-    await d.talk([
-      ['Corporal', "Three of you? I'd have sent for thirty, if anyone could've got out."],
-      ['Corin', "Stop talking. You're bleeding through it again.", onBoy],
-      ['Corporal', 'My runner. ...And my brother.', () => { boy.lookP = -0.2; cam.shot(fr3(13.2, 1.5, 44.2), fr3(18.0, 0.9, 43.4)); }],
-      ['Corporal', "They broke the stair the first night. We can't get up to light it, and they won't let us leave."],
-      ['Corporal', "Dark, the company takes this rock for lost. Lit, they know we're still holding it, and they come."],
-      ['Wren', 'I can climb it, Corporal. I told you yesterday.'],
-      ['Corporal', 'And yesterday there was no one to keep them off you while you did.'],
-    ]);
-    cam.shot(fr3(18.5, 1.0, 44.9), [P.pos.x, P.pos.y + 1.45, P.pos.z]); cam.shot(fr3(18.4, 1.05, 44.6), [P.pos.x, P.pos.y + 1.5, P.pos.z], 5); // from beside her, up at him
-    await d.talk([['Corporal', 'You, the quiet one. Can you hold this rock until she gets it lit?']]);
+    // Marks (owner, 6 Dec 2026: the shots revisited). He stands out in front of the corporal, a little to the side away from the boy;
+    // Wren is on the boy's side, Hale and Brann behind him, the other soldier at the rock's edge on watch, looking out.
+    const MARKS = [[hale, -2.7, 3.7], [brann, -1.8, 5.0], [p1, -3.2, -0.3, CF], [wren, 1.7, 2.4]];
+    const toMarks = () => { P.place(...at(-0.4, 2.6), 0); P.face = P.angleTo(corp); P.state = 'loco'; P.stop(0.1);
+      for (const [a, x, n, f] of MARKS) { if (!G.allies.includes(a)) continue; a.rally(); a.place(...at(x, n), 0); a.face = f ?? a.angleTo(corp); a.post = [...at(x, n), a.face]; a.set('loco'); a.stop(0.1); } };
+    // Four held set-ups, as at the picket. CORP: the corporal close from his open side, the boy beyond him at his wound, facing us;
+    // KID: nearer the boy, the corporal's shoulder at the edge; HIM: up at the yard hand from beside the corporal; WREN: her, from by him.
+    const hold = (p0, p1_, look, secs, lens = 0.8) => { cam.shot(p0, look, 0, { lens }); cam.shot(p1_, look, secs, { lens: lens * 0.96 }); };
+    const WIDE = () => { const [bx, bz] = L.front.beacon, bd = Math.hypot(bx - corp.pos.x, bz - corp.pos.z), ex = (bx - corp.pos.x) / bd, ez = (bz - corp.pos.z) / bd; // from out beyond them, looking toward the beacon: the group small under the butte, the tower over it
+      const pt = (k, s, y) => { const x = corp.pos.x - ex * k + ez * s, z = corp.pos.z - ez * k - ex * s; return [x, L.height(x, z) + y, z]; };
+      hold(pt(9, 2.4, 1.6), pt(8.4, 2.2, 1.55), [corp.pos.x + ex * 2, corp.pos.y + 2.6, corp.pos.z + ez * 2], 10, 1.1); };
+    const CORP = () => hold(c3(-2.3, 1.75, 0.95), c3(-2.15, 1.65, 0.93), eye(corp, 0.75), 8);
+    const KID = () => hold(c3(-0.95, 1.25, 0.6), c3(-0.9, 1.18, 0.6), eye(boy, 0.66), 7, 0.78); // (at his eye level: from above, the hat's brim hid his face)
+    const HIM = () => hold(c3(0.25, 0.45, 0.72), c3(0.28, 0.5, 0.74), eye(P, 1.5), 7);
+    const WREN = () => hold(c3(-0.1, 1.0, 1.15), c3(-0.05, 1.05, 1.15), eye(wren, 1.5), 7);
+    toMarks(); WIDE(); ui.fade(0, 0.7); await d.wait(2.4);
+    // Most of it goes by on its own (owner, 6 Dec 2026: as at the muster). One line waits: the question put to him.
+    CORP(); turnHead(corp, P, 0.6); turnHead(boy, P, 0.4, -0.15); await d.wait(0.5);
+    await pass(d, 'Corporal', "Three of you? I'd have sent for thirty, if anyone could've got out.");
+    KID(); shove(); turnHead(boy, corp, 0.35, -0.2); await d.wait(0.3);
+    await pass(d, 'Corin', "Stop talking. You're bleeding through it again.");
+    CORP(); turnHead(boy, null, 0.6, 0.25); turnHead(corp, boy, 0.8); await d.wait(0.9);
+    await pass(d, 'Corporal', 'My runner. ...And my brother.');
+    turnHead(corp, P, 0.6); turnHead(boy, P, 0.7, -0.1); await d.wait(0.7); turnHead(boy, null, 0.5, 0.25); // he looks up at the stranger for that, and back down
+    // the stair they broke, up the rock to the tower: from low by the boy, looking up it, as the corporal's head goes up
+    { const [bx, bz] = L.front.beacon; cam.shot(c3(1.6, 1.4, 0.55), [bx, L.front.top + 7, bz], 0, { lens: 0.85 }); cam.shot(c3(1.55, 1.3, 0.6), [bx, L.front.top + 9, bz], 7, { lens: 0.85 }); turnHead(corp, null, 0.8, -0.35); }
+    await pass(d, 'Corporal', "They broke the stair the first night. We can't get up to light it, and they won't let us leave.");
+    CORP(); turnHead(corp, P, 0.6, 0);
+    await pass(d, 'Corporal', "Dark, the company takes this rock for lost. Lit, they know we're still holding it, and they come.");
+    WREN(); turnHead(boy, wren, 0.5, -0.1);
+    await pass(d, 'Wren', 'I can climb it, Corporal. I told you yesterday.');
+    CORP(); turnHead(corp, wren, 0.5); turnHead(boy, null, 0.6, 0.25); await d.wait(0.2);
+    await pass(d, 'Corporal', 'And yesterday there was no one to keep them off you while you did.');
+    HIM(); turnHead(corp, P, 0.7); shove(); await d.wait(0.9);
+    await d.talk([['Corporal', 'You, the quiet one. Can you hold this rock until she gets it lit?']], { duck: false }); // (owner, 6 Dec 2026: the only tapped line here; the music dipping for it alone read oddly)
     await d.wait(0.6);
-    await d.talk([[ME, "Climb. I'll keep them off you."], ['Corporal', '...Well. You heard him, Wren. Go.']]);
-    // She goes round the rock to climb it (an Extra from here: she is out of the fight).
-    { const i = G.allies.indexOf(wren); G.allies.splice(i, 1); wren.dispose(); const w = new Extra({ ...LINE, skin: 0xc4926c, hair: 0x2a1c14, weapon: 'none', shield: undefined }, wren.pos.x, wren.pos.z, wren.face, { scale: 0.98 }); w.go(...fr(20.6, 45.4), 3.4);
-      d.until(() => w.fixed).then(() => w.setVisible(false), () => {}); }
+    await pass(d, ME, "Climb. I'll keep them off you.");
+    CORP(); turnHead(boy, P, 0.5, -0.12);
+    await pass(d, 'Corporal', '...Well. You heard him, Wren. Go.');
+    // She goes round the rock to climb it (an Extra from here: she is out of the fight). The boy watches her go, then back to the wound.
+    { const i = G.allies.indexOf(wren); G.allies.splice(i, 1); wren.dispose(); const w = new Extra({ ...LINE, skin: 0xc4926c, hair: 0x2a1c14, weapon: 'none', shield: undefined }, wren.pos.x, wren.pos.z, wren.face, { scale: 0.98 }); w.go(...at(2.9, 0.6), 3.4);
+      d.until(() => w.fixed).then(() => { w.go(...fr(20.6, 45.4), 3.4); return d.until(() => w.fixed); }).then(() => w.setVisible(false), () => {}); turnHead(boy, w, 0.5, -0.2); d.wait(1.8).then(() => { turnHead(boy, null, 0.6, 0.25); shove(); }, () => {}); }
     cam.shot(fr3(12, 2.4, 36), [L.front.beacon[0], L.front.top + 6, L.front.beacon[1]], 2.5); await d.wait(2.6);
     { const b = takeOut(P, 0, 0.5); beadShot(P, 5); await d.wait(0.9); await glow(d, b, 1, 0.6); await d.wait(1.3); putAway(P, b, 0.4); await d.wait(0.4); } // the bead (see takeOut): his hand has gone to it, and it is lit. They are coming
     G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(); P.controlEnabled = true; G.freezeAI = false; hale.post = [...fr(13.6, 43.6), -1.6]; brann.post = [...fr(21.4, 39.4), 2.4];
@@ -1723,27 +1754,40 @@ stage('beacon', {
       cam.shot(at(15, 1.5), [mx, L.front.top * 0.55, mz], 0, { lens: 1.25 }); cam.shot(at(13.5, 1.5), [mx, L.front.top * 0.6, mz], 7, { lens: 1.25 }); }
     await d.wait(4.2); rallyAll(); G.freezeAI = true;
     ui.fade(1, 0.6); await d.wait(0.7); ui.letterbox(false);
-    P.place(...fr(16.4, 42.0), 0); P.face = P.angleTo(corp); P.state = 'loco'; P.stop(0.1);
-    for (const [a, x, z] of [[hale, 12.4, 40.0], [brann, 15.0, 38.6], [p1, 16.8, 46.6]]) { a.place(...fr(x, z), 0); a.face = a.angleTo(corp); a.post = [...fr(x, z), a.face]; a.set('loco'); a.stop(0.1); }
-    cam.shot(fr3(12.6, 1.7, 44.4), fr3(18.0, 1.4, 43.4)); cam.shot(fr3(13.2, 1.5, 44.2), fr3(18.0, 1.2, 43.4), 9); ui.fade(0, 0.8); await d.wait(1.0);
-    await d.talk([
-      ['Corporal', "It's burning. The company will have seen it."],
-      ['Corporal', "Everyone under this rock is walking home. An hour ago I couldn't have said that."],
-      ['Hale', 'That was him, Corporal. We just tried to keep up.'],
-    ]);
+    MARKS[0] = [hale, 1.8, 2.9]; MARKS[1] = [brann, 2.9, 4.0]; // (after the fire Hale and Brann stand where Wren was: on the other side they filled the shot of him turned from them)
+    toMarks(); boy.lookY = 0; boy.lookP = -0.5; corp.lookY = 0; corp.lookP = -0.3; // (both looking up at it)
+    // from low beside the boy, up the rock to the fire on the tower
+    { const [bx, bz] = L.front.beacon; cam.shot(c3(1.9, 1.5, 0.5), [bx, L.front.top + 8, bz], 0, { lens: 0.85 }); cam.shot(c3(1.85, 1.45, 0.55), [bx, L.front.top + 8.5, bz], 8, { lens: 0.85 }); }
+    ui.fade(0, 0.8); await d.wait(1.6);
+    await pass(d, 'Corporal', "It's burning. The company will have seen it.");
+    CORP(); turnHead(corp, P, 0.8, 0); turnHead(boy, corp, 0.7, -0.1); await d.wait(0.4);
+    await pass(d, 'Corporal', "Everyone under this rock is walking home. An hour ago I couldn't have said that.");
+    hold(c3(0.25, 0.45, 0.72), c3(0.28, 0.5, 0.74), [(P.pos.x + hale.pos.x) / 2, L.height(P.pos.x, P.pos.z) + 1.45, (P.pos.z + hale.pos.z) / 2], 7, 1.0); // up from the corporal: Hale, and the man he means
+    hale.face = hale.angleTo(corp); await d.wait(0.3);
+    await pass(d, 'Hale', 'That was him, Corporal. We just tried to keep up.');
     // (audit: the game in one frame) he has turned from it: his back to the man giving him the credit, his head down, and the fire he lit burning over his shoulder
     { const [bx, bz] = L.front.beacon, a = Math.atan2(bx - P.pos.x, bz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), f0 = P.face;
       P.face = a + PI - 0.35; P.lookP = 0.28; hale.face = hale.angleTo(P);
-      cam.hold([P.pos.x - dx * 2.9 - dz * 0.7, P.pos.y + 0.55, P.pos.z - dz * 2.9 + dx * 0.7], [P.pos.x + dx * 6, P.pos.y + 4.3, P.pos.z + dz * 6], { lens: 1.35 }); // low and wide, so the fire at the top of the tower is in the frame over him
+      // low and wide, so the fire at the top of the tower is in the frame over him. (Owner, 6 Dec 2026: from the one place it was
+      // shot, it looked out through Brann's body.) The first of several places with nobody near it or between it and him.
+      const near = (x, z, r) => [...G.allies, ...G.extras].some((f) => f.root.visible !== false && Math.hypot(f.pos.x - x, f.pos.z - z) < r);
+      const clear = ([x, , z]) => { for (let i = 0; i <= 8; i++) { const u = i / 8; if (near(x + (P.pos.x - x) * u * 0.85, z + (P.pos.z - z) * u * 0.85, i ? 0.75 : 1.8)) return false; } return true; };
+      const spots = [[2.9, 0.7], [2.9, -0.7], [3.4, 1.5], [3.4, -1.5], [2.4, 0], [3.8, 2.4], [3.8, -2.4]].map(([k, s]) => [P.pos.x - dx * k - dz * s, P.pos.y + 0.55, P.pos.z - dz * k + dx * s]);
+      const inFrame = ([x, , z]) => { const vx = P.pos.x + dx * 6 - x, vz = P.pos.z + dz * 6 - z, vl = Math.hypot(vx, vz), dp = Math.hypot(P.pos.x - x, P.pos.z - z); // nobody nearer than him inside the frame (wide lens: about 45 degrees either side)
+        return ![...G.allies, ...G.extras].some((f) => { const fx = f.pos.x - x, fz = f.pos.z - z, fl = Math.hypot(fx, fz); return fl < dp + 0.5 && (fx * vx + fz * vz) / (fl * vl) > 0.68; }); };
+      cam.hold(spots.find((p) => clear(p) && inFrame(p)) || spots.find(clear) || spots[0], [P.pos.x + dx * 6, P.pos.y + 4.3, P.pos.z + dz * 6], { lens: 1.35 });
       await d.wait(3.0); P.face = f0; P.lookP = 0; }
-    cam.shot(fr3(13.2, 1.5, 44.2), fr3(18.0, 1.2, 43.4));
-    await d.talk([
-      ['Corporal', "I saw. I'll be telling the captain about you, soldier."],
-    ]);
-    cam.shot(fr3(17.6, 1.2, 43.0), [boy.pos.x, boy.pos.y + 1.0, boy.pos.z]); cam.shot(fr3(17.4, 1.25, 42.8), [boy.pos.x, boy.pos.y + 1.0, boy.pos.z], 5);
-    boy.play(C(0.1, [0, PRESS]), 0.4); boy.lookP = -0.2;
-    await d.talk([['Corin', "You can tell the captain from a bed. You've bled through it again."], ['Corporal', "Help me up, runner. ...Slowly. It's a long walk to the well."]]);
-    await d.wait(0.6); ui.fade(1, 1.8); await d.wait(2.0); P.inv = 0;
+    CORP(); turnHead(corp, P, 0.1, 0);
+    await pass(d, 'Corporal', "I saw. I'll be telling the captain about you, soldier.");
+    KID(); shove(); turnHead(boy, corp, 0.35, -0.15);
+    await pass(d, 'Corin', "You can tell the captain from a bed. You've bled through it again.");
+    // he has the boy get him up: the boy lets go, stands, gets in under his arm and takes the weight; the corporal leans forward off the rock
+    CORP(); turnHead(corp, boy, 0.6, 0.1);
+    pass(d, 'Corporal', "Help me up, runner. ...Slowly. It's a long walk to the well.").catch(() => {});
+    await d.wait(1.0); boy.work = null; boy.lookY = 0; boy.lookP = 0; boy.stop(0.9); await d.wait(1.0);
+    corp.play(C(0.1, [0, HAUL]), 1.4); await d.wait(1.4); // he puts his arm out to the boy
+    boy.work = { kind: 'lift', t0: G.time }; await d.wait(0.8); // who bends in under it, and heaves as it goes dark
+    ui.fade(1, 1.8); await d.wait(2.0); P.inv = 0;
   },
 });
 

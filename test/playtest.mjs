@@ -208,12 +208,12 @@ if (at('patrol')) {
 }
 if (at('beacon')) {
   await play(2.2); await shot('0w-under-the-rock'); await play(20, { until: "G.player.controlEnabled" }); await play(0.4); await shot('0w2-basin');
-  log('to the patrol', await play(240, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(40, { until: "G.talking" }); await play(1.0); await shot('0x-corporal');
+  log('to the patrol', await play(240, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(40, { until: "(G.ui._full||'').includes('Three of you')" }); await play(1.0); await shot('0x-corporal'); await play(40, { until: "(G.ui._full||'').includes('Stop talking')" }); await play(1.2); await shot('0x0-corin');
   await play(60, { tap: true, until: "G.beadOut&&G.beadOut.k>0.9" }); await play(0.6); await shot('0x1b-the-bead-lit');
   await play(60, { tap: true, until: "G.hold" }); await play(0.5); await shot('0x2-hold');
   log('hold 25s', await play(25, { bot: true, god: true, heavy: true, home: [278.4, -117.2] })); await shot('0x3-hold');
   log('hold', await play(240, { bot: true, god: true, heavy: true, home: [278.4, -117.2], until: "!G.hold" })); await shot('0x4-dusk');
-  await play(30, { until: "G.cinematic" }); await play(3.2); await shot('0y0-it-catches'); await play(4.2); await shot('0y-lit'); await play(30, { until: "G.talking" }); await play(1.0); await shot('0y2-after'); await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('keep up')" }); await play(6, { tap: true, until: "!G.talking" }); await play(1.6); await shot('0y3-turned-from-it'); // the fire he lit over his shoulder, and his back to the credit
+  await play(30, { until: "G.cinematic" }); await play(3.2); await shot('0y0-it-catches'); await play(4.2); await shot('0y-lit'); await play(30, { until: "(G.ui._full||'').includes('burning')" }); await play(1.0); await shot('0y2-after'); await play(30, { until: "(G.ui._full||'').includes('keep up')" }); await play(4.2); await shot('0y3-turned-from-it'); await play(30, { until: "(G.ui._full||'').includes('Help me up')" }); await play(3.4); await shot('0y4-help-me-up'); // the fire he lit over his shoulder, and his back to the credit
   log('to the picket', await play(60, { tap: true, until: stageIs('picket') }));
 }
 await stopAt('patrol', 'beacon');

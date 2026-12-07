@@ -26,11 +26,12 @@ export class Director {
     for (const w of ws) w.rej('abort'); for (const t of ts) t.rej('abort');
   }
   confirmed() { if (G.auto) return true; if (G.confirm) { G.confirm = false; return true; } return false; }
-  async talk(lines) {
+  async talk(lines, opt = {}) {
     // (Direction pass, Dec 2026, 2.2 and 2.4.) A line `[null, seconds]` is a beat: the box goes, nothing can be tapped, and the
     // scene waits that long. The blip is heard only when the speaker changes, at half what it was; a fourth field
-    // `{ quiet: true }` leaves it out. Music is brought down to 60% under spoken lines in a cutscene and comes back after.
-    const p = G.player, was = p.controlEnabled; p.controlEnabled = false; G.talking = true; let last = null; const duck = G.cinematic && !G.auto; if (duck) musicVol(0.6, 0.5);
+    // `{ quiet: true }` leaves it out. Music is brought down to 60% under spoken lines in a cutscene and comes back after;
+    // `talk(lines, { duck: false })` leaves it alone (a lone tapped line in a scene of passing ones: the dip read as a glitch).
+    const p = G.player, was = p.controlEnabled; p.controlEnabled = false; G.talking = true; let last = null; const duck = G.cinematic && !G.auto && opt.duck !== false; if (duck) musicVol(0.6, 0.5);
     for (const [who, text, pre, o] of lines) { // pre: a function run as the line comes up (a cut to whoever says it)
       if (who == null) { ui.hideDialogue(); await this.wait(text); continue; }
       if (typeof pre === 'function') pre();
