@@ -2040,6 +2040,18 @@ stage('picket', {
     await pass(d, 'Corin', "I fetch the water at sunrise. If you want any, be up.");
     kid.go(...fr(6.0, -24.0), 1.3); { const b = rear(); cam.shot([b[0] - ux * 2.5, b[1] + 0.6, b[2] - uz * 2.5], ahead, 0, { lens: 1.0 }); } // and goes down to the camp, and leaves him sitting there
     await d.wait(4.5); stopMusic(5); ui.fade(1, 2.4); await d.wait(2.8); P.noLayer = false; P.state = 'loco'; // (his brother's music goes out with the scene: the next sunrise opens on the wind)
+  },
+});
+
+// 'lesson' ("the first lesson"; split off the picket, owner, 6 Dec 2026: the picket was getting long). The next sunrise at the well
+// and the javelin drill on the pan. Its own chapter: the grief ends with the picket, this is the morning the boy starts to learn,
+// and a retry or a chapter pick starts here instead of replaying the corporal's death.
+stage('lesson', {
+  checkpoint: true,
+  async run(d) {
+    const P = G.player, L = G.level, tall = innerWidth < innerHeight; ui.fade(1, 0);
+    const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); L.marker(null); ui.hideDialogue(); };
+    const turnHead = (e, to, dur = 0.5, p = e.lookP) => { const y0 = e.lookY, p0 = e.lookP, y1 = to == null ? 0 : clamp(wrap(e.angleTo(to) - e.face), -1.1, 1.1); return d.tween(dur, (u) => { const k = u * u * (3 - 2 * u); e.lookY = lerp(y0, y1, k); e.lookP = lerp(p0, p, k); }).catch(() => {}); }; // (an Extra's head is applied as set: tween it)
 
     // ---- the next sunrise (owner, 28 Nov 2026: the player learns by teaching Corin. Restaged 6 Dec 2026: it jumped from the crest
     // into a drill, with a shield nobody had put there, two men nobody had sent for, and five lessons cut up into ten hand-overs).
@@ -2205,10 +2217,9 @@ stage('picket', {
     await d.wait(0.7); Co.stop(0.3); H.mark = null; await d.wait(1.0); P.lookP = 0.3; await d.wait(0.5); P.lookP = 0; await d.wait(0.5); // (he looks at the javelin at his feet, and up; a nod)
 
     // 3. the leaping cut: running a thrower down, who gives ground (he backs off within his ring as the corporal comes)
-    back(); P.lock = null; await d.wait(0.8);
-    await pass(d, ME, 'A thrower wants distance. Never give him any.'); await pass(d, ME, 'Run straight at him, and cut on the way in.');
-    H.puppet = 'back'; H.home = [...HM];
-    let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; });
+    back(); P.lock = null; H.puppet = 'back'; H.home = [...HM];
+    let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; }); // (listening from here: one who runs at him while the lines are said has done it)
+    await d.wait(0.8); await pass(d, ME, 'A thrower wants distance. Never give him any.'); if (!leapt) await pass(d, ME, 'Run straight at him, and cut on the way in.');
     await teach(d, 'LEAPING CUT', "Show Corin: run a thrower down before he's ready", 'Without locking on, run straight at him and strike ({l}) on the run', () => leapt);
     offL(); H.puppet = 'stand'; G.taughtJav = true; await settled(d, 1.2);
     { const t1 = G.time; await d.until(() => (Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.4 && (H.state === 'chase' || H.state === 'circle')) || G.time - t1 > 6); } // (Hale back on his feet and walked back to his mark, in play: nobody is moved behind a cut)

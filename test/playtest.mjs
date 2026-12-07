@@ -8,7 +8,7 @@ import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), shots = join(root, 'test/shots');
-const phone = process.argv[2] === 'phone', ORDER = ['forecourt', 'halls', 'door', 'ascent', 'road', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'caravan', 'tracks'], only = process.env.FROM ? ORDER.indexOf(process.env.FROM) : 0, at = (n) => only <= ORDER.indexOf(n); // FROM=raid starts at that stage
+const phone = process.argv[2] === 'phone', ORDER = ['forecourt', 'halls', 'door', 'ascent', 'road', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tracks'], only = process.env.FROM ? ORDER.indexOf(process.env.FROM) : 0, at = (n) => only <= ORDER.indexOf(n); // FROM=raid starts at that stage
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 const server = http.createServer(async (q, s) => {
   try { const f = join(dist, q.url === '/' ? 'index.html' : q.url.split('?')[0]), d = await readFile(f); s.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); s.end(d); }
@@ -72,7 +72,7 @@ const stopAt = async (...names) => { if (names.includes(process.env.TO)) await f
 const stageIs = (n) => `G.STAGES[G.stage].name==='${n}'`;
 const log = (label, r) => console.log(label.padEnd(18), JSON.stringify(r));
 
-await page.evaluate(([from, real]) => { G.manual = true; /* the game's own frame loop stops stepping: only play() advances it, so nothing happens during a screenshot */ G.auto = !real; if (from) { document.getElementById('title').style.display = 'none'; document.getElementById('hud').style.visibility = 'visible'; G.running = true; G.player.setVisible(true); G.runFrom(from); } else G.begin(); }, [only, ['halls', 'door', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'caravan', 'tracks'].includes(ORDER[only]) || !!process.env.REAL]); // REAL=1: real timing whatever the stage (to look at a cutscene the bot normally skips through)
+await page.evaluate(([from, real]) => { G.manual = true; /* the game's own frame loop stops stepping: only play() advances it, so nothing happens during a screenshot */ G.auto = !real; if (from) { document.getElementById('title').style.display = 'none'; document.getElementById('hud').style.visibility = 'visible'; G.running = true; G.player.setVisible(true); G.runFrom(from); } else G.begin(); }, [only, ['halls', 'door', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tracks'].includes(ORDER[only]) || !!process.env.REAL]); // REAL=1: real timing whatever the stage (to look at a cutscene the bot normally skips through)
 if (!only) {
   await play(0.3); await page.evaluate(() => { G.auto = false; }); // past the opening cards, then real timing through the prologue so the shots catch it
   await play(40, { tap: true, until: "G.enemies.length>=3" }); await play(1.2); await page.waitForTimeout(1300); await shot('0000a-a-fight-going-on'); /* the fade is a CSS transition, on the real clock */ await play(10, { until: "G.hitstop>0" }); await shot('0000a2-first-blow'); // after the cards: a fight already going on inside the gate
@@ -184,7 +184,7 @@ await stopAt('muster');
 const D = {
   side: "{const H=G.enemies[0]; p.lock=H; const j=G.missiles.find(m=>!m.spent&&m.at===p), w=(j&&Math.hypot(j.pos.x-p.pos.x,j.pos.z-p.pos.z)<7)||(H.state==='wind'&&H.st>0.5&&H.mv.throw); if(w&&p.state==='loco'){G.keys.KeyA=true;G.press('d');} else if(p.state!=='roll')G.keys.KeyA=false;}",
   parry: "{const H=G.enemies[0]; p.lock=H; const j=G.missiles.find(m=>!m.spent&&m.at===p); if(j){const d=Math.hypot(j.pos.x-p.pos.x,j.pos.z-p.pos.z),s=Math.hypot(j.vel.x,j.vel.z); G.keys.KeyL=d/s<0.13;} else G.keys.KeyL=false; if(window.PAR&&p.state==='loco'&&G.stuck.some(s=>Math.hypot(s.at.x-p.pos.x,s.at.z-p.pos.z)<2))G.press('t');}",
-  leap: "{const H=G.enemies[0]; p.lock=null; G.cam.yaw=Math.atan2(H.pos.x-p.pos.x,H.pos.z-p.pos.z)+Math.PI; G.cam.manualT=1e9; G.keys.KeyW=true; if(p.runT>0.6&&p.dist(H)<4.8)G.press('l');}",
+  leap: "{const H=G.enemies[0]; p.lock=null; G.cam.yaw=Math.atan2(H.pos.x-p.pos.x,H.pos.z-p.pos.z)+Math.PI; G.cam.manualT=1e9; const near=p.dist(H)<2.6; G.keys.KeyW=!near; G.keys.KeyS=near; if(p.runT>0.6&&p.dist(H)<4.8)G.press('l');}",
   rip: "{const C=G.corin; p.lock=C; G.keys.KeyL=(C.state==='wind'&&C.st>0.44)||(C.state==='strike'&&C.st<0.2); if(p.state==='parry')G.press('l'); G.keys.KeyW=p.dist(C)>2.8&&!G.keys.KeyL;}",
   roll: "{const C=G.corin; p.lock=C; G.cam.yaw=Math.atan2(C.pos.x-p.pos.x,C.pos.z-p.pos.z)+Math.PI; G.cam.manualT=1e9; const d=p.dist(C); if(p.state==='loco'){G.keys.KeyW=d>3.4; if(d<3.6&&f++%40===0){G.keys.KeyW=true;G.press('d');}} if(p.state==='roll'&&p.aT>0.3)G.press('l');}",
   bash: "{const B=G.enemies.find(e=>e.title==='BRANN'); p.lock=B; G.keys.KeyW=p.dist(B)>2.2; if(p.state==='loco'&&p.dist(B)<2.6&&f++%30===0)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l1'&&p.aT>0.24)G.press('h');}",
@@ -236,6 +236,10 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   log('to the boy', await walk([[2.6, -33], [3, -28], [6, -20], [8.6, -13.2]], "G.cinematic")); await play(40, { until: "(G.ui._full||'').includes('keep me alive')" }); await play(1.0); await shot('0z5-beside-him');
   await play(30, { until: "(G.ui._full||'').includes('He was.')" }); await play(0.6); await shot('0z6-he-was');
   await play(30, { until: "(G.ui._full||'').includes('water at sunrise')" }); await play(0.6); await shot('0z6b-water'); await play(3.5); await shot('0z6c-alone');
+  log('to the lesson', await play(60, { tap: true, until: stageIs('lesson') }));
+}
+await stopAt('picket');
+if (at('lesson')) { // the first lesson
   // the next sunrise: he brings the buckler from the grave to the well and the boy finds it; they walk out past the stakes in play,
   // Hale and Brann are waiting on the pan and nod to each other; then the javelin drill on the pan (the bot does each move), and the boy remembers
   await play(60, { tap: true, until: "G.extras.some(e=>e.type.name==='HALE')" }); log('sunrise', await play(60, { until: "G.beat==='lay'" })); await play(0.9); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
@@ -252,11 +256,11 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   log('parried', await play(60, { act: D.parry, until: "window.PAR>0" })); await play(0.7, { act: "{G.keys.KeyL=false;}" }); await shot('0z10-at-his-feet'); // (the prompt over it, R THROW)
   log('thrown back', await play(60, { act: D.parry, until: "G.cinematic" })); await play(60, { until: "G.stuck.length>0||" + free }); await play(0.3); await shot('0z10b-corin-knocks-it-down');
   await play(60, { tap: true, until: free });
-  log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
+  log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyS = false; }); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
   await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(0.4); await shot('0z12b-nod'); await play(60, { until: "G.beat==='down'" }); await play(1.5); await shot('0z13-goes-down'); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
-await stopAt('picket');
+await stopAt('lesson');
 // The wash (excursion 1): open country again, at its own place.
 const walkW = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-330 + x, -120 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-330 + x}),G.player.pos.z-(${-120 + z}))<1.6` }); if (await page.evaluate(until)) break; } return r; };
 if (at('caravan')) { // the stripe at the picket, the old road, the stopped caravan and the drover under it; then the ambush in the narrows on the way back
