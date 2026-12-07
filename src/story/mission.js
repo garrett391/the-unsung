@@ -1822,11 +1822,15 @@ const FLAT = C(0.8, [0.08, PZ.hit, 'o'], [0.4, PZ.d1], [0.8, PZ.down, 'i']), UPA
 // A shot from beside the line between two figures, with both in it: from whichever side (and at whichever of two distances) has
 // the ground clear between the camera and them (on a slope a dune filled the frame) and nothing standing where the camera goes.
 // `only` (1 or -1) keeps to one side of the line, so that a run of shots never crosses it; the side picked is returned as `best.s`.
+// On a phone held upright (about 35° across) two figures far apart don't fit side by side: the middle of the frame was the empty
+// ground between them. There the camera goes behind `a` and a little to the side, and looks down the line past him at `b`, the two
+// in depth (owner, 6 Dec 2026: people cut off on phones).
 const beside = (a, b, dist = 6.5, h = 2.0, only = 0) => {
-  const L = G.level, mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2, my = L.height(mx, mz) + 1.0, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1;
+  const L = G.level, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, deep = innerWidth < innerHeight && l / 2 > dist * 0.2;
+  const mx = deep ? a.pos.x + ux * l * 0.55 : (a.pos.x + b.pos.x) / 2, mz = deep ? a.pos.z + uz * l * 0.55 : (a.pos.z + b.pos.z) / 2, my = L.height(mx, mz) + 1.0;
   let best = null, bs = -1e9;
   for (const s of only ? [only] : [1, -1]) for (const k of [1, 0.72]) {
-    const x = mx + (dz / l) * dist * k * s, z = mz - (dx / l) * dist * k * s, y = Math.max(L.height(x, z) + h, my + 0.4);
+    const x = deep ? a.pos.x - ux * 4.5 * k + uz * 1.4 * s : mx + uz * dist * k * s, z = deep ? a.pos.z - uz * 4.5 * k - ux * 1.4 * s : mz - ux * dist * k * s, y = Math.max(L.height(x, z) + (deep ? Math.min(h, 1.8) : h), my + 0.4);
     let clear = 9; for (let u = 0.1; u < 0.95; u += 0.1) clear = Math.min(clear, y + (my - y) * u - L.height(x + (mx - x) * u, z + (mz - z) * u)); // the line of sight over the ground
     const room = OBSTACLES.reduce((m, o) => Math.min(m, Math.hypot(x - o.x, z - o.z) - o.r), 9), sc = Math.min(clear, 1.2) * 4 + Math.min(room, 2.5) + k;
     if (sc > bs) { bs = sc; best = [[x, y, z], [mx, my, mz]]; best.s = s; }
@@ -1883,6 +1887,7 @@ stage('picket', {
     const sit = (look, x, z, scale, name, kind, turn, seed) => { const e = new Extra(look, ...fr(x, z), toFire(x, z) + turn, { scale, name }); e.unbound = true; e.play(C(0.1, [0, SEAT(scale, kind)]), 0.01); e.live = { k: 0.7, seed }; return e; };
     const at = (e, who) => { e.lookY = clamp(wrap(e.angleTo(who) - e.face), -0.9, 0.9); }; // a seated one turns his head, not his body
     const eye = (c, h = 1.45) => [c.pos.x, c.pos.y + h, c.pos.z], c3 = (a, n, y) => { const [x, z] = loc(a, n); return fr3(x, y, z); };
+    const tall = innerWidth < innerHeight; // (a phone held upright sees about 35° across: the night's set-ups and the grave's two-shot have their own framing there)
 
     // ---- the night
     ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'night', look: 'ranker', player: [...fr(3.6, -23.5), PI], corin: null, quiet: true }); G.carry = null; G.freezeAI = true; take(); ui.letterbox(true);
@@ -1916,9 +1921,11 @@ stage('picket', {
     await stroll(d, ...fr(...loc(-0.85, 1.75)), 1.6, 5); await turnTo(d, P, P.angleTo(corp), 0.4); // (at his right hand: the boy is at his left, and the front is left open for the camera)
     // four set-ups, held: the three of them from along the trough; the corporal close; the boy; and up at him from the corporal
     P.state = 'cine'; P.noLayer = true; P.play(C(0.1, [0, PZ.kneelBy]), 0.9); await d.wait(1.0); // down on one knee at his side, at his height
-    const WIDE = () => { cam.shot(c3(1.4, 3.4, 1.0), c3(-0.2, 0.6, 0.85), 0, { lens: 0.8 }); cam.shot(c3(1.3, 3.1, 0.98), c3(-0.2, 0.6, 0.85), 12, { lens: 0.75 }); };
+    const WIDE = () => { if (tall) { cam.shot(c3(-0.15, 4.6, 1.25), c3(-0.05, 0.6, 0.7), 0, { lens: 1.0 }); cam.shot(c3(-0.15, 4.4, 1.22), c3(-0.05, 0.6, 0.7), 12, { lens: 0.96 }); return; } // (upright: from out front, all three across it)
+      cam.shot(c3(1.4, 3.4, 1.0), c3(-0.2, 0.6, 0.85), 0, { lens: 0.8 }); cam.shot(c3(1.3, 3.1, 0.98), c3(-0.2, 0.6, 0.85), 12, { lens: 0.75 }); };
     const CORP = () => { cam.shot(c3(0.9, 1.5, 0.85), eye(corp, 0.78), 0, { lens: 0.8 }); cam.shot(c3(0.85, 1.4, 0.84), eye(corp, 0.78), 8, { lens: 0.76 }); };
-    const KID = () => { cam.shot(c3(-0.15, 1.35, 0.78), c3(0.95, 0.25, 0.74), 0, { lens: 0.8 }); cam.shot(c3(-0.1, 1.3, 0.76), c3(0.95, 0.25, 0.74), 7, { lens: 0.76 }); }; // (from his brother's open side, at the boy's eye level: from behind him all we had was his back)
+    const KID = () => { if (tall) { cam.shot(c3(0.3, 2.3, 0.85), c3(0.85, 0.3, 0.65), 0, { lens: 1.0 }); cam.shot(c3(0.32, 2.2, 0.83), c3(0.85, 0.3, 0.65), 7, { lens: 0.96 }); return; } // (upright: further out, from the open ground before them: the near one only had his arm)
+      cam.shot(c3(-0.15, 1.35, 0.78), c3(0.95, 0.25, 0.74), 0, { lens: 0.8 }); cam.shot(c3(-0.1, 1.3, 0.76), c3(0.95, 0.25, 0.74), 7, { lens: 0.76 }); }; // (from his brother's open side, at the boy's eye level: from behind him all we had was his back)
     const HIM = () => { cam.shot(c3(0.05, 0.25, 0.7), eye(P, 1.0), 0, { lens: 0.8 }); cam.shot(c3(0.08, 0.3, 0.68), eye(P, 1.0), 7, { lens: 0.76 }); };
     WIDE(); await d.wait(1.8);
     corp.play(C(0.1, [0, PZ.sitUp]), 1.2); await d.wait(1.0);
@@ -1934,7 +1941,8 @@ stage('picket', {
     KID(); turnHead(boy, corp, 0.6, -0.15); await d.wait(0.5); shove(); await d.wait(0.6); // back to his brother, his weight in his hands
     await pass(d, 'Corin', 'I want you to get up.');
     // the death, without a word: his hand finds the boy's, and lets go. One clip, one breath: no seam between the reach and the fall.
-    cam.shot(c3(1.15, 2.7, 0.78), c3(0.5, 0.15, 0.62), 0, { lens: 0.8 }); cam.shot(c3(1.1, 2.45, 0.74), c3(0.5, 0.15, 0.62), 10, { lens: 0.74 }); // from in front of the boy's side: the hero kneels just out of it
+    if (tall) { cam.shot(c3(0.55, 3.0, 0.9), c3(0.45, 0.15, 0.6), 0, { lens: 1.0 }); cam.shot(c3(0.55, 2.8, 0.86), c3(0.45, 0.15, 0.6), 10, { lens: 0.95 }); } else // (upright: square on to the two of them, the hand between)
+    cam.shot(c3(1.15, 2.7, 0.78), c3(0.5, 0.15, 0.62), 0, { lens: 0.8 }); if (!tall) cam.shot(c3(1.1, 2.45, 0.74), c3(0.5, 0.15, 0.62), 10, { lens: 0.74 }); // from in front of the boy's side: the hero kneels just out of it
     { const sg = new Float32Array(REACH.length); for (let i = 0; i < sg.length; i++) sg[i] = (REACH[i] + PZ.sitDead[i]) / 2; // halfway down: he starts to go (easing in), then settles (easing out) at the same speed
       corp.play(C(8.2, [0, REACH], [3.4, REACH], [5.4, sg, 'i'], [8.2, PZ.sitDead, 'o']), 1.8); }
     turnHead(corp, boy, 1.6); // the head comes round to the boy with the hand
@@ -1971,7 +1979,7 @@ stage('picket', {
     // (owner, 16 Nov 2026: he should be some way off, and found.) Out past the stakes, at the top of the rise, sitting, looking north to the beacon.
     const K = [9.0, -12.0], kid = new Extra(BOY, ...fr(...K), 0.17, { scale: BOY_SCALE, name: 'CORIN' }); kid.unbound = true; kid.play(C(0.1, [0, GSEAT(BOY_SCALE, 'hug')]), 0.01); kid.lookP = -0.15; kid.live = { k: 0.5, seed: 6.2 };
     L.front.camp({ grave: true }); camp(d, 'day'); // the camp goes about its morning, and nobody says anything to him
-    { const [a, b] = GR(0.5, -2.0), [c, e] = GR(-0.4, 1.2); cam.shot(fr3(a, 0.5, b), fr3(c, 1.1, e), 0, { lens: 0.8 }); cam.shot(fr3(a, 0.62, b), fr3(c, 1.15, e), 12, { lens: 0.76 }); } // low, past the cairn and his helm, up at the two of them
+    { const [a, b] = tall ? GR(-0.45, -2.2) : GR(0.5, -2.0), [c, e] = tall ? GR(-0.5, 1.35) : GR(-0.4, 1.2), k = tall ? 1.1 : 0.8; cam.shot(fr3(a, 0.5, b), fr3(c, 1.1, e), 0, { lens: k }); cam.shot(fr3(a, 0.62, b), fr3(c, 1.15, e), 12, { lens: k * 0.95 }); } // (upright: square on and wider, or the sergeant was cut in half) // low, past the cairn and his helm, up at the two of them
     ui.fade(0, 2.6); await d.wait(4.0);
     // (owner, 6 Dec 2026: nothing after the death waits for a tap, as nothing before it does)
     await pass(d, 'Sergeant', "The boy's yours now."); await d.wait(1.0); await pass(d, ME, "I don't know what I can give him."); await pass(d, 'Sergeant', "He isn't asking for anything.");
@@ -2040,7 +2048,7 @@ stage('picket', {
     await d.wait(0.9); P.stop(0.5); P.state = 'loco'; P.rig.wTip.parent.visible = true; await d.wait(0.6);
     // and steps off, and stands looking east, where the sun will come up and the boy will come from
     await stroll(d, ...fr(1.0, -42.75), 1.2, 3); await turnTo(d, P, PI / 2 + 0.15, 0.6);
-    cam.hold(fr3(-0.7, 1.75, -42.1), fr3(4.6, 1.0, -44.5), { lens: 0.75 }); // over his shoulder, east, as the boy comes in from the tents
+    cam.hold(tall ? fr3(-1.7, 1.95, -41.0) : fr3(-0.7, 1.75, -42.1), fr3(4.6, 1.0, -44.5), { lens: tall ? 0.95 : 0.75 }); // over his shoulder (upright: further back, or his back was the whole frame), east, as the boy comes in from the tents
     lad.go(...fr(6.2, -44.6), 1.3); await d.until(() => !lad.to); lad.watch = P; await d.wait(0.6); // he sees him there, and slows
     lad.watch = null; lad.go(...fr(4.0, -44.6), 0.8, -PI / 2); await d.until(() => !lad.to); await d.wait(0.4);
     lad.lookP = 0.35; lad.lookY = 0.12; await d.wait(1.8); // and what is by the well: his brother's
