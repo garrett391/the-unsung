@@ -2080,26 +2080,30 @@ function teeFloor(d, tee, to, ms) {
   const at = (u, f) => [tee[0] + ux * u + fx * f, tee[1] + uz * u + fz * f], loc = (c) => { const dx = c.pos.x - tee[0], dz = c.pos.z - tee[1]; return [dx * ux + dz * uz, dx * fx + dz * fz]; };
   const SIDE = at(-2.4, 2.6), WATCH = at(Math.min(1.6, tl * 0.4), 0.6);
   // Two lanes between the tee and the side mark, side by side and 1.5 m apart, as two people pass in a corridor: the one going to
-  // the tee keeps to the partner's side of the straight line, the one going to the side mark to the other.
-  const IN = at(-0.65, 1.81), OUT = at(-1.75, 0.79), outer = (c) => loc(c)[1] >= 1.6 && loc(c)[0] > -1.4; // (outer: already out on the far side, by the tee-goer's lane)
+  // the tee keeps to the partner's side of the straight line, the one going to the side mark to the other (1.9 m apart: at 1.5
+  // the stills had them brushing shoulders).
+  const IN = at(-0.51, 1.95), OUT = at(-1.89, 0.65), outer = (c) => loc(c)[1] >= 1.6 && loc(c)[0] > -1.4; // (outer: already out on the far side, by the tee-goer's lane)
   const toTee = (c) => [[c.pos.x, c.pos.z], IN, tee];
   const toSide = (c) => outer(c) ? [[c.pos.x, c.pos.z], at(-1.0, Math.max(loc(c)[1], 3.8)), SIDE] /* round outside the other's lane */ : [[c.pos.x, c.pos.z], OUT, SIDE];
   const face = (c, t) => { const [x, z] = Array.isArray(t) ? t : [t.pos.x, t.pos.z]; return Math.atan2(x - c.pos.x, z - c.pos.z); };
   const swap = async (toS, toT, faceTee = to) => {
-    const Co = G.corin, gap = () => Math.hypot(P.pos.x - Co.pos.x, P.pos.z - Co.pos.z), yieldK = () => clamp((gap() - 1.0) / 0.9, 0.12, 1);
+    const Co = G.corin, gap = () => Math.hypot(P.pos.x - Co.pos.x, P.pos.z - Co.pos.z), yieldK = () => clamp((gap() - 1.3) / 1.0, 0.12, 1);
     const man = toT === P, far = Math.hypot(...(man ? [P.pos.x - tee[0], P.pos.z - tee[1]] : [P.pos.x - SIDE[0], P.pos.z - SIDE[1]])), sp = far > 6 ? 3.2 : 2.3; // (from far off, after a run, he jogs)
-    const glance = d.every(() => { const g = gap(); if (G.drill) G.drill.min = Math.min(G.drill.min ?? 9, g); P.lookY = g < 3.4 ? clamp(wrap(P.angleTo(Co) - P.face), -1.0, 1.0) * 0.8 : 0; });
+    const rec = { man: man ? 'to tee' : 'to side', from: loc(P).map((v) => +v.toFixed(1)), boy: loc(Co).map((v) => +v.toFixed(1)), min: 9 }; if (G.drill) (G.drill.log = G.drill.log || []).push(rec);
+    const glance = d.every(() => { const g = gap(); if (g < rec.min) { rec.min = +g.toFixed(2); rec.at = [loc(P).map((v) => +v.toFixed(1)), loc(Co).map((v) => +v.toFixed(1))]; } if (G.drill) G.drill.min = Math.min(G.drill.min ?? 9, g); P.lookY = g < 3.4 ? clamp(wrap(P.angleTo(Co) - P.face), -1.0, 1.0) * 0.8 : 0; });
     Co.setMode('cine');
-    // coming back from well off (after a run at the partner, or a roll), his way to the side mark crosses the tee: the one going
-    // to the tee waits for him to come by it first (the boy, waiting his turn, steps up as the man passes)
-    const off = toS, away = Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.3 && !outer(off), past = () => !away || loc(off)[0] < -1.1 || Math.hypot(off.pos.x - OUT[0], off.pos.z - OUT[1]) < 1.0;
+    // coming back from well off (after a run at the partner, or a roll), the one going to the tee waits until the other is about
+    // as far from his lane as he is from his own, then sets off, so they come by each other in the middle on their own lanes
+    // (the boy, waiting his turn, steps off as the man passes the tee). Waiting for the man to reach his lane had the boy leave the
+    // side mark just as the man walked onto it.
+    const off = toS, away = Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.3 && !outer(off), past = () => !away || Math.hypot(off.pos.x - OUT[0], off.pos.z - OUT[1]) < 2.2;
     const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK) : strollPath(d, toSide(P), sp, 8, 1.1, yieldK);
     const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 6) : walkPath(d, Co, toTee(Co), 2.4));
     try { await Promise.all([sideWalk, teeWalk]); }
     finally { glance(); P.lookY = 0; }
     await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
   };
-  G.drill = { TEE: tee, SIDE, MS: ms, min: G.drill && G.drill.min }; // (for the tests: the closest the two came while changing places, over the whole game)
+  G.drill = { TEE: tee, SIDE, MS: ms, min: 9, log: [] }; // (for the tests: the closest the two came while changing places, and each change)
   return { at, loc, SIDE, WATCH, swap, toTee, toSide };
 }
 // Two who spar face to face (the caravan's opening): each walks back to his own mark, the boy giving way and going round if their
@@ -2402,7 +2406,7 @@ stage('caravan', {
         playMusic('well', { cross: 3, fade: 3, over: true }); // (already playing under the cards when the picket was played through)
         const Co = G.corin, giveS = () => { G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(null, 0.9); P.controlEnabled = true; G.freezeAI = false; };
         // their marks (owner, 7 Dec 2026: the lessons drifted): each go and each lesson starts squared off here, where it fades up
-        const PM = fr(3.2, -27.4), CM = fr(4.0, -24.3); let side = 1;
+        const PM = fr(3.2, -27.4), CM = fr(4.0, -24.3); let side = 1; G.drill = { min: 9 }; // (G.drill: for the tests)
         { const b = beside(P, Co, 7.0, 1.9); side = b.s; cam.shot(b[0], b[1], 0, { lens: 0.85 }); const c = beside(P, Co, 6.2, 1.8, b.s); cam.shot(c[0], c[1], 7); } ui.fade(0, 2.0); await d.wait(2.6); // squared off on the pan, the stakes behind
         const marks = async () => { const b = beside({ pos: { x: PM[0], z: PM[1] } }, { pos: { x: CM[0], z: CM[1] } }, 6.6, 1.9, side); cam.shot(b[0], b[1], 0.9, { lens: 0.85 }); await toMarks(d, PM, CM); }; // (back to their marks under the opening's angle)
         // 1. the riposte: the boy cuts; he turns it and strikes back

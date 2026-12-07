@@ -258,7 +258,7 @@ if (at('lesson')) { // the first lesson
   await play(60, { tap: true, until: free });
   log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyS = false; }); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
   await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(0.4); await shot('0z12b-nod'); await play(60, { until: "G.beat==='down'" }); await play(1.5); await shot('0z13-goes-down'); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
-  log('drill (tee, side mark, closest the two came while changing places)', await page.evaluate(() => JSON.stringify(G.drill)));
+  log('drill (tee, side mark, each change of places)', await page.evaluate(() => JSON.stringify(G.drill)));
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
 await stopAt('lesson');
@@ -270,6 +270,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(30, { until: "(G.ui._full||'').includes('go slow')" }); await play(2.4); await shot('1a01-he-turns-it'); // (after they walk back to their marks)
   await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" });
   log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
+  log('marks (closest the two came walking back to them)', await page.evaluate(() => JSON.stringify(G.drill && G.drill.min)));
   await play(60, { tap: true, until: "G.extras.length>0&&!G.corin.root.visible" }); await play(0.4); await page.waitForTimeout(2500); await shot('1a0-whetstone'); // the sergeant, off duty: the whetstone, then the corporal's grave
   await play(60, { tap: true, until: "G.talking" }); await play(0.5); await shot('1a1-the-grave');
   await play(60, { tap: true, until: dtxt('/salt caravan/') }); await play(1.0); await page.waitForTimeout(2500); await shot('1a-picket');
@@ -330,6 +331,7 @@ if (at('tracks')) {
   await play(30, { until: "(G.ui._full||'').includes('grow a bit')" }); await play(0.8); await shot('2a12-grow');
   await play(30, { tap: true, until: "G.player.controlEnabled" });
   log('full blow', await play(60, { act: D.wave, until: "G.cinematic" }));
+  log('drill (tee, side mark, each change of places)', await page.evaluate(() => JSON.stringify(G.drill)));
   await play(30, { tap: true, until: dtxt('/asked/') }); await play(0.3); await shot('2a13-asked');
   log('the deep desert', await play(90, { tap: true, until: "G.level.site==='hollow'" })); await play(2.6); await page.waitForTimeout(1500); await shot('2c-the-tracks');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('2c2-sets-out');
