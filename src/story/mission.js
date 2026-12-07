@@ -2230,7 +2230,7 @@ stage('lesson', {
     const FL = teeFloor(d, TEE, HM, MS), { at, loc, SIDE, WATCH } = FL, fx = at(0, 1)[0] - TEE[0], fz = at(0, 1)[1] - TEE[1]; // (fx, fz: across the line, away from the camera)
     const H = drillWith('drill', 'HALE', HALE, 1.0, [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
-    bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; bn.go(...at(-4.6, 4.6), 1.4); G.blunt = true; // (Brann off to the side to watch, behind the boy's mark: never in the master's foreground)
+    bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; bn.go(...at(0.8, 5.4), 1.4); G.blunt = true; // (Brann off to watch, deep in the master's frame between the tee and Hale: back by the side mark he stood on the same line from the camera as whoever watched there, and the two overlapped)
     cam.hold(MSH[0], MSH[1], { lens: 0.8 }); // (cut on arrival: Hale walks out past them to his mark)
     march(d, H, ...HM, 2.3).catch(() => {}); Co.setMode('cine'); walkPath(d, Co, [[Co.pos.x, Co.pos.z], ...(loc(Co)[1] < 1.6 ? [at(-3.8, loc(Co)[1]), at(-3.8, 2.6)] : []), SIDE], 2.0).then(() => turnTo(d, Co, Math.atan2(WATCH[0] - Co.pos.x, WATCH[1] - Co.pos.z), 0.5)).catch(() => {}); // (if the side mark is across the line from him, round behind the tee, not through the man)
     strollPath(d, [[P.pos.x, P.pos.z], TEE], 1.6, 4).catch(() => {});
