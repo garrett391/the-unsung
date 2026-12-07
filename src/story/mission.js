@@ -2160,13 +2160,23 @@ stage('lesson', {
     await d.wait(0.5); await Promise.all([turnHead(hl, null, 0.6), turnHead(bn, null, 0.6)]); bn.watch = P; await d.wait(0.4);
 
     // ---- on the pan. The two who will be partners swap for the drill's figures behind the cut (the same looks, standing where they stood).
-    const HM = fr(4.6, -19.0), MK = fr(2.2, -26.6), WAIT = fr(-0.2, -26.0);
+    const HM = fr(4.6, -19.0), MK = fr(2.2, -26.6);
     const H = drillWith('drill', 'HALE', HALE, 1.0, [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
     bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; bn.go(...fr(-1.8, -27.4), 1.4); G.blunt = true; // (Brann off to the side to watch)
     const MSH = beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the boy's mark and Hale's, and every shot of the boy's tries on that side
+    // Two spots, the same for every lesson (owner, 7 Dec 2026: keep it contained): MK, on the line to Hale, for whoever is showing
+    // the move; WAIT, a little back from it on the far side of the line from the camera, for whoever is watching. On the boy's go
+    // the two of them change places, and change back after it.
+    const WAIT = (() => { const lx = HM[0] - MK[0], lz = HM[1] - MK[1], l = Math.hypot(lx, lz), ux = lx / l, uz = lz / l; return [MK[0] - uz * MS * 2.6 - ux * 0.6, MK[1] + ux * MS * 2.6 - uz * 0.6]; })();
+    const swap = async (boy) => { // boy: the boy to the mark and the corporal to watch; else back again. They pass each other on either side.
+      const [mx, mz] = [(MK[0] + WAIT[0]) / 2, (MK[1] + WAIT[1]) / 2], qx = WAIT[1] - MK[1], qz = MK[0] - WAIT[0], ql = Math.hypot(qx, qz), ox = (qx / ql) * 0.75, oz = (qz / ql) * 0.75;
+      const [pd, cd] = boy ? [WAIT, MK] : [MK, WAIT];
+      await Promise.all([strollPath(d, [[P.pos.x, P.pos.z], [mx + ox, mz + oz], pd], 2.0, 6), runTo(d, Co, mx - ox, mz - oz, 2.2, 3).then(() => runTo(d, Co, ...cd, 2.2, 3))]);
+      Co.face = Co.angleTo(H); await turnTo(d, P, boy ? P.angleTo(Co) : P.angleTo(H), 0.4);
+    };
     cam.hold(MSH[0], MSH[1], { lens: 0.8 }); // (cut on arrival: Hale walks out past them to his mark)
-    march(d, H, ...HM, 2.3).catch(() => {}); runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }, () => {}); stroll(d, ...fr(3.4, -28.2), 1.6, 3).catch(() => {});
+    march(d, H, ...HM, 2.3).catch(() => {}); runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }, () => {}); stroll(d, ...MK, 1.6, 3).catch(() => {}); // (he takes the mark; the boy the watcher's spot)
     { const t1 = G.time; await d.until(() => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.5 || G.time - t1 > 8); }
     H.place(...HM, PI); H.face = H.angleTo(P); H.home = [...HM]; Co.setMode('idle');
     // before each lesson, a line or two from him to the boy, going by on their own: what the move is for, not which button
@@ -2179,16 +2189,13 @@ stage('lesson', {
     // Hale throws at him every few seconds while a lesson wants it (not while anyone is talking, and not, when `wait` says so)
     d.every(() => { if (hold || G.talking || G.cinematic || !P.controlEnabled || wait()) { next = Math.max(next, G.time + 1.0); return; } if (G.time > next && (H.state === 'chase' || H.state === 'circle')) { H.startMove(THROW); next = G.time + gap; } });
     const javAt = (c) => G.missiles.find((j) => !j.spent && j.at === c), ready = () => d.until(() => H.state === 'chase' || H.state === 'circle'); // (ready: a throw asked for while he recovers from the last is lost)
-    // The boy's go: he walks from where he watches to his mark, the corporal steps off the line between him and Hale if he is on it,
-    // and the camera eases to the master's side. After it the boy goes back to watch as the corporal is handed back.
+    // The boy's go: he takes the corporal's spot on the mark and the corporal his, and the camera eases to the master's side.
+    // After it they change back, and the corporal is handed back on the mark.
     const goes = async () => {
       await d.wait(1.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine'); // (the wait: the move's banner has faded first)
-      const ax = MK[0], az = MK[1], dx = H.pos.x - ax, dz = H.pos.z - az, l = Math.hypot(dx, dz), t = clamp(((P.pos.x - ax) * dx + (P.pos.z - az) * dz) / (l * l), -0.3, 1.1), px = ax + dx * t, pz = az + dz * t, off = Math.hypot(P.pos.x - px, P.pos.z - pz);
-      const walks = [runTo(d, Co, ...MK, 2.2, 3)];
-      if (off < 2.6) { const nx = -dz / l, nz = dx / l; walks.push(stroll(d, px + nx * MS * 3.0, pz + nz * MS * 3.0, 2.0, 2.5)); } // (to the far side of the line from the camera, so he never stands in front of the boy)
-      cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, H, 7.5, 2.2, MS), 0.9); await Promise.all(walks); Co.face = Co.angleTo(H); P.face = P.angleTo(Co);
+      cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, H, 7.5, 2.2, MS), 0.9); await swap(true);
     };
-    const back = () => { Co.setMode('cine'); runTo(d, Co, ...WAIT, 2.2, 3).then(() => { Co.setMode('idle'); }, () => {}); P.inv = 0; giveS(); };
+    const back = async () => { Co.setMode('cine'); await swap(false); Co.setMode('idle'); P.inv = 0; giveS(); };
 
     // 1. the side roll: out of a javelin's way, keeping the thrower in front of him
     G.freezeAI = false; giveS(); P.lock = H; hold = false; next = G.time + 1.4;
@@ -2216,7 +2223,7 @@ stage('lesson', {
     H.mark = null; // (left on the boy, every javelin of the next lesson went at him and the corporal never had one to parry)
 
     // 2. the parry: knocked down at his feet, and thrown back
-    back(); P.lock = H; gap = 3.4; await d.wait(0.8);
+    await back(); P.lock = H; gap = 3.4; await d.wait(0.8);
     await pass(d, ME, "Sometimes there's nowhere to go."); await pass(d, ME, "...Then knock it down. And then it's yours.");
     hold = false; next = G.time + 1.4;
     let parried = false, thrown = false, hitHale = false, laidT = 0;
@@ -2239,7 +2246,7 @@ stage('lesson', {
     await d.wait(0.7); Co.stop(0.3); H.mark = null; await d.wait(1.0); P.lookP = 0.3; await d.wait(0.5); P.lookP = 0; await d.wait(0.5); // (he looks at the javelin at his feet, and up; a nod)
 
     // 3. the leaping cut: running a thrower down, who gives ground (he backs off within his ring as the corporal comes)
-    back(); P.lock = null; H.puppet = 'back'; H.home = [...HM];
+    await back(); P.lock = null; H.puppet = 'back'; H.home = [...HM];
     let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; }); // (listening from here: one who runs at him while the lines are said has done it)
     await d.wait(0.8); await pass(d, ME, 'A thrower wants distance. Never give him any.'); if (!leapt) await pass(d, ME, 'Run straight at him, and cut on the way in.');
     await teach(d, 'LEAPING CUT', "Show Corin: run a thrower down before he's ready", 'Without locking on, run straight at him and strike ({l}) on the run', () => leapt);
