@@ -2079,11 +2079,12 @@ function teeFloor(d, tee, to, ms) {
   const P = G.player, tl = Math.hypot(to[0] - tee[0], to[1] - tee[1]) || 1, ux = (to[0] - tee[0]) / tl, uz = (to[1] - tee[1]) / tl, fx = -uz * ms, fz = ux * ms;
   const at = (u, f) => [tee[0] + ux * u + fx * f, tee[1] + uz * u + fz * f], loc = (c) => { const dx = c.pos.x - tee[0], dz = c.pos.z - tee[1]; return [dx * ux + dz * uz, dx * fx + dz * fz]; };
   // the side mark, and the two lanes between it and the tee (see below): the first of a few places where the mark and the lanes
-  // are clear of props (at the picket's fire the first choice stood in the stores, and he never got to it)
+  // are clear of props all along (at the picket's fire the first choice's lane ran through the stores, and he never got to it)
   const lanes = (su, sf) => { const l = Math.hypot(su, sf), du = su / l, df = sf / l, nu = df, nf = -du, k = nu > 0 ? 1.2 : -1.2; // (n: across the way between them, toward the partner)
     return { s: [su, sf], i: [su / 2 + nu * k, sf / 2 + nf * k], o: [su / 2 - nu * k, sf / 2 - nf * k] }; };
   const free = ([u, f], m = 0.75) => { const [x, z] = at(u, f); return OBSTACLES.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + m); };
-  const pick = [[-2.4, 2.6], [-3.0, 1.9], [-1.8, 3.2], [-3.4, 1.2], [-2.4, 3.4], [-1.2, 3.6]].map((c) => lanes(...c)).find((c) => free(c.s, 0.9) && free(c.i) && free(c.o)) || lanes(-2.4, 2.6);
+  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i]; for (let k = 1; k <= 8; k++) { const x = a[0] + ((b[0] - a[0]) * k) / 8, z = a[1] + ((b[1] - a[1]) * k) / 8; if (!OBSTACLES.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + 0.5)) return false; } return true; });
+  const pick = [[-2.4, 2.6], [-3.0, 1.9], [-1.8, 3.2], [-3.4, 1.2], [-2.4, 3.4], [-1.2, 3.6]].map((c) => lanes(...c)).find((c) => free(c.s, 0.9) && clearWay([tee, at(...c.i), at(...c.s)]) && clearWay([tee, at(...c.o), at(...c.s)])) || lanes(-2.4, 2.6); // (both lanes clear all along, not only at their corners)
   const SIDE = at(...pick.s), WATCH = at(Math.min(1.6, tl * 0.4), 0.6);
   // Two lanes between the tee and the side mark, side by side and 1.5 m apart, as two people pass in a corridor: the one going to
   // the tee keeps to the partner's side of the straight line, the one going to the side mark to the other (2.4 m apart at their
@@ -2091,7 +2092,6 @@ function teeFloor(d, tee, to, ms) {
   const IN = at(...pick.i), OUT = at(...pick.o), outer = (c) => loc(c)[1] >= 1.6 && loc(c)[0] > -1.4; // (outer: already out on the far side, by the tee-goer's lane)
   const toTee = (c) => [[c.pos.x, c.pos.z], IN, tee];
   // a way is taken only if it is clear of props all along (at the picket, the way round outside ran into the stores and he never arrived)
-  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i]; for (let k = 1; k <= 8; k++) { const x = a[0] + ((b[0] - a[0]) * k) / 8, z = a[1] + ((b[1] - a[1]) * k) / 8; if (!OBSTACLES.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + 0.5)) return false; } return true; });
   const toSide = (c) => { const here = [c.pos.x, c.pos.z], [u, f] = loc(c), ways = [[here, OUT, SIDE]];
     if (outer(c)) ways.unshift([here, at(-1.0, Math.max(f, 3.8)), SIDE], [here, at(Math.min(u, 1.5), 3.0), at(-1.0, 3.0), SIDE]); // (round outside the other's lane, wide or close in)
     return ways.find(clearWay) || ways[0]; };
@@ -2114,7 +2114,7 @@ function teeFloor(d, tee, to, ms) {
     const onDeck = (c, k = giveTo(toS)) => () => Math.hypot(c.pos.x - tee[0], c.pos.z - tee[1]) < 2.2 && !clear() ? 0 : k();
     const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK, 8, 0.55) : strollPath(d, toSide(P), sp, 8, 0.55, yieldK);
     const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 9, 0.55, onDeck(P)) : walkPath(d, Co, toTee(Co), 2.4, onDeck(Co), 10, 0.55)); // (both slow if they close)
-    try { await Promise.all([sideWalk, teeWalk]); }
+    try { await Promise.all([sideWalk, teeWalk]); rec.end = [loc(P), loc(Co)].map((q) => q.map((v) => +v.toFixed(1))); rec.side = pick.s; } // (for the tests: where they ended up)
     finally { glance(); P.lookY = 0; }
     await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
   };
