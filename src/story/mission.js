@@ -2861,7 +2861,7 @@ stage('tracks', {
       // Corin's go: Hale is too big for him to lift
       master(Hm); await homed(Hm); await FL.swap(P, Co, Hm); P.face = P.angleTo(Co);
       { const f = Hm.angleTo(Co), x = Hm.pos.x + Math.sin(f) * 1.9, z = Hm.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 2.0, 3); Co.face = Co.angleTo(Hm); }
-      cam.shot(...beside(Co, Hm, 4.6, 1.7)); await banter(d, [['Hale', "...I didn't ask for this."], [CPL, 'Your turn.']]);
+      cam.shot(...beside(Co, Hm, 6.2, 1.9)); /* (further off: at 4.6 Hale's back filled a third of the frame) */ await banter(d, [['Hale', "...I didn't ask for this."], [CPL, 'Your turn.']]);
       Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.l2, 0.06); SFX.swing(1.1); await d.wait(0.3); Co.play(CL.f2, 0.06); SFX.swing(0.85); await d.wait(0.23);
       Hm.takeHit({ dmg: 0, knock: 3, poise: 9, stop: 0.06 }, Co, 0); await d.wait(0.6); Co.stop(0.25); await d.wait(0.5);
       await banter(d, [['Hale', "You'll want to grow a bit first."], ['Corin', '...I will.', 1.6]]);
