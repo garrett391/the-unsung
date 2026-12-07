@@ -2084,7 +2084,9 @@ function teeFloor(d, tee, to, ms) {
     return { s: [su, sf], i: [su / 2 + nu * k, sf / 2 + nf * k], o: [su / 2 - nu * k, sf / 2 - nf * k] }; };
   // standable: on walkable ground and clear of props by `m` (confine would move a figure of that size there: at the picket's fire the
   // first side mark lay off the walkable ground, and he walked on the spot against its edge)
-  const okAt = (x, z, m) => { const q = { x, z }; confine(q, m, true); return Math.hypot(q.x - x, q.z - z) < 0.02; };
+  const okAt = (x, z, m) => { const q = { x, z }; confine(q, m, true); return Math.hypot(q.x - x, q.z - z) < 0.02 && others().every((e) => Math.hypot(e.pos.x - x, e.pos.z - z) > (e.radius || 0.45) + m); };
+  // and clear of anyone else about (Hale, thrown off his feet by the rising cut, lay across the man's way back and held him there)
+  const others = () => [...G.enemies.filter((e) => !e.gone), ...G.extras.filter((e) => !e.root || e.root.visible !== false), ...(G.allies || [])].filter((e) => e !== G.player && e !== G.corin);
   const free = ([u, f], m = 0.75) => okAt(...at(u, f), m);
   const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3)); for (let k = 1; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; /* (every 30 cm: every metre missed the fire) */ if (!i && Math.hypot(x - a[0], z - a[1]) < 0.8) continue; /* (not where he stands: one left beside a prop after a lesson failed every way at its first step, and took the straight one into it) */ if (!okAt(x, z, 0.5)) return false; } return true; });
   const pick = [[-2.4, 2.6], [-3.0, 1.9], [-1.8, 3.2], [-3.4, 1.2], [-2.4, 3.4], [-1.2, 3.6], [-0.4, 3.6], [0.6, 3.4], /* level with the tee, or a little ahead of it, if the ground ends behind it */ [-2.4, -2.6], [-0.6, -3.4], [0.6, -3.4] /* last, the camera's side: the watcher in the foreground */].map((c) => lanes(...c)).find((c) => free(c.s, 0.9) && clearWay([tee, at(...c.i), at(...c.s)]) && clearWay([tee, at(...c.o), at(...c.s)])) || lanes(-2.4, 2.6); // (both lanes clear all along, not only at their corners)
