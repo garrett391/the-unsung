@@ -4,7 +4,7 @@ import { SFX, stopMusic, playMusic, preloadMusic, forgetMusic, musicVol } from '
 import { PI, rnd, lerp, clamp, wrap } from '../core/util.js';
 import { ui } from '../ui/hud.js';
 import { cam } from '../world/camera.js';
-import { MOUTH, RING, WAY, OBSTACLES } from '../world/level.js';
+import { MOUTH, RING, WAY, OBSTACLES, confine } from '../world/level.js';
 import { HALLS } from '../world/halls.js';
 import { FORE } from '../world/forecourt.js';
 import { FRONT } from '../world/front.js';
@@ -2082,9 +2082,12 @@ function teeFloor(d, tee, to, ms) {
   // are clear of props all along (at the picket's fire the first choice's lane ran through the stores, and he never got to it)
   const lanes = (su, sf) => { const l = Math.hypot(su, sf), du = su / l, df = sf / l, nu = df, nf = -du, k = nu > 0 ? 1.2 : -1.2; // (n: across the way between them, toward the partner)
     return { s: [su, sf], i: [su / 2 + nu * k, sf / 2 + nf * k], o: [su / 2 - nu * k, sf / 2 - nf * k] }; };
-  const free = ([u, f], m = 0.75) => { const [x, z] = at(u, f); return OBSTACLES.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + m); };
-  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i]; for (let k = 1; k <= 8; k++) { const x = a[0] + ((b[0] - a[0]) * k) / 8, z = a[1] + ((b[1] - a[1]) * k) / 8; if (!OBSTACLES.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + 0.5)) return false; } return true; });
-  const pick = [[-2.4, 2.6], [-3.0, 1.9], [-1.8, 3.2], [-3.4, 1.2], [-2.4, 3.4], [-1.2, 3.6]].map((c) => lanes(...c)).find((c) => free(c.s, 0.9) && clearWay([tee, at(...c.i), at(...c.s)]) && clearWay([tee, at(...c.o), at(...c.s)])) || lanes(-2.4, 2.6); // (both lanes clear all along, not only at their corners)
+  // standable: on walkable ground and clear of props by `m` (confine would move a figure of that size there: at the picket's fire the
+  // first side mark lay off the walkable ground, and he walked on the spot against its edge)
+  const okAt = (x, z, m) => { const q = { x, z }; confine(q, m, true); return Math.hypot(q.x - x, q.z - z) < 0.02; };
+  const free = ([u, f], m = 0.75) => okAt(...at(u, f), m);
+  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i]; for (let k = 1; k <= 8; k++) { const x = a[0] + ((b[0] - a[0]) * k) / 8, z = a[1] + ((b[1] - a[1]) * k) / 8; if (!okAt(x, z, 0.5)) return false; } return true; });
+  const pick = [[-2.4, 2.6], [-3.0, 1.9], [-1.8, 3.2], [-3.4, 1.2], [-2.4, 3.4], [-1.2, 3.6], [-0.4, 3.6], [0.6, 3.4], /* level with the tee, or a little ahead of it, if the ground ends behind it */ [-2.4, -2.6], [-0.6, -3.4], [0.6, -3.4] /* last, the camera's side: the watcher in the foreground */].map((c) => lanes(...c)).find((c) => free(c.s, 0.9) && clearWay([tee, at(...c.i), at(...c.s)]) && clearWay([tee, at(...c.o), at(...c.s)])) || lanes(-2.4, 2.6); // (both lanes clear all along, not only at their corners)
   const SIDE = at(...pick.s), WATCH = at(Math.min(1.6, tl * 0.4), 0.6);
   // Two lanes between the tee and the side mark, side by side and 1.5 m apart, as two people pass in a corridor: the one going to
   // the tee keeps to the partner's side of the straight line, the one going to the side mark to the other (2.4 m apart at their
@@ -2102,7 +2105,6 @@ function teeFloor(d, tee, to, ms) {
     const giveTo = (other) => () => moving(other) ? clamp((gap() - 1.3) / 1.0, 0.12, 1) : 1, yieldK = giveTo(toT); // (yieldK: the one going to the side gives way to the one going to the tee)
     const man = toT === P, far = Math.hypot(...(man ? [P.pos.x - tee[0], P.pos.z - tee[1]] : [P.pos.x - SIDE[0], P.pos.z - SIDE[1]])), sp = far > 6 ? 3.2 : 2.3; // (from far off, after a run, he jogs)
     const rec = { man: man ? 'to tee' : 'to side', from: loc(P).map((v) => +v.toFixed(1)), boy: loc(Co).map((v) => +v.toFixed(1)), min: 9 }; if (G.drill) (G.drill.log = G.drill.log || []).push(rec);
-    rec.dbg = {}; const dbgOff = d.every(() => { const k = P.state + (P.walk ? '/walk' : '') + (P.controlEnabled ? '/ctl' : '') + '/' + Math.round(Math.hypot(P.vel.x, P.vel.z) * 2) / 2; rec.dbg[k] = (rec.dbg[k] || 0) + 1; }); // TEMP
     const glance = d.every(() => { const g = gap(); if (g < rec.min) { rec.min = +g.toFixed(2); rec.at = [loc(P).map((v) => +v.toFixed(1)), loc(Co).map((v) => +v.toFixed(1))]; } if (G.drill) G.drill.min = Math.min(G.drill.min ?? 9, g); P.lookY = g < 3.4 ? clamp(wrap(P.angleTo(Co) - P.face), -1.0, 1.0) * 0.8 : 0; });
     Co.setMode('cine');
     // coming back from well off (after a run at the partner, or a roll), the one going to the tee waits until the other is about
@@ -2116,7 +2118,7 @@ function teeFloor(d, tee, to, ms) {
     const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK, 8, 0.55) : strollPath(d, toSide(P), sp, 8, 0.55, yieldK);
     const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 9, 0.55, onDeck(P)) : walkPath(d, Co, toTee(Co), 2.4, onDeck(Co), 10, 0.55)); // (both slow if they close)
     try { await Promise.all([sideWalk, teeWalk]); rec.end = [loc(P), loc(Co)].map((q) => q.map((v) => +v.toFixed(1))); rec.side = pick.s; } // (for the tests: where they ended up)
-    finally { glance(); dbgOff(); P.lookY = 0; }
+    finally { glance(); P.lookY = 0; }
     await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
   };
   G.drill = { TEE: tee, SIDE, MS: ms, min: 9, log: [] }; // (for the tests: the closest the two came while changing places, and each change)
