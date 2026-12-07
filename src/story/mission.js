@@ -2086,7 +2086,7 @@ function teeFloor(d, tee, to, ms) {
   // first side mark lay off the walkable ground, and he walked on the spot against its edge)
   const okAt = (x, z, m) => { const q = { x, z }; confine(q, m, true); return Math.hypot(q.x - x, q.z - z) < 0.02; };
   const free = ([u, f], m = 0.75) => okAt(...at(u, f), m);
-  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i]; for (let k = 1; k <= 8; k++) { const x = a[0] + ((b[0] - a[0]) * k) / 8, z = a[1] + ((b[1] - a[1]) * k) / 8; if (!okAt(x, z, 0.5)) return false; } return true; });
+  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3)); for (let k = 1; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; /* (every 30 cm: every metre missed the fire) */ if (!okAt(x, z, 0.5)) return false; } return true; });
   const pick = [[-2.4, 2.6], [-3.0, 1.9], [-1.8, 3.2], [-3.4, 1.2], [-2.4, 3.4], [-1.2, 3.6], [-0.4, 3.6], [0.6, 3.4], /* level with the tee, or a little ahead of it, if the ground ends behind it */ [-2.4, -2.6], [-0.6, -3.4], [0.6, -3.4] /* last, the camera's side: the watcher in the foreground */].map((c) => lanes(...c)).find((c) => free(c.s, 0.9) && clearWay([tee, at(...c.i), at(...c.s)]) && clearWay([tee, at(...c.o), at(...c.s)])) || lanes(-2.4, 2.6); // (both lanes clear all along, not only at their corners)
   const SIDE = at(...pick.s), WATCH = at(Math.min(1.6, tl * 0.4), 0.6);
   // Two lanes between the tee and the side mark, side by side and 1.5 m apart, as two people pass in a corridor: the one going to
@@ -2096,7 +2096,7 @@ function teeFloor(d, tee, to, ms) {
   const toTee = (c) => [[c.pos.x, c.pos.z], IN, tee];
   // a way is taken only if it is clear of props all along (at the picket, the way round outside ran into the stores and he never arrived)
   const toSide = (c) => { const here = [c.pos.x, c.pos.z], [u, f] = loc(c), ways = [[here, OUT, SIDE]];
-    if (outer(c)) ways.unshift([here, at(-1.0, Math.max(f, 3.8)), SIDE], [here, at(Math.min(u, 1.5), 3.0), at(-1.0, 3.0), SIDE]); // (round outside the other's lane, wide or close in)
+    if (outer(c)) ways.unshift(...[Math.max(f, 3.8), 4.8, 3.0, 2.4].map((F) => [here, at(Math.min(u, 1.5), F), at(Math.min(pick.s[0], -1.0), F), SIDE])); // (round outside the other's lane, wide or close in: the first that is clear)
     return ways.find(clearWay) || ways[0]; };
   const face = (c, t) => { const [x, z] = Array.isArray(t) ? t : [t.pos.x, t.pos.z]; return Math.atan2(x - c.pos.x, z - c.pos.z); };
   const swap = async (toS, toT, faceTee = to) => {
