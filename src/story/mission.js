@@ -1894,6 +1894,15 @@ function propAtWell(kb, ks, wu, wv) {
     const q = qY.clone().multiply(new T.Quaternion().setFromAxisAngle(X, PI - t)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), PI / 2)); // (tip down and out; turned on its own length so the flat faces out)
     put(ks, tr - up * sn, ty + up * c, 0.45, q); }
 }
+// A prop moved, eased, from where it stands to a place that may move as it goes (a hand, a joint): `to(p, q, s)` fills the place
+// each frame. The prop must hang in the scene (its transform is the world's).
+const glide = (d, o, to, dur) => { const p0 = o.position.clone(), q0 = o.quaternion.clone(), s0 = o.scale.clone(), p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(1, 1, 1);
+  return d.tween(dur, (u) => { const k = u * u * (3 - 2 * u); to(p, q, s); o.position.lerpVectors(p0, p, k); o.quaternion.slerpQuaternions(q0, q, k); o.scale.lerpVectors(s0, s, k); }).catch(() => {}); };
+// a place that stays put
+const rest = (pos, quat) => (p, q, s) => { p.copy(pos); q.copy(quat); s.set(1, 1, 1); };
+// where a copyOf() prop must be for its meshes to lie exactly on the rig's own in joint j (the copy's inner group undoes the joint's basis)
+const onJoint = (j, o) => { const inv = new T.Matrix4(), m = new T.Matrix4(); o.children[0].updateMatrix(); inv.copy(o.children[0].matrix).invert();
+  return (p, q, s) => { j.updateWorldMatrix(true, false); m.multiplyMatrices(j.matrixWorld, inv).decompose(p, q, s); }; };
 // A javelin snapped in two, lying where it was pulled out of him (the beacon, and by the trough the night he dies).
 function snapped(x, z, yaw, blood = false) {
   const g = new T.Group(), wood = km(0x6e4e30), y = G.level.height(x, z) + 0.025;
@@ -2085,10 +2094,14 @@ stage('lesson', {
     await turnTo(d, P, Math.atan2(-wu, -wv), 0.5);
     // he lays them down: close and low, cut as he bends
     G.beat = 'lay'; cam.hold(fr3(0.75 - wv * 2.7 + wu * 0.5, 1.05, -44.4 + wu * 2.7 + wv * 0.5), fr3(0.15, 0.5, -44.75), { lens: 0.85 }); // (side on, from the north of the well: the buckler going down is in the shot, not behind him)
-    P.state = 'cine'; P.play(C(1.6, [0.55, PZ.jg], [1.05, PZ.jg])); await d.wait(0.7);
-    const kit = new T.Group(); G.prop(kit); carry.removeFromParent();
-    const kb = buckler(), ks = shortSword(); kit.add(kb, ks); propAtWell(kb, ks, wu, wv); // the buckler propped on the well's footing against its wall, the sword point down beside it with its guard on the lip
-    await d.wait(0.9); P.stop(0.5); P.state = 'loco'; P.rig.wTip.parent.visible = true; await d.wait(0.6);
+    P.state = 'cine'; P.play(C(1.6, [0.55, PZ.jg], [1.05, PZ.jg])); await d.wait(0.35);
+    // what he carries leaves his hand as it comes down and is set in place: the buckler propped on the well's footing against its
+    // wall, the sword point down beside it with its guard on the lip (owner, 7 Dec 2026: they popped from his hand to the well)
+    const [kb, ks] = carry.children; for (const o of [kb, ks]) { G.scene.attach(o); G.props.push(o); } carry.removeFromParent();
+    { const from = [kb, ks].map((o) => [o.position.clone(), o.quaternion.clone(), o.scale.clone()]); kb.scale.setScalar(1); ks.scale.setScalar(1); propAtWell(kb, ks, wu, wv);
+      const to = [kb, ks].map((o) => [o.position.clone(), o.quaternion.clone()]); [kb, ks].forEach((o, i) => { o.position.copy(from[i][0]); o.quaternion.copy(from[i][1]); o.scale.copy(from[i][2]); });
+      await Promise.all([glide(d, kb, rest(...to[0]), 0.65), d.wait(0.12).then(() => glide(d, ks, rest(...to[1]), 0.6))]); }
+    await d.wait(0.2); P.stop(0.5); P.state = 'loco'; P.rig.wTip.parent.visible = true; await d.wait(0.6);
     // and steps off, and stands looking east, where the sun will come up and the boy will come from
     await stroll(d, ...fr(1.0, -42.75), 1.2, 3); await turnTo(d, P, PI / 2 + 0.15, 0.6);
     cam.hold(tall ? fr3(-1.7, 1.95, -41.0) : fr3(-0.7, 1.75, -42.1), fr3(4.6, 1.0, -44.5), { lens: tall ? 0.95 : 0.75 }); // over his shoulder (upright: further back, or his back was the whole frame), east, as the boy comes in from the tents
@@ -2111,8 +2124,12 @@ stage('lesson', {
     await pass(d, 'Corin', '...Then teach me javelins.'); await d.wait(0.7); await pass(d, 'Corin', "That's what killed him.");
     await d.wait(1.2);
     // he takes them up himself
-    lad.play(C(0.9, [0.5, PZ.jg]), 0.4); await d.wait(0.55); kit.removeFromParent(); lad.rig.wTip.parent.visible = true; lad.rig.J.shield.visible = true;
-    await d.wait(0.35); lad.stop(0.6); await d.wait(0.4); lad.watch = P;
+    // (owner, 7 Dec 2026: they popped out of the well into his hands) the buckler comes up under his hand onto his arm as he rises,
+    // and the sword off the lip into his other hand; then his own gear stands in for the copies, in exactly their places
+    lad.stop(0.9);
+    await Promise.all([glide(d, kb, onJoint(lad.rig.J.shield, kb), 0.85), d.wait(0.3).then(() => glide(d, ks, onJoint(lad.rig.wTip.parent, ks), 0.75))]);
+    kb.removeFromParent(); ks.removeFromParent(); lad.rig.wTip.parent.visible = true; lad.rig.J.shield.visible = true;
+    await d.wait(0.4); lad.watch = P;
     { const b = beside(P, lad, 5.2, 1.7); cam.hold(b[0], b[1], { lens: 0.9 }); } await d.wait(1.6);
     P.lookP = 0.3; await d.wait(0.7); P.lookP = 0; await d.wait(0.6); // a nod
     await pass(d, ME, "Good. Hale and Brann are out past the stakes. They said they'd help.");
