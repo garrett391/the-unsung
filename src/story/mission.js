@@ -2220,7 +2220,7 @@ stage('lesson', {
     // One tee for the drill (teeFloor): the man shows each move from it, and the boy steps up into the place he has just left.
     const HM = fr(4.6, -19.0), TEE = fr(2.2, -26.6);
     const MSH = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the tee and Hale's mark, and every shot of the drill on that side
-    const FL = teeFloor(d, TEE, HM, MS), { at, loc, SIDE, WATCH } = FL;
+    const FL = teeFloor(d, TEE, HM, MS), { at, loc, SIDE, WATCH } = FL, fx = at(0, 1)[0] - TEE[0], fz = at(0, 1)[1] - TEE[1]; // (fx, fz: across the line, away from the camera)
     const H = drillWith('drill', 'HALE', HALE, 1.0, [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
     bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; bn.go(...at(-4.6, 4.6), 1.4); G.blunt = true; // (Brann off to the side to watch, behind the boy's mark: never in the master's foreground)
