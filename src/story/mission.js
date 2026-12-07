@@ -2061,9 +2061,8 @@ stage('picket', {
     // the boy, as he will be on the pan (the lad: buckler and short sword), with both put out of sight until he takes them up, and his bucket
     const lad = new Extra(LOOKS.lad, ...fr(11.6, -44.6), -PI / 2, { scale: BOY_SCALE, name: 'CORIN' }); lad.rig.wTip.parent.visible = false; lad.rig.J.shield.visible = false;
     const bucket = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), km(0x5c4028)); bucket.position.set(0, -0.2, 0.02); bucket.castShadow = true; lad.rig.J.haR.add(bucket); G.props.push(bucket);
-    // Hale and Brann, up before anyone, on the logs at the picket's fire (Hale as he will stand on the pan: the drill's look, his javelins on his back)
-    const HALE = { ...TYPES.drill.look, hair: 0x4a3424 }, hl = sit(HALE, 7.96, -37.2, 1.0, 'HALE', 'lean', 0.18, 1.3), bn = sit({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, 8.24, -38.0, 0.96, 'BRANN', 'clasp', -0.22, 4.1);
-    hl.rig.wTip.parent.visible = false; bn.lookP = 0.2;
+    // Hale and Brann, already out on the pan where he asked them to be, waiting (Hale as he will stand there: the drill's look, his javelins)
+    const HALE = { ...TYPES.drill.look, hair: 0x4a3424 }, hl = new Extra(HALE, ...fr(2.4, -23.6), PI + 0.25, { scale: 1.0, name: 'HALE' }), bn = new Extra({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, ...fr(0.1, -23.3), PI - 0.25, { scale: 0.96, name: 'BRANN' });
 
     // One held wide: the well, the palms and the grave behind it, and him coming from it.
     cam.hold(fr3(6.4, 2.1, -40.0), fr3(-2.0, 0.9, -49.0), { lens: 0.8 }); ui.fade(0, 3.0); await d.wait(3.4);
@@ -2102,6 +2101,7 @@ stage('picket', {
     await d.wait(0.35); lad.stop(0.6); await d.wait(0.4); lad.watch = P;
     { const b = beside(P, lad, 5.2, 1.7); cam.hold(b[0], b[1], { lens: 0.9 }); } await d.wait(1.6);
     P.lookP = 0.3; await d.wait(0.7); P.lookP = 0; await d.wait(0.6); // a nod
+    await pass(d, ME, "Good. Hale and Brann are out past the stakes. They said they'd help.");
     await turnTo(d, P, 0.05, 0.6);
 
     // ---- out past the stakes, in play; the boy at his shoulder, and Hale and Brann after them
@@ -2110,25 +2110,35 @@ stage('picket', {
     const follow = d.every(() => { // at his left shoulder, a step behind, at about his pace
       const v = Math.hypot(P.vel.x, P.vel.z), h = v > 0.6 ? Math.atan2(P.vel.x, P.vel.z) : P.face, tx = P.pos.x - Math.cos(h) * 1.3 - Math.sin(h) * 0.9, tz = P.pos.z + Math.sin(h) * 1.3 - Math.cos(h) * 0.9; // (his left: the camera behind his right shoulder sees them both)
       if (Math.hypot(tx - lad.pos.x, tz - lad.pos.z) > 0.7) lad.go(tx, tz, clamp(v * 1.15 + 0.4, 1.4, 5.2)); });
-    let hup = false; const up = d.every(() => {
-      if (hup) return; if (P.dist(hl) < 7) at(hl, P); if (P.dist(bn) < 6) at(bn, P);
-      if (lz(P) > -35.6) { hup = true; // past the fire, they get up and come
-        hl.live = null; hl.lookY = 0; hl.stop(1.0); hl.rig.wTip.parent.visible = true; d.wait(1.1).then(() => { hl.ok = true; }, () => {});
-        d.wait(2.3).then(() => { bn.live = null; bn.lookY = 0; bn.lookP = 0; bn.stop(1.0); return d.wait(1.0); }).then(() => { bn.ok = true; }, () => {}); } });
-    const legs = (e, pts, sp) => { let i = 0; d.every(() => { if (!e.ok || e.to || i >= pts.length || e.disposed) return; e.unbound = false; e.go(...fr(...pts[i]), sp); i++; }); };
-    legs(hl, [[4.4, -33.7], [4.6, -19.0]], 2.3); legs(bn, [[7.4, -35.4], [3.4, -33.8], [-1.8, -27.4]], 1.7);
-    await d.until(() => lz(P) > -30.2); follow(); up(); await settled(d, 1); take(); ui.letterbox(false);
+    const seen = d.every(() => { if (P.dist(hl) < 16) { hl.watch = P; bn.watch = P; } }); // (they turn to watch the two of them come out)
+    await d.until(() => lz(P) > -30.2); follow(); seen(); await settled(d, 1); take(); ui.letterbox(false);
+
+    // ---- the two of them waiting. He tells them what the boy wants; they look at each other, and nod. They come in side on, from
+    // the east (only while walking: from there each pair stands one behind the other).
+    G.beat = 'meet'; cam.hold(tall ? fr3(10.5, 1.8, -25.0) : fr3(7.4, 1.6, -25.0), fr3(1.2, 1.1, -25.0), { lens: tall ? 1.1 : 0.85 });
+    await Promise.all([stroll(d, ...fr(2.9, -26.6), 1.5, 6), (lad.go(...fr(-0.4, -26.8), 1.6), d.until(() => !lad.to))]);
+    const mid = fr(1.25, -23.45); lad.face = Math.atan2(mid[0] - lad.pos.x, mid[1] - lad.pos.z); await turnTo(d, P, Math.atan2(mid[0] - P.pos.x, mid[1] - P.pos.z), 0.5);
+    // then from behind the two of them, low between their shoulders: Hale and Brann facing the camera, so the look between them reads
+    cam.hold(tall ? fr3(1.2, 1.7, -30.2) : fr3(1.2, 1.7, -29.0), fr3(1.25, 1.3, -23.45), { lens: tall ? 0.95 : 0.85 }); await d.wait(0.7); // (the two of them wide apart at the frame's edges, Hale and Brann between)
+    await pass(d, ME, 'He wants to learn javelins.');
+    hl.watch = null; bn.watch = null; await Promise.all([turnHead(hl, bn, 0.7), turnHead(bn, hl, 0.7)]); await d.wait(1.0); // they look at each other: they know what killed his brother
+    await Promise.all([turnHead(hl, bn, 0.35, 0.3), d.wait(0.25).then(() => turnHead(bn, hl, 0.35, 0.3))]); await Promise.all([turnHead(hl, bn, 0.35, 0), d.wait(0.25).then(() => turnHead(bn, hl, 0.35, 0))]); // a nod each
+    await d.wait(0.5); await Promise.all([turnHead(hl, null, 0.6), turnHead(bn, null, 0.6)]); bn.watch = P; await d.wait(0.4);
 
     // ---- on the pan. The two who will be partners swap for the drill's figures behind the cut (the same looks, standing where they stood).
     const HM = fr(4.6, -19.0), MK = fr(2.2, -26.6), WAIT = fr(-0.2, -26.0);
     const H = drillWith('drill', 'HALE', HALE, 1.0, [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
-    bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; G.blunt = true;
+    bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; bn.go(...fr(-1.8, -27.4), 1.4); G.blunt = true; // (Brann off to the side to watch)
     const MSH = beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the boy's mark and Hale's, and every shot of the boy's tries on that side
     cam.hold(MSH[0], MSH[1], { lens: 0.8 }); // (cut on arrival: Hale walks out past them to his mark)
     march(d, H, ...HM, 2.3).catch(() => {}); runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }, () => {}); stroll(d, ...fr(3.4, -28.2), 1.6, 3).catch(() => {});
     { const t1 = G.time; await d.until(() => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.5 || G.time - t1 > 8); }
-    H.place(...HM, PI); H.face = H.angleTo(P); H.home = [...HM]; Co.setMode('idle'); await turnTo(d, P, P.angleTo(H), 0.5); await d.wait(1.2); // (he only lifts a javelin: nobody says anything yet)
+    H.place(...HM, PI); H.face = H.angleTo(P); H.home = [...HM]; Co.setMode('idle');
+    // before each lesson, a line or two from him to the boy, going by on their own: what the move is for, not which button
+    await turnTo(d, P, P.angleTo(Co), 0.5); G.beat = 'why';
+    await pass(d, ME, "The best thing to do with a javelin is not be where it lands."); await pass(d, ME, 'Keep him in front of you. When his arm goes back, move.');
+    await turnTo(d, P, P.angleTo(H), 0.5); await d.wait(0.5);
     G.quiet = false; H.hold = false;
     const THROW = TYPES.drill.moves[1];
     let hold = true, gap = 3.0, next = 0, wait = () => false;
@@ -2172,7 +2182,9 @@ stage('picket', {
     H.mark = null; // (left on the boy, every javelin of the next lesson went at him and the corporal never had one to parry)
 
     // 2. the parry: knocked down at his feet, and thrown back
-    back(); P.lock = H; hold = false; gap = 3.4; next = G.time + 1.8;
+    back(); P.lock = H; gap = 3.4; await d.wait(0.8);
+    await pass(d, ME, "Sometimes there's nowhere to go."); await pass(d, ME, "...Then knock it down. And then it's yours.");
+    hold = false; next = G.time + 1.4;
     let parried = false, thrown = false, hitHale = false, laidT = 0;
     wait = () => { const s = G.stuck.some((x) => Math.hypot(x.at.x - P.pos.x, x.at.z - P.pos.z) < 2.4); if (!s) laidT = 0; else if (!laidT) laidT = G.time; return s && G.time - laidT < 7; }; // (he waits while a javelin lies at the corporal's feet, so there is time to pick it up)
     const offP = G.on((k, e) => { if (k === 'javParried') parried = true; else if (k === 'throwback' && parried) thrown = true; else if (k === 'landed' && e.enemy === H && e.atk.key === 'jav') hitHale = true; });
@@ -2193,7 +2205,9 @@ stage('picket', {
     await d.wait(0.7); Co.stop(0.3); H.mark = null; await d.wait(1.0); P.lookP = 0.3; await d.wait(0.5); P.lookP = 0; await d.wait(0.5); // (he looks at the javelin at his feet, and up; a nod)
 
     // 3. the leaping cut: running a thrower down, who gives ground (he backs off within his ring as the corporal comes)
-    back(); P.lock = null; H.puppet = 'back'; H.home = [...HM];
+    back(); P.lock = null; await d.wait(0.8);
+    await pass(d, ME, 'A thrower wants distance. Never give him any.'); await pass(d, ME, 'Run straight at him, and cut on the way in.');
+    H.puppet = 'back'; H.home = [...HM];
     let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; });
     await teach(d, 'LEAPING CUT', "Show Corin: run a thrower down before he's ready", 'Without locking on, run straight at him and strike ({l}) on the run', () => leapt);
     offL(); H.puppet = 'stand'; G.taughtJav = true; await settled(d, 1.2);

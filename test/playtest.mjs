@@ -237,13 +237,15 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   await play(30, { until: "(G.ui._full||'').includes('He was.')" }); await play(0.6); await shot('0z6-he-was');
   await play(30, { until: "(G.ui._full||'').includes('water at sunrise')" }); await play(0.6); await shot('0z6b-water'); await play(3.5); await shot('0z6c-alone');
   // the next sunrise: he brings the buckler from the grave to the well and the boy finds it; they walk out past the stakes in play,
-  // Hale and Brann get up from the fire and follow; then the javelin drill on the pan (the bot does each move), and the boy remembers
+  // Hale and Brann are waiting on the pan and nod to each other; then the javelin drill on the pan (the bot does each move), and the boy remembers
   await play(60, { tap: true, until: "G.extras.some(e=>e.type.name==='HALE')" }); log('sunrise', await play(60, { until: "G.beat==='lay'" })); await play(0.9); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
   await play(60, { until: "(G.ui._full||'').includes('promised')" }); await play(0.8); await shot('0z7a-promised');
   await play(60, { until: "(G.ui._full||'').includes('teach me javelins')" }); await play(0.8); await shot('0z7b-javelins');
   await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0z7c-out');
-  log('past the fire', await walk([[2.4, -38.5], [2.6, -35.2]], "G.cinematic")); await play(1.5); await shot('0z7d-they-follow');
-  log('the pan', await walk([[2.8, -32.5], [3.2, -28.5]], "G.cinematic")); await play(60, { until: "G.player.controlEnabled&&G.enemies.length>0" }); await play(0.6); await page.waitForTimeout(1500); await shot('0z8-the-pan');
+  log('past the fire', await walk([[2.4, -38.5], [2.6, -35.2]], "G.cinematic")); await play(1.5); await shot('0z7d-out');
+  log('the pan', await walk([[2.8, -32.5], [3.2, -28.5]], "G.cinematic")); await play(60, { until: "(G.ui._full||'').includes('learn javelins')" }); await play(1.2); await shot('0z7e-he-wants'); await play(2.4); await shot('0z7f-they-nod');
+  await play(60, { until: "G.beat==='why'" }); await play(1.5); await shot('0z7g-why');
+  await play(60, { until: "G.player.controlEnabled&&G.enemies.length>0" }); await play(0.6); await page.waitForTimeout(1500); await shot('0z8-the-pan');
   const free = "G.player.controlEnabled&&!G.cinematic"; // (the banter of the drill goes by itself: the bot waits for each of Corin's goes to end)
   log('side roll', await play(60, { act: D.side, until: "G.cinematic" })); await play(1.6); await shot('0z9-corins-go');
   await play(60, { tap: true, until: free }); await page.evaluate(() => { window.PAR = 0; G.on((k) => { if (k === 'javParried') window.PAR++; }); });
