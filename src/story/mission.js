@@ -2084,11 +2084,12 @@ function teeFloor(d, tee, to, ms) {
     return { s: [su, sf], i: [su / 2 + nu * k, sf / 2 + nf * k], o: [su / 2 - nu * k, sf / 2 - nf * k] }; };
   // standable: on walkable ground and clear of props by `m` (confine would move a figure of that size there: at the picket's fire the
   // first side mark lay off the walkable ground, and he walked on the spot against its edge)
-  const okAt = (x, z, m) => { const q = { x, z }; confine(q, m, true); return Math.hypot(q.x - x, q.z - z) < 0.02 && others().every((e) => Math.hypot(e.pos.x - x, e.pos.z - z) > (e.radius || 0.45) + m); };
+  const into = (x, z, m) => { const q = { x, z }; confine(q, m, true); return Math.max(Math.hypot(q.x - x, q.z - z), ...others().map((e) => (e.radius || 0.45) + m - Math.hypot(e.pos.x - x, e.pos.z - z))); }; // how far into ground's edge, a prop or someone
+  const okAt = (x, z, m) => into(x, z, m) < 0.02;
   // and clear of anyone else about (Hale, thrown off his feet by the rising cut, lay across the man's way back and held him there)
   const others = () => [...G.enemies.filter((e) => !e.gone), ...G.extras.filter((e) => !e.root || e.root.visible !== false), ...(G.allies || [])].filter((e) => e !== G.player && e !== G.corin);
   const free = ([u, f], m = 0.75) => okAt(...at(u, f), m);
-  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3)); for (let k = 1; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; /* (every 30 cm: every metre missed the fire) */ if (!i && Math.hypot(x - a[0], z - a[1]) < 0.8) continue; /* (not where he stands: one left beside a prop after a lesson failed every way at its first step, and took the straight one into it) */ if (!okAt(x, z, 0.5)) return false; } return true; });
+  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3)); for (let k = 1; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; /* (every 30 cm: every metre missed the fire) */ const d0 = !i && Math.hypot(x - a[0], z - a[1]) < 0.8 ? into(a[0], a[1], 0.5) : 0, v = into(x, z, 0.5); if (v >= 0.02 && v > d0 + 0.01) return false; /* (near where he stands, a step may go no deeper into anything than he already is: left against a prop after a lesson, he failed every way at its first step and took the straight one into it) */ } return true; });
   const pick = [[-2.4, 2.6], [-3.0, 1.9], [-1.8, 3.2], [-3.4, 1.2], [-2.4, 3.4], [-1.2, 3.6], [-0.4, 3.6], [0.6, 3.4], /* level with the tee, or a little ahead of it, if the ground ends behind it */ [-2.4, -2.6], [-0.6, -3.4], [0.6, -3.4] /* last, the camera's side: the watcher in the foreground */].map((c) => lanes(...c)).find((c) => free(c.s, 0.9) && clearWay([tee, at(...c.i), at(...c.s)]) && clearWay([tee, at(...c.o), at(...c.s)])) || lanes(-2.4, 2.6); // (both lanes clear all along, not only at their corners)
   const SIDE = at(...pick.s), WATCH = at(Math.min(1.6, tl * 0.4), 0.6);
   // Two lanes between the tee and the side mark, side by side and 1.5 m apart, as two people pass in a corridor: the one going to
@@ -2099,6 +2100,9 @@ function teeFloor(d, tee, to, ms) {
   // a way is taken only if it is clear of props all along (at the picket, the way round outside ran into the stores and he never arrived)
   const toSide = (c) => { const here = [c.pos.x, c.pos.z], [u, f] = loc(c), ways = [[here, OUT, SIDE]];
     if (outer(c)) ways.unshift(...[Math.max(f, 3.8), 4.8, 3.0, 2.4].map((F) => [here, at(Math.min(u, 1.5), F), at(Math.min(pick.s[0], -1.0), F), SIDE])); // (round outside the other's lane, wide or close in: the first that is clear)
+    // if none is clear, first a step back off the nearest prop, then each way again from there
+    const o = OBSTACLES.reduce((b, q) => (!b || Math.hypot(q.x - here[0], q.z - here[1]) - q.r < Math.hypot(b.x - here[0], b.z - here[1]) - b.r ? q : b), null);
+    if (o) { const dx = here[0] - o.x, dz = here[1] - o.z, l = Math.hypot(dx, dz) || 1, st = [here[0] + (dx / l) * 1.2, here[1] + (dz / l) * 1.2]; for (const w of [...ways]) ways.push([here, st, ...w.slice(1)]); }
     return ways.find(clearWay) || ways[0]; };
   const face = (c, t) => { const [x, z] = Array.isArray(t) ? t : [t.pos.x, t.pos.z]; return Math.atan2(x - c.pos.x, z - c.pos.z); };
   const swap = async (toS, toT, faceTee = to) => {
@@ -2119,8 +2123,7 @@ function teeFloor(d, tee, to, ms) {
     const onDeck = (c, k = giveTo(toS)) => () => Math.hypot(c.pos.x - tee[0], c.pos.z - tee[1]) < 2.2 && !clear() ? 0 : k();
     const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK, 8, 0.55) : strollPath(d, toSide(P), sp, 8, 0.55, yieldK);
     const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 9, 0.55, onDeck(P)) : walkPath(d, Co, toTee(Co), 2.4, onDeck(Co), 10, 0.55)); // (both slow if they close)
-    try { await Promise.all([sideWalk, teeWalk]); rec.end = [loc(P), loc(Co)].map((q) => q.map((v) => +v.toFixed(1))); rec.side = pick.s;
-      { const nearO = OBSTACLES.map((o) => [+(Math.hypot(o.x - P.pos.x, o.z - P.pos.z) - o.r).toFixed(2), +o.r.toFixed(2)]).sort((a, b) => a[0] - b[0]).slice(0, 2), nearF = others().map((e) => [e.type && e.type.name, +Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z).toFixed(2)]).sort((a, b) => a[1] - b[1]).slice(0, 2), q = { x: P.pos.x, z: P.pos.z }; confine(q, 0.6, true); rec.dbg = { nearO, nearF, edge: +Math.hypot(q.x - P.pos.x, q.z - P.pos.z).toFixed(2), way: (man ? null : toSide(P).map((w) => loc({ pos: { x: w[0], z: w[1] } }).map((v) => +v.toFixed(1)))) }; } /* TEMP */ } // (for the tests: where they ended up)
+    try { await Promise.all([sideWalk, teeWalk]); rec.end = [loc(P), loc(Co)].map((q) => q.map((v) => +v.toFixed(1))); rec.side = pick.s; } // (for the tests: where they ended up)
     finally { glance(); P.lookY = 0; }
     await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
   };
