@@ -221,9 +221,12 @@ export const ui = {
   showLine(who, text, dur) {
     const d = $('dlg'), bar = $('dtime'), wait = dur == null;
     ui._sayEnd = 0; ui.thought(''); $('dmore').style.visibility = wait ? 'visible' : 'hidden'; d.classList.toggle('say', !wait); d.classList.toggle('wait', wait); d.style.display = 'block';
-    bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; /* a passing line's bar is run down by frame(), on the same clock as the line */ $('hint').style.visibility = 'hidden'; $('dwho').textContent = who || ''; G.speaker = (who || '').toUpperCase(); const el = $('dtxt'); el.textContent = '';
+    bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; /* a passing line's bar is run down by frame(), on the same clock as the line */ $('hint').style.visibility = 'hidden'; $('dwho').textContent = who || ''; G.speaker = (who || '').toUpperCase(); const el = $('dtxt');
+    // The whole line is laid out from the start, the part not yet typed kept invisible, so the box has its final height (and every
+    // word its final place) from the first frame (owner, 6 Dec 2026: typing into an empty box pushed the gold bar down as it went).
+    const shown = document.createTextNode(''), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = text; el.replaceChildren(shown, rest);
     clearInterval(typing); let i = 0; ui.lineDone = false;
-    typing = setInterval(() => { i += 2; el.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(typing); ui.lineDone = true; } }, 22);
+    typing = setInterval(() => { i += 2; shown.data = text.slice(0, i); rest.textContent = text.slice(i); if (i >= text.length) { clearInterval(typing); ui.lineDone = true; } }, 22);
     ui._full = text;
   },
   completeLine() { clearInterval(typing); $('dtxt').textContent = ui._full; ui.lineDone = true; },
