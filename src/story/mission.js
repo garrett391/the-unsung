@@ -192,14 +192,14 @@ async function stroll(d, x, z, sp, max = 8) { const P = G.player, w = (P.walk = 
 // The same along a line of points [[x, z], ...], in one smooth walk: he heads for a point `ahead` metres on along the line from
 // wherever he is on it, so he rounds its corners in a curve and never stops at one (owner, 6 Dec 2026: two strolls in a row
 // made a square turn halfway).
-async function strollPath(d, pts, sp, max = 12, ahead = 1.3) {
+async function strollPath(d, pts, sp, max = 12, ahead = 1.3, pace) { // (pace: optional, a function giving 0..1 of `sp` each frame: to let someone else go by)
   const P = G.player, w = (P.walk = { x: pts[0][0], z: pts[0][1], sp }), t0 = G.time, [ex, ez] = pts[pts.length - 1];
   const carrot = () => { let bi = 0, bt = 0, bd = Infinity; // the nearest point on the line to him
     for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, t = clamp(((P.pos.x - ax) * vx + (P.pos.z - az) * vz) / l2, 0, 1), dd = Math.hypot(ax + vx * t - P.pos.x, az + vz * t - P.pos.z); if (dd < bd) { bd = dd; bi = i; bt = t; } }
     let left = ahead, i = bi, t = bt; // then on along it
     while (i < pts.length - 1) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az), r = (1 - t) * l; if (r >= left) { const u = t + left / l; w.x = ax + (bx - ax) * u; w.z = az + (bz - az) * u; return; } left -= r; i++; t = 0; }
     w.x = ex; w.z = ez; };
-  await d.until(() => { if (P.walk !== w) return true; carrot(); return Math.hypot(P.pos.x - ex, P.pos.z - ez) < 0.2 || G.time - t0 > max; }); if (P.walk === w) P.walk = null;
+  await d.until(() => { if (P.walk !== w) return true; carrot(); if (pace) w.sp = sp * pace(); return Math.hypot(P.pos.x - ex, P.pos.z - ez) < 0.2 || G.time - t0 > max; }); if (P.walk === w) P.walk = null;
 }
 // A close shot of whoever is speaking (owner, 2 Dec 2026: at the muster everyone stands round a ring, and the box's label was
 // all there was to say who spoke). From about three metres, on the side of whoever he is speaking to (`to`), from a spot
@@ -2057,6 +2057,63 @@ stage('picket', {
 // 'lesson' ("the first lesson"; split off the picket, owner, 6 Dec 2026: the picket was getting long). The next sunrise at the well
 // and the javelin drill on the pan. Its own chapter: the grief ends with the picket, this is the morning the boy starts to learn,
 // and a retry or a chapter pick starts here instead of replaying the corporal's death.
+// ---- The drill's floor (owner, 7 Dec 2026: the lessons drifted, each go starting where the last one ended, until they were
+// fought in an awkward corner). One tee faces the partner: whoever is showing the move stands on it; whoever isn't watches from
+// the side mark beside it, back along the line and across it on the far side from the camera (straight across, the master saw
+// the watcher stacked behind whoever was on the tee). Between goes they change places, so the boy steps up into the place the man
+// has just left, and every go starts from the same spot under the same master shot. They never walk through each other: the one
+// going to the tee takes the inner lane; the one going to the side mark goes round outside it, or round behind the tee; and the
+// one going to the side gives way if they come close. As they pass, the man turns his head to the boy.
+// A figure (not the player) along a line of points, as strollPath walks the man: he heads for a point a little on along it, so
+// corners are rounded. pace: 0..1 of his speed, each frame (to give way).
+function walkPath(d, c, pts, sp, pace, max = 8) { const t0 = G.time, [ex, ez] = pts[pts.length - 1];
+  const aim = () => { let bi = 0, bt = 0, bd = Infinity; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, t = clamp(((c.pos.x - ax) * vx + (c.pos.z - az) * vz) / l2, 0, 1), dd = Math.hypot(ax + vx * t - c.pos.x, az + vz * t - c.pos.z); if (dd < bd) { bd = dd; bi = i; bt = t; } }
+    let left = 1.1, i = bi, t = bt; while (i < pts.length - 1) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az) || 1e-3, r = (1 - t) * l; if (r >= left) { const k = t + left / l; return [ax + (bx - ax) * k, az + (bz - az) * k]; } left -= r; i++; t = 0; } return [ex, ez]; };
+  const stop = d.every(() => { const [x, z] = aim(), dx = x - c.pos.x, dz = z - c.pos.z, l = Math.hypot(dx, dz) || 1e-3, e = Math.hypot(ex - c.pos.x, ez - c.pos.z); if (e < 0.15) { c.vel.set(0, 0, 0); return; } const v = sp * Math.min(1, e / 0.5) * (pace ? pace() : 1); c.face = Math.atan2(dx, dz); c.vel.set((dx / l) * v, 0, (dz / l) * v); });
+  return d.until(() => Math.hypot(ex - c.pos.x, ez - c.pos.z) < 0.2 || G.time - t0 > max).then(() => { stop(); c.vel.set(0, 0, 0); }, (err) => { stop(); c.vel.set(0, 0, 0); throw err; }); }
+// tee: [x, z]; to: [x, z] down the line it faces (the partner); ms: the side of that line the camera is on (beside()'s `s`).
+// Returns at(u, f) (u along the line toward the partner, f across it away from the camera), loc(fig), SIDE, WATCH, and
+// swap(toSide, toTee, faceTee): the two (the player and G.corin, either way round) change places; the one on the tee ends facing
+// `faceTee` (a figure or [x, z]), the one on the side mark watching the space between the tee and the partner.
+function teeFloor(d, tee, to, ms) {
+  const P = G.player, tl = Math.hypot(to[0] - tee[0], to[1] - tee[1]) || 1, ux = (to[0] - tee[0]) / tl, uz = (to[1] - tee[1]) / tl, fx = -uz * ms, fz = ux * ms;
+  const at = (u, f) => [tee[0] + ux * u + fx * f, tee[1] + uz * u + fz * f], loc = (c) => { const dx = c.pos.x - tee[0], dz = c.pos.z - tee[1]; return [dx * ux + dz * uz, dx * fx + dz * fz]; };
+  const SIDE = at(-2.4, 2.6), WATCH = at(Math.min(1.6, tl * 0.4), 0.6);
+  // Two lanes between the tee and the side mark, side by side and 1.5 m apart, as two people pass in a corridor: the one going to
+  // the tee keeps to the partner's side of the straight line, the one going to the side mark to the other.
+  const IN = at(-0.65, 1.81), OUT = at(-1.75, 0.79), outer = (c) => loc(c)[1] >= 1.6 && loc(c)[0] > -1.4; // (outer: already out on the far side, by the tee-goer's lane)
+  const toTee = (c) => [[c.pos.x, c.pos.z], IN, tee];
+  const toSide = (c) => outer(c) ? [[c.pos.x, c.pos.z], at(-1.0, Math.max(loc(c)[1], 3.8)), SIDE] /* round outside the other's lane */ : [[c.pos.x, c.pos.z], OUT, SIDE];
+  const face = (c, t) => { const [x, z] = Array.isArray(t) ? t : [t.pos.x, t.pos.z]; return Math.atan2(x - c.pos.x, z - c.pos.z); };
+  const swap = async (toS, toT, faceTee = to) => {
+    const Co = G.corin, gap = () => Math.hypot(P.pos.x - Co.pos.x, P.pos.z - Co.pos.z), yieldK = () => clamp((gap() - 1.0) / 0.9, 0.12, 1);
+    const man = toT === P, far = Math.hypot(...(man ? [P.pos.x - tee[0], P.pos.z - tee[1]] : [P.pos.x - SIDE[0], P.pos.z - SIDE[1]])), sp = far > 6 ? 3.2 : 2.3; // (from far off, after a run, he jogs)
+    const glance = d.every(() => { const g = gap(); if (G.drill) G.drill.min = Math.min(G.drill.min ?? 9, g); P.lookY = g < 3.4 ? clamp(wrap(P.angleTo(Co) - P.face), -1.0, 1.0) * 0.8 : 0; });
+    Co.setMode('cine');
+    // coming back from well off (after a run at the partner, or a roll), his way to the side mark crosses the tee: the one going
+    // to the tee waits for him to come by it first (the boy, waiting his turn, steps up as the man passes)
+    const off = toS, away = Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.3 && !outer(off), past = () => !away || loc(off)[0] < -1.1 || Math.hypot(off.pos.x - OUT[0], off.pos.z - OUT[1]) < 1.0;
+    const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK) : strollPath(d, toSide(P), sp, 8, 1.1, yieldK);
+    const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 6) : walkPath(d, Co, toTee(Co), 2.4));
+    try { await Promise.all([sideWalk, teeWalk]); }
+    finally { glance(); P.lookY = 0; }
+    await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
+  };
+  G.drill = { TEE: tee, SIDE, MS: ms, min: G.drill && G.drill.min }; // (for the tests: the closest the two came while changing places, over the whole game)
+  return { at, loc, SIDE, WATCH, swap, toTee, toSide };
+}
+// Two who spar face to face (the caravan's opening): each walks back to his own mark, the boy giving way and going round if their
+// lines cross, so a lesson always starts squared off where the first one did.
+async function toMarks(d, pm, cm) {
+  const P = G.player, Co = G.corin, gap = () => Math.hypot(P.pos.x - Co.pos.x, P.pos.z - Co.pos.z), yieldK = () => clamp((gap() - 1.0) / 0.9, 0.12, 1);
+  const cross = (a, b, c, e) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) !== o(a, b, e) && o(c, e, a) !== o(c, e, b); };
+  const ph = [P.pos.x, P.pos.z], ch = [Co.pos.x, Co.pos.z], cPts = [ch, cm];
+  if (cross(ph, pm, ch, cm) || gap() < 1.4) { const mx = (ch[0] + cm[0]) / 2, mz = (ch[1] + cm[1]) / 2, dx = cm[0] - ch[0], dz = cm[1] - ch[1], l = Math.hypot(dx, dz) || 1, s = ((P.pos.x - mx) * -dz + (P.pos.z - mz) * dx) > 0 ? -1 : 1; cPts.splice(1, 0, [mx - (dz / l) * 1.8 * s, mz + (dx / l) * 1.8 * s]); } // (round the side away from the man)
+  const glance = d.every(() => { if (G.drill) G.drill.min = Math.min(G.drill.min ?? 9, gap()); });
+  Co.setMode('cine');
+  try { await Promise.all([Math.hypot(P.pos.x - pm[0], P.pos.z - pm[1]) > 0.3 ? strollPath(d, [ph, pm], 2.3, 6) : null, walkPath(d, Co, cPts, 2.4, yieldK)]); } finally { glance(); }
+  await Promise.all([turnTo(d, P, P.angleTo(Co), 0.45), turnTo(d, Co, Co.angleTo(P), 0.45)]);
+}
 stage('lesson', {
   checkpoint: true,
   async run(d) {
@@ -2160,13 +2217,16 @@ stage('lesson', {
     await d.wait(0.5); await Promise.all([turnHead(hl, null, 0.6), turnHead(bn, null, 0.6)]); bn.watch = P; await d.wait(0.4);
 
     // ---- on the pan. The two who will be partners swap for the drill's figures behind the cut (the same looks, standing where they stood).
-    const HM = fr(4.6, -19.0), MK = fr(2.2, -26.6), WAIT = fr(-0.2, -26.0);
+    // One tee for the drill (teeFloor): the man shows each move from it, and the boy steps up into the place he has just left.
+    const HM = fr(4.6, -19.0), TEE = fr(2.2, -26.6);
+    const MSH = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the tee and Hale's mark, and every shot of the drill on that side
+    const FL = teeFloor(d, TEE, HM, MS), { at, loc, SIDE, WATCH } = FL;
     const H = drillWith('drill', 'HALE', HALE, 1.0, [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
-    bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; bn.go(...fr(-1.8, -27.4), 1.4); G.blunt = true; // (Brann off to the side to watch)
-    const MSH = beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the boy's mark and Hale's, and every shot of the boy's tries on that side
+    bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; bn.go(...at(-4.6, 4.6), 1.4); G.blunt = true; // (Brann off to the side to watch, behind the boy's mark: never in the master's foreground)
     cam.hold(MSH[0], MSH[1], { lens: 0.8 }); // (cut on arrival: Hale walks out past them to his mark)
-    march(d, H, ...HM, 2.3).catch(() => {}); runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }, () => {}); stroll(d, ...fr(3.4, -28.2), 1.6, 3).catch(() => {});
+    march(d, H, ...HM, 2.3).catch(() => {}); Co.setMode('cine'); walkPath(d, Co, [[Co.pos.x, Co.pos.z], ...(loc(Co)[1] < 1.6 ? [at(-3.8, loc(Co)[1]), at(-3.8, 2.6)] : []), SIDE], 2.0).then(() => turnTo(d, Co, Math.atan2(WATCH[0] - Co.pos.x, WATCH[1] - Co.pos.z), 0.5)).catch(() => {}); // (if the side mark is across the line from him, round behind the tee, not through the man)
+    strollPath(d, [[P.pos.x, P.pos.z], TEE], 1.6, 4).catch(() => {});
     { const t1 = G.time; await d.until(() => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.5 || G.time - t1 > 8); }
     H.place(...HM, PI); H.face = H.angleTo(P); H.home = [...HM]; Co.setMode('idle');
     // before each lesson, a line or two from him to the boy, going by on their own: what the move is for, not which button
@@ -2179,16 +2239,13 @@ stage('lesson', {
     // Hale throws at him every few seconds while a lesson wants it (not while anyone is talking, and not, when `wait` says so)
     d.every(() => { if (hold || G.talking || G.cinematic || !P.controlEnabled || wait()) { next = Math.max(next, G.time + 1.0); return; } if (G.time > next && (H.state === 'chase' || H.state === 'circle')) { H.startMove(THROW); next = G.time + gap; } });
     const javAt = (c) => G.missiles.find((j) => !j.spent && j.at === c), ready = () => d.until(() => H.state === 'chase' || H.state === 'circle'); // (ready: a throw asked for while he recovers from the last is lost)
-    // The boy's go: he walks from where he watches to his mark, the corporal steps off the line between him and Hale if he is on it,
-    // and the camera eases to the master's side. After it the boy goes back to watch as the corporal is handed back.
+    // The boy's go: he steps up onto the tee as the man walks off it to the side mark, under the master. After it they change back
+    // (the man to the tee, the boy to watch) before the man is handed back: every go starts from the same place.
     const goes = async () => {
-      await d.wait(1.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine'); // (the wait: the move's banner has faded first)
-      const ax = MK[0], az = MK[1], dx = H.pos.x - ax, dz = H.pos.z - az, l = Math.hypot(dx, dz), t = clamp(((P.pos.x - ax) * dx + (P.pos.z - az) * dz) / (l * l), -0.3, 1.1), px = ax + dx * t, pz = az + dz * t, off = Math.hypot(P.pos.x - px, P.pos.z - pz);
-      const walks = [runTo(d, Co, ...MK, 2.2, 3)];
-      if (off < 2.6) { const nx = -dz / l, nz = dx / l; walks.push(stroll(d, px + nx * MS * 3.0, pz + nz * MS * 3.0, 2.0, 2.5)); } // (to the far side of the line from the camera, so he never stands in front of the boy)
-      cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, H, 7.5, 2.2, MS), 0.9); await Promise.all(walks); Co.face = Co.angleTo(H); P.face = P.angleTo(Co);
+      await d.wait(1.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; // (the wait: the move's banner has faded first)
+      cam.shot(...beside({ pos: { x: TEE[0], z: TEE[1] } }, H, 7.5, 2.2, MS), 0.9); await FL.swap(P, Co, H); P.face = P.angleTo(Co);
     };
-    const back = () => { Co.setMode('cine'); runTo(d, Co, ...WAIT, 2.2, 3).then(() => { Co.setMode('idle'); }, () => {}); P.inv = 0; giveS(); };
+    const back = async () => { cam.shot(...beside({ pos: { x: TEE[0], z: TEE[1] } }, H, 7.5, 2.2, MS), 0.9); await FL.swap(Co, P, H); Co.setMode('idle'); P.inv = 0; giveS(); };
 
     // 1. the side roll: out of a javelin's way, keeping the thrower in front of him
     G.freezeAI = false; giveS(); P.lock = H; hold = false; next = G.time + 1.4;
@@ -2211,12 +2268,12 @@ stage('lesson', {
     await banter(d, [[ME, 'Watch his arm, not the point.']]);
     await ready(); H.startMove(THROW); t0 = G.time;
     await d.until(() => (H.state === 'strike' && H.st > 0.12) || G.time - t0 > 4); // as it leaves his hand
-    { const f = Co.face + PI / 2, sx = Math.sin(f), sz = Math.cos(f); Co.play(CL.sideL, 0.06); SFX.roll(); await d.tween(0.56, (u) => { const sp = u < 0.64 ? 7 : lerp(7, 1.5, (u - 0.64) / 0.36); Co.vel.set(sx * sp, 0, sz * sp); }); Co.vel.set(0, 0, 0); Co.stop(0.12); }
+    { const lf = Math.sin(Co.face + PI / 2) * fx + Math.cos(Co.face + PI / 2) * fz < 0, f = Co.face + (lf ? PI / 2 : -PI / 2), sx = Math.sin(f), sz = Math.cos(f); Co.play(lf ? CL.sideL : CL.sideR, 0.06); /* (to the camera's side: away from the man at the side mark) */ SFX.roll(); await d.tween(0.56, (u) => { const sp = u < 0.64 ? 7 : lerp(7, 1.5, (u - 0.64) / 0.36); Co.vel.set(sx * sp, 0, sz * sp); }); Co.vel.set(0, 0, 0); Co.stop(0.12); }
     await d.wait(0.9); await banter(d, [['Hale', "That's the one."]]);
     H.mark = null; // (left on the boy, every javelin of the next lesson went at him and the corporal never had one to parry)
 
     // 2. the parry: knocked down at his feet, and thrown back
-    back(); P.lock = H; gap = 3.4; await d.wait(0.8);
+    await back(); P.lock = H; gap = 3.4; await d.wait(0.8);
     await pass(d, ME, "Sometimes there's nowhere to go."); await pass(d, ME, "...Then knock it down. And then it's yours.");
     hold = false; next = G.time + 1.4;
     let parried = false, thrown = false, hitHale = false, laidT = 0;
@@ -2239,7 +2296,7 @@ stage('lesson', {
     await d.wait(0.7); Co.stop(0.3); H.mark = null; await d.wait(1.0); P.lookP = 0.3; await d.wait(0.5); P.lookP = 0; await d.wait(0.5); // (he looks at the javelin at his feet, and up; a nod)
 
     // 3. the leaping cut: running a thrower down, who gives ground (he backs off within his ring as the corporal comes)
-    back(); P.lock = null; H.puppet = 'back'; H.home = [...HM];
+    await back(); P.lock = null; H.puppet = 'back'; H.home = [...HM];
     let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; }); // (listening from here: one who runs at him while the lines are said has done it)
     await d.wait(0.8); await pass(d, ME, 'A thrower wants distance. Never give him any.'); if (!leapt) await pass(d, ME, 'Run straight at him, and cut on the way in.');
     await teach(d, 'LEAPING CUT', "Show Corin: run a thrower down before he's ready", 'Without locking on, run straight at him and strike ({l}) on the run', () => leapt);
@@ -2344,23 +2401,27 @@ stage('caravan', {
         G.blunt = true; take(); G.freezeAI = true; L.front.camp({ grave: true }); camp(d, 'day');
         playMusic('well', { cross: 3, fade: 3, over: true }); // (already playing under the cards when the picket was played through)
         const Co = G.corin, giveS = () => { G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(null, 0.9); P.controlEnabled = true; G.freezeAI = false; };
-        { const b = beside(P, Co, 7.0, 1.9); cam.shot(b[0], b[1], 0, { lens: 0.85 }); const c = beside(P, Co, 6.2, 1.8, b.s); cam.shot(c[0], c[1], 7); } ui.fade(0, 2.0); await d.wait(2.6); // squared off on the pan, the stakes behind
+        // their marks (owner, 7 Dec 2026: the lessons drifted): each go and each lesson starts squared off here, where it fades up
+        const PM = fr(3.2, -27.4), CM = fr(4.0, -24.3); let side = 1;
+        { const b = beside(P, Co, 7.0, 1.9); side = b.s; cam.shot(b[0], b[1], 0, { lens: 0.85 }); const c = beside(P, Co, 6.2, 1.8, b.s); cam.shot(c[0], c[1], 7); } ui.fade(0, 2.0); await d.wait(2.6); // squared off on the pan, the stakes behind
+        const marks = async () => { const b = beside({ pos: { x: PM[0], z: PM[1] } }, { pos: { x: CM[0], z: CM[1] } }, 6.6, 1.9, side); cam.shot(b[0], b[1], 0.9, { lens: 0.85 }); await toMarks(d, PM, CM); }; // (back to their marks under the opening's angle)
         // 1. the riposte: the boy cuts; he turns it and strikes back
         Co.setMode('attack'); giveS(); P.lock = Co;
         let rip = false; const offR = G.on((k, e) => { if (k === 'spar' && e.kind === 'riposte') rip = true; });
         await teach(d, 'RIPOSTE', 'Show Corin: turn his cut, and strike back', 'Tap {b} just as his sword lands, then strike ({l}) while he reels', () => rip);
         offR(); await settled(d, 1.2);
         // Corin's go: a slow cut at him, and the boy turns it
-        await d.wait(1.6); take(); Co.setMode('cine'); Co.stop(0.2); P.lock = null; // (the wait: the move's banner has faded first)
-        { const f = P.angleTo(Co), x = P.pos.x + Math.sin(f) * 2.1, z = P.pos.z + Math.cos(f) * 2.1; await runTo(d, Co, x, z, 2.0, 2); Co.face = Co.angleTo(P); P.face = P.angleTo(Co); }
-        { const b = beside(P, Co, 4.4, 1.7); cam.shot(b[0], b[1], 0.8); } await banter(d, [[ME, "Your turn. I'll go slow."]]);
+        await d.wait(1.6); take(); Co.stop(0.2); P.lock = null; // (the wait: the move's banner has faded first)
+        await marks(); // back to their marks, and the boy steps in to sword's reach
+        { const f = P.angleTo(Co), x = P.pos.x + Math.sin(f) * 2.1, z = P.pos.z + Math.cos(f) * 2.1; await runTo(d, Co, x, z, 1.6, 2); Co.face = Co.angleTo(P); P.face = P.angleTo(Co); }
+        { const b = beside(P, Co, 4.4, 1.7, side); cam.shot(b[0], b[1], 0.8); } await banter(d, [[ME, "Your turn. I'll go slow."]]);
         P.state = 'cine'; P.cineTrail = true; P.play(C(1.15, [0.42, PZ.l1w], [0.64, PZ.l1s, 'o'], [0.82, PZ.l1f], [1.15, PZ.guard]), 0.2);
         await d.wait(0.5); Co.play(CL.par, 0.06); await d.wait(0.12);
         SFX.parry(); G.hitstop = 0.1; FX.sparks.emit(new T.Vector3((P.pos.x + Co.pos.x) / 2, Co.pos.y + 1.2, (P.pos.z + Co.pos.z) / 2), 22, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 });
         P.cineTrail = false; P.play(CL.stun, 0.05); await d.wait(0.8); P.stop(0.3); Co.stop(0.3); P.state = 'loco';
         await d.wait(0.3); await banter(d, [['Corin', '...I did it.', 1.8]]); await d.wait(1.0); P.lookP = 0.32; await d.wait(0.4); P.lookP = 0; await d.wait(0.5); // (it sits a second, and he answers with a nod)
         // 2. the rolling cut: out of a roll, past his buckler, and cutting as he comes up
-        Co.setMode('guard', 'rollcut'); giveS(); P.lock = Co;
+        await marks(); Co.setMode('guard', 'rollcut'); giveS(); P.lock = Co;
         let rc = false; const offC = G.on((k, e) => { if (k === 'spar' && e.kind === 'rollcut') rc = true; });
         await teach(d, 'ROLLING CUT', 'Show Corin: get round a raised shield', 'Roll ({d}) past his buckler, and strike ({l}) as you come up', () => rc);
         offC(); await settled(d, 1.2); G.taughtSword = true;
@@ -2719,7 +2780,10 @@ stage('tracks', {
       // cut that lifts Hale off his feet, and the full heavy blow that clears both at once. The sergeant looks on. Lines are drafts.
       kid.setVisible(false); sgt.watch = null; sgt.place(...fr(7.4, -33.6), 0); sgt.watch = P; L.setSky('dawn'); L.setDawn(0); // (behind the black: the sun is never moved in view)
       G.spar = true; G.blunt = true; G.freezeAI = true;
-      const Co = G.corin; Co.wear('lad', 0.86); Co.setVisible(true); Co.place(...fr(3.5, -35.1), PI); Co.setMode('idle');
+      // one tee for the drill (teeFloor), facing the two partners: he shows each move from it and the boy steps up into his place
+      const TEE = fr(3.9, -37.6), TO = fr(1.15, -38.0), MS = beside({ pos: { x: TEE[0], z: TEE[1] } }, { pos: { x: TO[0], z: TO[1] } }, 7.5, 2.2).s, FL = teeFloor(d, TEE, TO, MS);
+      const master = (who) => cam.shot(...beside({ pos: { x: TEE[0], z: TEE[1] } }, who, 7.5, 2.2, MS), 0.9);
+      const Co = G.corin; Co.wear('lad', 0.86); Co.setVisible(true); Co.place(...FL.SIDE, 0); Co.face = Math.atan2(FL.WATCH[0] - Co.pos.x, FL.WATCH[1] - Co.pos.z); Co.setMode('idle');
       const B = drillWith('drillshield', 'BRANN', { ...TYPES.drillshield.look, skin: 0xb98a66, hair: 0x1e1814 }, 0.96, fr(1.3, -36.4), 0), Hm = drillWith('drillman', 'HALE', { ...TYPES.drillman.look, hair: 0x4a3424 }, 1.0, fr(1.0, -39.6), 0);
       P.place(...fr(3.9, -37.6), -PI / 2); P.state = 'loco'; P.stop(0.1); B.face = B.angleTo(P); Hm.face = Hm.angleTo(P); Hm.hold = true; // (Hale waits his turn)
       let bashed = false, launched = false; const waved = new Set();
@@ -2732,9 +2796,9 @@ stage('tracks', {
       await teach(d, 'SHIELD BASH', 'Show Corin: go through a shield', 'Strike ({l}), then heavy ({h}) straight after', () => bashed);
       await settled(d, 1.2); { const t1 = G.time; await d.until(() => B.state === 'chase' || B.state === 'circle' || G.time - t1 > 3); }
       // Corin's go: the first one doesn't move him; leaning into it, the second does
-      take(); P.lock = null; Co.setMode('cine');
-      { const f = B.angleTo(P), x = B.pos.x + Math.sin(f) * 1.9, z = B.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 3.0, 3); Co.face = Co.angleTo(B); }
-      cam.shot(...beside(Co, B, 4.6, 1.7)); await banter(d, [[CPL, 'Your turn.']]);
+      take(); P.lock = null; master(B); await FL.swap(P, Co, B); P.face = P.angleTo(Co); // he steps off the tee and the boy up onto it
+      { const f = B.angleTo(Co), x = B.pos.x + Math.sin(f) * 1.9, z = B.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 2.0, 3); Co.face = Co.angleTo(B); } // and in to shield's reach
+      cam.shot(...beside(Co, B, 4.6, 1.7, MS)); await banter(d, [[CPL, 'Your turn.']]);
       const shove = async (k) => { Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.f1, 0.05); await d.wait(0.17);
         if (k) B.takeHit(ATK.f1, Co, 0); else { SFX.clang(); B.vel.addScaledVector(Co.fwd(new T.Vector3()), 1.1); B.recoil = 1; } await d.wait(0.5); Co.stop(0.25); };
       await shove(false); await d.wait(0.4);
@@ -2742,20 +2806,20 @@ stage('tracks', {
       await shove(true); await d.wait(0.6);
       await banter(d, [['Brann', '...Better.', 1.6]]);
       // the rising cut
-      Co.setMode('idle'); { const t1 = G.time; await d.until(() => B.state === 'chase' || B.state === 'circle' || G.time - t1 > 3); } B.hold = true; Hm.hold = false;
+      master(B); await FL.swap(Co, P, Hm); Co.setMode('idle'); { const t1 = G.time; await d.until(() => B.state === 'chase' || B.state === 'circle' || G.time - t1 > 3); } B.hold = true; Hm.hold = false; // back to the tee, the boy to watch
       give(); P.lock = Hm;
       await teach(d, 'RISING CUT', 'Show Corin: lift one out of the crowd', 'Strike twice ({l}), then heavy ({h}), to throw him off his feet', () => launched);
       { const t1 = G.time; await d.until(() => Hm.state === 'chase' || Hm.state === 'circle' || G.time - t1 > 4); } await settled(d, 1.2);
       take(); P.lock = null;
       // Corin's go: Hale is too big for him to lift
-      Co.setMode('cine');
-      { const f = Hm.angleTo(P), x = Hm.pos.x + Math.sin(f) * 1.9, z = Hm.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 3.0, 3); Co.face = Co.angleTo(Hm); }
-      cam.shot(...beside(Co, Hm, 4.6, 1.7)); await banter(d, [['Hale', "...I didn't ask for this."], [CPL, 'Your turn.']]);
+      master(Hm); await FL.swap(P, Co, Hm); P.face = P.angleTo(Co);
+      { const f = Hm.angleTo(Co), x = Hm.pos.x + Math.sin(f) * 1.9, z = Hm.pos.z + Math.cos(f) * 1.9; await runTo(d, Co, x, z, 2.0, 3); Co.face = Co.angleTo(Hm); }
+      cam.shot(...beside(Co, Hm, 4.6, 1.7, MS)); await banter(d, [['Hale', "...I didn't ask for this."], [CPL, 'Your turn.']]);
       Co.play(CL.l1, 0.08); SFX.swing(1); await d.wait(0.3); Co.play(CL.l2, 0.06); SFX.swing(1.1); await d.wait(0.3); Co.play(CL.f2, 0.06); SFX.swing(0.85); await d.wait(0.23);
       Hm.takeHit({ dmg: 0, knock: 3, poise: 9, stop: 0.06 }, Co, 0); await d.wait(0.6); Co.stop(0.25); await d.wait(0.5);
       await banter(d, [['Hale', "You'll want to grow a bit first."], ['Corin', '...I will.', 1.6]]);
       // the full heavy blow: the two of them close round him, and he clears them both
-      Co.setMode('idle'); B.hold = false; Hm.hold = false;
+      master(Hm); await FL.swap(Co, P, TO); Co.setMode('idle'); B.hold = false; Hm.hold = false; // back to the tee; the two close round him there, not wherever the last go ended
       { const f = P.face, a = [P.pos.x + Math.sin(f - 0.7) * 2.0, P.pos.z + Math.cos(f - 0.7) * 2.0], b = [P.pos.x + Math.sin(f + 0.7) * 2.0, P.pos.z + Math.cos(f + 0.7) * 2.0]; B.home = a; Hm.home = b; /* (a puppet goes back to its mark: these are their marks now) */ await Promise.all([runTo(d, B, ...a, 2.2, 3), runTo(d, Hm, ...b, 2.2, 3)]); B.face = B.angleTo(P); Hm.face = Hm.angleTo(P); }
       give(); P.lock = null;
       await teach(d, 'FULL BLOW', 'Show Corin: clear them off you', 'Hold {h} until the blade flares, then let go', () => waved.size > 0);

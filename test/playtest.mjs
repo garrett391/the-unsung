@@ -258,6 +258,7 @@ if (at('lesson')) { // the first lesson
   await play(60, { tap: true, until: free });
   log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyS = false; }); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
   await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(0.4); await shot('0z12b-nod'); await play(60, { until: "G.beat==='down'" }); await play(1.5); await shot('0z13-goes-down'); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
+  log('drill (tee, side mark, closest the two came while changing places)', await page.evaluate(() => JSON.stringify(G.drill)));
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
 await stopAt('lesson');
@@ -266,7 +267,7 @@ const walkW = async (pts, until) => { let r; for (const [x, z] of pts) { r = awa
 if (at('caravan')) { // the stripe at the picket, the old road, the stopped caravan and the drover under it; then the ambush in the narrows on the way back
   // weeks later, the same place and hour: the sword lessons (riposte, rolling cut), then the sergeant at his whetstone
   log('weeks later', await play(60, { tap: true, until: "G.player.controlEnabled&&G.corin.root.visible" })); await play(0.5); await shot('1a00-weeks-later');
-  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(1.0); await shot('1a01-he-turns-it');
+  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(30, { until: "(G.ui._full||'').includes('go slow')" }); await play(2.4); await shot('1a01-he-turns-it'); // (after they walk back to their marks)
   await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" });
   log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
   await play(60, { tap: true, until: "G.extras.length>0&&!G.corin.root.visible" }); await play(0.4); await page.waitForTimeout(2500); await shot('1a0-whetstone'); // the sergeant, off duty: the whetstone, then the corporal's grave
@@ -322,11 +323,11 @@ if (at('tracks')) {
   // the drill at first light, as they arm (the bot does each move): the shield bash on Brann, the rising cut on Hale, the full blow on both
   log('the drill', await play(60, { tap: true, until: "G.player.controlEnabled&&G.enemies.length>1" })); await play(0.5); await page.waitForTimeout(1200); await shot('2a9-drill');
   log('bash', await play(60, { act: D.bash, until: "G.cinematic" }));
-  await play(1.0); await shot('2a10-corins-go');
+  await play(30, { until: "(G.ui._full||'').includes('Your turn')" }); await play(1.4); await shot('2a10-corins-go'); // (after he and the boy change places)
   await play(30, { tap: true, until: "G.player.controlEnabled" });
   log('lifted', await play(60, { act: D.lift, until: "G.enemies.some(e=>e.state==='air')" })); await play(0.2); await shot('2a11-lifted');
   log('lift', await play(30, { act: D.lift, until: "G.cinematic" }));
-  await play(1.0); await shot('2a12-grow');
+  await play(30, { until: "(G.ui._full||'').includes('grow a bit')" }); await play(0.8); await shot('2a12-grow');
   await play(30, { tap: true, until: "G.player.controlEnabled" });
   log('full blow', await play(60, { act: D.wave, until: "G.cinematic" }));
   await play(30, { tap: true, until: dtxt('/asked/') }); await play(0.3); await shot('2a13-asked');
