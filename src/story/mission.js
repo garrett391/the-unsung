@@ -2119,7 +2119,8 @@ function teeFloor(d, tee, to, ms) {
     const onDeck = (c, k = giveTo(toS)) => () => Math.hypot(c.pos.x - tee[0], c.pos.z - tee[1]) < 2.2 && !clear() ? 0 : k();
     const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK, 8, 0.55) : strollPath(d, toSide(P), sp, 8, 0.55, yieldK);
     const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 9, 0.55, onDeck(P)) : walkPath(d, Co, toTee(Co), 2.4, onDeck(Co), 10, 0.55)); // (both slow if they close)
-    try { await Promise.all([sideWalk, teeWalk]); rec.end = [loc(P), loc(Co)].map((q) => q.map((v) => +v.toFixed(1))); rec.side = pick.s; } // (for the tests: where they ended up)
+    try { await Promise.all([sideWalk, teeWalk]); rec.end = [loc(P), loc(Co)].map((q) => q.map((v) => +v.toFixed(1))); rec.side = pick.s;
+      { const nearO = OBSTACLES.map((o) => [+(Math.hypot(o.x - P.pos.x, o.z - P.pos.z) - o.r).toFixed(2), +o.r.toFixed(2)]).sort((a, b) => a[0] - b[0]).slice(0, 2), nearF = others().map((e) => [e.type && e.type.name, +Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z).toFixed(2)]).sort((a, b) => a[1] - b[1]).slice(0, 2), q = { x: P.pos.x, z: P.pos.z }; confine(q, 0.6, true); rec.dbg = { nearO, nearF, edge: +Math.hypot(q.x - P.pos.x, q.z - P.pos.z).toFixed(2), way: (man ? null : toSide(P).map((w) => loc({ pos: { x: w[0], z: w[1] } }).map((v) => +v.toFixed(1)))) }; } /* TEMP */ } // (for the tests: where they ended up)
     finally { glance(); P.lookY = 0; }
     await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
   };
