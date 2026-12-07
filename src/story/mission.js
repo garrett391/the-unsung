@@ -1850,11 +1850,13 @@ const copyOf = (src, rx, basis) => { const C = G.corin; if (C.lookName !== 'lad'
   if (basis) inner.setRotationFromMatrix(new T.Matrix4().makeBasis(...basis)); else inner.rotation.x = rx; g.add(inner); return g; };
 const buckler = () => copyOf((r) => r.J.shield, 0, [new T.Vector3(0, 0, 1), new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0)]); // (in its joint it faces along x and is long along z)
 const shortSword = () => copyOf((r) => r.wTip.parent, -PI / 2); // (in his hand the blade runs along z)
-// The corporal's own sword, lying on his grave: nobody came for it (the caravan's opening has the sergeant sharpen it there).
+// The corporal's sword, lying along the top of his grave's mound, hilt at the foot and point to the cairn. It is the same short
+// sword the boy carries from then on (owner, 6 Dec 2026: the grave's sword looked unlike the one picked up a scene later, and
+// went into the dirt): he takes it, with the buckler, to the well the next sunrise.
 function graveSword() {
-  const sw = new T.Group(), steel = km(0xc9ced4), dark = km(0x3a2a1c);
-  const bl = new T.Mesh(new T.BoxGeometry(0.05, 0.012, 0.82), steel); bl.position.z = 0.41; const gd = new T.Mesh(new T.BoxGeometry(0.2, 0.02, 0.03), steel), gp = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.17), dark); gp.position.z = -0.1; sw.add(bl, gd, gp);
-  sw.position.set(...fr3(-4.5, 0.3, -52.75)); sw.rotation.y = 0.25; return sw;
+  const f = 0.25, c = Math.cos(f), sn = Math.sin(f), lx = 0.42, x = -4.6 + lx * c, z = -52.4 - lx * sn, g = new T.Group(), s = shortSword();
+  s.rotation.x = PI / 2; const flat = new T.Group(); flat.rotation.z = PI / 2; flat.add(s); g.add(flat); /* (turned on its flat: it lay on its edge with the guard standing up) */ const [wx, , wz] = fr3(x, 0, z), [mx, , mz] = fr3(-4.6, 0, -52.4);
+  g.position.set(wx, Math.max(G.level.height(mx, mz), G.level.height(wx, wz)) + 0.37, wz); g.rotation.y = Math.atan2(-c, sn); return g;
 }
 // A javelin snapped in two, lying where it was pulled out of him (the beacon, and by the trough the night he dies).
 function snapped(x, z, yaw, blood = false) {
@@ -1925,9 +1927,9 @@ stage('picket', {
     await pass(d, 'Corporal', "He's fourteen. He told them sixteen to follow me out here.");
     KID(); await turnHead(boy, corp, 0.4, -0.18); no(boy); await d.wait(0.7); shove(); // up at his brother's face, shaking his head
     await pass(d, 'Corin', "Don't. Don't say it like it's done.");
-    HIM(); turnHead(corp, P, 0.8); turnHead(boy, P, 0.7, -0.1); await d.wait(0.9); // and both of them look at him
+    CORP(); turnHead(corp, P, 0.8); turnHead(boy, P, 0.7, -0.1); await d.wait(0.9); // and both of them look at him (owner: the line on the one who says it)
     await pass(d, 'Corporal', 'Keep him alive.');
-    await d.wait(1.6); // nothing, then:
+    HIM(); await d.wait(1.6); // then on him, and nothing, then:
     await pass(d, ME, '...As long as I can.');
     KID(); turnHead(boy, corp, 0.6, -0.15); await d.wait(0.5); shove(); await d.wait(0.6); // back to his brother, his weight in his hands
     await pass(d, 'Corin', 'I want you to get up.');
@@ -1946,9 +1948,14 @@ stage('picket', {
     // the picket gets up, one man at a time
     cam.shot(c3(-0.6, -1.2, 2.3), fr3(5.6, 0.4, -38.8), 0, { lens: 0.8 }); cam.shot(c3(-0.6, -1.2, 2.5), fr3(5.6, 0.5, -38.8), 12, { lens: 0.76 }); // from behind the trough, over the two of them, to the fire and the men round it
     await d.wait(2.4); musicVol(1, 20, true); // it comes back very slowly, under the men getting up, and is still coming in as the night fades
-    const rise = (e) => { e.stop(1.1); e.lookY = 0; e.watch = null; e.faceTo = e.angleTo(corp); d.wait(1.4).then(() => { e.lookP = 0.35; }, () => {}); };
-    rise(fh); await d.wait(1.3); rise(fb); await d.wait(1.0); rise(wren); await d.wait(0.9);
-    if (folk.awake) rise(folk.awake); if (folk.lookout) { folk.lookout.faceTo = folk.lookout.angleTo(corp); folk.lookout.lookP = 0.35; }
+    // (owner, 6 Dec 2026: those on the log came up through it) one who sits comes forward off his seat as he stands, toward the fire,
+    // and only then turns to the trough
+    const rise = (e, fwd = 0) => { e.lookY = 0; e.watch = null; e.stop(1.1);
+      if (fwd) { const x0 = e.pos.x, z0 = e.pos.z, dx = Math.sin(e.face) * fwd, dz = Math.cos(e.face) * fwd; d.tween(0.9, (u) => { const k = u * u * (3 - 2 * u); e.pos.x = x0 + dx * k; e.pos.z = z0 + dz * k; }).then(() => { e.faceTo = e.angleTo(corp); }, () => {}); }
+      else e.faceTo = e.angleTo(corp);
+      d.wait(1.4).then(() => { e.lookP = 0.35; }, () => {}); };
+    rise(fh, 0.5); await d.wait(1.3); rise(fb, 0.5); await d.wait(1.0); rise(wren); await d.wait(0.9);
+    if (folk.awake) rise(folk.awake, 0.45); if (folk.lookout) { folk.lookout.faceTo = folk.lookout.angleTo(corp); folk.lookout.lookP = 0.35; }
     sgt.lookP = 0.45; P.lookP = 0.3;
     { const f0 = L.front.fireK; await d.tween(4.0, (u) => { L.front.fireK = lerp(f0, f0 * 0.45, u); }); } // and the fire is let go down
     await d.wait(1.2); ui.fade(1, 3.0); await d.wait(3.4); P.lookP = 0; P.noLayer = false; P.state = 'loco'; // "A Brother's Final Watch" runs on into the morning
@@ -1958,7 +1965,7 @@ stage('picket', {
     G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(...GR(0.2, 1.45)), PI + 0.25], corin: null, quiet: true }); G.freezeAI = true; take(); ui.letterbox(true);
     L.front.light(true, 0.16); // burnt low on its rock, still smoking
     // On the grave, his sword, and his buckler against the cairn (owner, 6 Dec 2026). The buckler is gone from it by the next sunrise:
-    // that is where the boy's comes from. The sword stays (the caravan's opening: "Nobody came for his sword").
+    // that is where the boy's comes from. The sword goes with it (the caravan's opening: the sergeant has put an edge on it).
     G.prop(graveSword()); { const bk = G.prop(buckler()), [bx, bz] = GR(-1.08, -0.5), [tx, tz] = GR(0.9, -2.6); bk.position.set(...fr3(bx, 0.3, bz)); bk.lookAt(...fr3(tx, 1.9, tz)); }
     const sg = new Extra(TYPES.sergeant.look, ...fr(...GR(-1.25, 1.4)), PI + 0.4, { scale: TYPES.sergeant.scale }); sg.lookP = 0.3;
     // (owner, 16 Nov 2026: he should be some way off, and found.) Out past the stakes, at the top of the rise, sitting, looking north to the beacon.
@@ -2005,7 +2012,6 @@ stage('picket', {
     // All lines are drafts.
     G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(-3.1, -50.3), Math.atan2(-1.5, -2.1)], corin: null, quiet: true }); G.freezeAI = true; take(); ui.letterbox(true);
     L.front.camp({ grave: true }); camp(d, 'night'); // (the men still asleep at their doors, the lookout at his stones, one up early by the cook's fire)
-    G.prop(graveSword()); // (the sword stays on the grave; the buckler is in his hand)
     const lz = (c) => c.pos.z - FRONT.z, WELL = [-1.5, -45.5];
     const giveS = () => { G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; cam.behind(null, 0.9); P.controlEnabled = true; }; // (eased: a hand-over in this scene never jumps)
     // what he carries: the buckler by its rim at his side, the short sword through its strap
@@ -2277,7 +2283,7 @@ stage('caravan', {
       wash(); forgetMusic(); preloadMusic('vigil', 'gait');
       // ---- The sergeant, off duty (director's audit, Dec 2026, item 7): one quiet minute of his own before the tracks north, so
       // that his death there is a man's and not a function's. At the whetstone by the palms he is putting an edge on a sword;
-      // then he is on his knees at the corporal's grave, and the sword lies on it: the corporal's, which nobody claimed. One line.
+      // then he is on his knees at the corporal's grave, and the boy has his sword now, and the sergeant has put an edge on it. One line.
       // Then the morning's orders, which end "get them home". Two lock-offs. The line is a draft.
       { L.front.camp({ grave: true }); P.setVisible(false);
         const sc = TYPES.sergeant.scale, [wx0, wz0] = L.front.lines.wheel, s0 = new Extra(TYPES.sergeant.look, ...fr(wx0, wz0), 0, { scale: sc }); s0.unbound = true;
@@ -2285,11 +2291,11 @@ stage('caravan', {
         let gt = 0.6; const grind = d.every((dt) => { if ((gt -= dt) > 0) return; gt = rnd(1.5, 2.3); SFX.charged(); FX.sparks.emit(new T.Vector3(...fr3(wx0 + 0.05, 0.78, wz0 + 0.62)), 7, 2.2, 0xffd9a0, 0.35, { up: 0.6 }); });
         cam.hold(fr3(wx0 - 2.7, 1.15, wz0 - 1.3), fr3(wx0, 0.85, wz0 + 0.35), { lens: 0.8 }); /* (from his sword side: the shield is on the other arm) */ ui.fade(0, 2.2); await d.wait(6.0); grind();
         // the grave
-        const gx = -4.6, gz = -52.4; G.prop(graveSword()); // (it lies there until they leave for the wash: the next resetWorld)
+        const gx = -4.6, gz = -52.4; // (no sword on it now: the boy has it)
         s0.place(...fr(gx + 1.05, gz + 0.1), -PI / 2 + 0.25); s0.play(C(0.1, [0, PZ.kneelBy]), 0.01); s0.lookP = 0.25;
         P.setVisible(true); P.place(...fr(gx + 3.4, gz + 2.3), 0); P.face = P.angleTo(s0); P.calm = true;
         cam.hold(fr3(gx + 0.4, 0.9, gz + 3.6), fr3(gx + 0.5, 0.55, gz), { lens: 0.85 }); await d.wait(3.6);
-        await d.talk([['Sergeant', 'Nobody came for his sword. ...It ought to have an edge on it, at least.']]); // (draft)
+        await d.talk([['Sergeant', "His sword's with the boy now. ...I put an edge on it for him."]]); // (draft)
         await d.wait(2.2); ui.fade(1, 1.4); await d.wait(1.6); s0.dispose(); G.extras.splice(G.extras.indexOf(s0), 1); P.place(...fr(2.2, -36.0), 0); }
       const sgt = new Extra(TYPES.sergeant.look, ...fr(0.9, -38.4), 0, { scale: TYPES.sergeant.scale }); sgt.watch = P; P.face = P.angleTo(sgt);
       S = squad([[...fr(4.6, -35.6), -2.4], [...fr(-0.8, -35.0), 2.6], [...fr(3.8, -33.8), -2.8], [...fr(3.7, -42.9), 2.6]]);
