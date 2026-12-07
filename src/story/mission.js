@@ -1438,6 +1438,7 @@ const GSEAT = (scale = 1, kind = 'hug', h = 0.2) => pose({ pos: [0, h / scale - 
 // The corporal's last moments against the trough (the picket): his hand off the wound and out to the boy kneeling at his side.
 const REACH = pose({ neck: [0.2, 0.45, 0.05], shL: [-0.75, 0, -0.35], elL: [-0.35], haL: [0.2] }, PZ.sit);
 const PRESS = pose({ spine: [0.34], chest: [0.1], neck: [0.12], shR: [-0.95, 0, -0.28], elR: [-0.45], shL: [-0.95, 0, 0.28], elL: [-0.45] }, PZ.kneelBy); // both hands pressed on his brother's wound (the beacon, and the picket)
+const BOWED = pose({ spine: [0.46], chest: [0.16], neck: [0.3], shR: [-0.82, 0, -0.26], elR: [-0.4], shL: [-0.82, 0, 0.26], elL: [-0.4] }, PZ.kneelBy); // and bowed over him once he has gone, the hands left where they were
 const HAUL = pose({ spine: [0.3], chest: [0.08], neck: [-0.15], shR: [-0.75, 0, -1.15], elR: [-0.35], haR: [0.2] }, PZ.sit); // (the beacon) leaning forward off the rock, his right arm out for the boy at his side to get under (for a right arm, out is -z)
 // What he goes by on the frontier (owner, 16 Nov 2026: he answers his own people; asked his name, he gives his old job). His speaker label too, until he is made captain.
 const ME = 'Yard hand';
@@ -1888,7 +1889,8 @@ stage('picket', {
     const corp = new Extra({ ...OFF, hair: 0x8a8680 }, ...fr(...loc(0, 0)), 0.4); corp.unbound = true; corp.play(C(0.1, [0, PZ.sit]), 0.01); // against the trough, facing the fire
     blood(new T.Vector3(corp.pos.x, corp.pos.y + 0.25, corp.pos.z), new T.Vector3(Math.sin(0.4), 0, Math.cos(0.4)), 1, true); // (owner left it to me, 6 Dec 2026: yes, a dark pool under him: the wound is why this scene exists)
     snapped(...fr(...loc(0.55, 0.8)), 1.4, true); // and the javelin that made it, snapped, by the pool
-    const boy = new Extra(BOY, ...fr(...loc(0.95, 0.25)), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.unbound = true; boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PZ.kneelBy]), 0.01);
+    const boy = new Extra(BOY, ...fr(...loc(0.95, 0.25)), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.unbound = true; boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PRESS]), 0.01);
+    boy.work = { kind: 'press', t0: G.time - 3 }; boy.lookP = 0.25; // (he has been pressing on the wound since the rock: the same hands as the beacon's)
     const sgt = new Extra(TYPES.sergeant.look, ...fr(...loc(-2.4, 2.1)), 0, { scale: TYPES.sergeant.scale }); sgt.face = sgt.angleTo(corp); sgt.lookP = 0.2;
     const folk = camp(d, 'night'); // the lookout, and one who can't sleep; no lines tonight
     const fh = sit({ ...OFF, hair: 0x4a3424 }, 7.96, -37.2, 1.0, 'HALE', 'lean', 0.18, 1.3), fb = sit({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, 8.24, -38.0, 0.96, 'BRANN', 'clasp', -0.22, 4.1);
@@ -1902,37 +1904,45 @@ stage('picket', {
     ui.objective('Go to the corporal'); L.goal(corp.pos.x, corp.pos.z); // (the HUD's pointer only; quiet: no flash)
     await d.until(() => P.dist(corp) < 2.6);
     L.marker(null); await settled(d, 1); take(); ui.letterbox(true); heads();
+    // (owner, 6 Dec 2026: the lines before the death were six taps, and the boy only knelt. Now they go by on their own, and the
+    // boy is at the wound the whole time: he looks up at whoever comes or speaks, shakes his head at "fourteen", leans into the wound
+    // when he talks back, and when his brother goes he shoves at him, and stops, and bows over him.)
+    const turnHead = (e, to, dur = 0.5, p = e.lookP) => { const y0 = e.lookY, p0 = e.lookP, y1 = to == null ? 0 : clamp(wrap(e.angleTo(to) - e.face), -1.1, 1.1); return d.tween(dur, (u) => { const k = u * u * (3 - 2 * u); e.lookY = lerp(y0, y1, k); e.lookP = lerp(p0, p, k); }).catch(() => {}); }; // (an Extra's head is applied as set: tween it)
+    const shove = () => { boy.work = { kind: 'press', t0: G.time }; };
+    const no = (e, dur = 1.1) => { const y0 = e.lookY; return d.tween(dur, (u) => { e.lookY = y0 + 0.2 * Math.sin(u * PI * 4) * (1 - u); }).catch(() => {}); };
+    turnHead(boy, P, 0.7, -0.05); d.wait(2.2).then(() => turnHead(boy, null, 0.9, 0.25), () => {}); // the boy looks up at who has come, and back down to his hands
     await stroll(d, ...fr(...loc(-0.85, 1.75)), 1.6, 5); await turnTo(d, P, P.angleTo(corp), 0.4); // (at his right hand: the boy is at his left, and the front is left open for the camera)
     // four set-ups, held: the three of them from along the trough; the corporal close; the boy; and up at him from the corporal
     P.state = 'cine'; P.noLayer = true; P.play(C(0.1, [0, PZ.kneelBy]), 0.9); await d.wait(1.0); // down on one knee at his side, at his height
     const WIDE = () => { cam.shot(c3(1.4, 3.4, 1.0), c3(-0.2, 0.6, 0.85), 0, { lens: 0.8 }); cam.shot(c3(1.3, 3.1, 0.98), c3(-0.2, 0.6, 0.85), 12, { lens: 0.75 }); };
     const CORP = () => { cam.shot(c3(0.9, 1.5, 0.85), eye(corp, 0.78), 0, { lens: 0.8 }); cam.shot(c3(0.85, 1.4, 0.84), eye(corp, 0.78), 8, { lens: 0.76 }); };
-    const KID = () => { cam.shot(c3(1.7, 2.1, 1.0), c3(0.95, 0.25, 0.8), 0, { lens: 0.8 }); cam.shot(c3(1.6, 1.95, 0.97), c3(0.95, 0.25, 0.8), 7, { lens: 0.76 }); };
+    const KID = () => { cam.shot(c3(-0.15, 1.35, 0.78), c3(0.95, 0.25, 0.74), 0, { lens: 0.8 }); cam.shot(c3(-0.1, 1.3, 0.76), c3(0.95, 0.25, 0.74), 7, { lens: 0.76 }); }; // (from his brother's open side, at the boy's eye level: from behind him all we had was his back)
     const HIM = () => { cam.shot(c3(0.05, 0.25, 0.7), eye(P, 1.0), 0, { lens: 0.8 }); cam.shot(c3(0.08, 0.3, 0.68), eye(P, 1.0), 7, { lens: 0.76 }); };
     WIDE(); await d.wait(1.8);
     corp.play(C(0.1, [0, PZ.sitUp]), 1.2); await d.wait(1.0);
-    await d.talk([['Corporal', '...There he is.']]);
-    CORP(); corp.lookY = 0.55; await d.wait(1.4); // he looks at the boy before he says it
-    await d.talk([['Corporal', "He's fourteen. He told them sixteen, so he could follow me out here."]]);
-    KID(); boy.lookP = 0.12; await d.wait(0.6);
-    await d.talk([['Corin', "Don't. Don't say it like it's done."]]);
-    HIM(); corp.lookY = 0; await d.wait(0.8);
-    await d.talk([['Corporal', 'Keep him alive.']]);
-    await d.wait(1.8); // nothing, then:
-    await d.talk([[ME, '...As long as I can.']]);
-    KID(); boy.play(C(0.1, [0, PRESS]), 0.6); boy.lookP = 0; await d.wait(1.0); // both hands on the wound, as on the rock
-    await d.talk([['Corin', 'I want you to get up.']]);
+    await pass(d, 'Corporal', '...There he is.', () => turnHead(boy, corp, 0.6, -0.2)); // (the boy's head comes up at his brother's voice)
+    CORP(); turnHead(corp, boy, 0.9); turnHead(boy, null, 1.0, 0.2); await d.wait(1.4); // he looks at the boy before he says it
+    await pass(d, 'Corporal', "He's fourteen. He told them sixteen to follow me out here.");
+    KID(); await turnHead(boy, corp, 0.4, -0.18); no(boy); await d.wait(0.7); shove(); // up at his brother's face, shaking his head
+    await pass(d, 'Corin', "Don't. Don't say it like it's done.");
+    HIM(); turnHead(corp, P, 0.8); turnHead(boy, P, 0.7, -0.1); await d.wait(0.9); // and both of them look at him
+    await pass(d, 'Corporal', 'Keep him alive.');
+    await d.wait(1.6); // nothing, then:
+    await pass(d, ME, '...As long as I can.');
+    KID(); turnHead(boy, corp, 0.6, -0.15); await d.wait(0.5); shove(); await d.wait(0.6); // back to his brother, his weight in his hands
+    await pass(d, 'Corin', 'I want you to get up.');
     // the death, without a word: his hand finds the boy's, and lets go. One clip, one breath: no seam between the reach and the fall.
     cam.shot(c3(1.15, 2.7, 0.78), c3(0.5, 0.15, 0.62), 0, { lens: 0.8 }); cam.shot(c3(1.1, 2.45, 0.74), c3(0.5, 0.15, 0.62), 10, { lens: 0.74 }); // from in front of the boy's side: the hero kneels just out of it
     { const sg = new Float32Array(REACH.length); for (let i = 0; i < sg.length; i++) sg[i] = (REACH[i] + PZ.sitDead[i]) / 2; // halfway down: he starts to go (easing in), then settles (easing out) at the same speed
       corp.play(C(8.2, [0, REACH], [3.4, REACH], [5.4, sg, 'i'], [8.2, PZ.sitDead, 'o']), 1.8); }
-    const ease = (u) => u * u * (3 - 2 * u);
-    d.tween(1.6, (u) => { corp.lookY = 0.5 * ease(u); }).catch(() => {}); // the head comes round to the boy with the hand (it used to snap there)
+    turnHead(corp, boy, 1.6); // the head comes round to the boy with the hand
+    boy.work = null; turnHead(boy, corp, 0.9, -0.28); // the boy goes still under it, and looks up at his face
     await d.wait(3.2);
     musicVol(0.07, 3.5); // and the music all but goes out with him: the fire, and almost nothing else
-    d.tween(3.4, (u) => { corp.lookY = 0.5 * (1 - ease(u)); }).catch(() => {}); // and goes, as the body does
-    await d.wait(5.0);
-    boy.lookP = 0.3; await d.wait(2.2); // (he goes on pressing)
+    turnHead(corp, null, 3.4); // and goes, as the body does
+    await d.wait(1.2); boy.work = { kind: 'shake', t0: G.time }; // the boy shoves at him: get up
+    await d.wait(3.6); boy.work = null; boy.play(C(0.1, [0, BOWED]), 2.2); turnHead(boy, null, 2.4, 0.5); // and stops, and bows over him, his hands still on the wound
+    await d.wait(2.4);
     // the picket gets up, one man at a time
     cam.shot(c3(-0.6, -1.2, 2.3), fr3(5.6, 0.4, -38.8), 0, { lens: 0.8 }); cam.shot(c3(-0.6, -1.2, 2.5), fr3(5.6, 0.5, -38.8), 12, { lens: 0.76 }); // from behind the trough, over the two of them, to the fire and the men round it
     await d.wait(2.4); musicVol(1, 20, true); // it comes back very slowly, under the men getting up, and is still coming in as the night fades

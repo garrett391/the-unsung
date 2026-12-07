@@ -25,7 +25,7 @@ function alive(o, { k = 1, seed = 0 }, talk) {
 // Chores (owner, 6 Dec 2026: at the waystation's opening the yard's people stood about; they should look busy). `work = { kind, t0 }`
 // lays one over standing or walking; a change of kind crossfades. Kinds: crank (a windlass handle at shoulder height, the other
 // hand on the post), lift (bend and gather an armful up off the ground, once), carry (an armful held against the chest), toss
-// (heave it forward and let go, once), reach (lean over a table and set things straight, over and over), press (kneeling, both hands on a wound: see below), doze (on his feet: the head
+// (heave it forward and let go, once), reach (lean over a table and set things straight, over and over), press (kneeling, both hands on a wound: see below), shake (kneeling, shoving at someone who has stopped, fading out), doze (on his feet: the head
 // sinks, and jerks up).
 const bump = (s, a, b, c, e) => (s < a ? 0 : s < b ? Math.sin(((s - a) / (b - a)) * PI / 2) : s < c ? 1 : s < e ? Math.cos(((s - c) / (e - c)) * PI / 2) : 0), PI = Math.PI;
 function chore(o, kind, s, k, hy) {
@@ -48,6 +48,9 @@ function chore(o, kind, s, k, hy) {
     const hard = bump(s, 0, 0.16, 0.55, 1.4), beat = bump(s % 2.7, 0.3, 0.8, 1.2, 2.1), g = bump(s % 7.3, 4.6, 4.85, 5.2, 5.7), u = (0.7 * hard + 0.35 * beat) * k;
     add(o, 'spine', 0.16 * u); add(o, 'chest', 0.06 * u); add(o, 'neck', 0.1 * u); add(o, 'shL', -0.2 * u); add(o, 'shR', -0.2 * u); add(o, 'elL', 0.24 * u); add(o, 'elR', 0.24 * u); o[hy] -= 0.03 * u;
     add(o, 'shL', -0.3 * g * k, 0, 0.08 * g * k); add(o, 'elL', -0.4 * g * k); }
+  else if (kind === 'shake') { // kneeling, hands on someone who has stopped: quick shoves at him, fading out over about three seconds
+    const e = Math.max(0, 1 - s / 3.2), u = Math.abs(Math.sin(s * 6.5)) * e * e * k;
+    add(o, 'spine', 0.14 * u); add(o, 'chest', 0.05 * u); add(o, 'neck', 0.16 * u); add(o, 'shL', -0.28 * u); add(o, 'shR', -0.28 * u); add(o, 'elL', 0.32 * u); add(o, 'elR', 0.32 * u); o[hy] -= 0.02 * u; }
   else if (kind === 'doze') { const p = s % 5.2, sink = p < 4.5 ? Math.sin((p / 4.5) * PI / 2) ** 1.6 : 1 - (p - 4.5) / 0.7, j = p > 4.5 && p < 4.75 ? Math.sin(((p - 4.5) / 0.25) * PI) : 0;
     add(o, 'neck', (0.1 + 0.55 * sink - 0.2 * j) * k); add(o, 'chest', 0.12 * sink * k); add(o, 'spine', 0.06 * sink * k); add(o, 'shL', 0.06 * sink * k, 0, -0.05 * sink * k); add(o, 'shR', 0.06 * sink * k, 0, 0.05 * sink * k); }
 }
