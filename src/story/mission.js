@@ -2096,14 +2096,22 @@ function teeFloor(d, tee, to, ms) {
   // the tee keeps to the partner's side of the straight line, the one going to the side mark to the other (2.4 m apart at their
   // corners, and walked with a short look ahead so they keep to them: at 1.5 m, cutting the corners, they brushed shoulders).
   const IN = at(...pick.i), OUT = at(...pick.o), outer = (c) => loc(c)[1] >= 1.6 && loc(c)[0] > -1.4; // (outer: already out on the far side, by the tee-goer's lane)
-  const toTee = (c) => [[c.pos.x, c.pos.z], IN, tee];
+  // When none of the planned ways is clear (at the picket, after the rising cut, the man ended in a pocket between the fire and the
+  // edge of the ground): the shortest clear way on a grid over the ground between, then straightened.
+  const search = (from, to) => { const h = 0.35, x0 = Math.min(from[0], to[0]) - 5, z0 = Math.min(from[1], to[1]) - 5, nx = Math.ceil((Math.max(from[0], to[0]) + 5 - x0) / h), nz = Math.ceil((Math.max(from[1], to[1]) + 5 - z0) / h);
+    const id = (i, j) => j * nx + i, cx = (i) => x0 + i * h, cz = (j) => z0 + j * h, cell = (x, z) => [Math.round((x - x0) / h), Math.round((z - z0) / h)];
+    const [si, sj] = cell(...from), [ti, tj] = cell(...to), ok = new Map(), open = (i, j) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return false; const k = id(i, j); if (!ok.has(k)) ok.set(k, Math.hypot(cx(i) - from[0], cz(j) - from[1]) < 0.9 || okAt(cx(i), cz(j), 0.45)); return ok.get(k); };
+    const g = new Map([[id(si, sj), 0]]), came = new Map(), q = [[Math.hypot(ti - si, tj - sj), si, sj]];
+    while (q.length) { q.sort((a, b) => a[0] - b[0]); const [, i, j] = q.shift(), k = id(i, j); if (i === ti && j === tj) break; if (g.size > 6000) return null;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const ni = i + a, nj = j + b; if (!open(ni, nj)) continue; const nk = id(ni, nj), ng = g.get(k) + Math.hypot(a, b); if (ng < (g.get(nk) ?? Infinity)) { g.set(nk, ng); came.set(nk, k); q.push([ng + Math.hypot(ti - ni, tj - nj), ni, nj]); } } }
+    if (!came.has(id(ti, tj))) return null;
+    const pts = []; for (let k = id(ti, tj); k !== undefined; k = came.get(k)) pts.unshift([cx(k % nx), cz(Math.floor(k / nx))]); pts[0] = from; pts[pts.length - 1] = to;
+    const out = [pts[0]]; let a = 0; while (a < pts.length - 1) { let b = pts.length - 1; while (b > a + 1 && !clearWay([pts[a], pts[b]])) b--; out.push(pts[b]); a = b; } return out; }; // (straightened: from each point, as far on as is clear)
+  const toTee = (c) => { const w = [[c.pos.x, c.pos.z], IN, tee]; return clearWay(w) ? w : search(w[0], tee) || w; };
   // a way is taken only if it is clear of props all along (at the picket, the way round outside ran into the stores and he never arrived)
   const toSide = (c) => { const here = [c.pos.x, c.pos.z], [u, f] = loc(c), ways = [[here, OUT, SIDE]];
     if (outer(c)) ways.unshift(...[Math.max(f, 3.8), 4.8, 3.0, 2.4].map((F) => [here, at(Math.min(u, 1.5), F), at(Math.min(pick.s[0], -1.0), F), SIDE])); // (round outside the other's lane, wide or close in: the first that is clear)
-    // if none is clear, first a step back off the nearest prop, then each way again from there
-    const o = OBSTACLES.reduce((b, q) => (!b || Math.hypot(q.x - here[0], q.z - here[1]) - q.r < Math.hypot(b.x - here[0], b.z - here[1]) - b.r ? q : b), null);
-    if (o) { const dx = here[0] - o.x, dz = here[1] - o.z, l = Math.hypot(dx, dz) || 1, st = [here[0] + (dx / l) * 1.2, here[1] + (dz / l) * 1.2]; for (const w of [...ways]) ways.push([here, st, ...w.slice(1)]); }
-    return ways.find(clearWay) || ways[0]; };
+    return ways.find(clearWay) || search(here, SIDE) || ways[0]; };
   // A walk that notices when it is stuck (hardly moved for most of a second while it means to move: pushed against something the
   // check before it set off did not foresee, like someone walking back to his mark) and sets off again from where it is, by
   // whatever way is clear from there (the way back to the side mark looks again, and if need be steps back off the nearest prop).
