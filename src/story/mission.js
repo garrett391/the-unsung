@@ -2090,10 +2090,16 @@ function teeFloor(d, tee, to, ms) {
   // corners, and walked with a short look ahead so they keep to them: at 1.5 m, cutting the corners, they brushed shoulders).
   const IN = at(...pick.i), OUT = at(...pick.o), outer = (c) => loc(c)[1] >= 1.6 && loc(c)[0] > -1.4; // (outer: already out on the far side, by the tee-goer's lane)
   const toTee = (c) => [[c.pos.x, c.pos.z], IN, tee];
-  const toSide = (c) => outer(c) ? [[c.pos.x, c.pos.z], at(-1.0, Math.max(loc(c)[1], 3.8)), SIDE] /* round outside the other's lane */ : [[c.pos.x, c.pos.z], OUT, SIDE];
+  // a way is taken only if it is clear of props all along (at the picket, the way round outside ran into the stores and he never arrived)
+  const clearWay = (pts) => pts.slice(1).every((b, i) => { const a = pts[i]; for (let k = 1; k <= 8; k++) { const x = a[0] + ((b[0] - a[0]) * k) / 8, z = a[1] + ((b[1] - a[1]) * k) / 8; if (!OBSTACLES.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + 0.5)) return false; } return true; });
+  const toSide = (c) => { const here = [c.pos.x, c.pos.z], [u, f] = loc(c), ways = [[here, OUT, SIDE]];
+    if (outer(c)) ways.unshift([here, at(-1.0, Math.max(f, 3.8)), SIDE], [here, at(Math.min(u, 1.5), 3.0), at(-1.0, 3.0), SIDE]); // (round outside the other's lane, wide or close in)
+    return ways.find(clearWay) || ways[0]; };
   const face = (c, t) => { const [x, z] = Array.isArray(t) ? t : [t.pos.x, t.pos.z]; return Math.atan2(x - c.pos.x, z - c.pos.z); };
   const swap = async (toS, toT, faceTee = to) => {
-    const Co = G.corin, gap = () => Math.hypot(P.pos.x - Co.pos.x, P.pos.z - Co.pos.z), yieldK = () => clamp((gap() - 1.3) / 1.0, 0.12, 1);
+    // (he gives way only to someone moving: given way to the boy standing on the tee, the man crawled until he ran out of time)
+    const Co = G.corin, gap = () => Math.hypot(P.pos.x - Co.pos.x, P.pos.z - Co.pos.z), moving = (c) => Math.hypot(c.vel.x, c.vel.z) > 0.3;
+    const giveTo = (other) => () => moving(other) ? clamp((gap() - 1.3) / 1.0, 0.12, 1) : 1, yieldK = giveTo(toT); // (yieldK: the one going to the side gives way to the one going to the tee)
     const man = toT === P, far = Math.hypot(...(man ? [P.pos.x - tee[0], P.pos.z - tee[1]] : [P.pos.x - SIDE[0], P.pos.z - SIDE[1]])), sp = far > 6 ? 3.2 : 2.3; // (from far off, after a run, he jogs)
     const rec = { man: man ? 'to tee' : 'to side', from: loc(P).map((v) => +v.toFixed(1)), boy: loc(Co).map((v) => +v.toFixed(1)), min: 9 }; if (G.drill) (G.drill.log = G.drill.log || []).push(rec);
     const glance = d.every(() => { const g = gap(); if (g < rec.min) { rec.min = +g.toFixed(2); rec.at = [loc(P).map((v) => +v.toFixed(1)), loc(Co).map((v) => +v.toFixed(1))]; } if (G.drill) G.drill.min = Math.min(G.drill.min ?? 9, g); P.lookY = g < 3.4 ? clamp(wrap(P.angleTo(Co) - P.face), -1.0, 1.0) * 0.8 : 0; });
@@ -2105,7 +2111,7 @@ function teeFloor(d, tee, to, ms) {
     const off = toS, away = Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.3 && !outer(off), clear = () => Math.hypot(off.pos.x - tee[0], off.pos.z - tee[1]) > 1.0, past = () => !away || Math.hypot(off.pos.x - OUT[0], off.pos.z - OUT[1]) < 2.2;
     // and he steps up to the head of his lane (IN, 2 m short of the tee) at once, and waits there until the tee is a metre clear:
     // both lanes start and end at the two marks, so leaving the side mark late had him meet the other arriving at it
-    const onDeck = (c) => () => Math.hypot(c.pos.x - tee[0], c.pos.z - tee[1]) < 2.2 && !clear() ? 0 : yieldK();
+    const onDeck = (c, k = giveTo(toS)) => () => Math.hypot(c.pos.x - tee[0], c.pos.z - tee[1]) < 2.2 && !clear() ? 0 : k();
     const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK, 8, 0.55) : strollPath(d, toSide(P), sp, 8, 0.55, yieldK);
     const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 9, 0.55, onDeck(P)) : walkPath(d, Co, toTee(Co), 2.4, onDeck(Co), 10, 0.55)); // (both slow if they close)
     try { await Promise.all([sideWalk, teeWalk]); }
