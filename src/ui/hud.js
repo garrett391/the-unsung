@@ -170,6 +170,7 @@ let touchOff = null;
 export const ui = {
   frame() {
     const p = G.player;
+    if (ui._sayEnd) { const left = ui._sayEnd - G.clock; if (left <= 0) { if (!G.talking) ui.hideDialogue(); ui._sayEnd = 0; } else $('dtime').style.transform = `scaleX(${(left / ui._sayDur).toFixed(4)})`; }
     if (p.hp !== lastHp) { lastHp = p.hp; bar('hp', p.hp / 100); }
     const t = G.talking || G.cinematic ? null : G.boss && !G.boss.dead ? G.boss : p.lock; // no target bar under dialogue or a cutscene
     if (t !== lastT) { lastT = t; const el = $('tgt'); el.style.opacity = t ? 1 : 0; el.classList.toggle('boss', !!(t && t === G.boss)); if (t) $('tname').textContent = t.title || t.type.name; lastThp = -1; }
@@ -199,7 +200,8 @@ export const ui = {
   // What the captain thinks: soft italic text over his head, no box. It stays only as long as it takes to read (dur is a ceiling), stops nothing and gives way to dialogue.
   // A bystander's line, said as he comes near: the dialogue box, but it stops nothing, asks for no click and goes by itself.
   // It looks different from a line that waits for a tap (owner, Nov 2026: in play it wasn't clear which was which): no prompt, lighter, and a bar that runs down to show it goes by itself.
-  say(who, text, dur = 4.5) { ui.showLine(who, text, dur); ui._say = setTimeout(() => { if (!G.talking) ui.hideDialogue(); }, dur * 1000); },
+  // Timed on G.clock, as the director's waits are (it was a real-time setTimeout: at a low frame rate, or paused, the line went before the scene moved on).
+  say(who, text, dur = 4.5) { ui.showLine(who, text, dur); ui._sayEnd = G.clock + dur; ui._sayDur = dur; },
   // A sentence to a line ("Gone. ...The Door, then." is two), so it stacks short over his head instead of running wide.
   thought(text, dur = 5) {
     const el = $('thought'); clearTimeout(ui._th); el.classList.remove('on', 'out'); if (!text) return;
@@ -218,14 +220,14 @@ export const ui = {
   // showLine(who, text): a line that waits for a tap, with a plain prompt. showLine(who, text, dur): a passing line (say).
   showLine(who, text, dur) {
     const d = $('dlg'), bar = $('dtime'), wait = dur == null;
-    clearTimeout(ui._say); ui.thought(''); $('dmore').style.visibility = wait ? 'visible' : 'hidden'; d.classList.toggle('say', !wait); d.classList.toggle('wait', wait); d.style.display = 'block';
-    bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; if (!wait) { void bar.offsetWidth; bar.style.transition = `transform ${dur}s linear`; bar.style.transform = 'scaleX(0)'; } $('hint').style.visibility = 'hidden'; $('dwho').textContent = who || ''; G.speaker = (who || '').toUpperCase(); const el = $('dtxt'); el.textContent = '';
+    ui._sayEnd = 0; ui.thought(''); $('dmore').style.visibility = wait ? 'visible' : 'hidden'; d.classList.toggle('say', !wait); d.classList.toggle('wait', wait); d.style.display = 'block';
+    bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; /* a passing line's bar is run down by frame(), on the same clock as the line */ $('hint').style.visibility = 'hidden'; $('dwho').textContent = who || ''; G.speaker = (who || '').toUpperCase(); const el = $('dtxt'); el.textContent = '';
     clearInterval(typing); let i = 0; ui.lineDone = false;
     typing = setInterval(() => { i += 2; el.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(typing); ui.lineDone = true; } }, 22);
     ui._full = text;
   },
   completeLine() { clearInterval(typing); $('dtxt').textContent = ui._full; ui.lineDone = true; },
-  hideDialogue() { G.speaker = ''; clearTimeout(ui._say); $('dlg').style.display = 'none'; $('hint').style.visibility = 'visible'; clearInterval(typing); },
+  hideDialogue() { G.speaker = ''; ui._sayEnd = 0; $('dlg').style.display = 'none'; $('hint').style.visibility = 'visible'; clearInterval(typing); },
   // chronicle: full-screen text between scenes. Every entry is laid out up front and
   // revealed in turn, so nothing on the page moves as new lines appear.
   chronOpen(head, lines, tap) {
