@@ -2102,6 +2102,7 @@ function teeFloor(d, tee, to, ms) {
     const giveTo = (other) => () => moving(other) ? clamp((gap() - 1.3) / 1.0, 0.12, 1) : 1, yieldK = giveTo(toT); // (yieldK: the one going to the side gives way to the one going to the tee)
     const man = toT === P, far = Math.hypot(...(man ? [P.pos.x - tee[0], P.pos.z - tee[1]] : [P.pos.x - SIDE[0], P.pos.z - SIDE[1]])), sp = far > 6 ? 3.2 : 2.3; // (from far off, after a run, he jogs)
     const rec = { man: man ? 'to tee' : 'to side', from: loc(P).map((v) => +v.toFixed(1)), boy: loc(Co).map((v) => +v.toFixed(1)), min: 9 }; if (G.drill) (G.drill.log = G.drill.log || []).push(rec);
+    rec.dbg = {}; const dbgOff = d.every(() => { const k = P.state + (P.walk ? '/walk' : '') + (P.controlEnabled ? '/ctl' : '') + '/' + Math.round(Math.hypot(P.vel.x, P.vel.z) * 2) / 2; rec.dbg[k] = (rec.dbg[k] || 0) + 1; }); // TEMP
     const glance = d.every(() => { const g = gap(); if (g < rec.min) { rec.min = +g.toFixed(2); rec.at = [loc(P).map((v) => +v.toFixed(1)), loc(Co).map((v) => +v.toFixed(1))]; } if (G.drill) G.drill.min = Math.min(G.drill.min ?? 9, g); P.lookY = g < 3.4 ? clamp(wrap(P.angleTo(Co) - P.face), -1.0, 1.0) * 0.8 : 0; });
     Co.setMode('cine');
     // coming back from well off (after a run at the partner, or a roll), the one going to the tee waits until the other is about
@@ -2115,7 +2116,7 @@ function teeFloor(d, tee, to, ms) {
     const sideWalk = man ? walkPath(d, Co, toSide(Co), 2.4, yieldK, 8, 0.55) : strollPath(d, toSide(P), sp, 8, 0.55, yieldK);
     const teeWalk = d.until(past).then(() => man ? strollPath(d, toTee(P), 2.3, 9, 0.55, onDeck(P)) : walkPath(d, Co, toTee(Co), 2.4, onDeck(Co), 10, 0.55)); // (both slow if they close)
     try { await Promise.all([sideWalk, teeWalk]); rec.end = [loc(P), loc(Co)].map((q) => q.map((v) => +v.toFixed(1))); rec.side = pick.s; } // (for the tests: where they ended up)
-    finally { glance(); P.lookY = 0; }
+    finally { glance(); dbgOff(); P.lookY = 0; }
     await Promise.all([turnTo(d, P, man ? face(P, faceTee) : face(P, WATCH), 0.45), turnTo(d, Co, man ? face(Co, WATCH) : face(Co, faceTee), 0.45)]);
   };
   G.drill = { TEE: tee, SIDE, MS: ms, min: 9, log: [] }; // (for the tests: the closest the two came while changing places, and each change)
