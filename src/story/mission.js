@@ -2251,9 +2251,14 @@ stage('lesson', {
     await d.wait(0.8); await pass(d, ME, 'A thrower wants distance. Never give him any.'); if (!leapt) await pass(d, ME, 'Run straight at him, and cut on the way in.');
     await teach(d, 'LEAPING CUT', "Show Corin: run a thrower down before he's ready", 'Without locking on, run straight at him and strike ({l}) on the run', () => leapt);
     offL(); H.puppet = 'stand'; G.taughtJav = true; await settled(d, 1.2);
-    { const t1 = G.time; await d.until(() => (Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.4 && (H.state === 'chase' || H.state === 'circle')) || G.time - t1 > 6); } // (Hale back on his feet and walked back to his mark, in play: nobody is moved behind a cut)
-    // Corin's go: he lands it, and Hale goes down
-    await goes();
+    // Corin's go: he lands it, and Hale goes down. (Owner, 7 Dec 2026: there was dull time here, the player stood about while Hale got up
+    // and walked back to his mark, and then the banner's wait and the swap came on top.) Now the two change places while Hale is still
+    // getting up, the corporal tells the boy what to do on the way, and the boy goes as soon as Hale is on his mark. Nobody is moved behind a cut.
+    { await d.wait(0.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine');
+      cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 7.5, 2.2, MS), 0.9);
+      const t1 = G.time, onMark = () => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.4 && (H.state === 'chase' || H.state === 'circle');
+      await Promise.all([swap(true), pass(d, ME, "Your turn. Don't stop to think."), d.until(() => onMark() || G.time - t1 > 6)]);
+      Co.face = Co.angleTo(H); }
     { const dx = H.pos.x - Co.pos.x, dz = H.pos.z - Co.pos.z, l = Math.hypot(dx, dz) || 1; await runTo(d, Co, H.pos.x - (dx / l) * 3.6, H.pos.z - (dz / l) * 3.6, 6.2, 3);
       Co.face = Co.angleTo(H); Co.play(CL.sa, 0.06); SFX.swing(0.7); await d.tween(0.34, (u) => { const sp = u < 0.9 ? 8 : 2; Co.vel.set((dx / l) * sp, 0, (dz / l) * sp); }); Co.vel.set(0, 0, 0); Co.cineTrail = true; }
     SFX.big(); G.shake = 0.2; H.set('air'); H.yv = 5; H.yoff = 0.02; H.play(CL.air, 0.08); { const f = Co.fwd(new T.Vector3()); H.vel.set(f.x * 3, 0, f.z * 3); }
@@ -2274,7 +2279,7 @@ stage('lesson', {
     Co.setMode('cine'); runTo(d, Co, ...fr(2.6, -33.4), 1.4, 14).catch(() => {});
     { const [cx, cz] = fr(1.8, -40.5), dx = cx - P.pos.x, dz = cz - P.pos.z, l = Math.hypot(dx, dz), ux2 = dx / l, uz2 = dz / l;
       cam.hold([P.pos.x - ux2 * 4.6 + uz2 * 1.2, L.height(P.pos.x, P.pos.z) + 2.1, P.pos.z - uz2 * 4.6 - ux2 * 1.2], fr3(1.8, 0.9, -40.5), { lens: 0.75 }); }
-    G.beat = 'down'; await d.wait(5.0); ui.fade(1, 2.6); await d.wait(3.0);
+    G.beat = 'down'; await d.wait(3.2); ui.fade(1, 2.2); await d.wait(2.5);
   },
 });
 
