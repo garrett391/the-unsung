@@ -2268,7 +2268,8 @@ stage('lesson', {
     G.beat = 'grave'; await d.wait(2.6); // (G.beat: for the playtest's shots)
     { const sh = [1, -1].map((k) => ots(Co, P, 1.3, 1.55, k)), far = (c) => Math.hypot(c[0][0] - H.pos.x, c[0][2] - H.pos.z) + Math.hypot((c[0][0] + Co.pos.x) / 2 - H.pos.x, (c[0][2] + Co.pos.z) / 2 - H.pos.z);
       cam.hold(...sh.sort((p, q) => far(q) - far(p))[0], { lens: 0.85 }); } // (over whichever of the boy's shoulders Hale isn't standing at)
-    await d.wait(1.4); P.lookP = 0.3; G.beat = 'nod'; await d.wait(0.8); P.lookP = 0; await d.wait(1.0); // the corporal has seen it: a nod, and he lets him go
+    // the corporal has seen it, and gives him something to do (owner, 7 Dec 2026: the lesson ends the day; the sword lessons are after the caravan, at first light before the tracks north)
+    await d.wait(1.4); G.beat = 'nod'; await pass(d, ME, "That's enough for the day. Go fetch the water."); await d.wait(0.4);
     // the boy goes back down for his bucket, and leaves him standing on the pan
     Co.setMode('cine'); runTo(d, Co, ...fr(2.6, -33.4), 1.4, 14).catch(() => {});
     { const [cx, cz] = fr(1.8, -40.5), dx = cx - P.pos.x, dz = cz - P.pos.z, l = Math.hypot(dx, dz), ux2 = dx / l, uz2 = dz / l;
@@ -2344,35 +2345,8 @@ stage('caravan', {
         'Then the salt caravan from the deep desert never arrived.',
         '<em>The well picket.</em>',
       ], TAP); ui.chronClose();
-      // ---- the same place and hour as the picket's sunrise, weeks on (owner, 6 Dec 2026: the sword lessons moved here from that
-      // morning, which teaches javelins only now). The boy has kept at it: they are at it already when it fades up. Two lessons
-      // against his sword, the riposte and the rolling cut, then a cut to the sergeant at his whetstone. Lines are drafts.
-      { G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(3.2, -27.4), 0.25], corin: [...fr(4.0, -24.3), PI + 0.25, 'guard'], corinLook: 'lad', corinScale: BOY_SCALE, spar: true });
-        G.blunt = true; take(); G.freezeAI = true; L.front.camp({ grave: true }); camp(d, 'day');
-        playMusic('well', { cross: 3, fade: 3, over: true }); // (already playing under the cards when the picket was played through)
-        const Co = G.corin, giveS = () => { G.cinematic = false; ui.cinematic(false); P.calm = false; cam.behind(null, 0.9); P.controlEnabled = true; G.freezeAI = false; };
-        { const b = beside(P, Co, 7.0, 1.9); cam.shot(b[0], b[1], 0, { lens: 0.85 }); const c = beside(P, Co, 6.2, 1.8, b.s); cam.shot(c[0], c[1], 7); } ui.fade(0, 2.0); await d.wait(2.6); // squared off on the pan, the stakes behind
-        // 1. the riposte: the boy cuts; he turns it and strikes back
-        Co.setMode('attack'); giveS(); P.lock = Co;
-        let rip = false; const offR = G.on((k, e) => { if (k === 'spar' && e.kind === 'riposte') rip = true; });
-        await teach(d, 'RIPOSTE', 'Show Corin: turn his cut, and strike back', 'Tap {b} just as his sword lands, then strike ({l}) while he reels', () => rip);
-        offR(); await settled(d, 1.2);
-        // Corin's go: a slow cut at him, and the boy turns it
-        await d.wait(1.6); take(); Co.setMode('cine'); Co.stop(0.2); P.lock = null; // (the wait: the move's banner has faded first)
-        { const f = P.angleTo(Co), x = P.pos.x + Math.sin(f) * 2.1, z = P.pos.z + Math.cos(f) * 2.1; await runTo(d, Co, x, z, 2.0, 2); Co.face = Co.angleTo(P); P.face = P.angleTo(Co); }
-        { const b = beside(P, Co, 4.4, 1.7); cam.shot(b[0], b[1], 0.8); } await banter(d, [[ME, "Your turn. I'll go slow."]]);
-        P.state = 'cine'; P.cineTrail = true; P.play(C(1.15, [0.42, PZ.l1w], [0.64, PZ.l1s, 'o'], [0.82, PZ.l1f], [1.15, PZ.guard]), 0.2);
-        await d.wait(0.5); Co.play(CL.par, 0.06); await d.wait(0.12);
-        SFX.parry(); G.hitstop = 0.1; FX.sparks.emit(new T.Vector3((P.pos.x + Co.pos.x) / 2, Co.pos.y + 1.2, (P.pos.z + Co.pos.z) / 2), 22, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 });
-        P.cineTrail = false; P.play(CL.stun, 0.05); await d.wait(0.8); P.stop(0.3); Co.stop(0.3); P.state = 'loco';
-        await d.wait(0.3); await banter(d, [['Corin', '...I did it.', 1.8]]); await d.wait(1.0); P.lookP = 0.32; await d.wait(0.4); P.lookP = 0; await d.wait(0.5); // (it sits a second, and he answers with a nod)
-        // 2. the rolling cut: out of a roll, past his buckler, and cutting as he comes up
-        Co.setMode('guard', 'rollcut'); giveS(); P.lock = Co;
-        let rc = false; const offC = G.on((k, e) => { if (k === 'spar' && e.kind === 'rollcut') rc = true; });
-        await teach(d, 'ROLLING CUT', 'Show Corin: get round a raised shield', 'Roll ({d}) past his buckler, and strike ({l}) as you come up', () => rc);
-        offC(); await settled(d, 1.2); G.taughtSword = true;
-        take(); Co.setMode('idle'); P.lock = null; await d.wait(1.4); ui.fade(1, 1.4); await d.wait(1.6);
-        G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(2.2, -36.0), 0], corin: null }); G.carry = null; take(); G.freezeAI = true; G.maxAtk = 2; }
+      // (owner, 7 Dec 2026: the sword lessons that were here, weeks on at the same place, broke the story up; they are taught at
+      // first light before the tracks north now, after the caravan, as the end of Corin's training)
       wash(); forgetMusic(); preloadMusic('vigil', 'gait');
       // ---- The sergeant, off duty (director's audit, Dec 2026, item 7): one quiet minute of his own before the tracks north, so
       // that his death there is a man's and not a function's. At the whetstone by the palms he is putting an edge on a sword;
@@ -2732,8 +2706,34 @@ stage('tracks', {
       let bashed = false, launched = false; const waved = new Set();
       const offD = G.on((k, e) => { if (k !== 'landed') return; if (e.enemy === B && e.atk.bash && e.result !== 'block') bashed = true; if (e.enemy === Hm && e.atk.launch) launched = true; if (e.wave) waved.add(e.enemy); });
       cam.shot(fr3(6.2, 1.8, -36.0), fr3(1.6, 1.0, -37.8)); ui.fade(0, 1.6); await d.wait(1.8);
-      await d.talk([[CPL, 'Corin. Your shield.'], ['Corin', '...Now?'], [CPL, "It was two at the rocks. It won't be two again."], [CPL, 'Hale. Brann. You too.'], ['Hale', "...I knew he'd say that."]]); // (draft: the same exchange, said in the morning)
-      G.freezeAI = false;
+      await d.talk([[CPL, 'Corin. Your sword.'], ['Corin', '...Now?'], [CPL, "It was two at the rocks. It won't be two again."]]); // (draft: the same exchange, said in the morning)
+      // First the boy's own sword (owner, 7 Dec 2026: these two were taught weeks after the first lesson, at the start of the
+      // caravan; now they finish his training here, after it). The Veiled are swordsmen: turn the cut, and get round the guard.
+      Hm.hold = true; B.hold = true; G.freezeAI = false;
+      // 1. the riposte: the boy cuts; he turns it and strikes back
+      Co.setMode('attack'); give(); P.lock = Co;
+      let rip = false; const offR = G.on((k, e) => { if (k === 'spar' && e.kind === 'riposte') rip = true; });
+      await teach(d, 'RIPOSTE', 'Show Corin: turn his cut, and strike back', 'Tap {b} just as his sword lands, then strike ({l}) while he reels', () => rip);
+      offR(); await settled(d, 1.2);
+      // Corin's go: a slow cut at him, and the boy turns it
+      await d.wait(1.6); take(); Co.setMode('cine'); Co.stop(0.2); P.lock = null; // (the wait: the move's banner has faded first)
+      { const f = P.angleTo(Co), x = P.pos.x + Math.sin(f) * 2.1, z = P.pos.z + Math.cos(f) * 2.1; await runTo(d, Co, x, z, 2.0, 2); Co.face = Co.angleTo(P); P.face = P.angleTo(Co); }
+      { const b = beside(P, Co, 4.4, 1.7); cam.shot(b[0], b[1], 0.8); } await banter(d, [[CPL, "Your turn. I'll go slow."]]);
+      P.state = 'cine'; P.cineTrail = true; P.play(C(1.15, [0.42, PZ.l1w], [0.64, PZ.l1s, 'o'], [0.82, PZ.l1f], [1.15, PZ.guard]), 0.2);
+      await d.wait(0.5); Co.play(CL.par, 0.06); await d.wait(0.12);
+      SFX.parry(); G.hitstop = 0.1; FX.sparks.emit(new T.Vector3((P.pos.x + Co.pos.x) / 2, Co.pos.y + 1.2, (P.pos.z + Co.pos.z) / 2), 22, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 });
+      P.cineTrail = false; P.play(CL.stun, 0.05); await d.wait(0.8); P.stop(0.3); Co.stop(0.3); P.state = 'loco';
+      await d.wait(0.3); await banter(d, [['Corin', '...I did it.', 1.8]]); await d.wait(1.0); P.lookP = 0.32; await d.wait(0.4); P.lookP = 0; await d.wait(0.5); // (it sits a second, and he answers with a nod)
+      // 2. the rolling cut: out of a roll, past his buckler, and cutting as he comes up
+      Co.setMode('guard', 'rollcut'); give(); P.lock = Co;
+      let rc = false; const offC = G.on((k, e) => { if (k === 'spar' && e.kind === 'rollcut') rc = true; });
+      await teach(d, 'ROLLING CUT', 'Show Corin: get round a raised shield', 'Roll ({d}) past his buckler, and strike ({l}) as you come up', () => rc);
+      offC(); await settled(d, 1.2); G.taughtSword = true;
+      // then the other two, for a crowd
+      take(); Co.setMode('idle'); P.lock = null; P.face = P.angleTo(B); B.face = B.angleTo(P); Hm.face = Hm.angleTo(P);
+      cam.shot(...beside(P, B, 5.6, 1.8)); await d.wait(0.6); // (nobody is moved: he turns to the two of them where they stand)
+      await banter(d, [[CPL, 'Hale. Brann. You too.'], ['Hale', "...I knew he'd say that.", 2.0]]);
+      B.hold = false;
       // the shield bash
       give(); P.lock = B;
       await teach(d, 'SHIELD BASH', 'Show Corin: go through a shield', 'Strike ({l}), then heavy ({h}) straight after', () => bashed);

@@ -257,19 +257,15 @@ if (at('lesson')) { // the first lesson
   log('thrown back', await play(60, { act: D.parry, until: "G.cinematic" })); await play(60, { until: "G.stuck.length>0||" + free }); await play(0.3); await shot('0z10b-corin-knocks-it-down');
   await play(60, { tap: true, until: free });
   log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyS = false; }); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
-  await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(0.4); await shot('0z12b-nod'); await play(60, { until: "G.beat==='down'" }); await play(1.5); await shot('0z13-goes-down'); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
+  await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(1.2); await shot('0z12b-enough'); await play(60, { until: "G.beat==='down'" }); await play(1.5); await shot('0z13-goes-down'); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
 await stopAt('lesson');
 // The wash (excursion 1): open country again, at its own place.
 const walkW = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-330 + x, -120 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-330 + x}),G.player.pos.z-(${-120 + z}))<1.6` }); if (await page.evaluate(until)) break; } return r; };
 if (at('caravan')) { // the stripe at the picket, the old road, the stopped caravan and the drover under it; then the ambush in the narrows on the way back
-  // weeks later, the same place and hour: the sword lessons (riposte, rolling cut), then the sergeant at his whetstone
-  log('weeks later', await play(60, { tap: true, until: "G.player.controlEnabled&&G.corin.root.visible" })); await play(0.5); await shot('1a00-weeks-later');
-  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(1.0); await shot('1a01-he-turns-it');
-  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" });
-  log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
-  await play(60, { tap: true, until: "G.extras.length>0&&!G.corin.root.visible" }); await play(0.4); await page.waitForTimeout(2500); await shot('1a0-whetstone'); // the sergeant, off duty: the whetstone, then the corporal's grave
+  // weeks later: the sergeant at his whetstone
+  await play(60, { tap: true, until: "G.extras.length>0" }); await play(0.4); await page.waitForTimeout(2500); await shot('1a0-whetstone'); // the sergeant, off duty: the whetstone, then the corporal's grave
   await play(60, { tap: true, until: "G.talking" }); await play(0.5); await shot('1a1-the-grave');
   await play(60, { tap: true, until: dtxt('/salt caravan/') }); await play(1.0); await page.waitForTimeout(2500); await shot('1a-picket');
   await play(30, { tap: true, until: dtxt('/It was his/') }); await play(1.0); await shot('1b-the-stripe');
@@ -321,6 +317,11 @@ if (at('tracks')) {
   await play(30, { tap: true, until: dtxt('/my orders/') }); await play(0.8); await shot('2b2-my-orders');
   // the drill at first light, as they arm (the bot does each move): the shield bash on Brann, the rising cut on Hale, the full blow on both
   log('the drill', await play(60, { tap: true, until: "G.player.controlEnabled&&G.enemies.length>1" })); await play(0.5); await page.waitForTimeout(1200); await shot('2a9-drill');
+  // first the boy's sword (riposte, rolling cut: owner, 7 Dec 2026, moved here from the caravan's opening)
+  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(1.0); await shot('2a9b-he-turns-it');
+  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" });
+  log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
+  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" }); await shot('2a9c-you-too');
   log('bash', await play(60, { act: D.bash, until: "G.cinematic" }));
   await play(1.0); await shot('2a10-corins-go');
   await play(30, { tap: true, until: "G.player.controlEnabled" });
