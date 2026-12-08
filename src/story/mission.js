@@ -2016,7 +2016,7 @@ stage('picket', {
     G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(...GR(0.2, 1.45)), PI + 0.25], corin: null, quiet: true }); G.freezeAI = true; take(); ui.letterbox(true);
     L.front.light(true, 0.16); // burnt low on its rock, still smoking
     // On the grave, his sword, and his buckler against the cairn (owner, 6 Dec 2026). The buckler is gone from it by the next sunrise:
-    // that is where the boy's comes from. The sword goes with it (the caravan's opening: the sergeant has put an edge on it).
+    // that is where the boy's comes from. The sword goes with it.
     G.prop(graveSword()); { const bk = G.prop(buckler()), [bx, bz] = GR(-1.08, -0.5), [tx, tz] = GR(0.9, -2.6); bk.position.set(...fr3(bx, 0.3, bz)); bk.lookAt(...fr3(tx, 1.9, tz)); }
     const sg = new Extra(TYPES.sergeant.look, ...fr(...GR(-1.25, 1.4)), PI + 0.4, { scale: TYPES.sergeant.scale }); sg.lookP = 0.3;
     // (owner, 16 Nov 2026: he should be some way off, and found.) Out past the stakes, at the top of the rise, sitting, looking north to the beacon.
@@ -2354,22 +2354,9 @@ stage('caravan', {
       // (owner, 7 Dec 2026: the sword lessons that were here, weeks on at the same place, broke the story up; they are taught at
       // first light before the tracks north now, after the caravan, as the end of Corin's training)
       wash(); forgetMusic(); preloadMusic('vigil', 'gait');
-      // ---- The sergeant, off duty (director's audit, Dec 2026, item 7): one quiet minute of his own before the tracks north, so
-      // that his death there is a man's and not a function's. At the whetstone by the palms he is putting an edge on a sword;
-      // then he is on his knees at the corporal's grave, and the boy has his sword now, and the sergeant has put an edge on it. One line.
-      // Then the morning's orders, which end "get them home". Two lock-offs. The line is a draft.
-      { L.front.camp({ grave: true }); P.setVisible(false);
-        const sc = TYPES.sergeant.scale, [wx0, wz0] = L.front.lines.wheel, s0 = new Extra(TYPES.sergeant.look, ...fr(wx0, wz0), 0, { scale: sc }); s0.unbound = true;
-        s0.play(C(0.1, [0, pose({ neck: [0.3], shR: [-1.0, 0, 0.12], elR: [-0.55], shL: [-0.95, 0, -0.12], elL: [-0.6] }, SEAT(sc, 'lean'))]), 0.01);
-        let gt = 0.6; const grind = d.every((dt) => { if ((gt -= dt) > 0) return; gt = rnd(1.5, 2.3); SFX.charged(); FX.sparks.emit(new T.Vector3(...fr3(wx0 + 0.05, 0.78, wz0 + 0.62)), 7, 2.2, 0xffd9a0, 0.35, { up: 0.6 }); });
-        cam.hold(fr3(wx0 - 2.7, 1.15, wz0 - 1.3), fr3(wx0, 0.85, wz0 + 0.35), { lens: 0.8 }); /* (from his sword side: the shield is on the other arm) */ ui.fade(0, 2.2); await d.wait(6.0); grind();
-        // the grave
-        const gx = -4.6, gz = -52.4; // (no sword on it now: the boy has it)
-        s0.place(...fr(gx + 1.05, gz + 0.1), -PI / 2 + 0.25); s0.play(C(0.1, [0, PZ.kneelBy]), 0.01); s0.lookP = 0.25;
-        P.setVisible(true); P.place(...fr(gx + 3.4, gz + 2.3), 0); P.face = P.angleTo(s0); P.calm = true;
-        cam.hold(fr3(gx + 0.4, 0.9, gz + 3.6), fr3(gx + 0.5, 0.55, gz), { lens: 0.85 }); await d.wait(3.6);
-        await d.talk([['Sergeant', "His sword's with the boy now. ...I put an edge on it for him."]]);
-        await d.wait(2.2); ui.fade(1, 1.4); await d.wait(1.6); s0.dispose(); G.extras.splice(G.extras.indexOf(s0), 1); P.place(...fr(2.2, -36.0), 0); }
+      // (Owner, 7 Dec 2026: the sergeant at his whetstone and the grave was cut. The boy took the sword at the first lesson, so the
+      // line about it was old news, and it put two "it was his" beats back to back with the stripe. The stripe and "get them home"
+      // are his scene now, and the night at the picket before the tracks north is his own.)
       const sgt = new Extra(TYPES.sergeant.look, ...fr(0.9, -38.4), 0, { scale: TYPES.sergeant.scale }); sgt.watch = P; P.face = P.angleTo(sgt);
       S = squad([[...fr(4.6, -35.6), -2.4], [...fr(-0.8, -35.0), 2.6], [...fr(3.8, -33.8), -2.8], [...fr(3.7, -42.9), 2.6]]);
       L.front.camp({ grave: true }); camp(d, 'day'); // the post goes on about its morning behind them
