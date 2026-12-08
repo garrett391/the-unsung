@@ -2042,8 +2042,8 @@ stage('picket', {
     const rear = () => [MX - ux * 6.5, Math.max(L.height(MX - ux * 6.5, MZ - uz * 6.5), MY) + 1.9, MZ - uz * 6.5], ahead = [MX + ux * 30, rear()[1] - 2.6, MZ + uz * 30]; // behind the two of them, along the line to the beacon
     cam.shot(rear(), ahead, 0, { lens: 1.0 }); { const b = rear(); cam.shot([b[0] - ux * 0.9, b[1] + 0.15, b[2] - uz * 0.9], ahead, 14, { lens: 1.0 }); } // two small figures, and the fire his brother died to keep lit
     await d.wait(3.0);
-    await pass(d, 'Corin', "He said you'd keep me alive. He didn't say I had to like it."); await pass(d, ME, "You don't have to.");
-    await d.wait(2.4);
+    await pass(d, 'Corin', "I'll do what you tell me. Because he asked.");
+    await d.wait(2.0);
     await pass(d, 'Corin', '...He was better than you.'); await d.wait(0.8); await pass(d, ME, 'He was.');
     await d.wait(3.0);
     kid.live = null; kid.stop(1.0); await d.wait(1.2); kid.watch = null; kid.faceTo = kid.angleTo(P); await d.wait(0.8); // up, and he looks down at him at last

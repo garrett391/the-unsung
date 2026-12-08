@@ -226,7 +226,7 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   await play(30, { until: "G.player.controlEnabled" }); await play(0.5); await shot('0z-picket-night');
   log('to the corporal', await walk([[2.8, -34], [2.85, -41]], "G.cinematic")); await play(40, { until: "(G.ui._full||'').includes('There he is')" }); await play(1.0); await shot('0z2-corporal');
   await play(20, { tap: true, until: "(G.ui._full||'').includes('fourteen')" }); await play(0.6); await shot('0z3-fourteen');
-  await play(20, { tap: true, until: "(G.ui._full||'').includes('like it')" }); await play(0.6); await shot('0z3a-the-boy');
+  await play(20, { tap: true, until: "(G.ui._full||'').includes('Because he asked')" }); await play(0.6); await shot('0z3a-the-boy');
   await play(20, { tap: true, until: "(G.ui._full||'').includes('Keep him alive')" }); await play(0.6); await shot('0z3b-asked');
   await play(20, { tap: true, until: "(G.ui._full||'').includes('want you to get up')" }); await play(0.6); await shot('0z3c-get-up');
   await play(4.0); await shot('0z3d-his-hand'); await play(3.2); await shot('0z3e-gone'); await play(3.0); await shot('0z3e2-bowed'); await play(7); await shot('0z3f-they-stand');
