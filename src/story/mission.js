@@ -2202,7 +2202,7 @@ stage('lesson', {
     let rolled = false, plain = false;
     const rollWatch = d.every(() => { if (P.state !== 'roll' || P.aT > 0.05) return; const live = javAt(P) || (H.state === 'wind' && H.mv.throw);
       if (G.time - P.sideT < 0.1) { if (live) rolled = true; } else if (!plain) { plain = true; ui.hint('Stay locked on and roll sideways: hold left or right, then {d}'); } });
-    await teach(d, 'SIDE ROLL', "Show Corin: roll out of a javelin's way", 'As his arm goes back, hold left or right and press {d}', () => rolled);
+    await teach(d, 'SIDE ROLL', "Show Corin: roll out of a javelin's way", 'As his arm goes back, hold left or right and press {d}', () => rolled && (hold = true));
     rollWatch(); hold = true; await d.until(() => !javAt(P) && H.state !== 'wind' && H.state !== 'strike'); await settled(d, 1.2);
     // Corin's go: the first time too late, and knocked flat; the second time gone from under it
     await goes(); await banter(d, [[ME, 'Your turn.']]);
@@ -2227,11 +2227,11 @@ stage('lesson', {
     await pass(d, ME, "Sometimes there's nowhere to go."); await pass(d, ME, "...Then knock it down. And then it's yours.");
     hold = false; next = G.time + 1.4;
     let parried = false, thrown = false, hitHale = false, laidT = 0;
-    wait = () => { const s = G.stuck.some((x) => Math.hypot(x.at.x - P.pos.x, x.at.z - P.pos.z) < 2.4); if (!s) laidT = 0; else if (!laidT) laidT = G.time; return s && G.time - laidT < 7; }; // (he waits while a javelin lies at the corporal's feet, so there is time to pick it up)
+    wait = () => { const s = G.stuck.some((x) => Math.hypot(x.at.x - P.pos.x, x.at.z - P.pos.z) < 2.4); if (!s) laidT = 0; else if (!laidT) laidT = G.time; return thrown || P.state === 'jav' || (s && G.time - laidT < 7); }; // (he waits while a javelin lies at the corporal's feet, so there is time to pick it up, and while it is being picked up and thrown: owner, 7 Dec 2026, he wound up one more as it came back at him)
     const offP = G.on((k, e) => { if (k === 'javParried') parried = true; else if (k === 'throwback' && parried) thrown = true; else if (k === 'landed' && e.enemy === H && e.atk.key === 'jav') hitHale = true; });
     const H2 = 'Now pick it up and throw it back: {t}';
     const pHint = d.every(() => { if (parried && !thrown && ui._hint !== H2) ui.hint(H2); });
-    await teach(d, 'PARRY', 'Show Corin: knock a javelin down, and throw it back', 'Tap {b} just as it reaches you, to knock it down at your feet', () => thrown);
+    await teach(d, 'PARRY', 'Show Corin: knock a javelin down, and throw it back', 'Tap {b} just as it reaches you, to knock it down at your feet', () => thrown && (hold = true));
     pHint(); hold = true; wait = () => false; await d.until(() => !G.missiles.some((j) => j.friendly && !j.spent)); offP(); await settled(d, 1.2);
     // Corin's go (owner, 28 Nov 2026: he used to pass on this one, which read as the lesson being skipped): he knocks one down, and that is all he is asked
     await goes(); await banter(d, hitHale ? [['Hale', '...All right. All right.'], [ME, 'Just knock it down.']] : [[ME, 'Just knock it down.']]);
