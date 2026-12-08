@@ -219,6 +219,7 @@ function closeOn(e, to, o = {}) {
 // A line that goes by on its own (ui.say, timed to be read): for what the picture already says, or flavour. A tap is kept for
 // the lines that move the story (review, 6 Dec 2026: from the column to the muster's end it was 32 taps).
 async function pass(d, who, text, f) { if (f) f(); const dur = 1.5 + text.length * 0.05; ui.say(who, text, dur); await d.wait(dur + 0.3); }
+async function passes(d, lines) { for (const [who, text, f] of lines) await pass(d, who, text, f); } // a run of passing lines, in turn (where a scene of tapped lines became timed)
 const inYard = (x, z) => Math.abs(x - WAY.x) < 10 && Math.abs(z - WAY.z) < 11;
 const turnTo = (d, c, to, dur) => { const f0 = c.face, df = wrap(to - f0); return d.tween(dur, (u) => { c.face = wrap(f0 + df * u * u * (3 - 2 * u)); }); };
 // Walk a foe to a point under a script. G.freezeAI holds its own mind still meanwhile (and
@@ -2364,19 +2365,19 @@ stage('caravan', {
       cam.shot(fr3(-5.5, 2.4, -30.5), fr3(2.0, 1.2, -38.5)); cam.shot(fr3(-4.2, 2.0, -31.6), fr3(2.0, 1.2, -38.5), 9); ui.fade(0, 2.4); await d.wait(3.0);
       const dir = [-0.476, -0.879], perp = [0.879, -0.476];
       cam.shot(fr3(2.2 - dir[0] * 2.3 + perp[0] * 1.0, 1.8, -36.0 - dir[1] * 2.3 + perp[1] * 1.0), eye(sgt, 1.45)); cam.shot(fr3(2.2 - dir[0] * 2.1 + perp[0] * 0.95, 1.8, -36.0 - dir[1] * 2.1 + perp[1] * 0.95), eye(sgt, 1.45), 9); // over his shoulder, at the sergeant
-      await d.talk([
+      await passes(d, [
         ['Sergeant', "The salt caravan should have come up the old road four days ago. Nobody's seen it."],
         ['Sergeant', "Somebody has to go out and look. That's you. ...Give me your arm."],
       ]);
       P.wear('corporal'); SFX.cue && SFX.cue(); // (owner, 21 Nov 2026: it wasn't clear what he was given) the stripe, close, on his sword arm
       { const f = P.face, fw = [Math.sin(f), Math.cos(f)], rt = [-Math.cos(f), Math.sin(f)], ax = P.pos.x + rt[0] * 0.3, az = P.pos.z + rt[1] * 0.3, y = L.height(P.pos.x, P.pos.z);
         cam.shot([ax + fw[0] * 0.75 + rt[0] * 0.95, y + 1.0, az + fw[1] * 0.75 + rt[1] * 0.95], [ax, y + 1.2, az]); cam.shot([ax + fw[0] * 0.65 + rt[0] * 0.8, y + 1.02, az + fw[1] * 0.65 + rt[1] * 0.8], [ax, y + 1.2, az], 7); }
-      await d.wait(1.6); await d.talk([['Sergeant', "The corporal's stripe. It was his. It's yours now."]]);
+      await d.wait(1.6); await passes(d, [['Sergeant', "The corporal's stripe. It was his. It's yours now."]]);
       cam.shot(fr3(0.9 + dir[0] * 1.6 - perp[0] * 1.15, 1.7, -38.4 + dir[1] * 1.6 - perp[1] * 1.15), eye(P, 1.4)); cam.shot(fr3(0.9 + dir[0] * 1.5 - perp[0] * 1.1, 1.7, -38.4 + dir[1] * 1.5 - perp[1] * 1.1), eye(P, 1.45), 8); // past the sergeant's other shoulder, at him
       { const f = S.corin.face, cx = 3.7 + Math.sin(f) * 2.3 + Math.cos(f) * 0.9, cz = -42.9 + Math.cos(f) * 2.3 - Math.sin(f) * 0.9; cam.shot(fr3(cx, 1.25, cz), eye(S.corin, 1.0)); cam.shot(fr3(cx - Math.sin(f) * 0.2, 1.2, cz - Math.cos(f) * 0.2), eye(S.corin, 1.0), 6); } // the boy, by the trough, from in front of him
-      await d.talk([['Corin', "That was my brother's."], ['Sergeant', "And now it's his. You're his runner, same as you were your brother's."], ['Corin', "...Then I'll run."]]);
+      await passes(d, [['Corin', "That was my brother's."], ['Sergeant', "And now it's his. You're his runner, same as you were your brother's."], ['Corin', "...Then I'll run."]]);
       cam.shot(fr3(6.6, 1.7, -32.8), fr3(2.0, 1.3, -36.4)); cam.shot(fr3(6.2, 1.65, -33.2), fr3(2.0, 1.3, -36.4), 8); // the four of them, and him
-      await d.talk([
+      await passes(d, [
         ['Hale', "Corporal. ...That'll take some getting used to."],
         ['Sergeant', "Hale, Brann, Wren, and the boy. Find the caravan and come back and tell me. Don't go chasing anything into the deep desert. ...And get them home."], // (draft: the order he dies repeating, planted as an ordinary one)
       ]);
@@ -2442,7 +2443,7 @@ stage('caravan', {
       await settled(d, 1); take(); G.freezeAI = true; hush(); roam(); for (const [a] of ROUNDS) { a.postSp = null; a.post = null; }
       cam.shot(wa3(Bx + bx * 2.6 - bz * 0.4, 0.4, Bz + bz * 2.6 + bx * 0.4), wa3(Bx + bx * 0.3, 0.25, Bz + bz * 0.3)); cam.shot(wa3(Bx + bx * 2.4 - bz * 0.4, 0.38, Bz + bz * 2.4 + bx * 0.4), wa3(Bx + bx * 0.3, 0.25, Bz + bz * 0.3), 6); // low, under the bed
       await d.wait(0.6);
-      await d.talk([['Drover', "Don't— I've nothing, there's nothing left—"], ['Hale', "Easy, now. We're the Watch."]]);
+      await passes(d, [['Drover', "Don't— I've nothing, there's nothing left—"], ['Hale', "Easy, now. We're the Watch."]]);
       ui.fade(1, 0.5); await d.wait(0.6);
       G.seenCaravan = 1; // (a retry starts from here)
     } else if (lvl < 3) {
@@ -2453,7 +2454,7 @@ stage('caravan', {
       ui.fade(1, 0); G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(-5.2, -15.6), 0], corin: null }); G.maxAtk = 2; preloadMusic('vigil', 'gait'); wash(true);
       S = squad([[...wa(-3.4, -12.6), 0], [...wa(-3.1, -16.2), 0], [...wa(-4.9, -11.2), 0], [...wa(...CPOST), PI / 2]]);
       drover = new Extra(LOOKS.drover, ...wa(...POCKET), PI / 2); drover.unbound = true; drover.play(C(0.1, [0, PZ.sitUp]), 0.01); take(); G.freezeAI = true;
-      P.face = P.angleTo(drover); cam.shot(wa3(-2.4, 1.7, -18.6), wa3(-7.0, 0.9, -13.6)); ui.fade(0, 0.8); await d.wait(1.0); await d.talk([[CPL, 'Up. Not far now.']]);
+      P.face = P.angleTo(drover); cam.shot(wa3(-2.4, 1.7, -18.6), wa3(-7.0, 0.9, -13.6)); ui.fade(0, 0.8); await d.wait(1.0); await passes(d, [[CPL, 'Up. Not far now.']]);
     }
 
     if (lvl < 3) {
@@ -2465,17 +2466,17 @@ stage('caravan', {
     if (lvl < 2) {
       if (first) { // (owner, 21 Nov 2026: still too much talking. What he says is cut to what the chapter needs: he knows him, who took them, the pale veils, the glass.)
         cam.shot(over(), eye(drover, 0.85)); cam.shot(wa3(H[0] + bx * 0.85 - bz * 1.35, 1.95, H[1] + bz * 0.85 + bx * 1.35), eye(drover, 0.85), 9); ui.fade(0, 0.7); await d.wait(0.9);
-        await d.talk([['Drover', "The Watch. ...Wait. I know you. You're the yard hand."]]);
+        await passes(d, [['Drover', "The Watch. ...Wait. I know you. You're the yard hand."]]);
         cam.shot(wa3(SIT[0] - bz * 0.6 + bx * 0.25, 0.95, SIT[1] + bx * 0.6 + bz * 0.25), eye(P, 1.55)); cam.shot(wa3(SIT[0] - bz * 0.62 + bx * 0.3, 0.98, SIT[1] + bx * 0.62 + bz * 0.3), eye(P, 1.6), 6); // from beside him, up at the corporal
-        await d.wait(0.5); await d.talk([[CPL, 'I was. What happened here?']]);
+        await d.wait(0.5); await passes(d, [[CPL, 'I was. What happened here?']]);
         cam.shot(over(), eye(drover, 0.85)); cam.shot(wa3(H[0] + bx * 0.85 - bz * 1.35, 1.95, H[1] + bz * 0.85 + bx * 1.35), eye(drover, 0.85), 9);
-        await d.talk([
+        await passes(d, [
           ['Drover', "They came before it was light. Took the drivers and the beasts, broke the water, and walked everyone off north."],
           ['Drover', "There were raiders. And others with them, in pale veils. Those never said a word. Not one."],
           ['Drover', "And after, from over the dunes, I heard it. Like a cartload of glass going over."],
           [CPL, 'Corin. Stay with him. Whatever happens.'],
         ]);
-      } else { cam.shot(over(), eye(drover, 0.85)); ui.fade(0, 0.8); await d.wait(1.0); await d.talk([[CPL, 'Corin. Stay with him.']]); }
+      } else { cam.shot(over(), eye(drover, 0.85)); ui.fade(0, 0.8); await d.wait(1.0); await passes(d, [[CPL, 'Corin. Stay with him.']]); }
 
       // ---- the raiders, one wave (owner, 21 Nov 2026: the bend is crowded and the camera has a hard time there, so not wave after
       // wave; one, laid out: they get up in a ring all round the squad, three to a man, and each goes for the one nearest him, so
@@ -2494,9 +2495,9 @@ stage('caravan', {
       rallyAll(); wash(true); ui.objective(''); await d.wait(0.6);
       // (owner, 21 Nov 2026: the drover just started walking.) The corporal says they go, before anyone moves.
       await settled(d, 1); take(); G.freezeAI = true; cam.shot(over(), eye(drover, 0.85)); cam.shot(wa3(H[0] + bx * 0.85 - bz * 1.35, 1.95, H[1] + bz * 0.85 + bx * 1.35), eye(drover, 0.85), 7);
-      await d.talk([[CPL, "That's enough. Corin, get him on his feet. We're taking him back to the picket."], ['Drover', "...I'm slow on my feet. Don't leave me out here."]]);
+      await passes(d, [[CPL, "That's enough. Corin, get him on his feet. We're taking him back to the picket."], ['Drover', "...I'm slow on my feet. Don't leave me out here."]]);
       G.seenCaravan = 2; // (a retry starts on the way back)
-    } else { cam.shot(over(), eye(drover, 0.85)); ui.fade(0, 0.8); await d.wait(1.0); await d.talk([[CPL, 'On your feet. We go now.']]); }
+    } else { cam.shot(over(), eye(drover, 0.85)); ui.fade(0, 0.8); await d.wait(1.0); await passes(d, [[CPL, 'On your feet. We go now.']]); }
 
     // ---- the way back. The drover walks (slowly, and he stops if the corporal gets too far ahead), with the boy at his side.
     await escort([[9.4, 9.5], [6.0, 0], [2.0, -6], [-0.8, -12.5]], () => drover.pos.z < WASH.z - 8);
@@ -2516,7 +2517,7 @@ stage('caravan', {
     await d.until(() => veiled.every((e) => e.dead && !e.downed)); // (one lying still is not finished with)
     G.maxAtk = 2; await d.wait(1.2); rallyAll(); await settled(d);
     // (owner, 22 Nov 2026: what they saw is said once the fight is over, as lines to read, not in passing mid-fight)
-    hush(); await d.talk([
+    hush(); await passes(d, [
       ['Brann', "Corporal, I cut one of them down. I know I did. He lay there, and then he got up."],
       ['Wren', "They all do it. Once. The second time, they stay down."],
       ['Corin', 'Then we put them down twice.'], // (audit: kept on the owner's word, and given to the youngest voice, so it is bravado and not a quip)
@@ -2553,7 +2554,7 @@ stage('caravan', {
     wash(true);
     // (owner, 22 Nov 2026: too much talk for men who have to get out of there. What they make of it all, the ones in white, the
     // glass and the boy, is said at the fire that night, at the start of 'tracks'.)
-    await d.wait(0.6); await d.talk([[CPL, "On your feet, all of you. We don't stop until the picket."]]);
+    await d.wait(0.6); await passes(d, [[CPL, "On your feet, all of you. We don't stop until the picket."]]);
     await d.wait(0.6); ui.fade(1, 1.8); await d.wait(2.0);
   },
 });
