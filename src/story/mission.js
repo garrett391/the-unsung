@@ -2113,7 +2113,7 @@ stage('lesson', {
     lad.lookP = 0.35; lad.lookY = 0.12; await d.wait(1.8); // and what is by the well: his brother's
     lad.lookP = 0; lad.lookY = 0; lad.watch = P; await d.wait(0.9);
     cam.hold(...ots(lad, P, 1.25, 1.55), { lens: 0.85 }); await d.wait(0.6); // the man, over the boy's shoulder: he speaks first
-    await pass(d, ME, "I promised your brother I'd keep you alive as long as I could."); await d.wait(0.9); await pass(d, ME, '...You need to learn.');
+    await pass(d, ME, "I promised your brother I'd keep you alive as long as I could. ...You need to learn."); // (one line: owner, 7 Dec 2026)
     // the boy puts his bucket down, goes to the buckler and kneels to it
     cam.hold(...ots(P, lad, 1.7, 1.0), { lens: 0.85 }); lad.watch = null;
     lad.play(C(1.3, [0.5, PZ.jg], [0.8, PZ.jg])); await d.wait(0.65);
@@ -2195,7 +2195,8 @@ stage('lesson', {
       await d.wait(1.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine'); // (the wait: the move's banner has faded first)
       cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, H, 7.5, 2.2, MS), 0.9); await swap(true);
     };
-    const back = async () => { Co.setMode('cine'); await swap(false); Co.setMode('idle'); P.inv = 0; giveS(); };
+    const sweep = () => { for (const s of G.stuck) s.t = 0; }; // javelins left lying from the lesson before are gone before the next (owner, 7 Dec 2026: one was still there to throw)
+    const back = async () => { sweep(); Co.setMode('cine'); await swap(false); Co.setMode('idle'); P.inv = 0; giveS(); };
 
     // 1. the side roll: out of a javelin's way, keeping the thrower in front of him
     G.freezeAI = false; giveS(); P.lock = H; hold = false; next = G.time + 1.4;
@@ -2266,15 +2267,15 @@ stage('lesson', {
     musicVol(1, 5, true); // the music comes up with the one laugh of the morning
     await banter(d, [['Brann', "Ha! He's got you, Hale."], ['Hale', '...Lucky.', 1.6]]);
     // ---- and it stops being funny: he turns, still grinning, and is looking back at the palms where his brother is. Nobody says anything.
-    hold = true; await d.wait(0.4);
+    hold = true;
     { const GRV = fr(-4.6, -52.4), to = Math.atan2(GRV[0] - Co.pos.x, GRV[1] - Co.pos.z), f0 = Co.face, df = wrap(to - f0), ox = Math.sin(to), oz = Math.cos(to);
       cam.hold([Co.pos.x + ox * 3.0 - oz * 1.1, Co.pos.y + 1.05, Co.pos.z + oz * 3.0 + ox * 1.1], [Co.pos.x, Co.pos.y + 0.85, Co.pos.z], { lens: 0.8 }); // in front of him as he comes round: his face
-      await d.wait(0.6); await d.tween(1.8, (u) => { Co.face = wrap(f0 + df * u * u * (3 - 2 * u)); }); }
-    G.beat = 'grave'; await d.wait(2.6); // (G.beat: for the playtest's shots)
+      await d.wait(0.3); Co.stepRound = true; await d.tween(1.3, (u) => { Co.face = wrap(f0 + df * u * u * (3 - 2 * u)); }); Co.stepRound = false; }
+    G.beat = 'grave'; await d.wait(1.3); // (owner, 7 Dec 2026: there was a lot of dead time between the laugh and the line) // (G.beat: for the playtest's shots)
     { const sh = [1, -1].map((k) => ots(Co, P, 1.3, 1.55, k)), far = (c) => Math.hypot(c[0][0] - H.pos.x, c[0][2] - H.pos.z) + Math.hypot((c[0][0] + Co.pos.x) / 2 - H.pos.x, (c[0][2] + Co.pos.z) / 2 - H.pos.z);
       cam.hold(...sh.sort((p, q) => far(q) - far(p))[0], { lens: 0.85 }); } // (over whichever of the boy's shoulders Hale isn't standing at)
     // the corporal has seen it, and gives him something to do (owner, 7 Dec 2026: the lesson ends the day; the sword lessons are after the caravan, at first light before the tracks north)
-    await d.wait(1.4); G.beat = 'nod'; await pass(d, ME, "That's enough for the day. Go fetch the water."); await d.wait(0.4);
+    await d.wait(0.5); G.beat = 'nod'; await pass(d, ME, "That's enough for the day. Go fetch the water."); await d.wait(0.4);
     // the boy goes back down for his bucket, and leaves him standing on the pan
     Co.setMode('cine'); runTo(d, Co, ...fr(2.6, -33.4), 1.4, 14).catch(() => {});
     { const [cx, cz] = fr(1.8, -40.5), dx = cx - P.pos.x, dz = cz - P.pos.z, l = Math.hypot(dx, dz), ux2 = dx / l, uz2 = dz / l;
