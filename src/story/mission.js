@@ -1839,10 +1839,10 @@ const FLAT = C(0.8, [0.08, PZ.hit, 'o'], [0.4, PZ.d1], [0.8, PZ.down, 'i']), UPA
 // in depth (owner, 6 Dec 2026: people cut off on phones).
 const beside = (a, b, dist = 6.5, h = 2.0, only = 0) => {
   const L = G.level, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, deep = innerWidth < innerHeight && l / 2 > dist * 0.2;
-  const mx = deep ? a.pos.x + ux * l * 0.55 : (a.pos.x + b.pos.x) / 2, mz = deep ? a.pos.z + uz * l * 0.55 : (a.pos.z + b.pos.z) / 2, my = L.height(mx, mz) + 1.0;
+  const mx = deep ? a.pos.x + ux * l * 0.3 : (a.pos.x + b.pos.x) / 2, mz = deep ? a.pos.z + uz * l * 0.3 : (a.pos.z + b.pos.z) / 2, my = L.height(mx, mz) + 1.0;
   let best = null, bs = -1e9;
   for (const s of only ? [only] : [1, -1]) for (const k of [1, 0.72]) {
-    const x = deep ? a.pos.x - ux * 4.5 * k + uz * 1.4 * s : mx + uz * dist * k * s, z = deep ? a.pos.z - uz * 4.5 * k - ux * 1.4 * s : mz - ux * dist * k * s, y = Math.max(L.height(x, z) + (deep ? Math.min(h, 1.8) : h), my + 0.4);
+    const x = deep ? a.pos.x - ux * 5.0 * k + uz * 1.8 * s : mx + uz * dist * k * s, z = deep ? a.pos.z - uz * 5.0 * k - ux * 1.8 * s : mz - ux * dist * k * s, y = Math.max(L.height(x, z) + (deep ? Math.min(h, 1.8) : h), my + 0.4);
     let clear = 9; for (let u = 0.1; u < 0.95; u += 0.1) clear = Math.min(clear, y + (my - y) * u - L.height(x + (mx - x) * u, z + (mz - z) * u)); // the line of sight over the ground
     const room = OBSTACLES.reduce((m, o) => Math.min(m, Math.hypot(x - o.x, z - o.z) - o.r), 9), sc = Math.min(clear, 1.2) * 4 + Math.min(room, 2.5) + k;
     if (sc > bs) { bs = sc; best = [[x, y, z], [mx, my, mz]]; best.s = s; }
