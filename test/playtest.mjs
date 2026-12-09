@@ -264,10 +264,10 @@ await stopAt('lesson');
 // The wash (excursion 1): open country again, at its own place.
 const walkW = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-330 + x, -120 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-330 + x}),G.player.pos.z-(${-120 + z}))<1.6` }); if (await page.evaluate(until)) break; } return r; };
 if (at('caravan')) { // the stripe at the picket, the old road, the stopped caravan and the drover under it; then the ambush in the narrows on the way back
-  // weeks later: the night the caravan is taken, seen from the camp and then out of the eyes of what gets up out of the sand; then the sergeant's orders at the well
+  // weeks later: the night the caravan is taken: the camp, the sand stirring north of it, the drover looking up; then the sergeant's orders at the well
   await play(60, { tap: true, until: "G.beat==='camp'" }); await play(4.5); await page.waitForTimeout(2800); await shot('1a0-the-camp'); // (the fade up is a CSS transition, on the real clock)
-  await play(20, { until: 'G.grade.uniforms.uGlass.value>0' }); await play(1.7); await page.waitForTimeout(400); await shot('1a0b-out-of-the-sand'); await play(3.0); await shot('1a0c-they-stand');
-  await play(20, { until: 'G.cam.lens<0.5' }); await play(0.6); await shot('1a0d-nearer'); await play(2.8); await shot('1a0e-he-looks');
+  await play(20, { until: "G.beat==='sand'" }); await play(3.2); await shot('1a0b-the-sand-stirs'); await play(1.3); await shot('1a0c-it-swells');
+  await play(20, { until: "G.beat==='drover'" }); await play(0.6); await shot('1a0d-the-drover'); await play(2.9); await shot('1a0e-he-looks');
   await play(60, { tap: true, until: dtxt('/salt caravan/') }); await play(1.0); await page.waitForTimeout(2500); await shot('1a-picket');
   await play(30, { tap: true, until: dtxt('/It was his/') }); await play(1.0); await shot('1b-the-stripe');
   await play(30, { tap: true, until: dtxt("/brother's/") }); await play(1.0); await shot('1c-corin');

@@ -100,6 +100,7 @@ export function openSheet(g, land, colour, o = {}) {
   const mat = toon(0xffffff, { map: tx, vertexColors: true }), ramp = new T.DataTexture(new Uint8Array([64, 92, 124, 156, 188, 216, 238, 255]), 8, 1, T.RedFormat); ramp.minFilter = ramp.magFilter = T.LinearFilter; ramp.needsUpdate = true;
   mat.gradientMap = ramp; // a soft ramp: on broad smooth slopes the four hard toon bands showed as polygons the size of the grid
   const m = new T.Mesh(geo, mat); m.receiveShadow = true; g.add(m);
+  hl.mesh = m; // (the sheet itself, for a stage that lays something in the ground's own look over it)
   return hl;
 }
 // Rock. Smooth, weathered lumps (a ball pushed about by a few octaves of noise), bedded like the mesas: four shapes,

@@ -11,7 +11,7 @@ import { FRONT } from '../world/front.js';
 import { WASH, WAGONS, CASKS, WAREA } from '../world/wash.js';
 import { HOLLOW, HAREA, HDOOR, glassMan, glassClimb, onTrack } from '../world/hollow.js';
 import { PZ, C, P as pose, eClip } from '../actors/anim.js';
-import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece, clearGlass, poof } from '../gfx/fx.js';
+import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece, clearGlass } from '../gfx/fx.js';
 import { coarse, opts } from '../core/input.js';
 import { makeStretchers } from './stretchers.js';
 import { CL } from '../actors/anim.js';
@@ -2340,12 +2340,13 @@ stage('caravan', {
     if (first) {
       // ---- the night it was taken (owner, 9 Dec 2026: the chapter opens on the caravan, before the squad gets there, in place of
       // the walk out from the picket at dusk). The bend before first light: the caravan camped, the drivers asleep, the team lying
-      // down, the drover up keeping the fire in. Then, once in the game, it looks out of the other side's eyes: low in the sand
-      // north of the camp, something breaks out of it with others either side, and stands; then it is nearer, among the sleepers,
-      // and the drover lifts his head from the fire and looks at it. Black, and silence. The attack is never shown: the drover
-      // tells it, and the squad finds what it left. The first shot comes to rest on the frame the squad's look at the bend is
-      // taken from (the `glance` below), so by day the same picture is there, empty. The eye sees through glass (uGlass in
-      // renderer.js: the colour of the lit shard); nothing says so. No words, no music, letterboxed. Seen only in stills.
+      // down, the drover up keeping the fire in. Then out on the sand north of the camp the ground begins to stir, and the drover
+      // lifts his head from the fire and looks straight at us. Black, and silence. (Owner, 9 Dec 2026, from his phone: nothing is
+      // seen getting up, and it is not through anyone's eyes: the stirring sand says something is coming, and his look says the
+      // rest. A first cut had the Veiled rising round the eye, and a wash of sand-brown that read as a fault on a phone.) The
+      // attack is never shown: the drover tells it, and the squad finds what it left. The first shot comes to rest on the frame
+      // the squad's look at the bend is taken from (the `glance` below), so by day the same picture is there, empty. No words, no
+      // music, letterboxed. Seen only in stills.
       ui.fade(1, 0); G.resetWorld({ site: 'wash', sky: ['night', 'dawn'], before: true, amb: 'fire', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null, quiet: true }); G.carry = null;
       take(); G.freezeAI = true; G.maxAtk = 2; P.setVisible(false); P.shadow.visible = false; preloadMusic('vigil', 'gait');
       await d.chronicle('Weeks later', [ // (owner, 23 Nov 2026: "a season" read as a long gap, and play doesn't feel like one)
@@ -2356,26 +2357,54 @@ stage('caravan', {
       const FIRE = [3.4, 15.2], dv = new Extra(LOOKS.drover, ...wa(FIRE[0], FIRE[1] - 1.3), 0); dv.unbound = true; dv.play(C(0.1, [0, SEAT(1, 'lean')]), 0.01); dv.live = { k: 0.55, seed: 2 }; dv.lookP = 0.3; // on a bale, leaning in to the warmth
       const B = bend(), GL = [B.from, B.look]; // the glance's frame
       cam.shot([GL[0][0] - 0.7, GL[0][1] - 0.2, GL[0][2] - 1.4], GL[1]); cam.shot(GL[0], GL[1], 7.0, { ease: 'o' }); ui.fade(0, 2.6); await d.wait(6.4);
-      // under the sand, north of the camp: the dark brown of sand with a little light through it, all but silent; then it rises out
-      // of it, sand running off in front of the eye (not at the lens: grains that near are drawn as blots), and the others get up either side
-      const EYE = [2.0, 27.2], AT = wa3(FIRE[0], 0.75, FIRE[1]), at = (h) => wa3(EYE[0], h, EYE[1]), gl = G.grade.uniforms.uGlass, tmp = new T.Vector3();
-      ui.fade(1, 0.3); SFX.amb('fire', 0.02, 0.3); await d.wait(0.45);
-      cam.hold(at(0.15), [AT[0], AT[1] + 0.4, AT[2]], { lens: 1.05 }); gl.value = 0.5; ui.fade(1, 0, '#2b2117'); await d.wait(0.9);
-      ui.fade(0, 0.7, '#2b2117'); SFX.amb('fire', 0.2, 2.4); cam.shot(at(1.62), AT, 2.9, { hand: 0.012 });
-      const fwd = (k, y) => tmp.set(cam.pos.x + (AT[0] - cam.pos.x) * k + rnd(-0.5, 0.5), cam.pos.y + y, cam.pos.z + (AT[2] - cam.pos.z) * k);
-      FX.dust.emit(fwd(0.14, -0.1), 10, 1.2, 0x4a4238, 1.4, { flat: 1, spread: 0.6, grav: -0.6 }); // (k: the way to the fire, 0.1 of it is about 1.2 m)
-      const sift = d.every(() => { if (Math.random() < 0.5) FX.grit.emit(fwd(rnd(0.09, 0.16), rnd(0.2, 0.6)), 1, 0.2, 0x6e5a40, 0.9, { spread: 0.25 }); }); // sand running off it, falling just in front of the eye
-      const rise = (x, z, t) => d.wait(t).then(() => { const e = G.spawn('veiled', ...wa(x, z), { rise: true }); e.face = Math.atan2(FIRE[0] - x, FIRE[1] - z); e.rig.wTip.parent.visible = false; }, () => {}); // the others, either side, and one further in. No blades: the glass is the narrows' to show ("...No. Not out here.")
-      rise(-1.2, 24.0, 0.35); rise(5.0, 24.2, 0.7); if (innerWidth < innerHeight) rise(1.6, 21.0, 1.5); else rise(0.3, 21.4, 1.5); // (upright, the one further in is put where a narrow frame has him)
-      await d.wait(2.4); sift(); await d.wait(2.6);
-      // nearer: among the sleepers, looking over the fire at him. He lifts his head, sits up, and looks at it.
+      // Low on the sand north of the camp, the fire small beyond. A rumble comes up under the fire, the grains on the ground begin
+      // to dance, and a few steps off the ground swells, sand running off it; a second further back. Nothing breaks the surface.
+      // A swell is a patch of the wash's own sheet (its material, its texture by the same uv, its colour where it lies) on a finer
+      // grid, laid just under the ground; lifting it brings its middle up out of the ground, and the edge where it comes out
+      // spreads as it rises.
+      const swell = (x, z, R) => {
+        const sh = L.wash.sheet, sp = sh.geometry.attributes.position, sc = sh.geometry.attributes.color; let bi = 0, bd = 1e9;
+        for (let i = 0; i < sp.count; i++) { const dd = (sp.getX(i) - x) ** 2 + (sp.getZ(i) - z) ** 2; if (dd < bd) { bd = dd; bi = i; } }
+        const N = 24, n = (N + 1) * (N + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), base = new Float32Array(n), shp = new Float32Array(n), idx = [];
+        for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+          const k = j * (N + 1) + i, px = x + ((i / N) * 2 - 1) * R, pz = z + ((j / N) * 2 - 1) * R, a = Math.atan2(pz - z, px - x), r = (Math.hypot(px - x, pz - z) / R) * (1 + 0.16 * Math.sin(a * 3 + x) + 0.09 * Math.sin(a * 5 + z)); // (not quite round)
+          pos[k * 3] = px; pos[k * 3 + 2] = pz; base[k] = L.height(px, pz); shp[k] = r < 1 ? (1 - r * r) ** 2 : 0; uv[k * 2] = px / 7; uv[k * 2 + 1] = pz / 7;
+          col[k * 3] = sc.getX(bi); col[k * 3 + 1] = sc.getY(bi); col[k * 3 + 2] = sc.getZ(bi);
+          if (i < N && j < N) idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2);
+        }
+        const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setIndex(idx);
+        const m = new T.Mesh(geo, sh.material); m.receiveShadow = true; G.prop(m);
+        const sw = { x, z, R, h: 0,
+          set(h, t) { sw.h = h; const q = (h + 0.03) * (1 + 0.06 * Math.sin(t * 37)); for (let k = 0; k < n; k++) pos[k * 3 + 1] = base[k] - 0.03 + q * shp[k]; geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); } };
+        sw.set(0, 0); return sw;
+      };
+      const S0 = wa3(1.3, 0.32, 27.2), LOOK = wa3(2.9, 0.3, 16.0), sw1 = swell(...wa(1.75, 24.0), 1.25), sw2 = swell(...wa(0.2, 20.6), 0.95), tmp = new T.Vector3();
+      cam.hold(S0, LOOK, { lens: 0.9, hand: 0.003 }); SFX.amb('fire', 0.07, 0.4); G.beat = 'sand'; // (a hard cut: the fire is further off now)
+      const rum = SFX.quake(0.9, { at: 1.6, in: 2.8, lp: 220 }); // (the vault's shaking, from after its first blow, low and coming up slowly: felt more than heard)
+      let st = 0; const ez = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+      const stir = d.every((dt) => {
+        st += dt; const I = ez((st - 0.7) / 3.4); G.shake = Math.max(G.shake, 0.022 * I);
+        const fx = cam.look.x - cam.pos.x, fz = cam.look.z - cam.pos.z, fl = Math.hypot(fx, fz) || 1;
+        for (let q = Math.random() * 55 * I * dt; q > 0; q -= 1) { if (q < 1 && Math.random() > q) break; // grains hopping on the ground, all over, near and far
+          const dd = rnd(0.9, 8), lat = rnd(-0.5, 0.5) * dd, gx = cam.pos.x + (fx / fl) * dd - (fz / fl) * lat, gz = cam.pos.z + (fz / fl) * dd + (fx / fl) * lat;
+          FX.grit.emit(tmp.set(gx, L.height(gx, gz) + 0.03, gz), 1, 0.12, 0x5e503f, 0.4, { up: rnd(0.5, 1.3) * (0.4 + I * 0.6), spread: 0.02 }); }
+        if (Math.random() < 3 * I * dt) { const a = rnd(0, PI * 2), dd = rnd(1.5, 6); FX.dust.emit(tmp.set(cam.pos.x + (fx / fl) * dd + Math.cos(a), L.height(cam.pos.x, cam.pos.z) + 0.05, cam.pos.z + (fz / fl) * dd + Math.sin(a)), 1, 0.15, 0x3a3229, 1.6, { flat: 1, grav: -0.05, spread: 0.3 }); } // a low haze lifting
+        for (const [w, t0, dur, h] of [[sw1, 1.5, 3.3, 0.21], [sw2, 2.4, 2.6, 0.13]]) {
+          const u = (st - t0) / dur; if (u <= 0) continue; w.set(h * ez(u) ** 1.4, st);
+          if (Math.random() < 26 * ez(u) * dt) { const a = rnd(0, PI * 2), r = w.R * rnd(0.35, 0.8), px = w.x + Math.cos(a) * r, pz = w.z + Math.sin(a) * r; // sand running off it
+            FX.grit.emit(tmp.set(px, L.height(px, pz) + w.h * (1 - (r / w.R) ** 2) ** 2 + 0.02, pz), 2, 0.1, 0x66574a, 0.55, { vx: Math.cos(a) * 0.45, vz: Math.sin(a) * 0.45, up: 0.15, spread: 0.04 }); }
+        }
+      });
+      await d.wait(4.7);
+      // and the drover, from out there, on a long lens over the fire: he lifts his head, sits up, and looks at it.
+      stir(); G.shake = 0; SFX.amb('fire', 0.2, 0.3); G.beat = 'drover';
       const HEAD = [dv.pos.x, dv.pos.y + 1.08, dv.pos.z], E2 = wa3(2.9, 1.6, 19.9);
-      cam.hold(E2, HEAD, { lens: 0.24, hand: 0.006 }); await d.wait(1.7);
+      cam.hold(E2, HEAD, { lens: 0.24, hand: 0.006 }); await d.wait(1.2);
       const y0 = dv.lookY, p0 = dv.lookP, y1 = clamp(wrap(Math.atan2(E2[0] - dv.pos.x, E2[2] - dv.pos.z) - dv.face), -1.1, 1.1);
       dv.live = { k: 0.15, seed: 2 }; dv.play(C(1.2, [0, SEAT(1, 'lean')], [1.2, SEAT(1, 'up')]), 0.2);
       await d.tween(1.3, (u) => { const k = u * u * (3 - 2 * u); dv.lookY = lerp(y0, y1, k); dv.lookP = lerp(p0, -0.12, k); });
-      await d.wait(1.2);
-      ui.fade(1, 0); SFX.amb(null, 0, 0.05); gl.value = 0; ui.letterbox(false); await d.wait(1.8); // cut: black, and nothing to hear
+      await d.wait(2.2);
+      ui.fade(1, 0); rum(0.04); SFX.amb(null, 0, 0.05); ui.letterbox(false); await d.wait(1.8); // cut: black, and nothing to hear
       // ---- the well picket, a few days on: the caravan is late. The dead corporal's stripe.
       G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(2.2, -36.0), 0], corin: null }); P.setVisible(true); P.shadow.visible = true;
       take(); G.freezeAI = true; G.maxAtk = 2;

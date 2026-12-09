@@ -116,10 +116,14 @@ function loadTakes() {
 // Longer recorded effects that a scene starts and stops: SFX.quake() returns a stop(fade).
 const LONG = { quake: 'sfx/quake.mp3' }, longs = {};
 function loadLongs() { for (const k in LONG) fetch(BASE + LONG[k]).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then((buf) => { longs[k] = buf; }).catch(() => {}); }
-function long(name, vol) {
+// o.at: seconds into the file to start from; o.in: a fade in; o.lp: a low-pass cutoff (the vault's quake as a rumble under sand).
+function long(name, vol, o = {}) {
   const none = () => {}; if (!AC || !longs[name]) return none;
   try {
-    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = longs[name]; g.gain.value = vol; s.connect(g); g.connect(master); s.start();
+    const s = AC.createBufferSource(), g = AC.createGain(), t0 = AC.currentTime; s.buffer = longs[name]; let out = s;
+    if (o.lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; s.connect(f); out = f; }
+    if (o.in) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + o.in); } else g.gain.value = vol;
+    out.connect(g); g.connect(master); s.start(0, o.at || 0);
     return (fade = 1) => { try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05); } catch (e) { /* ignore */ } };
   } catch (e) { return none; }
 }
@@ -231,7 +235,7 @@ export const SFX = {
   // A heel driven into a breastplate (the kick that puts the Usurper through the Door, owner 3 Dec 2026): the recorded clang
   // an octave down, so it is plate struck dull rather than steel ringing, a heavy blow under it, and a low thump for the weight. No sweep.
   kick: () => { if (!take('clang', 0.55, 0.5, 0.03)) noise(0.14, 0.5, 900, 120, 'lowpass', 0.8); take('big', 0.6, 0.72, 0.03); tone(62, 0.34, 'sine', 0.55, 30); noise(0.32, 0.4, 360, 55, 'lowpass', 0.7); },
-  quake: () => long('quake', 1.6), // the vault shaking; the file is normalized to -16 LUFS, quieter than the blows, so it is lifted here
+  quake: (vol = 1.6, o) => long('quake', vol, o), // the vault shaking; the file is normalized to -16 LUFS, quieter than the blows, so it is lifted here
   boom: () => { noise(0.55, 0.7, 500, 50, 'lowpass', 0.7); tone(74, 0.5, 'sine', 0.6, 30); },
   die: () => noise(0.7, 0.22, 2600, 160, 'bandpass', 0.5),
   amb: ambience,
