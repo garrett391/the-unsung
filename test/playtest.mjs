@@ -269,7 +269,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(30, { tap: true, until: dtxt('/It was his/') }); await play(1.0); await shot('1b-the-stripe');
   await play(30, { tap: true, until: dtxt("/brother's/") }); await play(1.0); await shot('1c-corin');
   await play(30, { tap: true, until: dtxt('/getting used/') }); await play(1.0); await shot('1c2-corporal');
-  await play(60, { until: "G.beat==='sunset'" }); await play(1.5); await page.waitForTimeout(1500); await shot('1c3-the-evening'); await play(3.5); await shot('1c3b-the-evening'); await play(3.5); await shot('1c3c-the-evening');
+  await play(60, { until: "G.beat==='sunset'" }); await play(1.5); await page.waitForTimeout(1500); await shot('1c3-the-evening'); await play(2.5); await shot('1c3b-the-evening'); await play(2.5); await shot('1c3c-the-evening');
   log('the old road', await play(90, { until: "G.beat==='road'" })); await play(2.6); await page.waitForTimeout(1500); await shot('1d-the-old-road');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1e-sets-out');
   log('the wash', await walkW([[0.5, -52], [0.3, -40], [-2.5, -26], [-1.2, -14], [3.5, -4], [6.5, 3]], "G.cinematic")); await play(20, { until: "G.cinematic" }); await play(1.6); await shot('1f-the-caravan');

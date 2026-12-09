@@ -2385,8 +2385,8 @@ stage('caravan', {
         const keep = d.every(() => { for (const [a, x, z] of file) { a.face = 0; a.vel.set((P.pos.x + x - a.pos.x) * 2.5 + P.vel.x, 0, (P.pos.z + z - a.pos.z) * 2.5 + P.vel.z); } });
         take(); ui.letterbox(true); G.freezeAI = false; G.beat = 'sunset';
         // the camera travels with them along the valley floor, low on a long lens, so they hold the frame and the crest slides by
-        cam.shot(fr3(0.5, 2.0, 52), fr3(A[0], 1.1, 51.5)); cam.shot(fr3(0.5, 2.0, 69), fr3(A[0], 1.1, 68.5), 12, { lens: 0.62, ease: 'linear' });
-        ui.fade(0, 2.2); await d.wait(9.5); ui.fade(1, 2.0); await d.wait(2.3); keep(); P.walk = null; P.unbound = false; ui.letterbox(false); }
+        cam.shot(fr3(0.5, 2.0, 52), fr3(A[0], 1.1, 51.5)); cam.shot(fr3(0.5, 2.0, 65.5), fr3(A[0], 1.1, 65), 9.5, { lens: 0.62, ease: 'linear' });
+        ui.fade(0, 2.2); await d.wait(7.0); ui.fade(1, 2.0); await d.wait(2.3); keep(); P.walk = null; P.unbound = false; ui.letterbox(false); }
 
       // ---- the old road, the next day, and down into the wash
       G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null }); G.beat = 'road';
