@@ -2295,7 +2295,7 @@ const squad = (at) => {
   S.corin.hp = S.corin.maxHp = 150; return S;
 };
 stage('caravan', {
-  checkpoint: true, cards: true, // it opens on cards: main.js leaves the music playing under them
+  checkpoint: true, // (no cards now: it opens in the black, on the night the caravan was taken)
   async run(d) {
     const P = G.player, L = G.level, lvl = G.seenCaravan || 0, first = !lvl; let quiet = 0, gen = 0; // (a retry starts at the drover, once the raiders are driven off, or once the narrows is won: G.seenCaravan 1, 2 or 3)
     const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); ui.hint(''); L.marker(null); ui.hideDialogue(); };
@@ -2349,14 +2349,15 @@ stage('caravan', {
       // music, letterboxed. Seen only in stills.
       ui.fade(1, 0); G.resetWorld({ site: 'wash', sky: ['night', 'dawn'], before: true, amb: 'fire', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null, quiet: true }); G.carry = null;
       take(); G.freezeAI = true; G.maxAtk = 2; P.setVisible(false); P.shadow.visible = false; preloadMusic('vigil', 'gait');
-      await d.chronicle('Weeks later', [ // (owner, 23 Nov 2026: "a season" read as a long gap, and play doesn't feel like one)
-        'The raids along the line grew worse.',
-        '<em>The old road, out of the deep desert.</em>', // (the caravan that never arrived is shown now, not said)
-      ], TAP); ui.chronClose(); stopMusic(3);
-      L.setDawn(0.08); ui.letterbox(true); G.beat = 'camp'; // (a breath of dawn on the horizon behind the dark)
+      // No card (owner, 9 Dec 2026: the "Weeks later" card between the lesson and the night broke the run from one into the
+      // other). The lesson's theme goes out in the black, the fire comes up under it (resetWorld's bed), and the place is a
+      // caption in the lower bar over the first shot. The time is the caption over the picket after it.
+      stopMusic(3.5); L.setDawn(0.08); ui.letterbox(true); G.beat = 'camp'; // (a breath of dawn on the horizon behind the dark)
       const FIRE = [3.4, 15.2], dv = new Extra(LOOKS.drover, ...wa(FIRE[0], FIRE[1] - 1.3), 0); dv.unbound = true; dv.play(C(0.1, [0, SEAT(1, 'lean')]), 0.01); dv.live = { k: 0.55, seed: 2 }; dv.lookP = 0.3; // on a bale, leaning in to the warmth
       const B = bend(), GL = [B.from, B.look]; // the glance's frame
-      cam.shot([GL[0][0] - 0.7, GL[0][1] - 0.2, GL[0][2] - 1.4], GL[1]); cam.shot(GL[0], GL[1], 7.0, { ease: 'o' }); ui.fade(0, 2.6); await d.wait(6.4);
+      await d.wait(2.4); // black: the music going out, the fire coming in
+      cam.shot([GL[0][0] - 0.7, GL[0][1] - 0.2, GL[0][2] - 1.4], GL[1]); cam.shot(GL[0], GL[1], 7.0, { ease: 'o' }); ui.fade(0, 2.6);
+      await d.wait(1.6); ui.caption('The old road, out of the deep desert'); await d.wait(3.2); ui.caption(''); await d.wait(1.6);
       // Low on the sand north of the camp, the fire small beyond. A rumble comes up under the fire, the grains on the ground begin
       // to dance, and a few steps off the ground swells, sand running off it; a second further back. Nothing breaks the surface.
       // A swell is a patch of the wash's own sheet (its material, its texture by the same uv, its colour where it lies) on a finer
@@ -2404,10 +2405,12 @@ stage('caravan', {
       dv.live = { k: 0.15, seed: 2 }; dv.play(C(1.2, [0, SEAT(1, 'lean')], [1.2, SEAT(1, 'up')]), 0.2);
       await d.tween(1.3, (u) => { const k = u * u * (3 - 2 * u); dv.lookY = lerp(y0, y1, k); dv.lookP = lerp(p0, -0.12, k); });
       await d.wait(2.2);
-      ui.fade(1, 0); rum(0.04); SFX.amb(null, 0, 0.05); ui.letterbox(false); await d.wait(1.8); // cut: black, and nothing to hear
-      // ---- the well picket, a few days on: the caravan is late. The dead corporal's stripe.
+      ui.fade(1, 0); rum(0.04); SFX.amb(null, 0, 0.05); await d.wait(2.2); // cut: black, and nothing to hear
+      // ---- the well picket, four days on: the caravan is late. The dead corporal's stripe. (Owner, 9 Dec 2026: from the night it
+      // jumped straight to what read as the next morning. The time comes up first, in the silence, and the picture and the wind
+      // come up under it; the bars stay until the sergeant speaks.)
       G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(2.2, -36.0), 0], corin: null }); P.setVisible(true); P.shadow.visible = true;
-      take(); G.freezeAI = true; G.maxAtk = 2;
+      take(); G.freezeAI = true; G.maxAtk = 2; ui.letterbox(true); ui.caption('Four days later'); G.beat = 'later';
       // (owner, 7 Dec 2026: the sword lessons that were here, weeks on at the same place, broke the story up; they are taught at
       // first light before the tracks north now, after the caravan, as the end of Corin's training)
       wash(); forgetMusic(); preloadMusic('vigil', 'gait');
@@ -2418,7 +2421,8 @@ stage('caravan', {
       S = squad([[...fr(4.6, -35.6), -2.4], [...fr(-0.8, -35.0), 2.6], [...fr(3.8, -33.8), -2.8], [...fr(3.7, -42.9), 2.6]]);
       L.front.camp({ grave: true }); camp(d, 'day'); // the post goes on about its morning behind them
       S.corin.face = Math.atan2(2.6 - 3.7, -41.6 + 42.9) + PI * 0.15; // by the trough, where his brother died: not with the others
-      cam.shot(fr3(-5.5, 2.4, -30.5), fr3(2.0, 1.2, -38.5)); cam.shot(fr3(-4.2, 2.0, -31.6), fr3(2.0, 1.2, -38.5), 9); ui.fade(0, 2.4); await d.wait(3.0);
+      cam.shot(fr3(-5.5, 2.4, -30.5), fr3(2.0, 1.2, -38.5)); cam.shot(fr3(-4.2, 2.0, -31.6), fr3(2.0, 1.2, -38.5), 9); await d.wait(1.0); ui.fade(0, 2.8);
+      await d.wait(2.6); ui.caption(''); await d.wait(1.0); ui.letterbox(false); await d.wait(0.9);
       const dir = [-0.476, -0.879], perp = [0.879, -0.476];
       cam.shot(fr3(2.2 - dir[0] * 2.3 + perp[0] * 1.0, 1.8, -36.0 - dir[1] * 2.3 + perp[1] * 1.0), eye(sgt, 1.45)); cam.shot(fr3(2.2 - dir[0] * 2.1 + perp[0] * 0.95, 1.8, -36.0 - dir[1] * 2.1 + perp[1] * 0.95), eye(sgt, 1.45), 9); // over his shoulder, at the sergeant
       await passes(d, [
