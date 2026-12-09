@@ -14,6 +14,9 @@ import { openArea, openSheet, rockSet } from './front.js';
 //   then    the track goes down into a dry wash that winds north between banks, with a pocket off its west side (the narrows)
 //   north   a wider bend, and in it the caravan, stopped: three wagons, no beasts, no drivers, the goods still on them, the
 //           water casks stove in. Tracks lead on north out of the wash and up over the dunes, deeper in.
+// The bend has two states (owner, 9 Dec 2026: the chapter opens on the caravan before it was taken): what the squad finds,
+// and (`before(true)`, resetWorld's `before`) the night before: camped, the third wagon on its wheels, the casks whole, a
+// fire, the drivers asleep, the team lying down in the bay and one pair before the first wagon. What belongs to one state only is built into its own pieces.
 export const WASH = { x: -330, z: -120 };
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const gauss = (x, z, cx, cz, s) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (2 * s * s));
@@ -50,6 +53,7 @@ function land(x, z) {
 
 export function buildWash(scene, kit) {
   const g = new T.Group(); g.position.set(WASH.x, 0, WASH.z); scene.add(g);
+  const afterG = new T.Group(), beforeG = new T.Group(); g.add(afterG, beforeG); beforeG.visible = false; // the two states of the bend (see the top)
   const q = rng(7272), Q = (a, b) => a + q() * (b - a), obs = [];
   const block = (x, z, r) => obs.push({ x: WASH.x + x, z: WASH.z + z, r });
   const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
@@ -87,13 +91,15 @@ export function buildWash(scene, kit) {
   });
 
   // ---- everything that never moves, merged one mesh a material
-  const parts = new Map(), M4 = new T.Matrix4(), eu = new T.Euler(), qt = new T.Quaternion();
-  const put = (geo, mat, m) => { if (geo.index) geo = geo.toNonIndexed(); if (m) geo.applyMatrix4(m); (parts.get(mat) || parts.set(mat, []).get(mat)).push(geo); };
+  const parts = new Map(), partsA = new Map(), partsB = new Map(), M4 = new T.Matrix4(), eu = new T.Euler(), qt = new T.Quaternion();
+  let into = parts; // which pieces what is put goes into: both states (parts), only what the squad finds (partsA), only the night before (partsB)
+  const put = (geo, mat, m) => { if (geo.index) geo = geo.toNonIndexed(); if (m) geo.applyMatrix4(m); (into.get(mat) || into.set(mat, []).get(mat)).push(geo); };
   const at = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, base) => { geo = geo.clone ? geo.clone() : geo; geo.applyMatrix4(M4.makeRotationFromEuler(eu.set(rx, ry, rz, 'YXZ'))); geo.translate(x, y, z); put(geo, mat, base); };
   const stick = (a, b, rad, mat, base) => { const geo = new T.CylinderGeometry(rad, rad, a.distanceTo(b), 6); geo.applyQuaternion(qt.setFromUnitVectors(UP, b.clone().sub(a).normalize())); const m = a.clone().lerp(b, 0.5); geo.translate(m.x, m.y, m.z); put(geo, mat, base); };
   const mWood = toon(0x7a5434), mWoodD = toon(0x4c3624), mPlank = toon(0xffffff, { map: TEX.crate }), mIron = toon(0x2c2e34), mCanvas = toon(0xffffff, { map: TEX.canvas, side: T.DoubleSide }), mCrate = toon(0xffffff, { map: TEX.crate }), mBarrel = toon(0xffffff, { map: TEX.barrel, side: T.DoubleSide });
   const mSack = toon(0xb09c78), mBale = toon(0xc0ac86), mRope = toon(0x8a7650), mJar = toon(0xb4734a), mAsh = toon(0x3c3632), mLeather = toon(0x5a3a26), mStone = toon(0x8f8068), mScrub = toon(0x8a8a52), mScrubD = toon(0x6c6440), mThorn = toon(0x5a4a38);
   const CLOTH = [0x2c3f78, 0x8e2a24, 0xc9952e, 0x4f6a3a].map((c) => toon(c));
+  const mCoal = new T.MeshBasicMaterial({ color: new T.Color(1.1, 0.28, 0.06) }); // (the night before: embers, bright enough to bloom a little)
 
   // A four-wheeled wagon (front toward +z before it is turned): a plank bed with sides, iron-shod wheels on two axles, the pole down
   // on the ground where the team was cut loose, and hoops for a tilt. `o.tilt`: the canvas (torn: only part of it); `o.side`: on its side.
@@ -114,7 +120,8 @@ export function buildWash(scene, kit) {
     return W;
   };
   const [A, B, C] = WAGONS;
-  wagon(A[0], A[1], A[2], { tilt: 2.9, pole: -0.4 }); wagon(B[0], B[1], B[2], { tilt: 1.2, pole: 0.5 }); const Wc = wagon(C[0], C[1], C[2], { side: true });
+  wagon(A[0], A[1], A[2], { tilt: 2.9, pole: -0.4 }); wagon(B[0], B[1], B[2], { tilt: 1.2, pole: 0.5 });
+  into = partsA; const Wc = wagon(C[0], C[1], C[2], { side: true }); into = partsB; wagon(C[0], C[1], C[2], { tilt: 2.2, pole: -0.2 }); into = parts; // (on its side, or the night before on its wheels)
   for (const [x, z, ry] of WAGONS) { const s = Math.sin(ry), c = Math.cos(ry); for (const k of [-1.3, 0, 1.3]) block(x + s * k, z + c * k, 1.25); }
   // On the beds, what they carried: nobody has touched it.
   { const onBed = (w, list) => { const [x, z, ry] = w, W = new T.Matrix4().compose(V(x, hl(x, z), z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), V(1, 1, 1));
@@ -125,8 +132,10 @@ export function buildWash(scene, kit) {
         else if (kind === 'bolt') at(new T.CylinderGeometry(0.15, 0.15, 1.3, 10), CLOTH[r2 | 0], px, 1.06 + 0.15 + s, pz, PI / 2, 0, 0, W);
       } };
     onBed(A, [['crate', -0.4, 0.9, 0.6, 0.1], ['crate', 0.35, 0.95, 0.5, -0.2], ['crate', -0.35, 0.95, 0.45, 0.3, 0.6], ['sack', 0.35, 0.1, 0.32, 0.4], ['sack', -0.35, 0.0, 0.3, 1.1], ['sack', 0, -0.6, 0.34, 2], ['bale', 0, -1.3, 0, 0.1]]);
-    onBed(B, [['bale', -0.36, 1.2, 0, 0], ['bale', 0.36, 1.2, 0, 0.06], ['bale', 0, 1.15, 0.44, -0.1], ['bolt', 0, 0.1, 0, 0], ['bolt', 0, -0.25, 0, 1], ['bolt', 0, 0.0, 0.28, 2], ['crate', 0.3, -1.1, 0.55, 0.2], ['sack', -0.4, -1.2, 0.3, 0]]); }
+    onBed(B, [['bale', -0.36, 1.2, 0, 0], ['bale', 0.36, 1.2, 0, 0.06], ['bale', 0, 1.15, 0.44, -0.1], ['bolt', 0, 0.1, 0, 0], ['bolt', 0, -0.25, 0, 1], ['bolt', 0, 0.0, 0.28, 2], ['crate', 0.3, -1.1, 0.55, 0.2], ['sack', -0.4, -1.2, 0.3, 0]]);
+    into = partsB; onBed(C, [['crate', -0.4, 1.0, 0.55, 0.4], ['crate', 0.35, 0.9, 0.5, 1.1], ['sack', 0.35, 0.1, 0.3, 0.3], ['sack', -0.35, 0.0, 0.32, 2], ['bolt', 0, -0.55, 0, 1], ['bolt', 0, -0.85, 0, 3], ['sack', -0.3, -1.4, 0.28, 1], ['sack', 0.3, -1.35, 0.3, 0.6]]); into = parts; } // (what spills from it, the night before still on its bed)
   // the one on its side has spilled its load across the bed of the wash
+  into = partsA;
   { const [x, z, ry] = C, s = Math.sin(ry), c = Math.cos(ry), ox = -c, oz = s; // out from its bed, which faces across the wash now that it lies on its side
     const spill = (u, v) => [x + s * u + ox * v, z + c * u + oz * v];
     for (const [u, v, k, sz, r2] of [[-1.0, 1.6, 'crate', 0.55, 0.4], [0.3, 1.9, 'crate', 0.5, 1.1], [1.2, 2.2, 'sack', 0.3, 0.3], [-0.2, 2.6, 'bolt', 0, 1], [0.8, 3.0, 'bolt', 0, 3], [-1.4, 2.4, 'sack', 0.32, 2], [1.7, 1.5, 'jar', 0.55, 0], [2.1, 2.1, 'jar', 0.45, 0], [-0.6, 3.3, 'sack', 0.28, 1]]) {
@@ -137,24 +146,74 @@ export function buildWash(scene, kit) {
       else if (k === 'jar') { const jg = new T.LatheGeometry([[0.1, 0], [0.2, 0.1], [0.27, 0.3], [0.24, 0.5], [0.12, 0.62], [0.11, 0.68], [0.15, 0.72]].map(([a, b]) => new T.Vector2(a * sz * 1.6, b * sz * 1.6)), 12); at(jg, mJar, px, y + 0.25 * sz, pz, 0, 0, 1.4 + r2); }
     }
     for (const [u, v, r] of [[-0.6, 1.9, 0.75], [0.9, 2.4, 0.7]]) { const [bx, bz] = spill(u, v); block(bx, bz, r); } }
+  into = parts;
   // ---- the water: every cask stove in where it stood behind the first wagon, the staves thrown about, the hoops lying flat, and
   // a dark stain where the sand drank it
   { const [cx, cz] = CASKS, barrel = (s) => { const geo = new T.CylinderGeometry(0.33, 0.33, 0.9 * s, 12, 3, true); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.14 * Math.cos((p.getY(i) / (0.45 * s)) * PI / 2 * s); p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f); } geo.computeVertexNormals(); return geo; };
+    into = partsA;
     for (const [x, z, s, rx, rz, ry] of [[0, 0, 0.55, 0, 0, 0], [0.9, 0.5, 0.4, 0.2, 0, 1], [-0.7, 0.7, 0.62, 0, 1.45, 0.6], [0.4, -0.9, 0.35, 0, 0, 2]]) { const y = hl(cx + x, cz + z); at(barrel(s), mBarrel, cx + x, y + (rz ? 0.3 : 0.45 * s), cz + z, rx, ry, rz); } // what is left standing of each: broken off short
     for (let k = 0; k < 22; k++) { const a = Q(0, 6.3), d = Q(0.4, 2.6), x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; at(new T.BoxGeometry(0.09, 0.03, Q(0.5, 0.85)), mBarrel, x, hl(x, z) + 0.02, z, Q(-0.1, 0.1), Q(0, 6.3), Q(-0.2, 0.2)); }
     for (let k = 0; k < 6; k++) { const x = cx + Q(-2, 2), z = cz + Q(-1.6, 1.8); at(new T.TorusGeometry(0.36, 0.02, 4, 18), mIron, x, hl(x, z) + 0.03, z, PI / 2 + Q(-0.15, 0.15), 0, Q(-0.15, 0.15)); }
     block(cx, cz, 1.0);
-    const wet = decals(DECAL.soft, 0x5a4634, 0.6, hl); wet.at(cx + 0.2, cz + 0.3, 5.2, 4.4, 0.4); wet.at(cx - 1.4, cz + 1.8, 2.6, 2.2, 1.6); wet.done(g); }
+    const wet = decals(DECAL.soft, 0x5a4634, 0.6, hl); wet.at(cx + 0.2, cz + 0.3, 5.2, 4.4, 0.4); wet.at(cx - 1.4, cz + 1.8, 2.6, 2.2, 1.6); wet.done(afterG);
+    // the night before: the same casks whole, lidded and hooped, standing where they will be broken; one on its side on chocks, tapped
+    into = partsB;
+    const cask = (s) => { const geo = barrel(s), cap = new T.CircleGeometry(0.33, 12); cap.rotateX(-PI / 2); cap.translate(0, 0.45 * s, 0); const cap2 = cap.clone(); cap2.rotateX(PI); return mergeGeometries([geo, cap.toNonIndexed(), cap2.toNonIndexed()].map((x) => (x.index ? x.toNonIndexed() : x))); };
+    for (const [x, z, s, ry] of [[0, 0, 1, 0], [0.78, 0.42, 1, 1], [-0.74, 0.55, 1, 0.6], [0.42, -0.78, 1, 2]]) { const y = hl(cx + x, cz + z); at(cask(s), mBarrel, cx + x, y + 0.45 * s, cz + z, 0, ry, 0); for (const k of [-0.3, 0.3]) at(new T.TorusGeometry(0.36, 0.018, 4, 18), mIron, cx + x, y + 0.45 + k, cz + z, PI / 2); }
+    { const x = cx - 0.2, z = cz + 1.5, y = hl(x, z); at(cask(1), mBarrel, x, y + 0.42, z, 0, 0.3, PI / 2); for (const k of [-0.36, 0.36]) at(new T.BoxGeometry(0.12, 0.1, 0.7), mWoodD, x + Math.cos(0.3) * k, y + 0.05, z - Math.sin(0.3) * k, 0, 0.3, 0); at(new T.CylinderGeometry(0.03, 0.03, 0.12, 6), mWoodD, x, y + 0.42, z, 0, 0.3, PI / 2, new T.Matrix4().makeTranslation(Math.cos(0.3) * 0.5, 0, -Math.sin(0.3) * 0.5)); }
+    into = parts; }
   // where they slept: a ring of stones and cold ash, a pot on its side, bedrolls, and harness lying where the team was cut out of it
   { const fx = 3.4, fz = 15.2, fy = hl(fx, fz);
     for (let i = 0; i < 8; i++) { const a = i * 0.79, s = Q(0.12, 0.18), st = new T.SphereGeometry(s, 7, 5); st.scale(1, 0.7, 1); at(st, mStone, fx + Math.sin(a) * 0.55, fy + s * 0.35, fz + Math.cos(a) * 0.55); }
     const ash = new T.SphereGeometry(0.42, 10, 6); ash.scale(1, 0.12, 1); at(ash, mAsh, fx, fy + 0.02, fz);
-    const pot = new T.LatheGeometry([[0.0, 0], [0.2, 0.02], [0.26, 0.16], [0.22, 0.3], [0.2, 0.34]].map(([a, b]) => new T.Vector2(a, b)), 12); at(pot, mIron, fx + 0.9, fy + 0.22, fz - 0.4, 0, 0.5, 1.5);
+    const pot = new T.LatheGeometry([[0.0, 0], [0.2, 0.02], [0.26, 0.16], [0.22, 0.3], [0.2, 0.34]].map(([a, b]) => new T.Vector2(a, b)), 12);
+    into = partsA; at(pot, mIron, fx + 0.9, fy + 0.22, fz - 0.4, 0, 0.5, 1.5);
     for (const [x, z, ry] of [[2.6, 12.4, 0.3], [2.2, 17.4, 2.0], [5.4, 18.2, 1.2]]) { at(new T.CylinderGeometry(0.17, 0.17, 0.8, 10), CLOTH[(q() * 4) | 0], x, hl(x, z) + 0.15, z, PI / 2, ry, 0); at(new T.BoxGeometry(0.75, 0.04, 1.7), mBale, x + Math.sin(ry) * 1.1, hl(x, z) + 0.03, z + Math.cos(ry) * 1.1, 0, ry, 0); } // bedrolls, one each, kicked open
+    // ---- the night before: the fire low on its coals with the pot over it on a tripod, the drivers asleep round it, and a bale
+    // on its south side where the drover sits up keeping it in (SEAT in mission.js: hips at 0.53 m)
+    into = partsB;
+    { const co = new T.SphereGeometry(0.4, 10, 6); co.scale(1, 0.16, 1); put(co, mCoal, new T.Matrix4().makeTranslation(fx, fy + 0.05, fz));
+      for (let k = 0; k < 5; k++) { const a = k * 1.26 + 0.2; at(new T.CylinderGeometry(0.05, 0.06, 0.7, 6), mWoodD, fx + Math.sin(a) * 0.22, fy + 0.12, fz + Math.cos(a) * 0.22, 1.3, a, 0); } // the ends of the wood, burned in toward the middle
+      at(pot, mIron, fx - 0.62, fy + 0.02, fz + 0.18, 0, 0.4, 0); // the pot set in the edge of the coals (a tripod over the fire stood between the drover's face and anyone looking at him from the north)
+      at(new T.BoxGeometry(0.9, 0.44, 0.62), mBale, fx, hl(fx, fz - 1.3) + 0.2, fz - 1.3, 0.04, 0.08, 0); for (const d of [-0.28, 0.28]) at(new T.BoxGeometry(0.04, 0.46, 0.64), mRope, fx + d, hl(fx, fz - 1.3) + 0.2, fz - 1.3, 0.04, 0.08, 0); }
+    // asleep: on their sides under blankets on a mat, only a head showing at the pillow end (as at the picket, front.js)
+    { const mBlk = [toon(0x5c4a3a), toon(0x3e4a5a), toon(0x6a3a2e), toon(0x4c4838)], mSkin = toon(0xa87452), HAIR = [0x1e1814, 0x2a1c14, 0x3a2a1c, 0x8a8478];
+      for (const [x, z, f, k] of [[2.4, 12.2, 1.9, 0], [1.6, 17.6, 1.2, 1], [5.6, 18.6, 2.5, 2], [0.9, 14.6, 1.5, 3]]) {
+        const Wm = new T.Matrix4().compose(V(x, hl(x, z), z), new T.Quaternion().setFromEuler(new T.Euler(0, f, 0)), V(1, 1, 1)), p = (geo, mat, lx, up, lz, rx = 0, ry = 0, rz = 0) => at(geo, mat, lx, up, lz, rx, ry, rz, Wm);
+        p(new T.BoxGeometry(2.0, 0.04, 0.8), mBale, 0, 0.02, 0);
+        for (const [lx, lz, sx, sy, sz] of [[-0.5, 0, 0.36, 0.3, 0.3], [0.02, 0.02, 0.36, 0.34, 0.31], [0.52, 0.12, 0.42, 0.22, 0.27], [0.86, 0.06, 0.18, 0.2, 0.22]]) { const hb = new T.SphereGeometry(1, 14, 8, 0, PI * 2, 0, PI / 2); hb.scale(sx, sy, sz); p(hb, mBlk[k], lx, 0.03, lz); }
+        p(new T.CylinderGeometry(0.13, 0.13, 0.62, 9), mLeather, -0.98, 0.13, 0, PI / 2, 0, PI / 2); // a pack for a pillow
+        p(new T.SphereGeometry(0.115, 12, 9), mSkin, -0.9, 0.3, 0.04); p(new T.SphereGeometry(0.125, 12, 9, 0, PI * 2, 0, PI * 0.62), toon(HAIR[k]), -0.92, 0.3, 0.03, 0, 0, PI / 2 + 0.25); } }
+    into = parts;
     block(fx, fz, 0.8);
     for (const [x, z, ry] of [[A[0] + Math.sin(A[2]) * 4.6, A[1] + Math.cos(A[2]) * 4.6, A[2]], [B[0] + Math.sin(B[2]) * 4.6, B[1] + Math.cos(B[2]) * 4.6, B[2] + 0.3]]) { // a yoke beam and its traces, cut
       at(new T.CylinderGeometry(0.07, 0.07, 1.9, 8), mWoodD, x, hl(x, z) + 0.08, z, 0, ry, PI / 2);
       for (const s of [-1, 1]) { const a = V(x + Math.cos(ry) * s * 0.5, hl(x, z) + 0.04, z - Math.sin(ry) * s * 0.5), b = V(a.x + Math.sin(ry + s * 0.3) * 1.6, 0, a.z + Math.cos(ry + s * 0.3) * 1.6); b.y = hl(b.x, b.z) + 0.03; stick(a, b, 0.025, mLeather); } } }
+
+  // ---- the night before: the team lying down in the bay behind the second wagon, legs folded under, one with its head up.
+  // An ox: a long barrel of a body, a hump over the shoulders, the neck and a heavy head, short curved horns, the near legs
+  // folded under and showing, a tail laid along the sand. `up`: how far the head is raised (0, chin on the sand; 1, up).
+  into = partsB;
+  { const HIDE = [toon(0x5a4232), toon(0x463426), toon(0x684e3a), toon(0x3a2c22)], mMuz = toon(0x2e2622), mHorn = toon(0xb8ac94), mHoof = toon(0x2a2420);
+    const ell = (sx, sy, sz, n = 14) => { const e = new T.SphereGeometry(1, n, Math.round(n * 0.6)); e.scale(sx, sy, sz); return e; };
+    const ox = (x, z, ry, s, k, up) => {
+      const Wm = new T.Matrix4().compose(V(x, hl(x, z) - 0.02, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), V(s, s, s)), p = (geo, mat, lx, ly, lz, rx = 0, r2 = 0, rz = 0) => at(geo, mat, lx, ly, lz, rx, r2, rz, Wm), hide = HIDE[k];
+      p(ell(0.47, 0.42, 1.02), hide, 0.04, 0.44, 0, 0, 0, 0.06); // the body, settled a little to one side
+      p(ell(0.34, 0.24, 0.42), hide, 0.02, 0.8, 0.5, 0.15); // the hump over the shoulders
+      p(ell(0.44, 0.38, 0.52), hide, 0.14, 0.38, -0.62); // the haunch, the hind leg folded under it
+      p(ell(0.13, 0.09, 0.42, 10), hide, 0.5, 0.1, -0.42, 0, 0.35); p(new T.CylinderGeometry(0.06, 0.07, 0.12, 8), mHoof, 0.6, 0.08, -0.06, PI / 2, 0.35); // the near hind leg and its hoof
+      for (const sx of [-1, 1]) { p(ell(0.1, 0.08, 0.34, 10), hide, sx * 0.22, 0.08, 0.98, 0, sx * -0.12); p(new T.CylinderGeometry(0.055, 0.06, 0.1, 8), mHoof, sx * 0.25, 0.07, 1.3, PI / 2); } // forelegs folded forward under the chest
+      p(ell(0.04, 0.04, 0.5, 6), hide, -0.18, 0.12, -1.25, 0.25, 0.5); // the tail, laid along the sand
+      const hy = lerp(0.28, 0.78, up), hz = lerp(1.62, 1.42, up), pitch = lerp(1.15, 0.35, up); // the neck from the shoulders down and forward to the head
+      p(ell(0.25, 0.26, 0.44), hide, 0.02, lerp(0.52, 0.74, up), 1.02, lerp(0.55, -0.15, up));
+      p(ell(0.2, 0.22, 0.17), hide, 0.0, lerp(0.42, 0.68, up), lerp(1.34, 1.22, up), 0.3); // the dewlap under the neck
+      const H = new T.Matrix4().compose(V(0.02, hy, hz), new T.Quaternion().setFromEuler(new T.Euler(pitch, 0.12, 0)), V(1, 1, 1)), ph = (geo, mat, lx, ly, lz, rx = 0, r2 = 0, rz = 0) => { geo.applyMatrix4(M4.makeRotationFromEuler(eu.set(rx, r2, rz, 'YXZ'))); geo.translate(lx, ly, lz); geo.applyMatrix4(H); put(geo, mat, Wm); };
+      ph(ell(0.17, 0.19, 0.27), hide, 0, 0, 0); ph(ell(0.13, 0.13, 0.13), mMuz, 0, -0.05, 0.25); // the head, and the dark muzzle
+      for (const sx of [-1, 1]) { ph(ell(0.1, 0.035, 0.06, 8), hide, sx * 0.2, 0.06, -0.12, 0, 0, sx * -0.3); // the ears, out to the side
+        const hn = new T.ConeGeometry(0.035, 0.22, 7); hn.translate(0, 0.11, 0); hn.rotateZ(sx * -1.05); hn.rotateX(-0.35); ph(hn, mHorn, sx * 0.12, 0.14, -0.08); } // short horns, out and up
+    };
+    for (const [x, z, ry, s, k, up] of [[15.9, 19.4, -2.4, 1.0, 0, 0.85], [14.0, 21.6, -1.9, 0.95, 1, 0.1], [16.8, 15.6, -2.9, 1.05, 2, 0.55], [11.4, 22.2, -1.4, 0.9, 3, 0.2], [17.1, 22.2, -2.1, 0.95, 1, 0.7], [13.4, 12.6, -0.4, 1.0, 0, 0.3], [8.9, 8.1, 1.75, 1.0, 2, 0.95], [10.7, 9.9, 1.3, 0.95, 0, 0.25]]) ox(x, z, ry, s, k, up); } // (the last two side on to the way the squad comes in, where the night's first shot sees them)
+  into = parts;
 
   // ---- the tracks: many feet, and the beasts led among them, out of the bend and away north up the wash and over the dune
   { const pr = decals(DECAL.prints, 0x5a4634, 0.95, hl), drag = decals(DECAL.soft, 0x9a8a72, 0.32, hl);
@@ -164,7 +223,7 @@ export function buildWash(scene, kit) {
         if (s % 3.4 < 1.7) drag.at(x + Q(-0.6, 0.6), z, Q(1.8, 2.8), 3.4, h + PI, 0.03); } } // trodden: many feet, and the beasts led among them
     // and around the wagons, everyone's: where they stood, and were made to walk
     for (let k = 0; k < 26; k++) { const x = Q(-1, 13), z = Q(9, 25), a = Q(0, 6.3); if (outside(x, z) > -1) continue; pr.at(x, z, 0.9, 3.4, a, 0.04); }
-    pr.done(g); drag.done(g); }
+    pr.done(afterG); drag.done(afterG); } // (none of it the night before)
   // the caravans' road: old ruts up the plain and down the bed of the wash
   { const ruts = decals(DECAL.ruts, 0x8a7a64, 0.45, hl); const pts = [[0.5, -64], [0.3, -50], [0, -40], ...LINE.slice(1, 5)];
     for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], l = Math.hypot(bx - ax, bz - az), h = Math.atan2(bx - ax, bz - az); for (let s = 0; s < l; s += 3) ruts.at(lerp(ax, bx, s / l), lerp(az, bz, s / l), 2.3, 3.4, h + PI, 0.03); }
@@ -184,13 +243,19 @@ export function buildWash(scene, kit) {
   { const n = 560, im = new T.InstancedMesh(new T.DodecahedronGeometry(1, 1), toon(0x9c8670), n), pv = V(0, 0, 0), sv = V(1, 1, 1);
     for (let i = 0; i < n; i++) { const x = Q(-55, 55), z = Q(-70, 60), [wd] = nearLine(x, z), s = wd < 7 ? Q(0.06, 0.32) : Q(0.04, 0.16); pv.set(x, hl(x, z) + s * 0.2, z); qt.setFromEuler(eu.set(Q(0, 3), Q(0, 3), Q(0, 3))); sv.set(s, s * Q(0.5, 0.8), s * Q(0.7, 1.2)); im.setMatrixAt(i, M4.compose(pv, qt, sv)); }
     im.receiveShadow = true; g.add(im); }
-  for (const [mat, list] of parts) { const m = new T.Mesh(mergeGeometries(list), mat); m.castShadow = m.receiveShadow = mat.isMeshToonMaterial; g.add(m); }
+  for (const [map, to] of [[parts, g], [partsA, afterG], [partsB, beforeG]]) for (const [mat, list] of map) { const m = new T.Mesh(mergeGeometries(list), mat); m.castShadow = m.receiveShadow = mat.isMeshToonMaterial; to.add(m); }
+  // the night before, the fire (kit.fire works in the world's coordinates, so its pieces live in a group of their own outside `g`)
+  const fireG = new T.Group(); fireG.visible = false;
+  { const n0 = scene.children.length, fx = 3.4, fz = 15.2; kit.fire(WASH.x + fx, hl(fx, fz) + 0.08, WASH.z + fz, 0.85); for (const m of scene.children.slice(n0)) fireG.add(m); scene.add(fireG); }
+  const cfl = new T.PointLight(0xff8a3c, 0, 18, 1.6); cfl.position.set(3.4, hl(3.4, 15.2) + 1.1, 15.2); beforeG.add(cfl); // its light: at that hour what the camp is seen by
+  const before = (on) => { beforeG.visible = fireG.visible = !!on; afterG.visible = !on; };
 
   // sand on the wind, low, across wherever he is; and now and then a gust lifts it off the dune's crest
   const tmp = V(0, 0, 0);
   const update = (t, dt) => {
+    if (beforeG.visible) cfl.intensity = 15 * (0.84 + Math.sin(t * 9 + 1) * 0.09 + Math.sin(t * 23) * 0.07);
     const p = G.player.pos; if (Math.random() < dt * 11) FX.dust.emit(tmp.set(p.x + (Math.random() - 0.5) * 30, 0, p.z + (Math.random() - 0.5) * 30).setY(height(tmp.x, tmp.z) + 0.1 + Math.random() * 0.5), 1, 0.3, 0xdcc8a2, 2.4, { grav: -0.05, vx: 2.6, vz: -1.0, spread: 0.2, flat: 1 });
   };
   const w2 = (k) => { const [x, z, ry] = WAGONS[k]; return [WASH.x + x, WASH.z + z, ry]; };
-  return { group: g, obs, height, update, reset: () => {}, banners: [], wagon: w2, Wc };
+  return { group: g, obs, height, update, reset: () => before(false), before, banners: [], wagon: w2, Wc };
 }

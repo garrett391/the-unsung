@@ -11,7 +11,7 @@ import { FRONT } from '../world/front.js';
 import { WASH, WAGONS, CASKS, WAREA } from '../world/wash.js';
 import { HOLLOW, HAREA, HDOOR, glassMan, glassClimb, onTrack } from '../world/hollow.js';
 import { PZ, C, P as pose, eClip } from '../actors/anim.js';
-import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece, clearGlass } from '../gfx/fx.js';
+import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece, clearGlass, poof } from '../gfx/fx.js';
 import { coarse, opts } from '../core/input.js';
 import { makeStretchers } from './stretchers.js';
 import { CL } from '../actors/anim.js';
@@ -1452,6 +1452,8 @@ const SEATS = {
 const SEAT = (scale = 1, kind = 'lean') => pose({ pos: [0, 0.53 / scale - 0.9, -0.04], ...SEATS[kind] });
 // Sitting on the ground (the picket's morning: the boy on the crest, and him beside him). `rest`: knees up, forearms laid on them.
 SEATS.rest = { spine: [0.22], chest: [0.06], neck: [-0.12], thL: [-1.9, 0.15, 0.18], knL: [1.25], anL: [0.3], thR: [-1.75, -0.12, -0.15], knR: [1.1], anR: [0.2], shL: [-0.85, 0, 0.2], elL: [-0.7], shR: [-0.8, 0, -0.2], elR: [-0.75], haR: [0.3] };
+// Sat up straight on the seat, hands on his thighs: someone by a fire who has heard something (the drover, the night the caravan is taken).
+SEATS.up = { spine: [0.04, 0, 0], chest: [0.0], neck: [-0.04], thL: [-1.5, 0.18, 0.2], knL: [1.45], anL: [0.05], thR: [-1.42, -0.12, -0.12], knR: [1.25], anR: [-0.1], shL: [-0.32, 0, 0.16], elL: [-0.95], shR: [-0.28, 0, -0.14], elR: [-0.9], haR: [0.3] };
 const GSEAT = (scale = 1, kind = 'hug', h = 0.2) => pose({ pos: [0, h / scale - 0.9, -0.04], ...SEATS[kind] });
 // The corporal's last moments against the trough (the picket): his hand off the wound and out to the boy kneeling at his side.
 const REACH = pose({ neck: [0.2, 0.45, 0.05], shL: [-0.75, 0, -0.35], elL: [-0.35], haL: [0.2] }, PZ.sit);
@@ -2330,16 +2332,53 @@ stage('caravan', {
         off(); drover.to = null; drover.vel.set(0, 0, 0); drover.faceTo = face; drover.unbound = true; drover.play(C(0.1, [0, PZ.sitUp]), 0.3); }); };
     const POCKET = [-8.2, -14.4], CPOST = [-6.6, -13.8], END = [-3.8, -47.0]; // where the drover is sat down for the second fight (the rocks off the west bank) and the third (the rock at the head of the track)
     const [Bx, Bz, Br] = WAGONS[1], bx = Math.cos(Br), bz = -Math.sin(Br), SIT = [Bx + bx * 1.75, Bz + bz * 1.75], sitF = Math.atan2(bx, bz); // the drover, sitting against the second wagon's side
+    // The bend, seen from down the wash: the frame the chapter opens on, the night the caravan was taken, and the squad's first
+    // look at it by day, the same picture empty. On a phone held upright (about 35 degrees across) it turns in toward the fire,
+    // or the fire is at the frame's edge.
+    const bend = () => { const x = innerWidth < innerHeight ? 5.4 : 7.5, z = 15.5; return { x: WASH.x + x, z: WASH.z + z, y: 0.9, from: wa3(3.4, 2.4, 2.5), look: wa3(x, 0.9, z) }; };
 
     if (first) {
-      // ---- the well picket, weeks later: the dead corporal's stripe
-      ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(2.2, -36.0), 0], corin: null }); G.carry = null;
-      take(); G.freezeAI = true; G.maxAtk = 2; preloadMusic('vigil', 'gait');
+      // ---- the night it was taken (owner, 9 Dec 2026: the chapter opens on the caravan, before the squad gets there, in place of
+      // the walk out from the picket at dusk). The bend before first light: the caravan camped, the drivers asleep, the team lying
+      // down, the drover up keeping the fire in. Then, once in the game, it looks out of the other side's eyes: low in the sand
+      // north of the camp, something breaks out of it with others either side, and stands; then it is nearer, among the sleepers,
+      // and the drover lifts his head from the fire and looks at it. Black, and silence. The attack is never shown: the drover
+      // tells it, and the squad finds what it left. The first shot comes to rest on the frame the squad's look at the bend is
+      // taken from (the `glance` below), so by day the same picture is there, empty. The eye sees through glass (uGlass in
+      // renderer.js: the colour of the lit shard); nothing says so. No words, no music, letterboxed. Seen only in stills.
+      ui.fade(1, 0); G.resetWorld({ site: 'wash', sky: ['night', 'dawn'], before: true, amb: 'fire', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null, quiet: true }); G.carry = null;
+      take(); G.freezeAI = true; G.maxAtk = 2; P.setVisible(false); P.shadow.visible = false; preloadMusic('vigil', 'gait');
       await d.chronicle('Weeks later', [ // (owner, 23 Nov 2026: "a season" read as a long gap, and play doesn't feel like one)
         'The raids along the line grew worse.',
-        'Then the salt caravan from the deep desert never arrived.',
-        '<em>The well picket.</em>',
-      ], TAP); ui.chronClose();
+        '<em>The old road, out of the deep desert.</em>', // (the caravan that never arrived is shown now, not said)
+      ], TAP); ui.chronClose(); stopMusic(3);
+      L.setDawn(0.08); ui.letterbox(true); G.beat = 'camp'; // (a breath of dawn on the horizon behind the dark)
+      const FIRE = [3.4, 15.2], dv = new Extra(LOOKS.drover, ...wa(FIRE[0], FIRE[1] - 1.3), 0); dv.unbound = true; dv.play(C(0.1, [0, SEAT(1, 'lean')]), 0.01); dv.live = { k: 0.55, seed: 2 }; dv.lookP = 0.3; // on a bale, leaning in to the warmth
+      const B = bend(), GL = [B.from, B.look]; // the glance's frame
+      cam.shot([GL[0][0] - 0.7, GL[0][1] - 0.2, GL[0][2] - 1.4], GL[1]); cam.shot(GL[0], GL[1], 7.0, { ease: 'o' }); ui.fade(0, 2.6); await d.wait(6.4);
+      // under the sand, north of the camp: the dark brown of sand with a little light through it, all but silent; then it rises out
+      // of it, sand running off in front of the eye (not at the lens: grains that near are drawn as blots), and the others get up either side
+      const EYE = [2.0, 27.2], AT = wa3(FIRE[0], 0.75, FIRE[1]), at = (h) => wa3(EYE[0], h, EYE[1]), gl = G.grade.uniforms.uGlass, tmp = new T.Vector3();
+      ui.fade(1, 0.3); SFX.amb('fire', 0.02, 0.3); await d.wait(0.45);
+      cam.hold(at(0.15), [AT[0], AT[1] + 0.4, AT[2]], { lens: 1.05 }); gl.value = 0.5; ui.fade(1, 0, '#2b2117'); await d.wait(0.9);
+      ui.fade(0, 0.7, '#2b2117'); SFX.amb('fire', 0.2, 2.4); cam.shot(at(1.62), AT, 2.9, { hand: 0.012 });
+      const fwd = (k, y) => tmp.set(cam.pos.x + (AT[0] - cam.pos.x) * k + rnd(-0.5, 0.5), cam.pos.y + y, cam.pos.z + (AT[2] - cam.pos.z) * k);
+      FX.dust.emit(fwd(0.14, -0.1), 10, 1.2, 0x4a4238, 1.4, { flat: 1, spread: 0.6, grav: -0.6 }); // (k: the way to the fire, 0.1 of it is about 1.2 m)
+      const sift = d.every(() => { if (Math.random() < 0.5) FX.grit.emit(fwd(rnd(0.09, 0.16), rnd(0.2, 0.6)), 1, 0.2, 0x6e5a40, 0.9, { spread: 0.25 }); }); // sand running off it, falling just in front of the eye
+      const rise = (x, z, t) => d.wait(t).then(() => { const e = G.spawn('veiled', ...wa(x, z), { rise: true }); e.face = Math.atan2(FIRE[0] - x, FIRE[1] - z); e.rig.wTip.parent.visible = false; }, () => {}); // the others, either side, and one further in. No blades: the glass is the narrows' to show ("...No. Not out here.")
+      rise(-1.2, 24.0, 0.35); rise(5.0, 24.2, 0.7); if (innerWidth < innerHeight) rise(1.6, 21.0, 1.5); else rise(0.3, 21.4, 1.5); // (upright, the one further in is put where a narrow frame has him)
+      await d.wait(2.4); sift(); await d.wait(2.6);
+      // nearer: among the sleepers, looking over the fire at him. He lifts his head, sits up, and looks at it.
+      const HEAD = [dv.pos.x, dv.pos.y + 1.08, dv.pos.z], E2 = wa3(2.9, 1.6, 19.9);
+      cam.hold(E2, HEAD, { lens: 0.24, hand: 0.006 }); await d.wait(1.7);
+      const y0 = dv.lookY, p0 = dv.lookP, y1 = clamp(wrap(Math.atan2(E2[0] - dv.pos.x, E2[2] - dv.pos.z) - dv.face), -1.1, 1.1);
+      dv.live = { k: 0.15, seed: 2 }; dv.play(C(1.2, [0, SEAT(1, 'lean')], [1.2, SEAT(1, 'up')]), 0.2);
+      await d.tween(1.3, (u) => { const k = u * u * (3 - 2 * u); dv.lookY = lerp(y0, y1, k); dv.lookP = lerp(p0, -0.12, k); });
+      await d.wait(1.2);
+      ui.fade(1, 0); SFX.amb(null, 0, 0.05); gl.value = 0; ui.letterbox(false); await d.wait(1.8); // cut: black, and nothing to hear
+      // ---- the well picket, a few days on: the caravan is late. The dead corporal's stripe.
+      G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(2.2, -36.0), 0], corin: null }); P.setVisible(true); P.shadow.visible = true;
+      take(); G.freezeAI = true; G.maxAtk = 2;
       // (owner, 7 Dec 2026: the sword lessons that were here, weeks on at the same place, broke the story up; they are taught at
       // first light before the tracks north now, after the caravan, as the end of Corin's training)
       wash(); forgetMusic(); preloadMusic('vigil', 'gait');
@@ -2370,24 +2409,9 @@ stage('caravan', {
         ['Sergeant', "Hale, Brann, Wren, and the boy. Find the caravan and come back and tell me. Don't go chasing anything into the deep desert. ...And get them home."], // (draft: the order he dies repeating, planted as an ordinary one)
       ]);
       await d.wait(0.6); ui.fade(1, 1.4); await d.wait(1.6); ui.hideDialogue();
-      // ---- the first evening out (owner, 8 Dec 2026: instead of a card saying "a day out past the beacon", time passing is
-      // shown). On the frontier, not at the wash (shot on the wash's own plain it read as a montage of the place they reach next):
-      // north out of the basin at dusk, the beacon's butte on the skyline behind them. Side on and low on a long lens, the five
-      // walk across the frame away from the Watch, letterboxed; the camera drifts with them. Then dark, and the next day at the wash.
+      // (Owner, 8 Dec 2026: a walk out at dusk stood here; 9 Dec 2026: it was the chapter's second shot of the five walking, and
+      // the night at the caravan that opens the chapter does its work. From the orders straight to the wash.)
       wash(); // the wash has its own music from here
-      { const A = [-16.5, 53], B = [-16.5, 84]; // along the crest of the dune west of the basin's north way, against the sky; the camera down in the valley
-        G.resetWorld({ site: 'front', sky: 'dusk', look: 'corporal', player: [...fr(...A), 0], corin: null, quiet: true });
-        const E = squad(); P.unbound = true; P.walk = { x: FRONT.x + B[0], z: FRONT.z + B[1], sp: 1.5 };
-        // A close file, not open order (left to themselves they strung out over 8 m and came into the frame one at a time): each
-        // keeps a place a little behind the one before, Corin at his shoulder on the camera's side so he is never hidden.
-        const file = [[E.corin, 0.9, -1.1], [E.brann, -0.6, -2.0], [E.hale, 0.6, -3.3], [E.wren, -0.3, -4.5]];
-        for (const [a, x, z] of file) { a.unbound = true; a.mode = 'cine'; a.gait = 2.4; a.place(P.pos.x + x, P.pos.z + z, 0); }
-        const keep = d.every(() => { for (const [a, x, z] of file) { a.face = 0; a.vel.set((P.pos.x + x - a.pos.x) * 2.5 + P.vel.x, 0, (P.pos.z + z - a.pos.z) * 2.5 + P.vel.z); } });
-        take(); ui.letterbox(true); G.freezeAI = false; G.beat = 'sunset';
-        // the camera travels with them along the valley floor, low on a long lens, so they hold the frame and the crest slides by
-        cam.shot(fr3(0.5, 2.0, 52), fr3(A[0], 1.1, 51.5)); cam.shot(fr3(0.5, 2.0, 65.5), fr3(A[0], 1.1, 65), 9.5, { lens: 0.62, ease: 'linear' });
-        ui.fade(0, 2.2); await d.wait(7.0); ui.fade(1, 2.0); await d.wait(2.3); keep(); P.walk = null; P.unbound = false; ui.letterbox(false); }
-
       // ---- the old road, the next day, and down into the wash
       G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null }); G.beat = 'road';
       S = squad(); G.maxAtk = 2; // each already in his place, so they set off as he does instead of running out to it
@@ -2402,7 +2426,7 @@ stage('caravan', {
       await d.until(() => P.pos.z > WASH.z - 27); ui.objective('Follow the wash');
       await d.until(() => P.pos.z > WASH.z + 1.5); chat(); hush(); ui.objective(''); L.marker(null);
       // the bend, and in it the caravan, stopped
-      G.freezeAI = true; await glance(d, ...wa(7.5, 15.5), { from: wa3(3.4, 2.4, 2.5), y: 0.9, hold: 2.6 }); G.freezeAI = false;
+      G.freezeAI = true; { const B = bend(); await glance(d, B.x, B.z, { from: B.from, y: B.y, hold: 3.4 }); } G.freezeAI = false; // (the frame the chapter opened on, the night it was taken: the same picture, empty)
       say([['Hale', "There it is. ...Where are the beasts?", 3.0], [CPL, 'Wren, the casks. Brann, the wagons. Hale, find their tracks.', 3.6]]);
       // ---- what is there to see: three things, each looked at by one of them, who goes to it as he comes near. (Owner, 21 Nov
       // 2026: it took several times round to get all three. A find used to wait until nobody was speaking, so walking past one
@@ -2475,7 +2499,7 @@ stage('caravan', {
         await d.wait(0.5); await passes(d, [[CPL, 'I was. What happened here?']]);
         cam.shot(over(), eye(drover, 0.85)); cam.shot(wa3(H[0] + bx * 0.85 - bz * 1.35, 1.95, H[1] + bz * 0.85 + bx * 1.35), eye(drover, 0.85), 9);
         await passes(d, [
-          ['Drover', "They came before it was light. Took the drivers and the beasts, broke the water, and walked everyone off north."],
+          ['Drover', "They took the drivers and the beasts, broke the water, and walked everyone off north."], // (when, the player has seen: the night at the caravan)
           ['Drover', "There were raiders. And others with them, in pale veils. Those never said a word. Not one."],
           ['Drover', "And after, from over the dunes, I heard it. Like a cartload of glass going over."],
           [CPL, 'Corin. Stay with him. Whatever happens.'],

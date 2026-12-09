@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
-import { PI, rnd, rng } from '../core/util.js';
+import { PI, rnd, rng, clamp } from '../core/util.js';
 import { TEX, canvasTex } from './materials.js';
 import { opts } from '../core/input.js';
 
@@ -200,12 +200,16 @@ export function shock(p, r, color = 0xffe2a0) {
 // Sand bursting up where something gets up out of it (owner, Nov 2026: so the player sees where a raider is rising). A ring
 // of dust rolling out low, a column of billows, and grains thrown up that fall back. `k` scales it (the figure's size).
 const SAND = 0xf0e2c4, SAND_D = 0xd6c19a, GRIT = 0x8a6f4a, tmpP = new V3(); // (paler than the ground, or it does not read against it)
+// Sand thrown up is drawn unlit, so under a night sky (FX.dark, from level.js's setDawn: the sky's stars) it is dimmed toward the
+// dark ground; at full brightness it glowed like fog lamps.
+const NSAND = new T.Color(), NSAND_D = new T.Color(), NGRIT = new T.Color(), NIGHT_SAND = new T.Color(0x3a3a48);
 export function poof(p, k = 1) {
-  const gy = GY ? GY(p.x, p.z) : p.y;
-  FX.puff.emit(tmpP.set(p.x, gy + 0.35, p.z), Math.round(12 * k), 2.2 * k, SAND, 1.6, { flat: 1, grav: -0.2, up: 0.3, spread: 0.4 }); // rolling out along the ground
-  FX.puff.emit(tmpP.set(p.x, gy + 0.8, p.z), Math.round(8 * k), 0.9 * k, SAND_D, 1.9, { grav: -0.6, up: 1.5, spread: 0.35 }); // and up
-  FX.dust.emit(tmpP.set(p.x, gy + 0.1, p.z), Math.round(16 * k), 3.4 * k, SAND, 0.7, { flat: 1, grav: -1, up: 0.4, spread: 0.3 });
-  FX.grit.emit(tmpP.set(p.x, gy + 0.2, p.z), Math.round(30 * k), 2.8 * k, GRIT, 1.1, { up: 3.6 * k, spread: 0.3 });
+  const gy = GY ? GY(p.x, p.z) : p.y, n = clamp(FX.dark || 0, 0, 1) * 0.8;
+  NSAND.setHex(SAND).lerp(NIGHT_SAND, n); NSAND_D.setHex(SAND_D).lerp(NIGHT_SAND, n); NGRIT.setHex(GRIT).lerp(NIGHT_SAND, n * 0.6);
+  FX.puff.emit(tmpP.set(p.x, gy + 0.35, p.z), Math.round(12 * k), 2.2 * k, NSAND.getHex(), 1.6, { flat: 1, grav: -0.2, up: 0.3, spread: 0.4 }); // rolling out along the ground
+  FX.puff.emit(tmpP.set(p.x, gy + 0.8, p.z), Math.round(8 * k), 0.9 * k, NSAND_D.getHex(), 1.9, { grav: -0.6, up: 1.5, spread: 0.35 }); // and up
+  FX.dust.emit(tmpP.set(p.x, gy + 0.1, p.z), Math.round(16 * k), 3.4 * k, NSAND.getHex(), 0.7, { flat: 1, grav: -1, up: 0.4, spread: 0.3 });
+  FX.grit.emit(tmpP.set(p.x, gy + 0.2, p.z), Math.round(30 * k), 2.8 * k, NGRIT.getHex(), 1.1, { up: 3.6 * k, spread: 0.3 });
 }
 // A shaft of light from one point to another (the Glass Door reaching for what is its own): a thin hot core in two soft
 // sleeves, additive, shivering a little. `b.u` is how far along it has reached (0 to 1), `b.k` how bright; move `b.to`

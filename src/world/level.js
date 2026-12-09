@@ -656,6 +656,7 @@ export function buildLevel() {
     stars.material.opacity = bright.material.opacity = mx('stars'); moon.material.opacity = mx('moon'); halo.material.opacity = 0.3 * mx('stars'); mHalo.opacity = 0.45 - warm * 0.2;
     halo.position.copy(moon.position).multiplyScalar(1.03);
     if (G.grade) G.grade.uniforms.uWarm.value = warm;
+    FX.dark = mx('stars'); // (sand thrown up at night is dimmed to the light: unlit, it glowed like fog lamps)
     for (const l of W.fires) l.userData.base = FIRE * mx('fire'); if (W.front) W.front.fireK = mx('fire'); // (the picket's fire)
   };
   // In the vault the only strong light is the Door's: the "sun" is moved behind the glass and
@@ -683,7 +684,7 @@ export function buildLevel() {
   // Which place the game is in: 'ruins' (the camp, the Narrows and the vault) or 'way' (the
   // waystation). o.sky overrides the site's pair of skies with one; o.muster adds the muster's dressing.
   W.setSite = (name, o = {}) => {
-    site = SITES[name]; W.site = name; PLAYER_AREA = site.player; ALL_AREA = site.all; INDOOR = !!site.indoor; way.group.visible = name === 'way'; way.muster.visible = !!o.muster; hallsG.visible = name === 'halls'; foreG.visible = name === 'fore'; frontG.visible = name === 'front'; washG.visible = name === 'wash'; hollowG.visible = name === 'hollow'; hollow.reset(); for (const m of [...farW, ...farF, ...farS, ...farH]) m.visible = !((name === 'fore' && farW.includes(m)) || (name === 'front' && farF.includes(m)) || (name === 'wash' && farS.includes(m)) || (name === 'hollow' && farH.includes(m))); W.ground = site.ground || null; setGround(W.ground); front.reset(); W.after = !!o.after; warG.visible = fore.war.visible = !W.after; fore.whole.visible = W.after; // after: the halls as they are once the Usurper is sealed and his years never happened
+    site = SITES[name]; W.site = name; PLAYER_AREA = site.player; ALL_AREA = site.all; INDOOR = !!site.indoor; way.group.visible = name === 'way'; way.muster.visible = !!o.muster; hallsG.visible = name === 'halls'; foreG.visible = name === 'fore'; frontG.visible = name === 'front'; washG.visible = name === 'wash'; hollowG.visible = name === 'hollow'; hollow.reset(); for (const m of [...farW, ...farF, ...farS, ...farH]) m.visible = !((name === 'fore' && farW.includes(m)) || (name === 'front' && farF.includes(m)) || (name === 'wash' && farS.includes(m)) || (name === 'hollow' && farH.includes(m))); W.ground = site.ground || null; setGround(W.ground); front.reset(); wash.before(name === 'wash' && !!o.before); /* before: the caravan's camp the night it was taken (wash.js) */ W.after = !!o.after; warG.visible = fore.war.visible = !W.after; fore.whole.visible = W.after; // after: the halls as they are once the Usurper is sealed and his years never happened
     halls.day.material.color.setRGB(...(W.after ? [2.2, 1.8, 1.3] : [0.62, 0.2, 0.09])); halls.stairL.color.setHex(W.after ? 0xffe2b8 : 0xff7a40); halls.stairL.intensity = W.after ? 12 : 16; // the head of the stair he came down: firelight from the forecourt, or daylight
     halls.glow.material.color.setRGB(...(W.after ? [0.07, 0.065, 0.06] : [0.2, 0.62, 0.56]));
     OBSTACLES.length = 0; OBSTACLES.push(...(name === 'fore' && W.after ? fore.obsWhole : site.obs), ...(o.muster ? way.obsMuster : [])); // (the forecourt afterwards has no barricade or rubble to walk round)
