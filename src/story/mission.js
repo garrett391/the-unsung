@@ -2086,7 +2086,7 @@ stage('lesson', {
     const lad = new Extra(LOOKS.lad, ...fr(11.6, -44.6), -PI / 2, { scale: BOY_SCALE, name: 'CORIN' }); lad.rig.wTip.parent.visible = false; lad.rig.J.shield.visible = false;
     const bucket = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), km(0x5c4028)); bucket.position.set(0, -0.2, 0.02); bucket.castShadow = true; lad.rig.J.haR.add(bucket); G.props.push(bucket);
     // Hale and Brann, already out on the pan where he asked them to be, waiting (Hale as he will stand there: the drill's look, his javelins)
-    const HALE = { ...TYPES.drill.look, hair: 0x4a3424 }, hl = new Extra(HALE, ...fr(2.4, -23.6), PI + 0.25, { scale: 1.0, name: 'HALE' }), bn = new Extra({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, ...fr(0.1, -23.3), PI - 0.25, { scale: 0.96, name: 'BRANN' });
+    const HALE = { ...TYPES.drill.look, hair: 0x4a3424 }, hl = new Extra(HALE, ...fr(4.6, -19.0), PI, { scale: 1.0, name: 'HALE' }), bn = new Extra({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, ...fr(-1.8, -27.4), PI - 0.4, { scale: 0.96, name: 'BRANN' }); // (owner, 7 Dec 2026: the chapter was long; Hale waits on his mark and Brann to the side, so nobody has to be introduced or walked into place)
 
     // One held wide: the well, the palms and the grave behind it, and him coming from it.
     cam.hold(fr3(6.4, 2.1, -40.0), fr3(-2.0, 0.9, -49.0), { lens: 0.8 }); ui.fade(0, 3.0); await d.wait(3.4);
@@ -2124,9 +2124,9 @@ stage('lesson', {
     lad.play(C(1.4, [0, PZ.kneelBy], [0.7, PZ.kneelBy], [1.4, pose({ spine: [0.32], neck: [0.38], shR: [-0.8, 0, 0.12], elR: [-0.3] }, PZ.kneelBy)]), 0.6); // down, and a hand on its rim
     { const f = lad.face, fx = Math.sin(f), fz = Math.cos(f), cand = [1, -1].map((k) => [lad.pos.x + fx * 0.9 + fz * 3.0 * k, lad.pos.z + fz * 0.9 - fx * 3.0 * k]), [cx, cz] = cand.sort((p, q) => Math.hypot(q[0] - P.pos.x, q[1] - P.pos.z) - Math.hypot(p[0] - P.pos.x, p[1] - P.pos.z))[0];
       cam.hold([cx, L.height(cx, cz) + 0.9, cz], [lad.pos.x + fx * 0.45, lad.pos.y + 0.6, lad.pos.z + fz * 0.45], { lens: 0.7 }); } // in profile, low and off a little ahead, on the side away from the man: his face and the buckler under his hand (nearer, the camera stood in the well)
-    await d.wait(2.2);
-    await pass(d, 'Corin', '...Then teach me javelins.'); await d.wait(0.7); await pass(d, 'Corin', "That's what killed him.");
-    await d.wait(1.2);
+    await d.wait(1.5);
+    await pass(d, 'Corin', '...Then teach me javelins.'); await d.wait(0.6); await pass(d, 'Corin', "That's what killed him.");
+    await d.wait(0.7);
     // he takes them up himself
     // (owner, 7 Dec 2026: they popped out of the well into his hands) the buckler comes up under his hand onto his arm as he rises,
     // and the sword off the lip into his other hand; then his own gear stands in for the copies, in exactly their places
@@ -2134,7 +2134,7 @@ stage('lesson', {
     await Promise.all([glide(d, kb, onJoint(lad.rig.J.shield, kb), 0.85), d.wait(0.3).then(() => glide(d, ks, onJoint(lad.rig.wTip.parent, ks), 0.75))]);
     kb.removeFromParent(); ks.removeFromParent(); lad.rig.wTip.parent.visible = true; lad.rig.J.shield.visible = true;
     await d.wait(0.4); lad.watch = P;
-    { const b = beside(P, lad, 5.2, 1.7); cam.hold(b[0], b[1], { lens: 0.9 }); } await d.wait(1.6);
+    { const b = beside(P, lad, 5.2, 1.7); cam.hold(b[0], b[1], { lens: 0.9 }); } await d.wait(1.1);
     P.lookP = 0.3; await d.wait(0.7); P.lookP = 0; await d.wait(0.6); // a nod
     await pass(d, ME, "Good. Hale and Brann are out past the stakes. They said they'd help.");
     await turnTo(d, P, 0.05, 0.6);
@@ -2148,23 +2148,14 @@ stage('lesson', {
     const seen = d.every(() => { if (P.dist(hl) < 16) { hl.watch = P; bn.watch = P; } }); // (they turn to watch the two of them come out)
     await d.until(() => lz(P) > -30.2); follow(); seen(); await settled(d, 1); take(); ui.letterbox(false);
 
-    // ---- the two of them waiting. He tells them what the boy wants; they look at each other, and nod. They come in side on, from
-    // the east (only while walking: from there each pair stands one behind the other).
-    G.beat = 'meet'; cam.hold(tall ? fr3(10.5, 1.8, -25.0) : fr3(7.4, 1.6, -25.0), fr3(1.2, 1.1, -25.0), { lens: tall ? 1.1 : 0.85 });
-    await Promise.all([stroll(d, ...fr(2.9, -26.6), 1.5, 6), (lad.go(...fr(-0.4, -26.8), 1.6), d.until(() => !lad.to))]);
-    const mid = fr(1.25, -23.45); lad.face = Math.atan2(mid[0] - lad.pos.x, mid[1] - lad.pos.z); await turnTo(d, P, Math.atan2(mid[0] - P.pos.x, mid[1] - P.pos.z), 0.5);
-    // then from behind the two of them, low between their shoulders: Hale and Brann facing the camera, so the look between them reads
-    cam.hold(tall ? fr3(1.2, 1.7, -30.2) : fr3(1.2, 1.7, -29.0), fr3(1.25, 1.3, -23.45), { lens: tall ? 0.95 : 0.85 }); await d.wait(0.7); // (the two of them wide apart at the frame's edges, Hale and Brann between)
-    await pass(d, ME, 'He wants to learn javelins.');
-    hl.watch = null; bn.watch = null; await Promise.all([turnHead(hl, bn, 0.7), turnHead(bn, hl, 0.7)]); await d.wait(1.0); // they look at each other: they know what killed his brother
-    await Promise.all([turnHead(hl, bn, 0.35, 0.3), d.wait(0.25).then(() => turnHead(bn, hl, 0.35, 0.3))]); await Promise.all([turnHead(hl, bn, 0.35, 0), d.wait(0.25).then(() => turnHead(bn, hl, 0.35, 0))]); // a nod each
-    await d.wait(0.5); await Promise.all([turnHead(hl, null, 0.6), turnHead(bn, null, 0.6)]); bn.watch = P; await d.wait(0.4);
+    // (Owner, 7 Dec 2026: the chapter was long. The meet on the pan, "He wants to learn javelins." and the two of them looking at
+    // each other and nodding, is cut: the boy has just said they are out there to help. They are waiting on their spots.)
 
     // ---- on the pan. The two who will be partners swap for the drill's figures behind the cut (the same looks, standing where they stood).
     const HM = fr(4.6, -19.0), MK = fr(2.2, -26.6);
     const H = drillWith('drill', 'HALE', HALE, 1.0, [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
-    bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; bn.go(...fr(-1.8, -27.4), 1.4); G.blunt = true; // (Brann off to the side to watch)
+    bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; G.blunt = true; // (Brann off to the side to watch)
     const MSH = beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the boy's mark and Hale's, and every shot of the boy's tries on that side
     // Two spots, the same for every lesson (owner, 7 Dec 2026: keep it contained): MK, on the line to Hale, for whoever is showing
     // the move; WAIT, a little back from it on the far side of the line from the camera, for whoever is watching. On the boy's go
@@ -2176,14 +2167,10 @@ stage('lesson', {
       await Promise.all([strollPath(d, [[P.pos.x, P.pos.z], [mx + ox, mz + oz], pd], 2.0, 6), runTo(d, Co, mx - ox, mz - oz, 2.2, 3).then(() => runTo(d, Co, ...cd, 2.2, 3))]);
       Co.face = Co.angleTo(H); await turnTo(d, P, boy ? P.angleTo(Co) : P.angleTo(H), 0.4);
     };
-    cam.hold(MSH[0], MSH[1], { lens: 0.8 }); // (cut on arrival: Hale walks out past them to his mark)
-    march(d, H, ...HM, 2.3).catch(() => {}); runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }, () => {}); stroll(d, ...MK, 1.6, 3).catch(() => {}); // (he takes the mark; the boy the watcher's spot)
-    { const t1 = G.time; await d.until(() => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.5 || G.time - t1 > 8); }
-    H.place(...HM, PI); H.face = H.angleTo(P); H.home = [...HM]; Co.setMode('idle');
-    // before each lesson, a line or two from him to the boy, going by on their own: what the move is for, not which button
-    await turnTo(d, P, P.angleTo(Co), 0.5); G.beat = 'why';
-    await pass(d, ME, "The best thing to do with a javelin is not be where it lands."); await pass(d, ME, 'Keep him in front of you. When his arm goes back, move.');
-    await turnTo(d, P, P.angleTo(H), 0.5); await d.wait(0.5);
+    cam.hold(MSH[0], MSH[1], { lens: 0.8 }); H.place(...HM, PI); H.face = H.angleTo(P); H.home = [...HM]; G.beat = 'why';
+    // he takes the mark and the boy the watcher's spot, and on the way he says what the move is for (one line, going by: owner, 7 Dec 2026)
+    await Promise.all([stroll(d, ...MK, 1.6, 4), runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }), d.wait(0.3).then(() => pass(d, ME, 'Keep him in front of you. When his arm goes back, move.'))]);
+    Co.setMode('idle'); await turnTo(d, P, P.angleTo(H), 0.5); await d.wait(0.3);
     G.quiet = false; H.hold = false;
     const THROW = TYPES.drill.moves[1];
     let hold = true, gap = 3.0, next = 0, wait = () => false;
@@ -2192,12 +2179,12 @@ stage('lesson', {
     const javAt = (c) => G.missiles.find((j) => !j.spent && j.at === c), ready = () => d.until(() => H.state === 'chase' || H.state === 'circle'); // (ready: a throw asked for while he recovers from the last is lost)
     // The boy's go: he takes the corporal's spot on the mark and the corporal his, and the camera eases to the master's side.
     // After it they change back, and the corporal is handed back on the mark.
-    const goes = async () => {
-      await d.wait(1.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine'); // (the wait: the move's banner has faded first)
-      cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, H, 7.5, 2.2, MS), 0.9); await swap(true);
+    const goes = async (line) => { // (line: said as they change places, not after)
+      await d.wait(1.2); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine'); // (the wait: the move's banner has faded first)
+      cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, H, 7.5, 2.2, MS), 0.9); await Promise.all([swap(true), line && d.wait(0.3).then(() => pass(d, ME, line))]);
     };
     const sweep = () => { for (const s of G.stuck) s.t = 0; }; // javelins left lying from the lesson before are gone before the next (owner, 7 Dec 2026: one was still there to throw)
-    const back = async () => { sweep(); Co.setMode('cine'); await swap(false); Co.setMode('idle'); P.inv = 0; giveS(); };
+    const back = async (line) => { sweep(); Co.setMode('cine'); await Promise.all([swap(false), line && d.wait(0.3).then(() => pass(d, ME, line))]); Co.setMode('idle'); P.inv = 0; giveS(); }; // (line: what the next move is for, said on the way back to the mark)
 
     // 1. the side roll: out of a javelin's way, keeping the thrower in front of him
     G.freezeAI = false; giveS(); P.lock = H; hold = false; next = G.time + 1.4;
@@ -2207,7 +2194,7 @@ stage('lesson', {
     await teach(d, 'SIDE ROLL', "Show Corin: roll out of a javelin's way", 'As his arm goes back, hold left or right and press {d}', () => rolled && (hold = true));
     rollWatch(); hold = true; await d.until(() => !javAt(P) && H.state !== 'wind' && H.state !== 'strike'); await settled(d, 1.2);
     // Corin's go: the first time too late, and knocked flat; the second time gone from under it
-    await goes(); await banter(d, [[ME, 'Your turn.']]);
+    await goes('Your turn.');
     H.mark = Co; H.startMove(THROW); let t0 = G.time;
     await d.until(() => { const j = javAt(Co); return (j && Math.hypot(j.pos.x - Co.pos.x, j.pos.z - Co.pos.z) < 0.8) || G.time - t0 > 4; });
     { const j = javAt(Co); if (j) { j.spent = true; j.vel.set(-j.vel.x * 0.15 + rnd(-1, 1), 2.4, -j.vel.z * 0.15 + rnd(-1, 1)); j.spin = 12; } } // it takes him on the buckler and glances off
@@ -2215,9 +2202,8 @@ stage('lesson', {
     { const f = Co.fwd(new T.Vector3()); Co.vel.set(-f.x * 2.6, 0, -f.z * 2.6); await d.tween(0.5, () => { Co.vel.multiplyScalar(0.9); }); Co.vel.set(0, 0, 0); }
     // (direction pass, 3.8: the day after the burial this is fear, not a pratfall. He takes a step toward the boy; the boy, on his back, says it without looking at him; a silence before he gets up.)
     await d.wait(0.5); { const dx = Co.pos.x - P.pos.x, dz = Co.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, k = Math.min(1.1, Math.max(0, l - 1.6)); await stroll(d, P.pos.x + (dx / l) * k, P.pos.z + (dz / l) * k, 1.8, 1.2); }
-    await d.wait(0.4); await banter(d, [['Corin', "...I'm all right.", 1.8]]); await d.wait(1.0);
-    Co.play(UPAGAIN, 0.1); await d.wait(1.1); Co.stop(0.3); Co.face = Co.angleTo(H);
-    await banter(d, [[ME, 'Watch his arm, not the point.']]);
+    await d.wait(0.4); await banter(d, [['Corin', "...I'm all right.", 1.8]]); await d.wait(0.6);
+    Co.play(UPAGAIN, 0.1); await Promise.all([d.wait(1.1).then(() => { Co.stop(0.3); Co.face = Co.angleTo(H); }), d.wait(0.4).then(() => banter(d, [[ME, 'Watch his arm, not the point.']]))]); // (said as he gets up)
     await ready(); H.startMove(THROW); t0 = G.time;
     await d.until(() => (H.state === 'strike' && H.st > 0.12) || G.time - t0 > 4); // as it leaves his hand
     { const f = Co.face + PI / 2, sx = Math.sin(f), sz = Math.cos(f); Co.play(CL.sideL, 0.06); SFX.roll(); await d.tween(0.56, (u) => { const sp = u < 0.64 ? 7 : lerp(7, 1.5, (u - 0.64) / 0.36); Co.vel.set(sx * sp, 0, sz * sp); }); Co.vel.set(0, 0, 0); Co.stop(0.12); }
@@ -2225,19 +2211,18 @@ stage('lesson', {
     H.mark = null; // (left on the boy, every javelin of the next lesson went at him and the corporal never had one to parry)
 
     // 2. the parry: knocked down at his feet, and thrown back
-    await back(); P.lock = H; gap = 3.4; await d.wait(0.8);
-    await pass(d, ME, "Sometimes there's nowhere to go."); await pass(d, ME, "...Then knock it down. And then it's yours.");
+    await back("Sometimes there's nowhere to go. ...Then knock it down, and it's yours."); P.lock = H; gap = 3.4; await d.wait(0.4);
     hold = false; next = G.time + 1.4;
-    let parried = false, thrown = false, hitHale = false, laidT = 0;
+    let parried = false, thrown = false, laidT = 0;
     wait = () => { const s = G.stuck.some((x) => Math.hypot(x.at.x - P.pos.x, x.at.z - P.pos.z) < 2.4); if (!s) laidT = 0; else if (!laidT) laidT = G.time; return thrown || P.state === 'jav' || (s && G.time - laidT < 7); }; // (he waits while a javelin lies at the corporal's feet, so there is time to pick it up, and while it is being picked up and thrown: owner, 7 Dec 2026, he wound up one more as it came back at him)
-    const offP = G.on((k, e) => { if (k === 'javParried') parried = true; else if (k === 'throwback' && parried) thrown = true; else if (k === 'landed' && e.enemy === H && e.atk.key === 'jav') hitHale = true; });
+    const offP = G.on((k, e) => { if (k === 'javParried') parried = true; else if (k === 'throwback' && parried) thrown = true; });
     const H2 = 'Now pick it up and throw it back: {t}';
     const pHint = d.every(() => { if (parried && !thrown && ui._hint !== H2) ui.hint(H2); });
     await teach(d, 'PARRY', 'Show Corin: knock a javelin down, and throw it back', 'Tap {b} just as it reaches you, to knock it down at your feet', () => thrown && (hold = true));
     pHint(); hold = true; wait = () => false; await d.until(() => !G.missiles.some((j) => j.friendly && !j.spent)); offP(); await settled(d, 1.2);
     // Corin's go (owner, 28 Nov 2026: he used to pass on this one, which read as the lesson being skipped): he knocks one down, and that is all he is asked
-    await goes(); await banter(d, hitHale ? [['Hale', '...All right. All right.'], [ME, 'Just knock it down.']] : [[ME, 'Just knock it down.']]);
-    await ready(); H.mark = Co; H.startMove(THROW); t0 = G.time;
+    // (owner, 7 Dec 2026: no talk on this one; he steps up and knocks it down)
+    await goes(); await ready(); H.mark = Co; H.startMove(THROW); t0 = G.time;
     const off = (j) => Math.hypot(j.pos.x - Co.pos.x, j.pos.z - Co.pos.z);
     await d.until(() => { const j = javAt(Co); return (j && off(j) < 2.6) || G.time - t0 > 4; }); Co.play(CL.par, 0.05);
     await d.until(() => { const j = javAt(Co); return !j || off(j) < 0.9 || G.time - t0 > 4; });
@@ -2245,12 +2230,11 @@ stage('lesson', {
       const f = Co.fwd(new T.Vector3()), tx = Co.pos.x + f.x * 1.0 + f.z * 0.35, tz = Co.pos.z + f.z * 1.0 - f.x * 0.35, t = 0.5;
       j.spent = true; j.up = true; j.vel.set((tx - j.pos.x) / t, (L.height(tx, tz) - j.pos.y + 0.5 * 13 * t * t) / t, (tz - j.pos.z) / t);
       SFX.parry(); G.hitstop = 0.08; FX.sparks.emit(new T.Vector3(Co.pos.x + f.x * 0.5, Co.pos.y + 1.1, Co.pos.z + f.z * 0.5), 18, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 }); } }
-    await d.wait(0.7); Co.stop(0.3); H.mark = null; await d.wait(1.0); P.lookP = 0.3; await d.wait(0.5); P.lookP = 0; await d.wait(0.5); // (he looks at the javelin at his feet, and up; a nod)
+    await d.wait(0.7); Co.stop(0.3); H.mark = null; await d.wait(0.5); P.lookP = 0.3; await d.wait(0.5); P.lookP = 0; await d.wait(0.5); // (he looks at the javelin at his feet, and up; a nod)
 
     // 3. the leaping cut: running a thrower down, who gives ground (he backs off within his ring as the corporal comes)
-    await back(); P.lock = null; H.puppet = 'back'; H.home = [...HM];
-    let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; }); // (listening from here: one who runs at him while the lines are said has done it)
-    await d.wait(0.8); await pass(d, ME, 'A thrower wants distance. Never give him any.'); if (!leapt) await pass(d, ME, 'Run straight at him, and cut on the way in.');
+    let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; });
+    await back('A thrower wants distance. Never give him any.'); P.lock = null; H.puppet = 'back'; H.home = [...HM];
     await teach(d, 'LEAPING CUT', "Show Corin: run a thrower down before he's ready", 'Without locking on, run straight at him and strike ({l}) on the run', () => leapt);
     offL(); H.puppet = 'stand'; G.taughtJav = true; await settled(d, 1.2);
     // Corin's go: he lands it, and Hale goes down. (Owner, 7 Dec 2026: there was dull time here, the player stood about while Hale got up
@@ -2281,7 +2265,7 @@ stage('lesson', {
     Co.setMode('cine'); runTo(d, Co, ...fr(2.6, -33.4), 1.4, 14).catch(() => {});
     { const [cx, cz] = fr(1.8, -40.5), dx = cx - P.pos.x, dz = cz - P.pos.z, l = Math.hypot(dx, dz), ux2 = dx / l, uz2 = dz / l;
       cam.hold([P.pos.x - ux2 * 4.6 + uz2 * 1.2, L.height(P.pos.x, P.pos.z) + 2.1, P.pos.z - uz2 * 4.6 - ux2 * 1.2], fr3(1.8, 0.9, -40.5), { lens: 0.75 }); }
-    G.beat = 'down'; await d.wait(3.2); ui.fade(1, 2.2); await d.wait(2.5);
+    G.beat = 'down'; await d.wait(2.6); ui.fade(1, 2.2); await d.wait(2.5);
   },
 });
 
