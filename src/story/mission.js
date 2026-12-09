@@ -2363,12 +2363,12 @@ stage('caravan', {
       // grid, laid just under the ground; lifting it brings its middle up out of the ground, and the edge where it comes out
       // spreads as it rises.
       const swell = (x, z, R) => {
-        const sh = L.wash.sheet, sp = sh.geometry.attributes.position, sc = sh.geometry.attributes.color; let bi = 0, bd = 1e9;
-        for (let i = 0; i < sp.count; i++) { const dd = (sp.getX(i) - x) ** 2 + (sp.getZ(i) - z) ** 2; if (dd < bd) { bd = dd; bi = i; } }
+        const sh = L.wash.sheet, sp = sh.geometry.attributes.position, sc = sh.geometry.attributes.color; let bi = 0, bd = 1e9; // (the sheet is in the wash's own frame)
+        for (let i = 0; i < sp.count; i++) { const dd = (sp.getX(i) + WASH.x - x) ** 2 + (sp.getZ(i) + WASH.z - z) ** 2; if (dd < bd) { bd = dd; bi = i; } }
         const N = 24, n = (N + 1) * (N + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), base = new Float32Array(n), shp = new Float32Array(n), idx = [];
         for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
           const k = j * (N + 1) + i, px = x + ((i / N) * 2 - 1) * R, pz = z + ((j / N) * 2 - 1) * R, a = Math.atan2(pz - z, px - x), r = (Math.hypot(px - x, pz - z) / R) * (1 + 0.16 * Math.sin(a * 3 + x) + 0.09 * Math.sin(a * 5 + z)); // (not quite round)
-          pos[k * 3] = px; pos[k * 3 + 2] = pz; base[k] = L.height(px, pz); shp[k] = r < 1 ? (1 - r * r) ** 2 : 0; uv[k * 2] = px / 7; uv[k * 2 + 1] = pz / 7;
+          pos[k * 3] = px; pos[k * 3 + 2] = pz; base[k] = L.height(px, pz); shp[k] = r < 1 ? (1 - r * r) ** 2 : 0; uv[k * 2] = (px - WASH.x) / 7; uv[k * 2 + 1] = (pz - WASH.z) / 7;
           col[k * 3] = sc.getX(bi); col[k * 3 + 1] = sc.getY(bi); col[k * 3 + 2] = sc.getZ(bi);
           if (i < N && j < N) idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2);
         }
@@ -2378,7 +2378,7 @@ stage('caravan', {
           set(h, t) { sw.h = h; const q = (h + 0.03) * (1 + 0.06 * Math.sin(t * 37)); for (let k = 0; k < n; k++) pos[k * 3 + 1] = base[k] - 0.03 + q * shp[k]; geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); } };
         sw.set(0, 0); return sw;
       };
-      const S0 = wa3(1.3, 0.32, 27.2), LOOK = wa3(2.9, 0.3, 16.0), sw1 = swell(...wa(1.75, 24.0), 1.25), sw2 = swell(...wa(0.2, 20.6), 0.95), tmp = new T.Vector3();
+      const S0 = wa3(1.3, 0.32, 27.2), LOOK = wa3(2.9, 0.3, 16.0), sw1 = swell(...wa(1.75, 24.0), 1.0), sw2 = swell(...wa(0.2, 20.6), 0.8), tmp = new T.Vector3();
       cam.hold(S0, LOOK, { lens: 0.9, hand: 0.003 }); SFX.amb('fire', 0.07, 0.4); G.beat = 'sand'; // (a hard cut: the fire is further off now)
       const rum = SFX.quake(0.9, { at: 1.6, in: 2.8, lp: 220 }); // (the vault's shaking, from after its first blow, low and coming up slowly: felt more than heard)
       let st = 0; const ez = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -2387,9 +2387,9 @@ stage('caravan', {
         const fx = cam.look.x - cam.pos.x, fz = cam.look.z - cam.pos.z, fl = Math.hypot(fx, fz) || 1;
         for (let q = Math.random() * 55 * I * dt; q > 0; q -= 1) { if (q < 1 && Math.random() > q) break; // grains hopping on the ground, all over, near and far
           const dd = rnd(0.9, 8), lat = rnd(-0.5, 0.5) * dd, gx = cam.pos.x + (fx / fl) * dd - (fz / fl) * lat, gz = cam.pos.z + (fz / fl) * dd + (fx / fl) * lat;
-          FX.grit.emit(tmp.set(gx, L.height(gx, gz) + 0.03, gz), 1, 0.12, 0x5e503f, 0.4, { up: rnd(0.5, 1.3) * (0.4 + I * 0.6), spread: 0.02 }); }
+          FX.grit.emit(tmp.set(gx, L.height(gx, gz) + 0.03, gz), 1, 0.12, 0x76664f, 0.4, { up: rnd(0.5, 1.3) * (0.4 + I * 0.6), spread: 0.02 }); }
         if (Math.random() < 3 * I * dt) { const a = rnd(0, PI * 2), dd = rnd(1.5, 6); FX.dust.emit(tmp.set(cam.pos.x + (fx / fl) * dd + Math.cos(a), L.height(cam.pos.x, cam.pos.z) + 0.05, cam.pos.z + (fz / fl) * dd + Math.sin(a)), 1, 0.15, 0x3a3229, 1.6, { flat: 1, grav: -0.05, spread: 0.3 }); } // a low haze lifting
-        for (const [w, t0, dur, h] of [[sw1, 1.5, 3.3, 0.21], [sw2, 2.4, 2.6, 0.13]]) {
+        for (const [w, t0, dur, h] of [[sw1, 1.5, 3.3, 0.27], [sw2, 2.4, 2.6, 0.17]]) {
           const u = (st - t0) / dur; if (u <= 0) continue; w.set(h * ez(u) ** 1.4, st);
           if (Math.random() < 26 * ez(u) * dt) { const a = rnd(0, PI * 2), r = w.R * rnd(0.35, 0.8), px = w.x + Math.cos(a) * r, pz = w.z + Math.sin(a) * r; // sand running off it
             FX.grit.emit(tmp.set(px, L.height(px, pz) + w.h * (1 - (r / w.R) ** 2) ** 2 + 0.02, pz), 2, 0.1, 0x66574a, 0.55, { vx: Math.cos(a) * 0.45, vz: Math.sin(a) * 0.45, up: 0.15, spread: 0.04 }); }
