@@ -264,11 +264,12 @@ await stopAt('lesson');
 // The wash (excursion 1): open country again, at its own place.
 const walkW = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-330 + x, -120 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-330 + x}),G.player.pos.z-(${-120 + z}))<1.6` }); if (await page.evaluate(until)) break; } return r; };
 if (at('caravan')) { // the stripe at the picket, the old road, the stopped caravan and the drover under it; then the ambush in the narrows on the way back
-  // out of the lesson's black: the night the caravan is taken: the camp (its place a caption), the sand stirring north of it, the drover looking up; then four days later, the sergeant's orders at the well
-  await play(60, { tap: true, until: "G.beat==='camp'" }); await play(6.2); await page.waitForTimeout(2800); await shot('1a0-the-camp'); // (the fade up and the caption are CSS transitions, on the real clock)
+  // out of the lesson's black: a card that goes by itself, then the night the caravan is taken: the camp, the sand stirring north of it, the drover looking up; then a second card, four days later, and the sergeant's orders at the well
+  await play(60, { until: "G.beat==='card'" }); await play(1.8); await page.waitForTimeout(1600); await shot('1a0-the-old-road'); // (the card's fades are CSS transitions, on the real clock)
+  await play(60, { until: "G.beat==='camp'" }); await play(4.5); await page.waitForTimeout(2800); await shot('1a0a-the-camp');
   await play(20, { until: "G.beat==='sand'" }); await play(3.2); await shot('1a0b-the-sand-stirs'); await play(1.3); await shot('1a0c-it-swells');
   await play(20, { until: "G.beat==='drover'" }); await play(0.6); await shot('1a0d-the-drover'); await play(2.9); await shot('1a0e-he-looks');
-  await play(20, { until: "G.beat==='later'" }); await play(2.4); await page.waitForTimeout(1800); await shot('1a0f-four-days-later');
+  await play(20, { until: "G.beat==='later'" }); await play(1.8); await page.waitForTimeout(1600); await shot('1a0f-four-days-later');
   await play(60, { tap: true, until: dtxt('/salt caravan/') }); await play(1.0); await page.waitForTimeout(2500); await shot('1a-picket');
   await play(30, { tap: true, until: dtxt('/It was his/') }); await play(1.0); await shot('1b-the-stripe');
   await play(30, { tap: true, until: dtxt("/brother's/") }); await play(1.0); await shot('1c-corin');

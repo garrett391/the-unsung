@@ -43,14 +43,17 @@ export class Director {
     ui.hideDialogue(); G.confirm = false; G.talking = false; p.controlEnabled = was; p.buf.a = ''; if (duck) musicVol(1, 1.2);
     G.pressOkT = G.time + 0.25;
   }
+  // A card between scenes. With a prompt (`tap`) each line waits for it: story to read. With none it goes by itself, held as long
+  // as it takes to read (owner, 9 Dec 2026: a card that is only a place and a time, the same look, no prompt).
   async chronicle(head, lines, tap) {
-    const els = ui.chronOpen(head, lines, tap);
+    const els = ui.chronOpen(head, lines, tap || '');
     await this.wait(0.8); // the header comes in first
     for (const el of els) {
-      ui.chronShow(el);
+      ui.chronShow(el, !!tap);
       await this.wait(0.5); G.confirm = false;
-      await this.until(() => this.confirmed());
+      if (tap) await this.until(() => this.confirmed());
     }
+    if (!tap) await this.wait(Math.max(2.0, 1.0 + (head + lines.join(' ')).replace(/<[^>]+>/g, '').length * 0.04));
     ui.chronFade(); await this.wait(1.1); // the whole page fades out before the scene goes on
   }
 }
