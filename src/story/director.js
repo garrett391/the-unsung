@@ -27,21 +27,21 @@ export class Director {
   }
   confirmed() { if (G.auto) return true; if (G.confirm) { G.confirm = false; return true; } return false; }
   async talk(lines, opt = {}) {
-    // (Direction pass, Dec 2026, 2.2 and 2.4.) A line `[null, seconds]` is a beat: the box goes, nothing can be tapped, and the
-    // scene waits that long. The blip is heard only when the speaker changes, at half what it was; a fourth field
-    // `{ quiet: true }` leaves it out. Music is brought down to 60% under spoken lines in a cutscene and comes back after;
-    // `talk(lines, { duck: false })` leaves it alone (a lone tapped line in a scene of passing ones: the dip read as a glitch).
-    const p = G.player, was = p.controlEnabled; p.controlEnabled = false; G.talking = true; let last = null; const duck = G.cinematic && !G.auto && opt.duck !== false; if (duck) musicVol(0.6, 0.5);
+    // (Direction pass, Dec 2026, 2.2 and 2.4.) A line `[null, seconds]` is a beat: the box goes and the scene waits that long. The
+    // blip is heard only when the speaker changes, at half what it was; a fourth field `{ quiet: true }` leaves it out.
+    // (Owner, 8 Dec 2026: some lines waited for a tap and some went by themselves, and which was which seemed random.) Every line
+    // goes by on its own now, timed as a passing line is (1.5 s + 50 ms a character, then 0.3 s): nothing in the game waits for a
+    // tap except the cards. The player is still held while a scene talks (G.talking). Music is left alone unless `{ duck: true }`.
+    const p = G.player, was = p.controlEnabled; p.controlEnabled = false; G.talking = true; let last = null; const duck = G.cinematic && !G.auto && opt.duck === true; if (duck) musicVol(0.6, 0.5);
     for (const [who, text, pre, o] of lines) { // pre: a function run as the line comes up (a cut to whoever says it)
       if (who == null) { ui.hideDialogue(); await this.wait(text); continue; }
       if (typeof pre === 'function') pre();
-      ui.showLine(who, text); if (who !== last && !(o && o.quiet)) SFX.blip(0.5); last = who; G.confirm = false;
+      const dur = 1.5 + text.length * 0.05; ui.say(who, text, dur); if (who !== last && !(o && o.quiet)) SFX.blip(0.5); last = who;
       if (G.auto) { await this.wait(0.03); continue; }
-      await this.wait(0.15);
-      await this.until(() => { if (!this.confirmed()) return false; if (!ui.lineDone) { ui.completeLine(); return false; } return true; });
+      await this.wait(dur + 0.3);
     }
     ui.hideDialogue(); G.confirm = false; G.talking = false; p.controlEnabled = was; p.buf.a = ''; if (duck) musicVol(1, 1.2);
-    G.pressOkT = G.time + 0.25; // the click that closed the dialogue shouldn't also swing
+    G.pressOkT = G.time + 0.25;
   }
   async chronicle(head, lines, tap) {
     const els = ui.chronOpen(head, lines, tap);

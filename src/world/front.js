@@ -388,7 +388,7 @@ export function buildFront(scene, kit) {
       for (let k = 0; k < 3; k++) { const a = k * 2.094 + 1.3, px = x + Math.sin(a) * 0.17, pz = z + Math.cos(a) * 0.17, sk = new T.SphereGeometry(0.15, 8, 6); sk.scale(0.9, 1.4, 0.7); rope(V(x, y + 1.9, z), V(px, y + 1.45 - k * 0.08, pz)); put(sk, mLeather, px, y + 1.25 - k * 0.08, pz, a); }
       block(x, z, 0.6); }
     // more of the post's things about the well and the fire: buckets, a bench, a mended shield, the night's wood
-    put(new T.CylinderGeometry(0.17, 0.14, 0.3, 10), mWood, 0.9, on(0.9, -46.8) + 0.15, -46.8); put(new T.TorusGeometry(0.17, 0.015, 4, 12), mIron, 0.9, on(0.9, -46.8) + 0.28, -46.8, 0, PI / 2);
+    // (owner, 8 Dec 2026: the bucket east of the well is gone; at the first lesson he walked round it, which looked odd)
     put(new T.CylinderGeometry(0.17, 0.14, 0.3, 10), mWood, -3.6, on(-3.6, -47.0) + 0.15, -47.0, 0, 0.2);
 
     // ---- the ground worn where they walk: round the fire and the hearth, in front of the doors, the ways between, the boots

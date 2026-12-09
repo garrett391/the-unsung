@@ -63,7 +63,7 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
 /* A tip the fight is slowed for (ui.tip): mid-screen and larger, between two gold rules; the rest of the HUD stands back. */
 #hint.tip{bottom:auto;top:17%;font-size:21px;line-height:1.4;width:max-content;max-width:min(86vw,560px);padding:16px 26px;background:none;border-radius:0;text-shadow:0 1px 3px #000,0 0 14px #000;
   border-top:1px solid rgba(233,193,90,.75);border-bottom:1px solid rgba(233,193,90,.75);background:linear-gradient(90deg,rgba(8,8,14,0),rgba(8,8,14,.6) 18%,rgba(8,8,14,.6) 82%,rgba(8,8,14,0));animation:none}
-#hud>*{transition:filter .3s}#hud.focus>*:not(#hint):not(#tgt):not(#obj.new){filter:opacity(.3)}#hud>#hint.tip{z-index:2} /* a slowed tip stands over a thought that is still fading */
+#hud>*{transition:filter .3s}#hud>#obj{transition:filter .3s,opacity .4s}#hud>#tgt,#hud>#lk{transition:filter .3s,opacity .2s}#hud>#way{transition:filter .3s,opacity .35s}#hud>#ring{transition:filter .3s,opacity .45s}#hud>#hint{transition:filter .3s,opacity .3s}#hud>#banner{transition:filter .3s,opacity .45s} /* (owner, 8 Dec 2026: the move's name just appeared. The rule before this one took every HUD element's opacity fade away; each gets its own back) */#hud.focus>*:not(#hint):not(#tgt):not(#obj.new){filter:opacity(.3)}#hud>#hint.tip{z-index:2} /* a slowed tip stands over a thought that is still fading */
 #obj{transform-origin:left center}
 #obj.new{animation:objin 2.2s ease-out}#obj.new::before{animation:objmark 2.2s ease-out}
 @keyframes objin{0%{transform:translateX(-12px) scale(1.16);color:#ffe7a0;text-shadow:0 0 16px #e9c15a,0 1px 3px #000}12%,55%{transform:scale(1.16);color:#ffe7a0;text-shadow:0 0 16px #e9c15a,0 1px 3px #000}}

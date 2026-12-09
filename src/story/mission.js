@@ -740,7 +740,7 @@ stage('door', {
     // (x ±2.9, z -12.3), along the runner's foot (owner, 1 Dec 2026: he used to walk through the tubs); the soldier stands clear of it.
     new Extra(LOOKS.scribe, FORE.x + 6.2, FORE.z - 10.7, -PI / 2).go(FORE.x - 6.6, FORE.z - 10.7, 1.4); new Extra(LOOKS.line, FORE.x - 1.9, FORE.z - 12.1, 0.5);
     await sky; await d.wait(3.2);
-    ui.fade(1, 1.8); await d.wait(2.0); ui.letterbox(false); P.setVisible(true);
+    ui.fade(1, 1.8); await d.wait(1.5); stopMusic(3.5); await d.wait(0.5); ui.letterbox(false); P.setVisible(true); // (owner, 8 Dec 2026: the music winds down half a second sooner than at the cut to the halls; the halls' own call then does nothing)
   },
 });
 
@@ -1085,12 +1085,13 @@ unchore(drover);       drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); 
       // (Owner, 6 Dec 2026: after the roll the heavy blow should come at once.) The swing he rolled under has left the raider
       // reeling: he is held off balance, and the heavy blow's tip comes right on the roll's name, while the opening is there.
       // (Half a second for the roll's thought to be read first; then it goes as the tip comes, so they are not on top of each other.)
-      if (!foe.dead && P.dist(foe) < 4.5) { foe.stagDur = 3.2; foe.set('stagger'); foe.play(CL.stun, 0.12); foe.cd = 3.5; await d.wait(0.5);
+      if (!foe.dead && P.dist(foe) < 7.5) { foe.stagDur = 3.2; foe.set('stagger'); foe.play(CL.stun, 0.12); foe.cd = 3.5; await d.wait(0.5);
         if (!foe.dead) { if (P.buf.a === 'l') P.buf.a = ''; ui.thoughtOut(); opened = true; ui.tip(HEAVY, heaving); } }
       const openWatch = d.every(() => {
         if (P.state === 'atk' || (P.buf.a === 'l' && G.time - P.buf.t < 0.3)) struck = G.time;
         const open = (foe.state === 'recover' || foe.state === 'parried') && (P.state === 'loco' || P.state === 'parry' || G.time - t1 > 5) && P.dist(foe) < 4.5 && (G.time - struck > 0.35 || G.time - t1 > 5); // (after 5 s it comes mid-combo too: a player who never stops striking never got it; G.wantHeavy turns a held Heavy into the wind-up as the strike ends)
         if (!opened && open && G.time - t1 > 2) { opened = true; if (P.buf.a === 'l') P.buf.a = ''; ui.tip(HEAVY, heaving); } // (not on top of the roll's banner and thought)
+        else if (!opened && G.time - t1 > 3 && P.dist(foe) < 6 && foe.state !== 'wind' && foe.state !== 'strike') { opened = true; foe.stagDur = 3.2; foe.set('stagger'); foe.play(CL.stun, 0.12); foe.cd = 3.5; if (P.buf.a === 'l') P.buf.a = ''; ui.tip(HEAVY, heaving); } // (owner, 8 Dec 2026: struck a dozen times and the tip never came: strikes turned on his blade never leave him open. Three seconds in, he is left reeling and the tip comes)
         else if (!opened && !hHint && G.time - t1 > 12) { hHint = true; ui.hint(HEAVY); }
       });
       await d.until(() => foe.dead || (P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0)); openWatch(); G.wantHeavy = false; await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
@@ -1236,6 +1237,10 @@ stage('muster', {
     // himself, who is harder and has a shield rush that a raised shield does not stop. Until his turn the sergeant
     // is an Extra at the ring's edge (an Enemy standing by could be locked on to and struck).
     const T1 = G.spawn('trooper', ...wy(1.5, 0.9), { spare: true }); T1.face = PI;
+    // (Owner, 8 Dec 2026: the first bout was a little too easy.) This one soldier is quicker and keener than the line's usual
+    // (round three's two are left as they were: three at once is hard enough): more health, he closes in and gives less time
+    // between attacks, his cut winds up quicker and runs on into the thrust more often.
+    { const t = T1.type, [m0, m1] = t.moves; T1.type = { ...t, speed: 3.7, close: 0.3, press: 0.65, moves: [{ ...m0, wind: 0.5, rec: 0.6, chain: 0.5 }, { ...m1, wind: 0.42 }] }; T1.hp = T1.maxHp = 125; }
     const sgt = new Extra(TYPES.sergeant.look, ...wy(-1.2, 3.6), 2.6, { scale: TYPES.sergeant.scale }); sgt.watch = P;
     const off = new Extra(LOOKS.officer, ...wy(5.2, -6.2), 0.4), /* (owner, 6 Dec 2026: by the table from the start, turned to the ring and his sergeant; he used to stand before the yard hand with his back to the man asking his leave, then walk here) */ clerk = new Extra(LOOKS.clerk, ...wy(7.6, -9.3), 0, { scale: 0.96 }); clerk.watch = P;
     const co = []; for (const [a, r] of [[0.5, 6.8], [1.25, 6.8], [-0.6, 6.8], [-1.35, 5.6], [-2.3, 6.8]]) { const e = new Extra(LOOKS.soldier, ring[0] + Math.sin(a) * r, ring[1] + Math.cos(a) * r, a + PI, /* the company, standing well back from the ring */ { scale: 0.97 + Math.abs(a) * 0.02 }); e.watch = P; co.push(e); }
@@ -2075,7 +2080,7 @@ stage('lesson', {
     // rolling cut open the caravan now, weeks later, at the same place and hour). Every shot of the boy's tries is from one side of
     // the line, and the hand-overs are eased, not cut. It ends without a word: the boy laughs, remembers, and goes for the water.
     // All lines are drafts.
-    G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(-3.1, -50.3), Math.atan2(-1.5, -2.1)], corin: null, quiet: true }); G.freezeAI = true; take(); ui.letterbox(true);
+    G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(0.95, -51.4), -0.03], corin: null, quiet: true }); G.freezeAI = true; take(); ui.letterbox(true);
     L.front.camp({ grave: true }); camp(d, 'night'); // (the men still asleep at their doors, the lookout at his stones, one up early by the cook's fire)
     const lz = (c) => c.pos.z - FRONT.z, WELL = [-1.5, -45.5];
     const giveS = () => { G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; cam.behind(null, 0.9); P.controlEnabled = true; }; // (eased: a hand-over in this scene never jumps)
@@ -2090,7 +2095,7 @@ stage('lesson', {
 
     // One held wide: the well, the palms and the grave behind it, and him coming from it.
     cam.hold(fr3(6.4, 2.1, -40.0), fr3(-2.0, 0.9, -49.0), { lens: 0.8 }); ui.fade(0, 3.0); await d.wait(3.4);
-    P.lookP = 0; await strollPath(d, [[-3.1, -50.3], [0.4, -48.9], [2.15, -46.6], [0.75, -44.4]].map(([x, z]) => fr(x, z)), 1.4, 12); // (one curve round the well's east side, outside the bucket by it at (0.9, -46.8) and inside the waterskins' tripod)
+    P.lookP = 0; await strollPath(d, [[0.95, -51.4], [0.75, -44.4]].map(([x, z]) => fr(x, z)), 1.4, 12); // (owner, 8 Dec 2026: straight to the well's east side from past the grave; the bucket he walked round is gone)
     const dw = [0.75 - WELL[0], -44.4 - WELL[1]], dl = Math.hypot(...dw), wu = dw[0] / dl, wv = dw[1] / dl; // out from the well toward where he stands
     await turnTo(d, P, Math.atan2(-wu, -wv), 0.5);
     // he lays them down: close and low, cut as he bends
@@ -2107,8 +2112,10 @@ stage('lesson', {
     await stroll(d, ...fr(1.0, -42.75), 1.2, 3); await turnTo(d, P, PI / 2 + 0.15, 0.6);
     // over his shoulder, east, as the boy comes in from the tents (upright: from further north, so he is the edge of a narrow frame
     // and the boy's line is clear of him; straight behind, his back stood over the boy all the way in)
-    if (tall) cam.hold(fr3(-1.6, 2.0, -40.0), fr3(5.0, 0.95, -44.6), { lens: 1.05 });
-    else cam.hold(fr3(-0.7, 1.75, -42.1), fr3(4.6, 1.0, -44.5), { lens: 0.75 });
+    // (owner, 8 Dec 2026: over his shoulder, his back hid the boy.) Side on from the north, the well and the palms behind them: the
+    // boy walks into the frame and stops, and the two of them look at each other across it.
+    G.beat = 'boy'; if (tall) cam.hold(fr3(3.2, 1.6, -33.4), fr3(3.1, 1.0, -43.8), { lens: 0.95 });
+    else cam.hold(fr3(2.8, 1.45, -36.4), fr3(2.6, 1.0, -43.8), { lens: 0.8 });
     lad.go(...fr(6.2, -44.6), 1.3); await d.until(() => !lad.to); lad.watch = P; await d.wait(0.6); // he sees him there, and slows
     lad.watch = null; lad.go(...fr(4.0, -44.6), 0.8, -PI / 2); await d.until(() => !lad.to); await d.wait(0.4);
     lad.lookP = 0.35; lad.lookY = 0.12; await d.wait(1.8); // and what is by the well: his brother's
@@ -2169,7 +2176,7 @@ stage('lesson', {
     };
     cam.hold(MSH[0], MSH[1], { lens: 0.8 }); H.place(...HM, PI); H.face = H.angleTo(P); H.home = [...HM]; G.beat = 'why';
     // he takes the mark and the boy the watcher's spot, and on the way he says what the move is for (one line, going by: owner, 7 Dec 2026)
-    await Promise.all([stroll(d, ...MK, 1.6, 4), runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }), d.wait(0.3).then(() => pass(d, ME, 'Keep him in front of you. When his arm goes back, move.'))]);
+    await Promise.all([stroll(d, ...MK, 1.6, 4), runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }), d.wait(0.3).then(() => pass(d, ME, "If you're facing a man with a javelin, keep him in front of you. When his arm goes back, move."))]);
     Co.setMode('idle'); await turnTo(d, P, P.angleTo(H), 0.5); await d.wait(0.3);
     G.quiet = false; H.hold = false;
     const THROW = TYPES.drill.moves[1];
@@ -2260,12 +2267,9 @@ stage('lesson', {
     { const sh = [1, -1].map((k) => ots(Co, P, 1.3, 1.55, k)), far = (c) => Math.hypot(c[0][0] - H.pos.x, c[0][2] - H.pos.z) + Math.hypot((c[0][0] + Co.pos.x) / 2 - H.pos.x, (c[0][2] + Co.pos.z) / 2 - H.pos.z);
       cam.hold(...sh.sort((p, q) => far(q) - far(p))[0], { lens: 0.85 }); } // (over whichever of the boy's shoulders Hale isn't standing at)
     // the corporal has seen it, and gives him something to do (owner, 7 Dec 2026: the lesson ends the day; the sword lessons are after the caravan, at first light before the tracks north)
-    await d.wait(0.5); G.beat = 'nod'; await pass(d, ME, "That's enough for the day. Go fetch the water."); await d.wait(0.4);
-    // the boy goes back down for his bucket, and leaves him standing on the pan
-    Co.setMode('cine'); runTo(d, Co, ...fr(2.6, -33.4), 1.4, 14).catch(() => {});
-    { const [cx, cz] = fr(1.8, -40.5), dx = cx - P.pos.x, dz = cz - P.pos.z, l = Math.hypot(dx, dz), ux2 = dx / l, uz2 = dz / l;
-      cam.hold([P.pos.x - ux2 * 4.6 + uz2 * 1.2, L.height(P.pos.x, P.pos.z) + 2.1, P.pos.z - uz2 * 4.6 - ux2 * 1.2], fr3(1.8, 0.9, -40.5), { lens: 0.75 }); }
-    G.beat = 'down'; await d.wait(2.6); ui.fade(1, 2.2); await d.wait(2.5);
+    // (owner, 8 Dec 2026: he looks at the boy as he says it, and it fades right after; the boy going down for his bucket is cut)
+    await turnTo(d, P, P.angleTo(Co), 0.5); await d.wait(0.3); G.beat = 'nod'; await pass(d, ME, "That's enough for the day. Go fetch the water.");
+    G.beat = 'down'; ui.fade(1, 1.8); await d.wait(2.2);
   },
 });
 
@@ -2366,10 +2370,21 @@ stage('caravan', {
         ['Sergeant', "Hale, Brann, Wren, and the boy. Find the caravan and come back and tell me. Don't go chasing anything into the deep desert. ...And get them home."], // (draft: the order he dies repeating, planted as an ordinary one)
       ]);
       await d.wait(0.6); ui.fade(1, 1.4); await d.wait(1.6); ui.hideDialogue();
-      await d.chronicle('The old road', ['<em>A day out past the beacon.</em>'], TAP); ui.chronClose(); wash(); // the wash has its own music from here
+      // ---- the first evening out (owner, 8 Dec 2026: instead of a card saying "a day out past the beacon", time passing is
+      // shown). On the frontier, not at the wash (shot on the wash's own plain it read as a montage of the place they reach next):
+      // north out of the basin at dusk, the beacon's butte on the skyline behind them. Side on and low on a long lens, the five
+      // walk across the frame away from the Watch, letterboxed; the camera drifts with them. Then dark, and the next day at the wash.
+      wash(); // the wash has its own music from here
+      { const A = [-16.5, 52], B = [-16.5, 76]; // along the crest of the dune west of the basin's north way, against the sky; the camera down in the valley
+        G.resetWorld({ site: 'front', sky: 'dusk', look: 'corporal', player: [...fr(...A), 0], corin: null, quiet: true });
+        const E = squad(); P.unbound = true; for (const a of G.allies) a.unbound = true; // (the crest is off the walkable ground)
+        take(); ui.letterbox(true); G.freezeAI = false; G.beat = 'sunset';
+        P.walk = { x: FRONT.x + B[0], z: FRONT.z + B[1], sp: 1.5 };
+        cam.pan(fr3(0.5, 2.2, 61), fr3(A[0], 1.1, 57.5), fr3(A[0], 1.1, 66), 12, { lens: 0.6, ease: 'linear' }); // (planted where the crest is clear of rocks from the valley, about z 57 to 66, and turning slowly with them)
+        ui.fade(0, 2.2); await d.wait(9.5); ui.fade(1, 2.0); await d.wait(2.3); P.walk = null; P.unbound = false; ui.letterbox(false); }
 
-      // ---- the old road, and down into the wash
-      G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null });
+      // ---- the old road, the next day, and down into the wash
+      G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null }); G.beat = 'road';
       S = squad(); G.maxAtk = 2; // each already in his place, so they set off as he does instead of running out to it
       take(); G.freezeAI = false; P.walk = { x: WASH.x + 0.5, z: WASH.z - 55, sp: 2.2 }; // they walk in; the camera watches them come
       cam.shot(wa3(4.2, 1.5, -46.5), wa3(0.4, 1.3, -61)); cam.shot(wa3(3.6, 1.7, -46.0), wa3(0.4, 1.4, -57), 7); ui.fade(0, 1.6); // out in front of them, as they come up the track

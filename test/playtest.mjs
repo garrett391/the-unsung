@@ -243,6 +243,7 @@ if (at('lesson')) { // the first lesson
   // the next sunrise: he brings the buckler from the grave to the well and the boy finds it; they walk out past the stakes in play,
   // Hale and Brann are waiting on the pan and nod to each other; then the javelin drill on the pan (the bot does each move), and the boy remembers
   await play(60, { tap: true, until: "G.extras.some(e=>e.type.name==='HALE')" }); log('sunrise', await play(60, { until: "G.beat==='lay'" })); await play(0.9); await page.waitForTimeout(2500); await shot('0z7-lays-it-down');
+  await play(60, { until: "G.beat==='boy'" }); await play(5.5); await shot('0z7-0-the-boy-comes');
   await play(60, { until: "(G.ui._full||'').includes('promised')" }); await play(0.8); await shot('0z7a-promised');
   await play(60, { until: "(G.ui._full||'').includes('teach me javelins')" }); await play(0.8); await shot('0z7b-javelins');
   await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0z7c-out');
@@ -256,7 +257,7 @@ if (at('lesson')) { // the first lesson
   log('thrown back', await play(60, { act: D.parry, until: "G.cinematic" })); await play(60, { until: "G.stuck.length>0||" + free }); await play(0.3); await shot('0z10b-corin-knocks-it-down');
   await play(60, { tap: true, until: free });
   log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyS = false; }); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
-  await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(1.2); await shot('0z12b-enough'); await play(60, { until: "G.beat==='down'" }); await play(1.5); await shot('0z13-goes-down'); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
+  await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(1.2); await shot('0z12b-enough'); await play(60, { until: "G.beat==='down'" }); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
 await stopAt('lesson');
@@ -268,7 +269,8 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(30, { tap: true, until: dtxt('/It was his/') }); await play(1.0); await shot('1b-the-stripe');
   await play(30, { tap: true, until: dtxt("/brother's/") }); await play(1.0); await shot('1c-corin');
   await play(30, { tap: true, until: dtxt('/getting used/') }); await play(1.0); await shot('1c2-corporal');
-  log('the old road', await play(90, { tap: true, until: "G.level.site==='wash'" })); await play(2.6); await page.waitForTimeout(1500); await shot('1d-the-old-road');
+  await play(60, { until: "G.beat==='sunset'" }); await play(1.5); await page.waitForTimeout(1500); await shot('1c3-the-evening'); await play(3.5); await shot('1c3b-the-evening'); await play(3.5); await shot('1c3c-the-evening');
+  log('the old road', await play(90, { until: "G.beat==='road'" })); await play(2.6); await page.waitForTimeout(1500); await shot('1d-the-old-road');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1e-sets-out');
   log('the wash', await walkW([[0.5, -52], [0.3, -40], [-2.5, -26], [-1.2, -14], [3.5, -4], [6.5, 3]], "G.cinematic")); await play(20, { until: "G.cinematic" }); await play(1.6); await shot('1f-the-caravan');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1f2-the-caravan');
