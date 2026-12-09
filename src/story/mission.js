@@ -2375,13 +2375,18 @@ stage('caravan', {
       // north out of the basin at dusk, the beacon's butte on the skyline behind them. Side on and low on a long lens, the five
       // walk across the frame away from the Watch, letterboxed; the camera drifts with them. Then dark, and the next day at the wash.
       wash(); // the wash has its own music from here
-      { const A = [-16.5, 52], B = [-16.5, 76]; // along the crest of the dune west of the basin's north way, against the sky; the camera down in the valley
+      { const A = [-16.5, 53], B = [-16.5, 84]; // along the crest of the dune west of the basin's north way, against the sky; the camera down in the valley
         G.resetWorld({ site: 'front', sky: 'dusk', look: 'corporal', player: [...fr(...A), 0], corin: null, quiet: true });
-        const E = squad(); P.unbound = true; for (const a of G.allies) a.unbound = true; // (the crest is off the walkable ground)
+        const E = squad(); P.unbound = true; P.walk = { x: FRONT.x + B[0], z: FRONT.z + B[1], sp: 1.5 };
+        // A close file, not open order (left to themselves they strung out over 8 m and came into the frame one at a time): each
+        // keeps a place a little behind the one before, Corin at his shoulder on the camera's side so he is never hidden.
+        const file = [[E.corin, 0.9, -1.1], [E.brann, -0.6, -2.0], [E.hale, 0.6, -3.3], [E.wren, -0.3, -4.5]];
+        for (const [a, x, z] of file) { a.unbound = true; a.mode = 'cine'; a.gait = 2.4; a.place(P.pos.x + x, P.pos.z + z, 0); }
+        const keep = d.every(() => { for (const [a, x, z] of file) { a.face = 0; a.vel.set((P.pos.x + x - a.pos.x) * 2.5 + P.vel.x, 0, (P.pos.z + z - a.pos.z) * 2.5 + P.vel.z); } });
         take(); ui.letterbox(true); G.freezeAI = false; G.beat = 'sunset';
-        P.walk = { x: FRONT.x + B[0], z: FRONT.z + B[1], sp: 1.5 };
-        cam.pan(fr3(0.5, 2.2, 61), fr3(A[0], 1.1, 57.5), fr3(A[0], 1.1, 66), 12, { lens: 0.6, ease: 'linear' }); // (planted where the crest is clear of rocks from the valley, about z 57 to 66, and turning slowly with them)
-        ui.fade(0, 2.2); await d.wait(9.5); ui.fade(1, 2.0); await d.wait(2.3); P.walk = null; P.unbound = false; ui.letterbox(false); }
+        // the camera travels with them along the valley floor, low on a long lens, so they hold the frame and the crest slides by
+        cam.shot(fr3(0.5, 2.0, 52), fr3(A[0], 1.1, 51.5)); cam.shot(fr3(0.5, 2.0, 69), fr3(A[0], 1.1, 68.5), 12, { lens: 0.62, ease: 'linear' });
+        ui.fade(0, 2.2); await d.wait(9.5); ui.fade(1, 2.0); await d.wait(2.3); keep(); P.walk = null; P.unbound = false; ui.letterbox(false); }
 
       // ---- the old road, the next day, and down into the wash
       G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null }); G.beat = 'road';

@@ -609,7 +609,7 @@ export function buildLevel() {
   // far silhouettes
   const mFar = toon(0x2a2a40), farW = [], farF = [], farS = [], farH = []; // (farF, farS: those that would stand in or over the frontier, or the wash)
   for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2 + R(0, 0.3), d = R(170, 250), h = R(18, 46), rt = R(14, 30), rb = R(26, 44), ry = R(0, 3), x = Math.sin(a) * d, z = Math.cos(a) * d;
-    if (Math.hypot(x - WAY.x, z - WAY.z) > rb + 64) { const m = add(new T.CylinderGeometry(rt, rb, h, 7), mFar, x, h / 2 - 3, z, ry); m.castShadow = false; if (Math.hypot(x - FORE.x, z - FORE.z) < rb + 110) farW.push(m); if (Math.hypot(x - FRONT.x, z - FRONT.z) < rb + 190) farF.push(m); if (Math.hypot(x - WASH.x, z - WASH.z) < rb + 190) farS.push(m); if (Math.hypot(x - HOLLOW.x, z - HOLLOW.z) < rb + 190) farH.push(m); } } // none on top of the waystation; those that would loom over the forecourt are hidden while the game is there
+    if (Math.hypot(x - WAY.x, z - WAY.z) > rb + 64) { const m = add(new T.CylinderGeometry(rt, rb, h, 7), mFar, x, h / 2 - 3, z, ry); m.castShadow = false; if (Math.hypot(x - FORE.x, z - FORE.z) < rb + 110) farW.push(m); if (Math.hypot(x - FRONT.x, z - FRONT.z) < rb + 400) farF.push(m); if (Math.hypot(x - WASH.x, z - WASH.z) < rb + 190) farS.push(m); if (Math.hypot(x - HOLLOW.x, z - HOLLOW.z) < rb + 190) farH.push(m); } } // none on top of the waystation; those that would loom over the forecourt are hidden while the game is there
 
   // sky, stars, moon
   const sg = new T.SphereGeometry(700, 24, 14); sg.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(sg.attributes.position.count * 3), 3));
