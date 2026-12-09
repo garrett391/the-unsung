@@ -53,7 +53,9 @@ export class Ally extends Char {
   slotAt(h) { const P_ = G.player; return [P_.pos.x - Math.cos(h) * this.slot[0] - Math.sin(h) * this.slot[1], P_.pos.z + Math.sin(h) * this.slot[0] - Math.cos(h) * this.slot[1]]; }
   // Put him in that place, facing that way, before they set out (owner, 24 Nov 2026: started in a knot round the corporal, the
   // whole squad ran out to its places as the march began, crossing each other's paths). The captain must be placed first.
-  fallIn(h = G.player.face) { const [x, z] = this.slotAt(h); this.place(x, z, h); this.hd = h; this.tailing = false; this.animate(0, G.time); }
+  // lag: that many metres short of it and already walking (owner, 8 Dec 2026: set out from a standstill, the squad stood a beat
+  // and then all stepped off at once, in step, like a drill), so each comes up into his place in his own time.
+  fallIn(h = G.player.face, lag = 0) { const [x, z] = this.slotAt(h); this.place(x - Math.sin(h) * lag, z - Math.cos(h) * lag, h); this.hd = h; this.tailing = lag > 0; if (lag) this.vel.set(Math.sin(h) * 2.1, 0, Math.cos(h) * 2.1); this.animate(0, G.time); }
   rally() { if (!this.out) return; this.out = false; this.hp = this.maxHp * 0.6; this.set('loco'); this.stop(0.6); this.cd = 1.5; }
   takeHit(a, from) {
     const dir = tmpA.subVectors(this.pos, from.pos).setY(0).normalize(), hp = new T.Vector3().copy(this.pos).addScaledVector(dir, -0.4).setY(this.pos.y + 1.05);
@@ -119,9 +121,9 @@ export class Ally extends Char {
           const h = this.soldier && !this.post ? this.hd : P_.face;
           const [tx, tz] = this.post || this.slotAt(h);
           const dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz);
-          if (this.slack == null) this.slack = rnd(2.0, 3.4);
+          if (this.slack == null) this.slack = rnd(2.0, 3.4); if (this.pace == null) this.pace = rnd(0.92, 1.08); // (pace: each walks a little quicker or slower than the next)
           let sp;
-          if (this.soldier && !this.post) { this.tailing = this.tailing ? d > 0.7 : d > this.slack; sp = !this.tailing ? 0 : d > 8 ? 6.2 : Math.min(Math.max(2.0, pv * 1.08 + 0.3), d * 1.6); }
+          if (this.soldier && !this.post) { this.tailing = this.tailing ? d > 0.7 : d > this.slack; sp = !this.tailing ? 0 : d > 8 ? 6.2 : Math.min(Math.max(2.0, pv * 1.08 + 0.3) * this.pace, d * 1.6); }
           else sp = d > 1 ? Math.min(this.post && this.postSp ? this.postSp : 6.2, d * 2.2) : 0; // postSp: walk to the post (looking about a place), don't run
           if (sp > 0 && this.soldier) this.head(tx, tz, sp, dt, f);
           else { if (d > 1 && sp > 0) this.turnTo(Math.atan2(dx, dz), 8, dt); else if (this.post && this.post[2] != null) this.turnTo(this.post[2], 4, dt); else if (this.soldier) this.turnTo(this.hd, 2.5, dt); this.vel.x = damp(this.vel.x, f.x * sp, 6, dt); this.vel.z = damp(this.vel.z, f.z * sp, 6, dt); }
