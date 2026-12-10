@@ -2070,7 +2070,6 @@ stage('lesson', {
   async run(d) {
     const P = G.player, L = G.level, tall = innerWidth < innerHeight; ui.fade(1, 0);
     const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); L.marker(null); ui.hideDialogue(); };
-    const turnHead = (e, to, dur = 0.5, p = e.lookP) => { const y0 = e.lookY, p0 = e.lookP, y1 = to == null ? 0 : clamp(wrap(e.angleTo(to) - e.face), -1.1, 1.1); return d.tween(dur, (u) => { const k = u * u * (3 - 2 * u); e.lookY = lerp(y0, y1, k); e.lookP = lerp(p0, p, k); }).catch(() => {}); }; // (an Extra's head is applied as set: tween it)
 
     // ---- the next sunrise (owner, 28 Nov 2026: the player learns by teaching Corin. Restaged 6 Dec 2026, when it jumped from the
     // crest into a drill, and again 10 Dec 2026, for its joins.) No card: from black, the wind, and the well before the sun is up. He
@@ -2194,9 +2193,17 @@ stage('lesson', {
     // then from behind the two of them, low between their shoulders: Hale and Brann facing the camera, so the look between them reads
     cam.hold(tall ? fr3(1.2, 1.7, -30.2) : fr3(1.2, 1.7, -29.0), fr3(1.25, 1.3, -23.45), { lens: tall ? 0.95 : 0.85 }); await d.wait(0.6); // (the two of them wide apart at the frame's edges, Hale and Brann between)
     await pass(d, ME, 'He wants to learn javelins.');
-    hl.watch = null; bn.watch = null; await Promise.all([turnHead(hl, bn, 0.7), turnHead(bn, hl, 0.7)]); await d.wait(0.9); // they look at each other: they know what killed his brother
-    await Promise.all([turnHead(hl, bn, 0.35, 0.3), d.wait(0.25).then(() => turnHead(bn, hl, 0.35, 0.3))]); await Promise.all([turnHead(hl, bn, 0.35, 0), d.wait(0.25).then(() => turnHead(bn, hl, 0.35, 0))]); // a nod each
-    await d.wait(0.4); await Promise.all([turnHead(hl, null, 0.5), turnHead(bn, null, 0.5)]); await d.wait(0.2);
+    // They look at each other: they know what killed his brother. (Owner, 10 Dec 2026: turning only their heads, a quarter turn
+    // each, it looked odd.) Each comes most of the way round to the other, stepping (`faceTo`), and the head takes the rest; the
+    // head is set against what the turn is still owed (`headY`, which leads it), so it never swings past him.
+    hl.watch = null; bn.watch = null;
+    const eyeK = { v: 0 }, f0h = hl.face, f0b = bn.face;
+    const eyeOn = d.every(() => { for (const [e, o] of [[hl, bn], [bn, hl]]) e.lookY = eyeK.v * (clamp(wrap(e.angleTo(o) - e.face), -1.1, 1.1) - e.headY); });
+    hl.faceTo = wrap(f0h + wrap(hl.angleTo(bn) - f0h) * 0.6); await d.wait(0.15); bn.faceTo = wrap(f0b + wrap(bn.angleTo(hl) - f0b) * 0.6);
+    await d.tween(0.6, (u) => { eyeK.v = u * u * (3 - 2 * u); }); await d.wait(0.9);
+    const nod = (e) => d.tween(0.7, (u) => { e.lookP = 0.3 * Math.sin(PI * u); }); // a nod each
+    await Promise.all([nod(hl), d.wait(0.25).then(() => nod(bn))]);
+    await d.wait(0.3); hl.faceTo = f0h; bn.faceTo = f0b; await d.tween(0.6, (u) => { eyeK.v = 1 - u * u * (3 - 2 * u); }); eyeOn(); hl.lookY = 0; bn.lookY = 0; await d.wait(0.3);
 
     // ---- on the pan. The two who will be partners swap for the drill's figures behind the cut (the same looks, standing where they stood).
     const HM = fr(4.6, -19.0), MK = fr(2.2, -26.6);
@@ -2214,12 +2221,25 @@ stage('lesson', {
       await Promise.all([strollPath(d, [[P.pos.x, P.pos.z], [mx + ox, mz + oz], pd], 2.0, 6), runTo(d, Co, mx - ox, mz - oz, 2.2, 3).then(() => runTo(d, Co, ...cd, 2.2, 3))]);
       Co.face = Co.angleTo(H); await pivot(boy ? P.angleTo(Co) : P.angleTo(H), 0.4); look(boy ? Co : null); // (watching the boy's go, he keeps his eyes on him)
     };
-    cam.hold(MSH[0], MSH[1], { lens: 0.8 }); G.beat = 'why'; // (cut on it: Hale walks out past them to his mark, and Brann off to the side to watch)
-    march(d, H, ...HM, 2.3).catch(() => {}); bn.go(...fr(-1.8, -27.4), 1.4, PI - 0.4); { const t1 = G.time; d.until(() => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.45 || G.time - t1 > 8).then(() => { H.vel.set(0, 0, 0); H.face = H.angleTo(P); }, () => {}); }
-    // he takes the mark and the boy the watcher's spot, and on the way he says what the move is for (one line, going by: owner, 7 Dec 2026)
-    await Promise.all([stroll(d, ...MK, 1.6, 4), runTo(d, Co, ...WAIT, 2.0, 5).then(() => { Co.face = Co.angleTo(H); }), d.wait(0.3).then(() => pass(d, ME, "If you're facing a man with a javelin, keep him in front of you. When his arm goes back, move."))]);
-    { const t1 = G.time; await d.until(() => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.45 || G.time - t1 > 6); } H.vel.set(0, 0, 0); H.face = H.angleTo(P); H.home = [...HM];
-    Co.setMode('idle'); await pivot(P.angleTo(H), 0.5); await d.wait(0.3);
+    // Cut on it: Hale walks out to his mark toward the lens, and turns round on it; the camera is over his shoulder there, at the
+    // man taking his mark and the boy taking his, both of them coming round to face him. (Owner, 10 Dec 2026: from behind the two of
+    // them, Hale walked away from the lens all through the line, his back to us until he got there.) The camera is on the boy's side
+    // of the line, so Hale's back never covers him. Brann goes off to the side to watch.
+    { const l = Math.hypot(HM[0] - MK[0], HM[1] - MK[1]), ux = (HM[0] - MK[0]) / l, uz = (HM[1] - MK[1]) / l, cx = HM[0] + ux * 2.7 - uz * MS * 0.7, cz = HM[1] + uz * 2.7 + ux * MS * 0.7;
+      cam.hold([cx, L.height(cx, cz) + 1.75, cz], [MK[0], L.height(...MK) + 1.1, MK[1]], { lens: tall ? 1.05 : 0.8 }); }
+    G.beat = 'why';
+    const toHM = (c) => Math.atan2(HM[0] - c.pos.x, HM[1] - c.pos.z), toMK = (c) => Math.atan2(MK[0] - c.pos.x, MK[1] - c.pos.z);
+    const onMark = march(d, H, ...HM, 2.3).catch(() => {}); bn.go(...fr(-1.8, -27.4), 1.4, PI - 0.4);
+    const hTurn = onMark.then(async () => { H.vel.set(0, 0, 0); H.stepRound = true; await turnTo(d, H, toMK(H), 0.8); H.stepRound = false; });
+    await Promise.all([
+      stroll(d, ...MK, 1.6, 4).then(() => onMark).then(() => pivot(toHM(P), 0.6)),
+      runTo(d, Co, ...WAIT, 2.0, 5).then(async () => { Co.stepRound = true; await turnTo(d, Co, toHM(Co), 0.5); Co.stepRound = false; }),
+      onMark.then(() => d.wait(0.5))]);
+    // he says what the move is for to the boy, half turned to him, his eyes on him (one line, going by: owner, 7 Dec 2026)
+    { const a = toHM(P), off = wrap(P.angleTo(Co) - a); await pivot(wrap(a + off * 0.45), 0.5); P.lookY = clamp(wrap(P.angleTo(Co) - P.face), -0.9, 0.9); }
+    await pass(d, ME, "If you're facing a man with a javelin, keep him in front of you. When his arm goes back, move.");
+    P.lookY = 0; await Promise.all([hTurn, pivot(toHM(P), 0.5)]); H.vel.set(0, 0, 0); H.home = [...HM];
+    Co.setMode('idle'); await d.wait(0.3);
     G.quiet = false; H.hold = false;
     const THROW = TYPES.drill.moves[1];
     let hold = true, gap = 3.0, next = 0, wait = () => false;
@@ -2267,7 +2287,7 @@ stage('lesson', {
     const offP = G.on((k, e) => { if (k === 'javParried') parried = true; else if (k === 'throwback' && parried) thrown = true; });
     const H2 = 'Now pick it up and throw it back: {t}';
     const pHint = d.every(() => { if (parried && !thrown && ui._hint !== H2) ui.hint(H2); });
-    await teach(d, 'PARRY', 'Show Corin: knock a javelin down, and throw it back', 'Tap {b} just as it reaches you, to knock it down at your feet', () => thrown && (hold = true));
+    await teach(d, 'PARRY', 'Show Corin: knock a javelin down, and throw it back', 'When it is a step away, press and hold {b} to knock it down at your feet', () => thrown && (hold = true));
     pHint(); hold = true; wait = () => false; await d.until(() => !G.missiles.some((j) => j.friendly && !j.spent)); offP(); await settled(d, 1.2);
     // Corin's go (owner, 28 Nov 2026: he used to pass on this one, which read as the lesson being skipped): he knocks one down, and that is all he is asked
     // (owner, 7 Dec 2026: no talk on this one; he steps up and knocks it down)
@@ -2808,7 +2828,7 @@ stage('tracks', {
       // 1. the riposte: the boy cuts; he turns it and strikes back
       Co.setMode('attack'); give(); P.lock = Co;
       let rip = false; const offR = G.on((k, e) => { if (k === 'spar' && e.kind === 'riposte') rip = true; });
-      await teach(d, 'RIPOSTE', 'Show Corin: turn his cut, and strike back', 'Tap {b} just as his sword lands, then strike ({l}) while he reels', () => rip);
+      await teach(d, 'RIPOSTE', 'Show Corin: turn his cut, and strike back', 'Press and hold {b} as his sword comes down, then strike ({l}) while he reels', () => rip);
       offR(); await settled(d, 1.2);
       // Corin's go: a slow cut at him, and the boy turns it
       await d.wait(1.6); take(); Co.setMode('cine'); Co.stop(0.2); P.lock = null; // (the wait: the move's banner has faded first)

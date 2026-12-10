@@ -164,7 +164,11 @@ export class Enemy extends Char {
     if (t.hurt && this.state !== 'down' && Math.random() < dt * 2.2) drip(tmpB.set(this.pos.x + rnd(-0.12, 0.12), this.pos.y + 1.1 * this.scale, this.pos.z + rnd(-0.12, 0.12)));
     const speed = t.speed + (this.phase2 ? 0.8 : 0);
     if ((G.freezeAI || this.hold) && ['chase', 'circle', 'wind', 'strike', 'recover'].includes(this.state)) // hold: a stage script keeps this one out of the fight for now
-      { brake(8); this.trailOn = false; this.setLoco(4, dt); return; }
+      { brake(8); this.trailOn = false; this.setLoco(4, dt);
+        // stepRound: a script turning him on the spot sets it, so his feet step round with him (as the player's and an Ally's; owner, 10 Dec 2026)
+        this.stepK = damp(this.stepK || 0, this.stepRound ? 1 : 0, this.stepRound ? 10 : 6, dt);
+        if (this.stepK > 0.02) { this.speedN = Math.max(this.speedN, 0.13 * this.stepK); this.phase += dt * 9.5 * this.stepK; }
+        return; }
     if (this.post && (this.state === 'chase' || this.state === 'circle')) { // post: a stage script stands him in a gap ({ z, x0, x1 }). He keeps himself between it and the captain and swings when the captain comes in reach, but does not follow him.
       const o = this.post, tx = clamp(P_.pos.x, o.x0, o.x1) - this.pos.x, tz = o.z - this.pos.z, l = Math.hypot(tx, tz) || 0.001, sp = Math.min(speed * 1.9, l * 5);
       this.turnTo(ang, 7, dt); this.vel.x = damp(this.vel.x, (tx / l) * sp, 8, dt); this.vel.z = damp(this.vel.z, (tz / l) * sp, 8, dt);
