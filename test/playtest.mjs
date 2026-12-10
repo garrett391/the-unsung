@@ -251,7 +251,7 @@ if (at('lesson')) { // the first lesson
   await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('0z7c-out');
   log('past the fire', await walk([[2.4, -38.5], [2.6, -35.2]], "G.cinematic")); await play(1.5); await shot('0z7d-out');
   log('the pan', await walk([[2.8, -32.5], [3.2, -28.5]], "G.cinematic"));
-  await play(60, { until: "(G.ui._full||'').includes('wants to learn')" }); await play(0.8); await shot('0z7e-he-wants'); await play(2.6); await shot('0z7f-they-look');
+  await play(60, { until: "(G.ui._full||'').includes('wants to learn')" }); await play(0.8); await shot('0z7e-he-wants'); await play(3.6); await shot('0z7f-they-look');
   await play(60, { until: "G.beat==='why'" }); await play(1.5); await shot('0z7g-why');
   await play(60, { until: "G.player.controlEnabled&&G.enemies.length>0" }); await play(0.6); await page.waitForTimeout(1500); await shot('0z8-the-pan');
   const free = "G.player.controlEnabled&&!G.cinematic"; // (the banter of the drill goes by itself: the bot waits for each of Corin's goes to end)
