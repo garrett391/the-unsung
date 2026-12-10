@@ -206,6 +206,8 @@ export class Player extends Char {
       else if (mag > 0.05) d = this.turnTo(Math.atan2(sd.x, sd.z), 13, dt);
       this.turnLean = damp(this.turnLean, this.lock ? 0 : clamp(-d * 0.45, -0.3, 0.3) * Math.min(1, this.speedN), 9, dt);
       this.setLoco(RUN, dt);
+      // stepRound: a script turning him on the spot sets it, so his feet step round with him instead of the body swivelling on still legs (as an Ally's; owner, 10 Dec 2026)
+      this.stepK = damp(this.stepK || 0, this.stepRound && !this.controlEnabled ? 1 : 0, this.stepRound ? 10 : 6, dt); if (this.stepK > 0.02) { this.speedN = Math.max(this.speedN, 0.13 * this.stepK); this.phase += dt * 9.5 * this.stepK; }
       this.runT = this.speedN > 0.9 && !this.lock && !blockHeld ? this.runT + dt : 0;
       this.guard = damp(this.guard, this.lock || blockHeld || near ? 1 : 0, 7, dt); this.blockW = damp(this.blockW, blockHeld ? 1 : 0, 24, dt);
       if (this.speedN > 0.75 && Math.sin(this.phase) * Math.sin(this.phase - dt * 11) < 0) FX.dust.emit(this.pos, 1, 0.5, 0xb8a37c, 0.35, { flat: 1, grav: -1.2, up: 0.3 });
