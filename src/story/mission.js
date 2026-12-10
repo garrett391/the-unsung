@@ -2225,8 +2225,11 @@ stage('lesson', {
     // man taking his mark and the boy taking his, both of them coming round to face him. (Owner, 10 Dec 2026: from behind the two of
     // them, Hale walked away from the lens all through the line, his back to us until he got there.) The camera is on the boy's side
     // of the line, so Hale's back never covers him. Brann goes off to the side to watch.
-    { const l = Math.hypot(HM[0] - MK[0], HM[1] - MK[1]), ux = (HM[0] - MK[0]) / l, uz = (HM[1] - MK[1]) / l, cx = HM[0] + ux * 2.7 - uz * MS * 0.7, cz = HM[1] + uz * 2.7 + ux * MS * 0.7;
-      cam.hold([cx, L.height(cx, cz) + 1.75, cz], [MK[0], L.height(...MK) + 1.1, MK[1]], { lens: tall ? 1.05 : 0.8 }); }
+    // (well out to the side: 0.7 m off his line, he stood in the middle of the frame and hid the man; upright, a little nearer the
+    // line, so his shoulder is still at the frame's edge)
+    { const l = Math.hypot(HM[0] - MK[0], HM[1] - MK[1]), ux = (HM[0] - MK[0]) / l, uz = (HM[1] - MK[1]) / l, bk = tall ? 2.9 : 2.4, sd = tall ? 1.05 : 1.5;
+      const cx = HM[0] + ux * bk - uz * MS * sd, cz = HM[1] + uz * bk + ux * MS * sd, ax = (MK[0] + WAIT[0]) / 2, az = (MK[1] + WAIT[1]) / 2;
+      cam.hold([cx, L.height(cx, cz) + 1.85, cz], [ax, L.height(ax, az) + 1.1, az], { lens: tall ? 1.1 : 0.8 }); }
     G.beat = 'why';
     const toHM = (c) => Math.atan2(HM[0] - c.pos.x, HM[1] - c.pos.z), toMK = (c) => Math.atan2(MK[0] - c.pos.x, MK[1] - c.pos.z);
     const onMark = march(d, H, ...HM, 2.3).catch(() => {}); bn.go(...fr(-1.8, -27.4), 1.4, PI - 0.4);
