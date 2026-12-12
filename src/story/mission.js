@@ -1867,7 +1867,7 @@ const ots = (a, b, ha = 1.7, hb = 1.5, side = 1) => { // (side -1: over the othe
 // Each is a group made in its own frame; G.prop puts it in the world until the next resetWorld.
 const KMAT = {}, km = (c) => KMAT[c] || (KMAT[c] = new T.MeshToonMaterial({ color: c }));
 // The corporal's buckler and a short sword: copies of the boy's own (LOOKS.lad, on G.corin, who is out of sight in these scenes or
-// already wearing it), so that what he picks up at the well is what he carries from then on. The buckler's face is along +z, its
+// already wearing it), so that what lies on the grave is what the boy carries from then on. The buckler's face is along +z, its
 // top up (so lookAt turns the face to a point); the sword's point is along +y from the grip.
 const copyOf = (src, rx, basis) => { const C = G.corin; if (C.lookName !== 'lad') C.wear('lad', BOY_SCALE); const g = new T.Group(), inner = new T.Group();
   for (const ch of src(C.rig).children) if (ch.isMesh) { const m = ch.clone(); m.castShadow = true; inner.add(m); }
@@ -1876,31 +1876,11 @@ const buckler = () => copyOf((r) => r.J.shield, 0, [new T.Vector3(0, 0, 1), new 
 const shortSword = () => copyOf((r) => r.wTip.parent, -PI / 2); // (in his hand the blade runs along z)
 // The corporal's sword, lying along the top of his grave's mound, hilt at the foot and point to the cairn. It is the same short
 // sword the boy carries from then on (owner, 6 Dec 2026: the grave's sword looked unlike the one picked up a scene later, and
-// went into the dirt): he takes it, with the buckler, to the well the next sunrise.
+// went into the dirt): the boy has it, with the buckler, on the pan the same morning.
 function graveSword() {
   const f = 0.25, c = Math.cos(f), sn = Math.sin(f), lx = 0.42, x = -4.6 + lx * c, z = -52.4 - lx * sn, g = new T.Group(), s = shortSword();
   s.rotation.x = PI / 2; const flat = new T.Group(); flat.rotation.z = PI / 2; flat.add(s); g.add(flat); /* (turned on its flat: it lay on its edge with the guard standing up) */ const [wx, , wz] = fr3(x, 0, z), [mx, , mz] = fr3(-4.6, 0, -52.4);
   g.position.set(wx, Math.max(G.level.height(mx, mz), G.level.height(wx, wz)) + 0.37, wz); g.rotation.y = Math.atan2(-c, sn); return g;
-}
-// The buckler and the short sword laid against the picket's well, out along (wu, wv) from its middle (owner, 6 Dec 2026: they
-// went into its wall and lip). Both are placed from their own measured size against the well's shape in front.js: the stone
-// footing's top 0.12 m up, the wall's outer face running in from r 1.35 at its foot to 1.25 at 0.82, the lip's roll (r 1.25,
-// tube 0.16) at 0.84. The buckler stands on the footing with its top edge leant on the wall; the sword stands on its point on
-// the footing with the blade just under the guard resting on the outside of the lip, its flat to the front.
-function propAtWell(kb, ks, wu, wv, side = 0.45) { // (side: where the sword stands along the well's face from the buckler; + is the left of someone facing the well)
-  const L = G.level, [cx, cz] = fr(-1.5, -45.5), h = L.height(cx, cz), wall = (y) => 1.35 - 0.1 * clamp((y + 0.06) / 0.88, 0, 1), yaw = Math.atan2(wu, wv);
-  const put = (o, r, y, side, q) => { o.quaternion.copy(q); o.position.set(cx + wu * r - wv * side, h + y, cz + wv * r + wu * side); };
-  const box = (o) => { o.position.set(0, 0, 0); o.quaternion.identity(); o.updateMatrixWorld(true); return new T.Box3().setFromObject(o); };
-  const qY = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw), X = new T.Vector3(1, 0, 0);
-  // the buckler: its back's bottom edge on the footing 1.55 out, leant back until its back's top edge meets the wall
-  { const b = box(kb), back = b.min.z, rb = 1.55, foot = 0.12;
-    const tilt = (t) => new T.Quaternion().setFromAxisAngle(X, -t), at = (t, y) => new T.Vector3(0, y, back).applyQuaternion(tilt(t)); // (in the well's radial plane: z out, y up)
-    let lo = 0, hi = 0.8; for (let i = 0; i < 24; i++) { const t = (lo + hi) / 2, p0 = at(t, b.min.y), p1 = at(t, b.max.y), rTop = rb + p1.z - p0.z, yTop = foot + p1.y - p0.y; if (rTop - 0.015 > wall(yTop)) lo = t; else hi = t; }
-    const p = at(hi, b.min.y); put(kb, rb - p.z, foot - p.y, 0, qY.clone().multiply(tilt(hi))); }
-  // the sword, `side` along the well's face: point on the footing, the blade leant on the lip, the hilt standing above it
-  { const b = box(ks), t = 0.22, c = Math.cos(t), sn = Math.sin(t), tr = 1.25 + 0.175 * c, ty = 0.84 + 0.175 * sn, low = (ty - 0.13) / c, up = Math.max(0, b.max.y - low); // (it touches the lip's roll where the roll's edge runs along it; its point on the footing)
-    const q = qY.clone().multiply(new T.Quaternion().setFromAxisAngle(X, PI - t)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), PI / 2)); // (tip down and out; turned on its own length so the flat faces out)
-    put(ks, tr - up * sn, ty + up * c, side, q); }
 }
 // A prop moved, eased, from where it stands to a place that may move as it goes (a hand, a joint): `to(p, q, s)` fills the place
 // each frame. The prop must hang in the scene (its transform is the world's).
@@ -1930,7 +1910,7 @@ stage('picket', {
     // ---- Direction (owner, 4 Dec 2026: the picket was long, clicky and chattering, and didn't mourn; "say more with less").
     // Nobody passes a remark tonight or this morning: the company are people here by what they do (Hale's head follows him in,
     // Brann won't look up, Wren on her knees at her hands). The corporal says four things. He dies on screen, without a word: the
-    // music goes out, there is only the fire, and the men round it get up one at a time.
+    // music goes out, there is only the fire, and the two standing over him bow their heads.
     const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); L.marker(null); ui.hideDialogue(); };
     const give = () => { G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; cam.behind(); P.controlEnabled = true; };
     const sit = (look, x, z, scale, name, kind, turn, seed) => { const e = new Extra(look, ...fr(x, z), toFire(x, z) + turn, { scale, name }); e.unbound = true; e.play(C(0.1, [0, SEAT(scale, kind)]), 0.01); e.live = { k: 0.7, seed }; return e; };
@@ -1948,7 +1928,7 @@ stage('picket', {
     const boy = new Extra(BOY, ...fr(...loc(0.95, 0.25)), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.unbound = true; boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PRESS]), 0.01);
     boy.work = { kind: 'press', t0: G.time - 3 }; boy.lookP = 0.25; // (he has been pressing on the wound since the rock: the same hands as the beacon's)
     const sgt = new Extra(TYPES.sergeant.look, ...fr(...loc(-2.4, 2.1)), 0, { scale: TYPES.sergeant.scale }); sgt.face = sgt.angleTo(corp); sgt.lookP = 0.2;
-    const folk = camp(d, 'night'); // the lookout, and one who can't sleep; no lines tonight
+    camp(d, 'night'); // the lookout, and one who can't sleep; no lines tonight
     const fh = sit({ ...OFF, hair: 0x4a3424 }, 7.96, -37.2, 1.0, 'HALE', 'lean', 0.18, 1.3), fb = sit({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, 8.24, -38.0, 0.96, 'BRANN', 'clasp', -0.22, 4.1);
     fb.lookP = 0.3; // (he doesn't look up)
     const wren = new Extra({ ...OFF, skin: 0xc4926c, hair: 0x2a1c14 }, ...fr(6.5, -40.0), toFire(6.5, -40.0) - 0.5, { scale: 0.98, name: 'WREN' }); // on her knees, apart, at her hands
@@ -2004,40 +1984,35 @@ stage('picket', {
     await d.wait(1.2); boy.work = { kind: 'shake', t0: G.time }; // the boy shoves at him: get up
     await d.wait(3.6); boy.work = null; boy.play(C(0.1, [0, BOWED]), 2.2); turnHead(boy, null, 2.4, 0.5); // and stops, and bows over him, his hands still on the wound
     await d.wait(2.4);
-    // the picket gets up, one man at a time
-    cam.shot(c3(-0.6, -1.2, 2.3), fr3(5.6, 0.4, -38.8), 0, { lens: 0.8 }); cam.shot(c3(-0.6, -1.2, 2.5), fr3(5.6, 0.5, -38.8), 12, { lens: 0.76 }); // from behind the trough, over the two of them, to the fire and the men round it
-    await d.wait(2.4); musicVol(1, 20, true); // it comes back very slowly, under the men getting up, and is still coming in as the night fades
-    // (owner, 6 Dec 2026: those on the log came up through it) one who sits comes forward off his seat as he stands, toward the fire,
-    // and only then turns to the trough
-    const rise = (e, fwd = 0) => { e.lookY = 0; e.watch = null; e.stop(1.1);
-      if (fwd) { const x0 = e.pos.x, z0 = e.pos.z, dx = Math.sin(e.face) * fwd, dz = Math.cos(e.face) * fwd; d.tween(0.9, (u) => { const k = u * u * (3 - 2 * u); e.pos.x = x0 + dx * k; e.pos.z = z0 + dz * k; }).then(() => { e.faceTo = e.angleTo(corp); }, () => {}); }
-      else e.faceTo = e.angleTo(corp);
-      d.wait(1.4).then(() => { e.lookP = 0.35; }, () => {}); };
-    rise(fh, 0.5); await d.wait(1.3); rise(fb, 0.5); await d.wait(1.0); rise(wren); await d.wait(0.9);
-    if (folk.awake) rise(folk.awake, 0.45); if (folk.lookout) { folk.lookout.faceTo = folk.lookout.angleTo(corp); folk.lookout.lookP = 0.35; }
-    sgt.lookP = 0.45; P.lookP = 0.3;
-    { const f0 = L.front.fireK; await d.tween(4.0, (u) => { L.front.fireK = lerp(f0, f0 * 0.45, u); }); } // and the fire is let go down
-    await d.wait(1.2); ui.fade(1, 3.0); await d.wait(3.4); P.lookP = 0; P.noLayer = false; P.state = 'loco'; // "A Brother's Final Watch" runs on into the morning
+    // (owner, 12 Dec 2026: the men getting up off the log one at a time held the scene long after the death.) Only the two who
+    // stand over him: from behind the trough, high, over the boy and his brother, at the two of them facing it with the fire
+    // beyond, the yard hand on his knee and the sergeant behind him bow their heads, the music starts back, and it fades. (From
+    // the corporal's side the yard hand's helm filled the frame; from along the trough they were backs.) Upright, on the two.
+    if (tall) { cam.shot(c3(-0.6, -2.2, 2.1), c3(-1.25, 1.9, 1.15), 0, { lens: 1.06 }); cam.shot(c3(-0.6, -2.0, 2.05), c3(-1.25, 1.9, 1.15), 8, { lens: 1.03 }); }
+    else { cam.shot(c3(-0.4, -2.2, 2.2), c3(-0.3, 1.6, 0.95), 0, { lens: 0.8 }); cam.shot(c3(-0.4, -2.0, 2.15), c3(-0.3, 1.6, 0.97), 8, { lens: 0.77 }); }
+    G.beat = 'bow'; await d.wait(0.6);
+    P.lookP = 0.5; await d.wait(0.5); turnHead(sgt, corp, 1.8, 0.6); musicVol(1, 9, true); // (it is still coming in under the fade, and runs on into the morning)
+    await d.wait(3.0); ui.fade(1, 2.4); await d.wait(2.8); P.lookP = 0; P.noLayer = false; P.state = 'loco'; // "A Brother's Final Watch" runs on into the morning
 
     // ---- the morning: the grave, and the boy gone up the rise
     const GR = (lx, lz) => [-4.6 + lx * Math.cos(0.25) + lz * Math.sin(0.25), -52.4 - lx * Math.sin(0.25) + lz * Math.cos(0.25)]; // the grave's own frame (front.js): along it, and out from its side
     G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(...GR(0.2, 1.45)), PI + 0.25], corin: null, quiet: true }); G.freezeAI = true; take(); ui.letterbox(true);
     L.front.light(true, 0.16); // burnt low on its rock, still smoking
-    // On the grave, his sword, and his buckler against the cairn (owner, 6 Dec 2026). The buckler is gone from it by the next sunrise:
-    // that is where the boy's comes from. The sword goes with it.
+    // On the grave, his sword, and his buckler against the cairn (owner, 6 Dec 2026). The boy has both on the pan, after the crest:
+    // that is where his come from (owner, 12 Dec 2026: the scene of him taking them up was cut for pace; the fade covers it).
     G.prop(graveSword()); { const bk = G.prop(buckler()), [bx, bz] = GR(-1.08, -0.5), [tx, tz] = GR(0.9, -2.6); bk.position.set(...fr3(bx, 0.3, bz)); bk.lookAt(...fr3(tx, 1.9, tz)); }
     const sg = new Extra(TYPES.sergeant.look, ...fr(...GR(-1.25, 1.4)), PI + 0.4, { scale: TYPES.sergeant.scale }); sg.lookP = 0.3;
     // (owner, 16 Nov 2026: he should be some way off, and found.) Out past the stakes, at the top of the rise, sitting, looking north to the beacon.
     const K = [9.0, -12.0], kid = new Extra(BOY, ...fr(...K), 0.17, { scale: BOY_SCALE, name: 'CORIN' }); kid.unbound = true; kid.play(C(0.1, [0, GSEAT(BOY_SCALE, 'hug')]), 0.01); kid.lookP = -0.15; kid.live = { k: 0.5, seed: 6.2 };
     L.front.camp({ grave: true }); camp(d, 'day'); // the camp goes about its morning, and nobody says anything to him
     { const [a, b] = tall ? GR(-0.45, -2.2) : GR(0.5, -2.0), [c, e] = tall ? GR(-0.5, 1.35) : GR(-0.4, 1.2), k = tall ? 1.1 : 0.8; cam.shot(fr3(a, 0.5, b), fr3(c, 1.1, e), 0, { lens: k }); cam.shot(fr3(a, 0.62, b), fr3(c, 1.15, e), 12, { lens: k * 0.95 }); } // (upright: square on and wider, or the sergeant was cut in half) // low, past the cairn and his helm, up at the two of them
-    ui.fade(0, 2.6); await d.wait(4.0);
+    ui.fade(0, 2.6); await d.wait(2.9); // (owner, 12 Dec 2026: the three lines stay; the air round them is cut)
     // (owner, 6 Dec 2026: nothing after the death waits for a tap, as nothing before it does)
-    await pass(d, 'Sergeant', "The boy's yours now."); await d.wait(1.0); await pass(d, ME, "I don't know what I can give him."); await pass(d, 'Sergeant', "He isn't asking for anything.");
+    await pass(d, 'Sergeant', "The boy's yours now."); await d.wait(0.6); await pass(d, ME, "I don't know what I can give him."); await pass(d, 'Sergeant', "He isn't asking for anything.");
     // he doesn't say where: he looks, and we see
-    await d.wait(0.6); sg.lookP = -0.05; sg.faceTo = sg.angleTo(kid); await d.wait(1.4);
+    await d.wait(0.4); sg.lookP = -0.05; sg.faceTo = sg.angleTo(kid); await d.wait(1.2);
     cam.shot(fr3(0.5, 4.2, -46.0), eye(kid, 0.5), 0, { lens: 0.26 }); cam.shot(fr3(0.5, 4.2, -46.0), eye(kid, 0.6), 6, { lens: 0.24 }); // on the long lens, up through the camp to a small figure on the crest
-    await d.wait(5.0);
+    await d.wait(3.6);
     give(); ui.objective('Find Corin'); L.goal(...fr(...K)); // the HUD's pointer after 20 s, as everywhere (friends' note); the beam still waits 40
     { const t0 = G.time; let shown = false; const late = d.every(() => { if (!shown && G.time - t0 > 40) { shown = true; L.marker(...fr(...K)); } });
       await d.until(() => P.dist(kid) < 3.2); late(); }
@@ -2053,45 +2028,50 @@ stage('picket', {
     await pass(d, 'Corin', "I'll do what you tell me. Because he asked.");
     await d.wait(2.0);
     await pass(d, 'Corin', '...He was better than you.'); await d.wait(0.8); await pass(d, ME, 'He was.');
-    await d.wait(3.0);
-    kid.live = null; kid.stop(1.0); await d.wait(1.2); kid.watch = null; kid.faceTo = kid.angleTo(P); await d.wait(0.8); // up, and he looks down at him at last
-    cam.shot(...ots(kid, P, 1.25, 0.9), 0, { lens: 0.85 });
-    await pass(d, 'Corin', "I fetch the water at sunrise. If you want any, be up.");
-    kid.go(...fr(6.0, -24.0), 1.3); { const b = rear(); cam.shot([b[0] - ux * 2.5, b[1] + 0.6, b[2] - uz * 2.5], ahead, 0, { lens: 1.0 }); } // and goes down to the camp, and leaves him sitting there
-    await d.wait(4.5); stopMusic(5); ui.fade(1, 2.4); await d.wait(2.8); P.noLayer = false; P.state = 'loco'; // (his brother's music goes out with the scene: the next sunrise opens on the wind)
+    // (owner, 12 Dec 2026: from here the boy got up, gave him the water line and left him sitting; then a fade, the next sunrise at
+    // the well, the kit laid down and taken up, and the walk out: minutes before anything happened. Now the crest goes straight into
+    // it, on the same held shot: he answers the promise with the first thing he tells him, the boy asks for javelins without taking
+    // his eyes off the beacon, and the man gets up and goes down the rise, and the boy after him. The first lesson opens on the pan.)
+    await d.wait(1.6); P.lookY = clamp(wrap(P.angleTo(kid) - P.face), -0.9, 0.9); P.lookP = 0.15; await d.wait(0.7); // (his head comes round to the boy)
+    await pass(d, ME, "If I'm going to keep you alive, you need to learn to defend yourself.");
+    await d.wait(1.0); await pass(d, 'Corin', '...Then teach me javelins.'); await d.wait(0.5); await pass(d, 'Corin', "That's what killed him.");
+    await d.wait(0.8); P.lookY = 0; P.lookP = 0; P.stop(1.2); await d.wait(1.3); P.noLayer = false; P.state = 'loco'; // up
+    { const a = P.angleTo(kid); P.lookY = clamp(wrap(a - P.face), -0.9, 0.9); P.lookP = 0.35; } await d.wait(0.5); // down at him
+    await pass(d, ME, 'Follow me.');
+    // he goes back down past the lens on his own side, and the boy looks round after him, and gets up
+    { const px = -uz, pz = ux, s = Math.sign((SP[0] - kid.pos.x) * px + (SP[1] - kid.pos.z) * pz) || 1; P.lookY = 0; P.lookP = 0;
+      stroll(d, SP[0] - ux * 4.5 + px * s * 1.7, SP[1] - uz * 4.5 + pz * s * 1.7, 1.4, 6).catch(() => {}); }
+    await d.wait(0.9); turnHead(kid, P, 0.8, -0.05); await d.wait(0.9); kid.live = null; kid.stop(1.0);
+    await d.wait(0.7); stopMusic(4); ui.fade(1, 2.2); await d.wait(2.6); P.walk = null; // (his brother's music goes out with the scene)
   },
 });
 
-// 'lesson' ("the first lesson"; split off the picket, owner, 6 Dec 2026: the picket was getting long). The next sunrise at the well
-// and the javelin drill on the pan. Its own chapter: the grief ends with the picket, this is the morning the boy starts to learn,
-// and a retry or a chapter pick starts here instead of replaying the corporal's death.
+// 'lesson' ("the first lesson"; split off the picket, owner, 6 Dec 2026: the picket was getting long). The javelin drill on the
+// pan, the morning of the burial, straight on from the crest. Its own chapter: the grief ends with the picket, this is the boy
+// starting to learn, and a retry or a chapter pick starts here instead of replaying the corporal's death.
 stage('lesson', {
   checkpoint: true,
   async run(d) {
     const P = G.player, L = G.level, tall = innerWidth < innerHeight; ui.fade(1, 0);
     const take = () => { P.controlEnabled = false; P.lock = null; P.calm = true; G.cinematic = true; ui.cinematic(true); ui.objective(''); L.marker(null); ui.hideDialogue(); };
 
-    // ---- the next sunrise (owner, 28 Nov 2026: the player learns by teaching Corin. Restaged 6 Dec 2026, when it jumped from the
-    // crest into a drill, and again 10 Dec 2026, for its joins.) No card: from black, the wind, and the well before the sun is up. He
-    // comes from the grave with the corporal's buckler and a short sword and lays them on the well's stones, his back to us. The boy
-    // comes for water and finds them. The man speaks first (owner's direction: the promise, and that the boy must learn); the boy
-    // asks for javelins, which is what killed his brother, and takes them up himself, off the man's look. They walk out past the
-    // stakes in play to Hale and Brann, who said they would help; he tells them what the boy wants, and they look at each other and
-    // nod. Three lessons, all javelins. Every shot of the boy's tries is from one side of the line, and whenever the two of them are
-    // in a scene the man's eyes are on the boy. It ends on the boy's laugh, his look back at the grave, and "Go fetch the water."
-    // All lines are drafts.
-    G.resetWorld({ site: 'front', sky: 'dawn', look: 'ranker', player: [...fr(0.92, -50.6), -0.03], corin: null, quiet: true }); G.freezeAI = true; take(); ui.letterbox(true);
-    L.front.camp({ grave: true }); camp(d, 'night'); // (the men still asleep at their doors, the lookout at his stones, one up early by the cook's fire)
-    const lz = (c) => c.pos.z - FRONT.z, WELL = [-1.5, -45.5];
+    // ---- the same morning, out on the pan past the stakes (owner, 28 Nov 2026: the player learns by teaching Corin). Until 12 Dec
+    // 2026 it opened on the next sunrise at the well: he laid the corporal's buckler and a short sword on its stones, the boy came for
+    // water and found them, and they walked out past the stakes in play (owner: from the corporal's death it was minutes before
+    // anything happened). Now the crest ends on "Follow me.", and this opens on the two of them coming out to Hale and Brann, the boy
+    // with his brother's buckler and sword from the grave (the fade covers where he got them). He tells them what the boy wants; they
+    // look at each other, and nod. Three lessons, all javelins. Every shot of the boy's tries is from one side of the line, and
+    // whenever the two of them are in a scene the man's eyes are on the boy. It ends on the boy's laugh, his look back at the grave,
+    // and "Go fetch the water." All lines are drafts.
+    G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(4.6, -29.4), -0.55], corin: null, quiet: true }); G.freezeAI = true; take();
+    L.front.light(true, 0.16); // (the beacon burnt low on its rock, still smoking, as from the crest)
+    L.front.camp({ grave: true }); camp(d, 'day'); // the camp about its morning behind them
     const giveS = (yaw) => { G.cinematic = false; ui.cinematic(false); ui.letterbox(false); P.calm = false; cam.behind(yaw ?? null, 0.9); P.controlEnabled = true; }; // (eased: a hand-over in this scene never jumps)
-    // what he carries: the buckler by its rim at his side, the short sword through its strap
-    const carry = new T.Group(); { const b = buckler(), s = shortSword(); b.rotation.y = PI / 2; b.position.set(0.03, -0.3, 0.03); s.rotation.set(2.4, 0, 0); s.position.set(-0.05, -0.05, -0.2); carry.add(b, s); }
-    P.rig.J.haR.add(carry); G.props.push(carry); P.rig.wTip.parent.visible = false; P.lookP = 0.3; // (his own sword is put away while his hand is full)
-    // the boy, as he will be on the pan (the lad: buckler and short sword), with both put out of sight until he takes them up, and his bucket
-    const lad = new Extra(LOOKS.lad, ...fr(9.8, -44.6), -PI / 2, { scale: BOY_SCALE, name: 'CORIN' }); lad.rig.wTip.parent.visible = false; lad.rig.J.shield.visible = false;
-    const bucket = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), km(0x5c4028)); bucket.position.set(0, -0.2, 0.02); bucket.castShadow = true; lad.rig.J.haR.add(bucket); G.props.push(bucket);
-    // Hale and Brann, already out on the pan, waiting where he asked them to be (Hale as he will stand there: the drill's look, his javelins)
+    // the boy at his shoulder, his brother's buckler on his arm and the short sword at his side
+    const lad = new Extra(LOOKS.lad, ...fr(3.4, -30.0), -0.55, { scale: BOY_SCALE, name: 'CORIN' });
+    // Hale and Brann, already out on the pan (Hale as he will stand there: the drill's look, his javelins)
     const HALE = { ...TYPES.drill.look, hair: 0x4a3424 }, hl = new Extra(HALE, ...fr(2.4, -23.6), PI + 0.25, { scale: 1.0, name: 'HALE' }), bn = new Extra({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, ...fr(0.1, -23.3), PI - 0.25, { scale: 0.96, name: 'BRANN' }); // (together, waiting for them: owner, 10 Dec 2026, the meet is back)
+    hl.watch = P; bn.watch = P; // (they have turned to watch the two of them come out)
 
     // His eyes on whoever `eyes` is (owner, 10 Dec 2026: the yard hand was often not looking at Corin, and it hurt the scene). As an
     // Extra's `watch`: the head keeps on him, and once he is well off to one side (or a little off and standing still) the body comes
@@ -2110,83 +2090,11 @@ stage('lesson', {
     const look = (who) => { eyes = who; if (!who) { wheel = false; P.stepRound = false; P.lookY = 0; } };
     const pivot = async (to, dur) => { P.stepRound = true; await turnTo(d, P, to, dur); P.stepRound = false; }; // (a turn on the spot, stepping)
 
-    // One held wide: the well, the palms and the grave behind it, and him coming from it. (Owner, 10 Dec 2026: the walk over was a
-    // second or two too long.) He is already walking as the picture comes up, from a little nearer the well.
-    cam.hold(fr3(6.4, 2.1, -40.0), fr3(-2.0, 0.9, -49.0), { lens: 0.8 }); ui.fade(0, 3.0); await d.wait(0.9);
-    P.lookP = 0; await strollPath(d, [[0.92, -50.6], [0.75, -44.4]].map(([x, z]) => fr(x, z)), 1.4, 12); // (owner, 8 Dec 2026: straight to the well's east side from past the grave)
-    const dw = [0.75 - WELL[0], -44.4 - WELL[1]], dl = Math.hypot(...dw), wu = dw[0] / dl, wv = dw[1] / dl, sx = -wv, sz = wu; // out from the well toward where he stands; (sx, sz) along its face, the sword's side
-    // He lays them down. (Owner, 10 Dec 2026: eased out of his hand, they floated down to the stones; better not to see them go
-    // down at all.) Cut on his turn to the well, to behind him and a little above: his back is over his hands as he bends, and at
-    // the bottom of it they are on the stones, under him. The cut comes with him up again, the two things still out of sight.
-    const pv = pivot(Math.atan2(-wu, -wv), 0.6); await d.wait(0.3);
-    G.beat = 'lay'; cam.hold(fr3(0.75 + wu * 1.9 + sx * 0.4, 2.05, -44.4 + wv * 1.9 + sz * 0.4), fr3(WELL[0] + wu * 1.45 - sx * 0.2, 0.45, WELL[1] + wv * 1.45 - sz * 0.2), { lens: 0.9 }); // (a little to his left: the sword goes down on his right, the side his hand is)
-    await pv; P.state = 'cine'; P.play(C(1.5, [0.5, PZ.jg], [0.95, PZ.jg])); await d.wait(0.5);
-    const [kb, ks] = carry.children; for (const o of [kb, ks]) { G.scene.attach(o); G.props.push(o); o.scale.setScalar(1); } carry.removeFromParent(); propAtWell(kb, ks, wu, wv, -0.45);
-    await d.wait(0.55); P.stop(0.5); P.state = 'loco'; await d.wait(0.6);
-    // Side on from the north, the well and the palms behind: he turns from them across the cut and walks off toward the sunrise,
-    // and they are left against the well (stepping off past the lens behind him, he wiped across it and stood half in the frame;
-    // standing north of them, he hid them from here). The boy comes from the tents with his bucket, into the frame, and stops, and
-    // the two of them look at each other across it (owner, 8 Dec 2026: over his shoulder, his back hid the boy). The man's eyes are
-    // on him from the moment he comes into it.
-    const STAND = fr(0.75 + wu * 2.5, -44.4 + wv * 2.5); // (where he stops: back from them toward the tents, clear of the trough and of the boy's way to them)
-    P.face = Math.atan2(STAND[0] - P.pos.x, STAND[1] - P.pos.z); P.rig.wTip.parent.visible = true; // (his own sword, put away while his hand was full, is back)
-    // (upright, a frame that narrow needs a wider lens to hold the well's edge, the boy's first stop and the man between them)
-    const wide = () => tall ? cam.hold(fr3(2.4, 1.75, -34.6), fr3(2.5, 0.95, -44.3), { lens: 1.2 }) : cam.hold(fr3(2.8, 1.45, -36.4), fr3(2.6, 1.0, -43.8), { lens: 0.8 });
-    G.beat = 'boy'; wide();
-    lad.go(...fr(6.2, -44.6), 1.3);
-    await stroll(d, ...STAND, 1.25, 4); look(lad); await d.until(() => !lad.to); lad.watch = P; await d.wait(0.6); // he sees him there, and slows
-    lad.watch = null; lad.go(...fr(4.6, -44.7), 0.8, -PI / 2); await d.until(() => !lad.to); await d.wait(0.4);
-    lad.lookP = 0.35; lad.lookY = 0.12; await d.wait(1.8); // and what is by the well: his brother's
-    lad.lookP = 0; lad.lookY = 0; lad.watch = P; await d.wait(0.9);
-    cam.hold(...ots(lad, P, 1.25, 1.55), { lens: 0.85 }); await d.wait(0.6); // the man, over the boy's shoulder: he speaks first
-    await pass(d, ME, "I promised your brother I'd keep you alive as long as I could. ...You need to learn."); // (one line: owner, 7 Dec 2026)
-    // back to the wide: the boy puts his bucket down, goes to the buckler and kneels to it, and the man turns with him as he goes
-    // (over the man's shoulder, the boy walked out of the frame and left the man turning on his own)
-    wide(); lad.watch = null;
-    lad.play(C(1.3, [0.5, PZ.jg], [0.8, PZ.jg])); await d.wait(0.65);
-    G.scene.attach(bucket); bucket.position.y = L.height(bucket.position.x, bucket.position.z) + 0.13; bucket.rotation.set(0, 0, 0); // (on the ground where he stood)
-    await d.wait(0.6); lad.stop(0.5); await d.wait(0.5);
-    const kn = [WELL[0] + wu * 2.35 + sx * 0.15, WELL[1] + wv * 2.35 + sz * 0.15]; // (square to the buckler, a hand's width to his left: the sword stands at his right)
-    lad.go(...fr(...kn), 1.1, Math.atan2(-wu, -wv)); await d.until(() => !lad.to);
-    lad.play(C(1.4, [0, PZ.kneelBy], [0.7, PZ.kneelBy], [1.4, pose({ spine: [0.32], neck: [0.38], shR: [-0.8, 0, 0.12], elR: [-0.3] }, PZ.kneelBy)]), 0.6); // down, and a hand on its rim
-    // Cut in on the kneel, from his left and a little behind him, above: his brother's buckler under his hand, the sword standing
-    // beyond it, and his head bowed over them (side on, the buckler leaning on the well was edge on to the lens; from right behind
-    // him, his head and shoulders hid it). The man is out of the frame, behind him.
-    { const [bx, bz] = fr(WELL[0] + wu * 1.45, WELL[1] + wv * 1.45), cx = lad.pos.x + wu * 0.6 + sx * 1.5, cz = lad.pos.z + wv * 0.6 + sz * 1.5, mx = (bx + lad.pos.x) / 2, mz = (bz + lad.pos.z) / 2;
-      if (tall) cam.hold([cx, L.height(cx, cz) + 1.5, cz], [mx, L.height(mx, mz) + 0.65, mz], { lens: 1.0 }); // (upright, aimed at the buckler alone, it left him half out of the frame: aimed between them)
-      else cam.hold([cx, L.height(cx, cz) + 1.5, cz], [bx, L.height(bx, bz) + 0.4, bz], { lens: 0.8 }); }
-    P.lookP = 0.3; await d.wait(1.5); // (the man looks down at him)
-    await pass(d, 'Corin', '...Then teach me javelins.'); await d.wait(0.6); await pass(d, 'Corin', "That's what killed him.");
-    // He takes them up himself, and it is not seen (owner, 10 Dec 2026: drawn up off the stones into his hands, they floated; his
-    // idea was to show backs instead). Cut to the man as he hears it, from low at the boy's back, looking up at him as he looks down
-    // at the boy: the boy is behind the lens, and off the frame his hands close on them, and his own buckler and sword are on him in
-    // their place. Then the two of them, and the boy gets up with his brother's buckler on his arm. (From in front of the man, the
-    // boy kneeling between them was in the corner of the frame.)
-    { const dx = P.pos.x - lad.pos.x, dz = P.pos.z - lad.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, cx = lad.pos.x + ux * 0.75 - uz * 0.35, cz = lad.pos.z + uz * 0.75 + ux * 0.35; G.beat = 'hears';
-      cam.hold([cx, L.height(cx, cz) + 1.05, cz], [P.pos.x, P.pos.y + 1.5, P.pos.z], { lens: tall ? 1.0 : 0.9 }); P.lookP = 0.4; }
-    await d.wait(0.05); kb.removeFromParent(); ks.removeFromParent(); lad.rig.wTip.parent.visible = true; lad.rig.J.shield.visible = true; lad.play(C(0.4, [0, PZ.kneelBy]), 0.3);
-    await d.wait(2.0);
-    { const b = beside(P, lad, 5.2, 1.7); G.beat = 'takes'; cam.hold(b[0], b[1], { lens: 0.9 }); }
-    await d.wait(0.4); lad.stop(0.9); P.lookP = 0.12; await d.wait(1.1); lad.watch = P; await d.wait(0.9); // (and he turns to the man)
-    P.lookP = 0.3; await d.wait(0.7); P.lookP = 0; await d.wait(0.6); // a nod
-    await pass(d, ME, "Good. Hale and Brann are out past the stakes. They said they'd help.");
-    look(null); await pivot(0.05, 0.7);
-
-    // ---- out past the stakes, in play; the boy at his shoulder, and Hale and Brann after them
-    playMusic('well', { cross: 3, fade: 6, over: true, vol: 0.5 }); // quietly as they go out; it comes up at the laugh
-    // (the camera comes round behind his right shoulder, not straight behind him: the picket's tall banner stands four metres at
-    // his back, and the camera handed over straight behind him was inside it)
-    giveS(P.face + PI + 0.5); ui.objective('Take Corin out past the stakes'); L.goal(...fr(3.4, -27.6));
-    const follow = d.every(() => { // at his left shoulder, a step behind, at about his pace
-      const v = Math.hypot(P.vel.x, P.vel.z), h = v > 0.6 ? Math.atan2(P.vel.x, P.vel.z) : P.face, tx = P.pos.x - Math.cos(h) * 1.3 - Math.sin(h) * 0.9, tz = P.pos.z + Math.sin(h) * 1.3 - Math.cos(h) * 0.9; // (his left: the camera behind his right shoulder sees them both)
-      if (Math.hypot(tx - lad.pos.x, tz - lad.pos.z) > 0.7) lad.go(tx, tz, clamp(v * 1.15 + 0.4, 1.4, 5.2)); });
-    const seen = d.every(() => { if (P.dist(hl) < 16) { hl.watch = P; bn.watch = P; } }); // (they turn to watch the two of them come out)
-    await d.until(() => lz(P) > -30.2); follow(); seen(); await settled(d, 1); take(); ui.letterbox(false);
-
     // ---- the two of them waiting. He tells them what the boy wants; they look at each other, and nod. (Owner, 10 Dec 2026: put back.
     // Cut on 8 Dec for length, it left the lesson starting out of nowhere; it is the way into it.) The two come in side on, from the
-    // east (only while walking: from there each pair stands one behind the other).
-    G.beat = 'meet'; cam.hold(tall ? fr3(10.5, 1.8, -25.0) : fr3(7.4, 1.6, -25.0), fr3(1.2, 1.1, -25.0), { lens: tall ? 1.1 : 0.85 });
+    // east (only while walking: from there each pair stands one behind the other), already walking as the picture comes up.
+    playMusic('well', { cross: 3, fade: 6, over: true, vol: 0.5 }); // quietly; it comes up at the laugh
+    G.beat = 'meet'; cam.hold(tall ? fr3(10.5, 1.8, -25.0) : fr3(7.4, 1.6, -25.0), fr3(1.2, 1.1, -25.0), { lens: tall ? 1.1 : 0.85 }); ui.fade(0, 1.8);
     const mid = fr(1.25, -23.45), toMid = (x, z) => Math.atan2(mid[0] - x, mid[1] - z); P.lookY = 0; P.lookP = 0;
     await Promise.all([stroll(d, ...fr(2.9, -26.6), 1.5, 6), (lad.go(...fr(-0.4, -26.8), 1.6, toMid(...fr(-0.4, -26.8))), d.until(() => !lad.to))]);
     await pivot(Math.atan2(mid[0] - P.pos.x, mid[1] - P.pos.z), 0.5);
