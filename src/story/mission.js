@@ -1837,8 +1837,6 @@ function runTo(d, c, x, z, sp = 4.2, max = 4) {
   const t0 = G.time, stop = d.every(() => { const dx = x - c.pos.x, dz = z - c.pos.z, l = Math.hypot(dx, dz); if (l < 0.2) { c.vel.set(0, 0, 0); return; } c.face = Math.atan2(dx, dz); c.vel.set((dx / l) * sp, 0, (dz / l) * sp); });
   return d.until(() => Math.hypot(x - c.pos.x, z - c.pos.z) < 0.3 || G.time - t0 > max).then(() => { stop(); c.vel.set(0, 0, 0); }, (e) => { stop(); throw e; });
 }
-// Knocked flat on his back, and up again (Corin, the first time he tries to roll out of a javelin's way).
-const FLAT = C(0.8, [0.08, PZ.hit, 'o'], [0.4, PZ.d1], [0.8, PZ.down, 'i']), UPAGAIN = C(1.1, [0, PZ.down], [0.5, PZ.d1], [1.1, PZ.guard]);
 // A shot from beside the line between two figures, with both in it: from whichever side (and at whichever of two distances) has
 // the ground clear between the camera and them (on a slope a dune filled the frame) and nothing standing where the camera goes.
 // `only` (1 or -1) keeps to one side of the line, so that a run of shots never crosses it; the side picked is returned as `best.s`.
@@ -2038,11 +2036,15 @@ stage('picket', {
     await d.wait(0.8); P.lookY = 0; P.lookP = 0; P.stop(1.2); await d.wait(1.3); P.noLayer = false; P.state = 'loco'; // up
     { const a = P.angleTo(kid); P.lookY = clamp(wrap(a - P.face), -0.9, 0.9); P.lookP = 0.35; } await d.wait(0.5); // down at him
     await pass(d, ME, 'Follow me.');
-    // he goes back down past the lens on his own side, and the boy looks round after him, and gets up
-    { const px = -uz, pz = ux, s = Math.sign((SP[0] - kid.pos.x) * px + (SP[1] - kid.pos.z) * pz) || 1; P.lookY = 0; P.lookP = 0;
-      stroll(d, SP[0] - ux * 4.5 + px * s * 1.7, SP[1] - uz * 4.5 + pz * s * 1.7, 1.4, 6).catch(() => {}); }
-    await d.wait(0.9); turnHead(kid, P, 0.8, -0.05); await d.wait(0.9); kid.live = null; kid.stop(1.0);
-    await d.wait(0.7); stopMusic(4); ui.fade(1, 2.2); await d.wait(2.6); P.walk = null; // (his brother's music goes out with the scene)
+    // He goes back down the rise past the lens on his own side, and the boy looks round after him, gets up and goes after him; the
+    // camera gives ground ahead of them. (Owner, 12 Dec 2026: he stopped short before the fade: it should go with them walking.
+    // His mark is well beyond where the fade ends, and the boy is on his way before it starts.)
+    { const px = -uz, pz = ux, s = Math.sign((SP[0] - kid.pos.x) * px + (SP[1] - kid.pos.z) * pz) || 1, b = rear(); P.lookY = 0; P.lookP = 0;
+      stroll(d, SP[0] - ux * 14 + px * s * 2.4, SP[1] - uz * 14 + pz * s * 2.4, 1.4, 14).catch(() => {});
+      cam.shot([b[0] - ux * 5.5, b[1] + 0.9, b[2] - uz * 5.5], ahead, 6.5, { lens: 1.0 }); // (3.5 m back, he was cropped at the frame's edge as it faded)
+      await d.wait(0.9); turnHead(kid, P, 0.8, -0.05); await d.wait(0.9); kid.live = null; kid.stop(0.9); await d.wait(0.9);
+      kid.lookY = 0; kid.lookP = 0; kid.go(kid.pos.x - ux * 13 + px * s * 1.2, kid.pos.z - uz * 13 + pz * s * 1.2, 1.5); }
+    await d.wait(1.0); stopMusic(4); ui.fade(1, 2.2); await d.wait(2.6); P.walk = null; // (his brother's music goes out with the scene)
   },
 });
 
@@ -2173,18 +2175,10 @@ stage('lesson', {
       if (G.time - P.sideT < 0.1) { if (live) rolled = true; } else if (!plain) { plain = true; ui.hint('Stay locked on and roll sideways: hold left or right, then {d}'); } });
     await teach(d, 'SIDE ROLL', "Show Corin: roll out of a javelin's way", 'As his arm goes back, hold left or right and press {d}', () => rolled && (hold = true));
     rollWatch(); hold = true; await d.until(() => !javAt(P) && H.state !== 'wind' && H.state !== 'strike'); await settled(d, 1.2);
-    // Corin's go: the first time too late, and knocked flat; the second time gone from under it
-    await goes('Your turn.');
-    H.mark = Co; H.startMove(THROW); let t0 = G.time;
-    await d.until(() => { const j = javAt(Co); return (j && Math.hypot(j.pos.x - Co.pos.x, j.pos.z - Co.pos.z) < 0.8) || G.time - t0 > 4; });
-    { const j = javAt(Co); if (j) { j.spent = true; j.vel.set(-j.vel.x * 0.15 + rnd(-1, 1), 2.4, -j.vel.z * 0.15 + rnd(-1, 1)); j.spin = 12; } } // it takes him on the buckler and glances off
-    SFX.clang(); SFX.hit(); G.shake = 0.15; FX.sparks.emit(new T.Vector3(Co.pos.x, Co.pos.y + 1.0, Co.pos.z), 12, 4, 0xffe0a0, 0.3, { boost: 1.5 }); Co.play(FLAT, 0.05);
-    { const f = Co.fwd(new T.Vector3()); Co.vel.set(-f.x * 2.6, 0, -f.z * 2.6); await d.tween(0.5, () => { Co.vel.multiplyScalar(0.9); }); Co.vel.set(0, 0, 0); }
-    // (direction pass, 3.8: the day after the burial this is fear, not a pratfall. He takes a step toward the boy; the boy, on his back, says it without looking at him; a silence before he gets up.)
-    await d.wait(0.5); { const dx = Co.pos.x - P.pos.x, dz = Co.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, k = Math.min(1.1, Math.max(0, l - 1.6)); await stroll(d, P.pos.x + (dx / l) * k, P.pos.z + (dz / l) * k, 1.8, 1.2); }
-    await d.wait(0.4); await banter(d, [['Corin', "...I'm all right.", 1.8]]); await d.wait(0.6);
-    Co.play(UPAGAIN, 0.1); await Promise.all([d.wait(1.1).then(() => { Co.stop(0.3); Co.face = Co.angleTo(H); }), d.wait(0.4).then(() => banter(d, [[ME, 'Watch his arm, not the point.']]))]); // (said as he gets up)
-    await ready(); H.startMove(THROW); t0 = G.time;
+    // Corin's go: told to watch the arm, and gone from under it. (Owner, 12 Dec 2026: his first go, too late and knocked flat, read
+    // as comic and cost time; it was cut, and the drill's one light moment is the laugh at the end.)
+    await goes('Your turn. Watch his arm, not the point.');
+    H.mark = Co; await ready(); H.startMove(THROW); let t0 = G.time;
     await d.until(() => (H.state === 'strike' && H.st > 0.12) || G.time - t0 > 4); // as it leaves his hand
     { const f = Co.face + PI / 2, sx = Math.sin(f), sz = Math.cos(f); Co.play(CL.sideL, 0.06); SFX.roll(); await d.tween(0.56, (u) => { const sp = u < 0.64 ? 7 : lerp(7, 1.5, (u - 0.64) / 0.36); Co.vel.set(sx * sp, 0, sz * sp); }); Co.vel.set(0, 0, 0); Co.stop(0.12); }
     await d.wait(0.9); await banter(d, [['Hale', "That's the one."]]);
@@ -2198,7 +2192,10 @@ stage('lesson', {
     const offP = G.on((k, e) => { if (k === 'javParried') parried = true; else if (k === 'throwback' && parried) thrown = true; });
     const H2 = 'Now pick it up and throw it back: {t}';
     const pHint = d.every(() => { if (parried && !thrown && ui._hint !== H2) ui.hint(H2); });
-    await teach(d, 'PARRY', 'Show Corin: knock a javelin down, and throw it back', 'When it is a step away, press and hold {b} to knock it down at your feet', () => thrown && (hold = true));
+    // (owner, 12 Dec 2026: PARRY came up only after the throw back, which was confusing) its banner comes on the parry itself; the
+    // throw back is a step of its own, with its own objective and banner
+    await teach(d, 'PARRY', 'Show Corin: knock a javelin down', 'When it is a step away, press and hold {b} to knock it down at your feet', () => parried);
+    ui.objective('Show Corin: throw it back'); await d.until(() => thrown); hold = true; learned(d, 'THROW BACK'); await d.wait(1.0); ui.objective('');
     pHint(); hold = true; wait = () => false; await d.until(() => !G.missiles.some((j) => j.friendly && !j.spent)); offP(); await settled(d, 1.2);
     // Corin's go (owner, 28 Nov 2026: he used to pass on this one, which read as the lesson being skipped): he knocks one down, and that is all he is asked
     // (owner, 7 Dec 2026: no talk on this one; he steps up and knocks it down)
@@ -2223,7 +2220,12 @@ stage('lesson', {
     { await d.wait(0.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine');
       cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 7.5, 2.2, MS), 0.9);
       const t1 = G.time, onMark = () => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.4 && (H.state === 'chase' || H.state === 'circle');
-      await Promise.all([swap(true), pass(d, ME, "Your turn. Don't stop to think."), d.until(() => onMark() || G.time - t1 > 6)]);
+      // (owner, 12 Dec 2026: the walk all the way back to his spot after the run was long) he steps off the line where he is, on
+      // the far side from the camera, as WAIT is, and the boy runs out to the mark
+      const l = Math.hypot(HM[0] - MK[0], HM[1] - MK[1]), ux = (HM[0] - MK[0]) / l, uz = (HM[1] - MK[1]) / l, t = clamp((P.pos.x - MK[0]) * ux + (P.pos.z - MK[1]) * uz, l * 0.35, l * 0.7);
+      const AS = [MK[0] + ux * t - uz * MS * 2.6, MK[1] + uz * t + ux * MS * 2.6];
+      await Promise.all([strollPath(d, [[P.pos.x, P.pos.z], AS], 2.0, 5).then(() => pivot(P.angleTo(Co), 0.4)).then(() => look(Co)), runTo(d, Co, ...MK, 2.4, 4),
+        pass(d, ME, "Your turn. Don't stop to think."), d.until(() => onMark() || G.time - t1 > 6)]);
       Co.face = Co.angleTo(H); }
     { const dx = H.pos.x - Co.pos.x, dz = H.pos.z - Co.pos.z, l = Math.hypot(dx, dz) || 1; await runTo(d, Co, H.pos.x - (dx / l) * 3.6, H.pos.z - (dz / l) * 3.6, 6.2, 3);
       Co.face = Co.angleTo(H); Co.play(CL.sa, 0.06); SFX.swing(0.7); await d.tween(0.34, (u) => { const sp = u < 0.9 ? 8 : 2; Co.vel.set((dx / l) * sp, 0, (dz / l) * sp); }); Co.vel.set(0, 0, 0); Co.cineTrail = true; }

@@ -237,7 +237,7 @@ if (at('picket')) { // the night at the well and the morning after: no fighting,
   await play(30, { until: "(G.ui._full||'').includes('He was.')" }); await play(0.6); await shot('0z6-he-was');
   await play(30, { until: "(G.ui._full||'').includes('defend yourself')" }); await play(1.0); await shot('0z6b-defend');
   await play(30, { until: "(G.ui._full||'').includes('killed him')" }); await play(1.0); await shot('0z6c-killed-him');
-  await play(30, { until: "(G.ui._full||'').includes('Follow me')" }); await play(2.6); await shot('0z6d-follow');
+  await play(30, { until: "(G.ui._full||'').includes('Follow me')" }); await play(2.6); await shot('0z6d-follow'); await play(4.2); await shot('0z6e-going');
   log('to the lesson', await play(60, { tap: true, until: stageIs('lesson') }));
 }
 await stopAt('picket');
