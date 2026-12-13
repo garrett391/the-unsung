@@ -76,6 +76,9 @@ G.runFrom = async (i) => {
     if (s.checkpoint) G.drawChapters();
     try { await s.run(director); } catch (e) { if (e === 'abort') return; throw e; }
     if (id !== G.runId) return;
+    // A stage's d.every loops end with it (owner, 12 Dec 2026: played on from the first lesson, the loop that kept the yard hand's
+    // eyes on the boy ran on into the caravan and turned him away from the sergeant; only a retry or a chapter pick used to clear them).
+    director.ticks.clear();
   }
 };
 G.on((kind) => {
