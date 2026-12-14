@@ -60,11 +60,12 @@ export const face = (i) => FACES[i % FACES.length];
 // Hale: the big one, the eldest of the three; deep brown, a full beard going grey, heavier shoulders.
 // Brann: younger, fair and ruddy, red hair and a drooping red moustache; an iron kettle hat over a coif, and a mustard scarf.
 // Wren: the climber; a woman, slight, in the line's plate without the arm lames or knee wings and with smaller pauldrons;
-// bare-headed, her black hair in a long braid down her back, the rope coiled over her shoulder, and no shield.
+// the line's open helm (owner, 14 Dec 2026: every soldier keeps his helm), her black hair showing under it and in a long braid
+// down her back, the rope coiled over her shoulder, and no shield.
 export const SQUAD = {
   hale: { skin: 0x5a3622, hair: 0x161210, beard: 0x5e5854, locks: 1, pads: 1.22, legs: 1.2, sc: 1.06 },
   brann: { skin: 0xe6b496, hair: 0x9a4a22, tache: 1, kettle: 0x8d9096, coif: 0x8a7a5e, scarf: 0x8a6a26, sc: 0.95 },
-  wren: { skin: 0x7e5036, hair: 0x141010, fem: 1, braid: 1, helm: 'none', rope: 0x7a5e3a, shield: undefined, lames: false, knees: false, pads: 0.68, legs: 1.02, sc: 0.94 },
+  wren: { skin: 0x7e5036, hair: 0x141010, fem: 1, braid: 1, locks: 1, rope: 0x7a5e3a, shield: undefined, lames: false, knees: false, pads: 0.68, legs: 1.02, sc: 0.94 },
 };
 export const LOOKS = {
   captain: { armor: 0xb3242a, trim: 0xdcae45, under: 0x40434f, dark: 0x25262e, steel: 0xe6e9ef, plume: 0xf1e7cf, cape: 0x27355e, shield: 0, rim: 0x2c3f86, legs: 1.22, pads: 0.88 },

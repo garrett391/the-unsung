@@ -237,6 +237,7 @@ export function buildHumanoid(o) {
     if (o.locks && o.helm === 'open' && !o.kettle) { // hair showing under the helm: at the temples, in front of the ears, and at the nape below the neck guard
       for (const sd of [-1, 1]) { mk(ball(0.03), mHair, neck, sd * 0.093, 0.19, 0.045).scale.set(0.5, 1.0, 0.75); mk(ball(0.022), mHair, neck, sd * 0.098, 0.16, 0.03).scale.set(0.42, 1.1, 0.6); }
       mk(ball(0.06), mHair, neck, 0, 0.1, -0.1).scale.set(1.2, 0.7, 0.75);
+      if (o.fem) { const fr = mk(ballS(0.07), mHair, neck, 0.018, 0.205, 0.072); fr.scale.set(1.3, 0.3, 0.55); fr.rotation.set(-0.3, 0, -0.22); } // her hair swept across the brow under the brim
     }
     if (o.braid) { // a long braid down the back, from the nape to the shoulder blades: plaits laid alternately, a tie, and a tuft
       const mBr = typeof o.braid === 'number' && o.braid > 1 ? M(o.braid) : mHair;
