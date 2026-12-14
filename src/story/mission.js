@@ -2429,6 +2429,9 @@ stage('caravan', {
       // (Owner, 8 Dec 2026: a walk out at dusk stood here; 9 Dec 2026: it was the chapter's second shot of the five walking, and
       // the night at the caravan that opens the chapter does its work. From the orders straight to the wash.)
       wash(); // the wash has its own music from here
+      // (Owner, 14 Dec 2026: the black after the orders said nothing.) A place and a time, going by itself like the chapter's other
+      // two; its heading is the opening night's, so the squad is seen coming to the place the night was.
+      G.beat = 'card2'; await d.chronicle('The old road', ['<em>The next day.</em>']); ui.chronClose();
       // ---- the old road, the next day, and down into the wash
       G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null }); G.beat = 'road';
       S = squad(); G.maxAtk = 2; // each already in his place, so they set off as he does instead of running out to it
