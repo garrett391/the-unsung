@@ -38,7 +38,7 @@ Where the two disagree, this one wins. These conflicts are settled:
 
 **Still the owner's to decide.** When you reach one of these, stop and ask:
 - What the bead looks like up close, and whether it has a name (item 3). Build the beats with a plain lit bead.
-- The squad's new looks and faces (item 6). Propose them with `test/cast.mjs` shots before changing any of them.
+- The squad's new looks and faces (item 6): built 14 Dec 2026 (`SQUAD` in `src/actors/data.js`, `test/squad.mjs`).
 - Anything that changes how a fight plays.
 
 ---

@@ -129,7 +129,7 @@ export function buildHumanoid(o) {
   const chest = (J.chest = joint(spine, 0, 0.2, 0));
   // breastplate: turned on a curve, so it swells over the ribs and draws in to the waist and collar
   if (PLN) mk(folded('chestP', [[0.188, 0], [0.194, 0.07], [0.22, 0.19], [0.236, 0.275], [0.214, 0.335], [0.15, 0.376]], (a, v) => (1 - v) * (1 - v) * GATHER(a)), mA, chest, 0, 0, 0).scale.z = 0.78; // a man's chest under cloth, not a breastplate: narrower, with the shoulders set in
-  else mk(memo('chest', () => new T.LatheGeometry(new T.SplineCurve([[0.196, 0], [0.214, 0.06], [0.262, 0.17], [0.288, 0.27], [0.268, 0.335], [0.2, 0.372]].map(([a, b]) => new T.Vector2(a, b))).getPoints(12), SEG)), mA, chest, 0, 0, 0).scale.z = 0.8;
+  else mk(memo('chest', () => new T.LatheGeometry(new T.SplineCurve([[0.196, 0], [0.214, 0.06], [0.262, 0.17], [0.288, 0.27], [0.268, 0.335], [0.2, 0.372]].map(([a, b]) => new T.Vector2(a, b))).getPoints(12), SEG)), mA, chest, 0, 0, 0).scale.set(o.fem ? 0.9 : 1, 1, 0.8);
   mk(new T.CylinderGeometry(PLN ? 0.085 : 0.12, PLN ? 0.165 : 0.21, PLN ? 0.06 : 0.07, SEG), PLN ? mB : mT, chest, 0, PLN ? 0.38 : 0.385, 0).scale.z = 0.85; // the yoke: sloping shoulders up to the collar
   if (!PLN) mk(new T.CylinderGeometry(0.212, 0.203, 0.045, SEG), mT, chest, 0, 0.03, 0).scale.z = 0.8; // waist band of the breastplate
   if (!o.tabard && !o.cape && !o.plain) mk(new T.BoxGeometry(0.03, 0.27, 0.03), mT, chest, 0, 0.18, -0.2).rotation.x = -0.18; // backplate ridge
@@ -208,21 +208,47 @@ export function buildHumanoid(o) {
   if (o.helm === 'open' || o.helm === 'none' || o.helm === 'wrap') {
     // A head with a face: skull, cheeks drawing in to a chin, nose, ears, eyes set under a brow, on a neck narrower than the jaw.
     // 'open' puts a brimmed helm with cheek plates on it, 'none' leaves it bare, 'wrap' winds a desert head-wrap round it that leaves only the eyes.
-    mk(new T.CylinderGeometry(0.05, 0.062, 0.13, 20), mSkin, neck, 0, 0.03, -0.008);
-    mk(ballS(0.112), mSkin, neck, 0, 0.172, 0).scale.set(0.9, 1.05, 1.04);
-    mk(ballS(0.09), mSkin, neck, 0, 0.112, 0.024).scale.set(0.86, 0.95, 0.98);
-    mk(ballS(0.036), mSkin, neck, 0, 0.05, 0.07).scale.set(1.15, 0.8, 0.9);
-    mk(rbox(0.026, 0.052, 0.03, 0.011), mSkin, neck, 0, 0.142, 0.116).rotation.x = -0.3; mk(ball(0.015), mSkin, neck, 0, 0.123, 0.126).scale.set(1.2, 0.85, 1);
-    const mLip = M(new T.Color(o.skin || 0xd9a77e).multiplyScalar(0.62));
-    mk(rbox(0.042, 0.009, 0.012, 0.004), mLip, neck, 0, 0.09, 0.105);
+    // o.fem (owner, 14 Dec 2026: Wren read as a man): a woman's face: a slimmer neck, a narrower, shorter jaw and a small chin, a finer
+    // nose, fuller lips, larger eyes and thin arched brows. Nothing else about the figure changes with it but the chest (below).
+    const FM = !!o.fem;
+    mk(new T.CylinderGeometry(FM ? 0.043 : 0.05, FM ? 0.054 : 0.062, 0.13, 20), mSkin, neck, 0, 0.03, -0.008);
+    mk(ballS(0.112), mSkin, neck, 0, 0.172, 0).scale.set(FM ? 0.88 : 0.9, 1.05, 1.04);
+    if (FM) mk(ballS(0.09), mSkin, neck, 0, 0.12, 0.022).scale.set(0.78, 0.9, 0.96); else mk(ballS(0.09), mSkin, neck, 0, 0.112, 0.024).scale.set(0.86, 0.95, 0.98);
+    if (FM) mk(ballS(0.03), mSkin, neck, 0, 0.064, 0.066).scale.set(1.0, 0.78, 0.86); else mk(ballS(0.036), mSkin, neck, 0, 0.05, 0.07).scale.set(1.15, 0.8, 0.9);
+    if (FM) { mk(rbox(0.021, 0.044, 0.026, 0.01), mSkin, neck, 0, 0.144, 0.114).rotation.x = -0.32; mk(ball(0.012), mSkin, neck, 0, 0.127, 0.123).scale.set(1.15, 0.85, 1); }
+    else { mk(rbox(0.026, 0.052, 0.03, 0.011), mSkin, neck, 0, 0.142, 0.116).rotation.x = -0.3; mk(ball(0.015), mSkin, neck, 0, 0.123, 0.126).scale.set(1.2, 0.85, 1); }
+    const mLip = M(FM ? new T.Color(o.skin || 0xd9a77e).multiplyScalar(0.7).lerp(new T.Color(0x7a3236), 0.28) : new T.Color(o.skin || 0xd9a77e).multiplyScalar(0.62));
+    if (FM) { mk(rbox(0.036, 0.011, 0.014, 0.005), mLip, neck, 0, 0.1, 0.1); mk(rbox(0.03, 0.01, 0.013, 0.005), mLip, neck, 0, 0.09, 0.098); }
+    else mk(rbox(0.042, 0.009, 0.012, 0.004), mLip, neck, 0, 0.09, 0.105);
     for (const sd of [-1, 1]) {
-      mk(ball(0.014), mEye, neck, sd * 0.04, 0.168, o.paint ? 0.1036 : 0.1).scale.set(o.paint ? 1.45 : 1.3, 0.72, 0.6); // (painted: a little proud of the paint)
-      mk(rbox(0.05, 0.012, 0.02, 0.005), mHair, neck, sd * 0.041, 0.189, 0.102).rotation.z = -sd * 0.1;
-      mk(ball(0.022), mSkin, neck, sd * 0.1, 0.153, -0.006).scale.set(0.45, 1, 0.7);
+      mk(ball(0.014), mEye, neck, sd * 0.04, 0.168, o.paint ? 0.1036 : 0.1).scale.set(o.paint ? 1.45 : FM ? 1.4 : 1.3, FM ? 0.85 : 0.72, 0.6); // (painted: a little proud of the paint)
+      if (FM) { const b = mk(rbox(0.046, 0.007, 0.016, 0.003), mHair, neck, sd * 0.042, 0.192, 0.1); b.rotation.z = -sd * 0.22; }
+      else mk(rbox(0.05, 0.012, 0.02, 0.005), mHair, neck, sd * 0.041, 0.189, 0.102).rotation.z = -sd * 0.1;
+      mk(ball(0.022), mSkin, neck, sd * 0.1, 0.153, -0.006).scale.set(0.45, FM ? 0.9 : 1, 0.7);
     }
+    const mBd = typeof o.beard === 'number' && o.beard > 1 ? M(o.beard) : mHair; // a beard can be its own colour (greying)
     if (o.beard) { // a short full beard and moustache
-      mk(ball(0.08), mHair, neck, 0, 0.055, 0.034).scale.set(0.98, 0.95, 0.98); mk(ball(0.05), mHair, neck, 0, 0.018, 0.07).scale.set(1.1, 0.9, 0.8);
-      for (const sd of [-1, 1]) { mk(rbox(0.045, 0.02, 0.022, 0.008), mHair, neck, sd * 0.021, 0.104, 0.109).rotation.z = -sd * 0.28; }
+      mk(ball(0.08), mBd, neck, 0, 0.055, 0.034).scale.set(0.98, 0.95, 0.98); mk(ball(0.05), mBd, neck, 0, 0.018, 0.07).scale.set(1.1, 0.9, 0.8);
+      for (const sd of [-1, 1]) { mk(rbox(0.045, 0.02, 0.022, 0.008), mBd, neck, sd * 0.021, 0.104, 0.109).rotation.z = -sd * 0.28; }
+    } else if (o.tache) { // a moustache alone, its ends drooping past the corners of the mouth
+      const mTc = typeof o.tache === 'number' && o.tache > 1 ? M(o.tache) : mHair;
+      for (const sd of [-1, 1]) { mk(rbox(0.04, 0.016, 0.02, 0.007), mTc, neck, sd * 0.02, 0.103, 0.11).rotation.z = -sd * 0.3; mk(rbox(0.012, 0.03, 0.014, 0.005), mTc, neck, sd * 0.039, 0.085, 0.102).rotation.z = sd * 0.15; }
+    }
+    if (o.locks && o.helm === 'open' && !o.kettle) { // hair showing under the helm: at the temples, in front of the ears, and at the nape below the neck guard
+      for (const sd of [-1, 1]) { mk(ball(0.03), mHair, neck, sd * 0.093, 0.19, 0.045).scale.set(0.5, 1.0, 0.75); mk(ball(0.022), mHair, neck, sd * 0.098, 0.16, 0.03).scale.set(0.42, 1.1, 0.6); }
+      mk(ball(0.06), mHair, neck, 0, 0.1, -0.1).scale.set(1.2, 0.7, 0.75);
+    }
+    if (o.braid) { // a long braid down the back, from the nape to the shoulder blades: plaits laid alternately, a tie, and a tuft
+      const mBr = typeof o.braid === 'number' && o.braid > 1 ? M(o.braid) : mHair;
+      const top = o.helm === 'none' ? [0, 0.15, -0.1] : [0, 0.1, -0.112];
+      const pts = new T.CatmullRomCurve3([new T.Vector3(...top), new T.Vector3(0, 0.03, -0.16), new T.Vector3(0.004, -0.09, -0.235), new T.Vector3(0.008, -0.26, -0.262), new T.Vector3(0.012, -0.46, -0.25)]);
+      if (o.helm === 'none') mk(ball(0.06), mHair, neck, 0, 0.13, -0.085).scale.set(1.1, 0.85, 0.85); // the hair gathered at the back of the head
+      const N = 15, P0 = new T.Vector3(), P1 = new T.Vector3();
+      for (let i = 0; i < N; i++) {
+        const u = i / N; pts.getPoint(u, P0); pts.getPoint(Math.min(1, u + 0.04), P1); const r = 0.036 - 0.014 * u, sd = i % 2 ? 1 : -1;
+        const m = mk(ball(r), mBr, neck, P0.x + sd * r * 0.35, P0.y, P0.z); m.scale.set(1.15, 1.5, 0.8); m.rotation.z = sd * 0.5; m.rotation.x = Math.atan2(P1.z - P0.z, P0.y - P1.y) * 0.8;
+      }
+      pts.getPoint(1, P0); mk(band(0.016, 0.008), mD, neck, P0.x, P0.y + 0.012, P0.z).rotation.x = PI / 2; mk(ball(0.022), mBr, neck, P0.x, P0.y - 0.03, P0.z).scale.set(0.8, 1.5, 0.7);
     }
     if (o.paint) { // painted eyes (the Veiled): a dark band across them, skin-close, and wings of the same paint out over the cloth at the temples
       const mP = M(o.paint); mk(new T.CylinderGeometry(0.1145, 0.1145, 0.03, 24, 1, true, -1.15, 2.3), mP, neck, 0, 0.169, 0).scale.set(0.9, 1, 1.04);
@@ -248,8 +274,12 @@ export function buildHumanoid(o) {
       mk(new T.CylinderGeometry(0.128, 0.132, 0.05, SEG, 1, true), mW, neck, 0, 0.212, -0.004).rotation.x = -0.14;
       for (const y of [0.222, 0.238]) mk(band(0.127, 0.011), mD, neck, 0, y, -0.006).rotation.x = PI / 2 - 0.14;
     } else if (o.helm === 'none') {
-      const cap = mk(new T.SphereGeometry(0.119, 16, 8, 0, PI * 2, 0, PI * 0.56), mHair, neck, 0, 0.178, -0.008); cap.scale.set(0.94, 1.05, 1.07); cap.rotation.x = -0.34; // hair: higher at the brow, down to the nape behind
+      const cap = mk(new T.SphereGeometry(0.119, 16, 8, 0, PI * 2, 0, PI * 0.56), mHair, neck, 0, 0.178, -0.008); cap.scale.set(0.94, 1.05, 1.07); cap.rotation.x = o.fem ? -0.5 : -0.34; // hair: higher at the brow, down to the nape behind
       mk(ball(0.085), mHair, neck, 0, 0.128, -0.042).scale.set(1.02, 1, 0.8);
+      if (o.fem) { // parted in the middle and drawn back over the ears, with a lock either side framing the face down to the jaw
+        for (const sd of [-1, 1]) { const w = mk(ballS(0.07), mHair, neck, sd * 0.05, 0.226, 0.05); w.scale.set(0.95, 0.42, 0.9); w.rotation.set(-0.35, 0, -sd * 0.32);
+          const lk = mk(ballS(0.04), mHair, neck, sd * 0.094, 0.15, 0.05); lk.scale.set(0.42, 1.6, 0.7); lk.rotation.z = sd * 0.12; }
+      }
       if (o.hat) { // a soft felt cap: a band round the brow and a full crown pushed back and to one side
         const mHt = M(o.hat, { map: clothTex });
         const dome = mk(new T.SphereGeometry(0.126, SEG, 8, 0, PI * 2, 0, PI / 2), mHt, neck, 0, 0.2, -0.004); dome.scale.set(0.98, 0.7, 1.08); dome.rotation.x = -0.16;

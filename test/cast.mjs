@@ -13,19 +13,12 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || '/
 const page = await (await browser.newContext({ viewport: { width: 520, height: 700 } })).newPage();
 page.on('pageerror', (e) => console.log(e.stack || e.message));
 await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
-await page.goto(`http://localhost:${server.address().port}/${process.env.PROPOSE ? '?propose=1' : ''}`); await page.waitForTimeout(800);
-const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : process.env.PROPOSE ? ['nowHale', 'nowBrann', 'nowWren', 'propHale', 'propBrann', 'propWren'] : null; // ONLY=labourer,drover node test/cast.mjs
+await page.goto(`http://localhost:${server.address().port}/`); await page.waitForTimeout(800);
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null; // ONLY=labourer,drover node test/cast.mjs
 const names = await page.evaluate(async () => {
   for (const id of ['title', 'hud', 'chron']) document.getElementById(id).style.display = 'none'; document.getElementById('fade').style.opacity = 0;
   G.director.abort(); G.running = true; G.resetWorld({ site: 'way', sky: 'morning', player: [0, 130, 0], corin: null }); G.player.setVisible(false); G.player.controlEnabled = false; G.freezeAI = true;
-  // PROPOSE=1: the squad as the director's audit (item 6) would have them, beside what they wear now. Nothing in the game uses these looks:
-  // they exist only here, for the owner to judge before any is adopted. _scale is the figure's size.
-  if (new URLSearchParams(location.search).get('propose')) { const L = G.LOOKS.soldier;
-    G.LOOKS.nowHale = { ...L, eye: undefined, hair: 0x4a3424 }; G.LOOKS.nowBrann = { ...L, eye: undefined, skin: 0xb98a66, hair: 0x1e1814, _scale: 0.96 }; G.LOOKS.nowWren = { ...L, eye: undefined, skin: 0xc4926c, hair: 0x2a1c14, _scale: 0.98 };
-    G.LOOKS.propHale = { ...L, eye: undefined, hair: 0x4a3424, beard: 0x4a3424, weapon: 'glaive', shield: undefined, pads: 1.25, legs: 1.2, _scale: 1.1 };
-    G.LOOKS.propBrann = { ...L, eye: undefined, skin: 0xb98a66, hair: 0x1e1814, helm: 'open', kettle: 1, coif: 0x8a7a5e, pads: 1.15, legs: 1.2, scarf: 0xc9a03a, _scale: 0.93 };
-    G.LOOKS.propWren = { ...L, eye: undefined, skin: 0xc4926c, hair: 0x2a1c14, shield: undefined, lames: false, knees: false, pads: 0.85, helm: 'none', cloth: 0x4c6a5a, rope: true, strap: 1, _scale: 0.97 };
-  }
+  // (PROPOSE=1 shot the audit's proposals for Hale, Brann and Wren; the squad has its own looks now: see test/squad.mjs)
   return [...Object.keys(G.LOOKS).filter((k) => k !== 'veiled'), 'raider', 'runner', 'bulwark', 'skirmisher', 'chief', 'sergeant', 'veiled'];
 });
 // one at a time, in the open middle of the yard (the yard was rebuilt, and a row of them stood behind its dressing)

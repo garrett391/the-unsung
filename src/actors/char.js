@@ -7,6 +7,8 @@ import { sample, locoPose } from './anim.js';
 import { TEX } from '../gfx/materials.js';
 import { drip } from '../gfx/fx.js';
 import { SFX } from '../core/audio.js';
+import { nextFace } from './data.js';
+let toneN = 0;
 
 const tmpA = new T.Vector3(), tmpB = new T.Vector3(), GORE = new T.Color(0x470a0d);
 // A look that names an authored model wears it once it has loaded (actors/model.js); until then, and otherwise, the figure is built in code.
@@ -34,7 +36,7 @@ function footstep(c) {
 // Shared body: transform, pose blending, locomotion phase, trail and hit flash.
 export class Char {
   constructor(look, scale) {
-    this.rig = build(look); this.root = this.rig.root; this.scale = scale || 1; this.root.scale.setScalar(this.scale); G.scene.add(this.root);
+    this.rig = build(this._crowd(look)); this.root = this.rig.root; this.scale = scale || 1; this.root.scale.setScalar(this.scale); G.scene.add(this.root);
     this.pos = new T.Vector3(); this.vel = new T.Vector3(); this.face = 0; this.yoff = 0; this.radius = 0.44 * this.scale;
     this.cur = new Float32Array(PL); this.snap = new Float32Array(PL); this.tgt = new Float32Array(PL);
     this.blend = 1; this.blendDur = 0.1; this.clip = null; this.ct = 0;
@@ -49,8 +51,13 @@ export class Char {
   // Change what the figure wears: a new rig in the same place and pose.
   dress(look) {
     const vis = this.root.visible; G.scene.remove(this.root); for (const m of this.rig.mats) m.dispose(); if (this.rig.skel) this.rig.skel.dispose();
-    this.rig = build(look); this.root = this.rig.root; this.root.scale.setScalar(this.scale); this.root.visible = vis; G.scene.add(this.root);
+    this.rig = build(this._crowd(look)); this.root = this.rig.root; this.root.scale.setScalar(this.scale); this.root.visible = vis; G.scene.add(this.root);
     this.bladeBase = this.rig.bladeMat.color.clone(); this._wet = this._fl = true; this.apply(G.time); this.root.position.set(this.pos.x, this.pos.y + this.yoff, this.pos.z); this.root.rotation.y = this.face;
+  }
+  // A soldier of the line with no face of his own gets the next of FACES, and keeps it if he is dressed again.
+  _crowd(look) {
+    if (look && look.tones) { if (this._tone == null) this._tone = look.tones[toneN++ % look.tones.length]; return { ...look, skin: this._tone }; } // (a raider: see RAIDER)
+    if (!look || !look.crowd || look.skin != null) return look; if (!this._faceL) this._faceL = nextFace(); return { ...look, ...this._faceL };
   }
   _snap() { for (let i = 0; i < PL; i++) { let v = this.cur[i]; if (i < NJ * 3) v = wrap(v); this.snap[i] = v; } this.blend = 0; }
   play(clip, blend, t0) { this._snap(); this.blendDur = blend == null ? clip.keys[0].t || 0.08 : blend; this.clip = clip; this.ct = t0 || 0; }

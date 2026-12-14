@@ -29,18 +29,48 @@ for (const k in ATK) { ATK[k].key = k; ATK[k].dur = CL[ATK[k].clip].dur; }
 // years before the guard he is a yard hand in a quilted jerkin and a desert head-wrap (`labourer`,
 // unarmed), who takes up a fallen guard's sword and iron shield (`drifter`).
 const PLAIN = { armor: 0x8a7a5c, trim: 0x5e4a34, under: 0x6b6250, dark: 0x3a2c22, steel: 0xc9ccd2, rim: 0x3a2e22, /* a warm, faint rim: the blue one turns brown cloth purple in daylight */ helm: 'wrap', wrap: 0xcfc2a2, skin: 0xc99872, plain: true, pads: 0.5, legs: 1.1 };
-const SOLDIER = { armor: 0x9aa0aa, trim: 0x6c727c, under: 0x26305a, dark: 0x5a3a24, steel: 0xe6e9ef, shield: 2, rim: 0x23305a, helm: 'open', tabard: true, lames: true, knees: true, legs: 1.12, pads: 1.05, eye: 0x08080c };
+const SOLDIER = { crowd: true, armor: 0x9aa0aa, trim: 0x6c727c, under: 0x26305a, dark: 0x5a3a24, steel: 0xe6e9ef, shield: 2, rim: 0x23305a, helm: 'open', tabard: true, lames: true, knees: true, legs: 1.12, pads: 1.05, eye: 0x08080c };
 const WAYGUARD = { armor: 0x9a8455, trim: 0x8a8a86, under: 0x6b6250, dark: 0x2c2620, steel: 0xc9ccd2, rim: 0x3a2e22, helm: 'open', kettle: 0x8d9096, coif: 0xb9ad90, jack: 0x6e4a2c, scarf: 0x6e3229, beard: 1, shield: 1, plain: true, pads: 0.8, skin: 0xb98a66, hair: 0x2c2420 }; // ochre tunic under a studded leather jack, bracers and greaves, a madder neckcloth, an iron kettle hat over a padded coif
 const HAND = { ...PLAIN, scarf: 0x4c4136, sash: 0x222a3e, wraps: 0xa39678 }; // the yard hand (the captain, in the years between): a dark scarf bunched at the neck, a faded navy sash, forearms and shins bound
 // The sergeant (the muster, and the well picket): the line's steel, but he is picked out from it by his rank. A crimson
 // crest set across his helm (the line's crests, where they have them, run front to back), a crimson sash over the tabard,
 // brass where the others have steel, and a grey beard.
 const SERGEANT = { ...SOLDIER, trim: 0xb08d45, rank: 0x8e1f2a, beard: 1, hair: 0x9a9690, skin: 0xb98a66 };
+// Faces for the line (owner, 14 Dec 2026: the company was all one pale face, against the desert's brown). A soldier of the
+// line with no skin of his own (`crowd`, on SOLDIER) takes the next of these as he is built, and keeps it through a change of
+// dress (`Char._crowd`). Every shade from fair to very dark, and two in ten are women, with a braid down the back.
+// None is a copy of Hale, Brann or Wren (SQUAD, below).
+export const FACES = [
+  { skin: 0x5e3a24, hair: 0x141010, tache: 1, locks: 1 }, // deep brown, a moustache
+  { skin: 0xd9a77e, hair: 0x6a4a2a, locks: 1 }, // light, brown hair
+  { skin: 0x9a6440, hair: 0x1a1412, fem: 1, braid: 1, locks: 1 }, // medium brown, a woman
+  { skin: 0xc8956c, hair: 0x2a2018, beard: 1 }, // olive, a black beard
+  { skin: 0x7a4a2e, hair: 0x1a1614, locks: 1 }, // brown, young and clean-shaven
+  { skin: 0xe3b294, hair: 0xb08a4a, locks: 1 }, // fair, fair-haired
+  { skin: 0xb07a52, hair: 0x2a1c14, beard: 0x6a6460 }, // tan, a greying beard
+  { skin: 0x4a2c1c, hair: 0x100c0a, locks: 1 }, // very dark
+  { skin: 0xd2a07a, hair: 0x5a2a16, fem: 1, braid: 1, locks: 1 }, // light, a woman with dark auburn hair
+  { skin: 0x8e5a3a, hair: 0x2a2420, beard: 1 }, // brown, bearded
+];
+let faceN = 0;
+export const nextFace = () => FACES[faceN++ % FACES.length];
+export const face = (i) => FACES[i % FACES.length];
+// Hale, Brann and Wren (owner, 14 Dec 2026: they were the line's look in three skins, and Wren read as a man). Laid over
+// whatever they wear (the line's kit, off duty, the drill's), so each is known by shape before face. Their scale is `sc`.
+// Hale: the big one, the eldest of the three; deep brown, a full beard going grey, heavier shoulders.
+// Brann: younger, fair and ruddy, red hair and a drooping red moustache; an iron kettle hat over a coif, and a mustard scarf.
+// Wren: the climber; a woman, slight, in the line's plate without the arm lames or knee wings and with smaller pauldrons;
+// bare-headed, her black hair in a long braid down her back, the rope coiled over her shoulder, and no shield.
+export const SQUAD = {
+  hale: { skin: 0x5a3622, hair: 0x161210, beard: 0x5e5854, locks: 1, pads: 1.22, legs: 1.2, sc: 1.06 },
+  brann: { skin: 0xe6b496, hair: 0x9a4a22, tache: 1, kettle: 0x8d9096, coif: 0x8a7a5e, scarf: 0x8a6a26, sc: 0.95 },
+  wren: { skin: 0x7e5036, hair: 0x141010, fem: 1, braid: 1, helm: 'none', rope: 0x7a5e3a, shield: undefined, lames: false, knees: false, pads: 0.68, legs: 1.02, sc: 0.94 },
+};
 export const LOOKS = {
   captain: { armor: 0xb3242a, trim: 0xdcae45, under: 0x40434f, dark: 0x25262e, steel: 0xe6e9ef, plume: 0xf1e7cf, cape: 0x27355e, shield: 0, rim: 0x2c3f86, legs: 1.22, pads: 0.88 },
   labourer: { ...HAND, weapon: 'none' }, drifter: { ...HAND, shield: 1 },
   // Polished steel over a navy gambeson, white tabard with the company badge, open-faced helm: the guard's line soldiers (Corin adds a crimson crest).
-  soldier: SOLDIER, officer: { ...SOLDIER, trim: 0xc9a24a, plume: 0xe9e2d0, cape: 0x7a2026, shield: undefined, hair: 0x3a2c22 },
+  soldier: SOLDIER, officer: { ...SOLDIER, trim: 0xc9a24a, plume: 0xe9e2d0, cape: 0x7a2026, shield: undefined, hair: 0x3a2c22, skin: 0xa87050, tache: 1 }, // the lieutenant: his own face, the same in the yard and at the muster
   // The captain before he is one (owner, Nov 2026): a soldier of the Third Company's line, in the same steel and tabard as the rest. His helm is the closed one: nobody has seen his face yet.
   // (So that the player can find him among them, he has kept the yard hand's dark scarf, and wears a short brown mantle over his shoulders.)
   ranker: { ...SOLDIER, helm: undefined, eye: 0x08080c, legs: 1.18, pads: 0.95, scarf: 0x3c3028, mantle: 0x4a3a2e },
@@ -70,7 +100,8 @@ export const LOOKS = {
 // Raiders are desert people, not knights: leather over loose cloth, bare forearms, a dark head-wrap
 // with only the eyes showing, and rust-red cloth hanging from the belt. PLATED keeps the wrap and
 // puts bronze over it (shield-bearers); the big ones keep their horned helms.
-const RAIDER = { armor: 0x5a4636, trim: 0x9a6a36, under: 0x9a8662, dark: 0x2a2420, steel: 0xa8a8a2, eye: 0xff9a3c, rim: 0x40281a, plain: true, helm: 'wrap', wrap: 0x2b2624, skin: 0x8a5a3c, hair: 0x1a1614, skirt: 0x6a2c22 };
+// tones: each raider takes the next of these skins as he is built (Char._crowd): the desert's people are not one shade either.
+const RAIDER = { tones: [0x8a5a3c, 0xb07a52, 0x6e4630, 0x9a6440, 0x5a3826, 0xc08a62], armor: 0x5a4636, trim: 0x9a6a36, under: 0x9a8662, dark: 0x2a2420, steel: 0xa8a8a2, eye: 0xff9a3c, rim: 0x40281a, plain: true, helm: 'wrap', wrap: 0x2b2624, skin: 0x8a5a3c, hair: 0x1a1614, skirt: 0x6a2c22 };
 const PLATED = { ...RAIDER, plain: false }, HELMED = { ...PLATED, helm: undefined, skirt: undefined };
 // Whether glass foes break when struck down instead of bleeding (owner, Dec 2026: undecided until the lore of what is under the
 // glass is settled). Off: they bleed, except a foe given `breaks` by a script (the forecourt's opening). On: every foe whose

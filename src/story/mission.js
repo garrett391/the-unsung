@@ -18,7 +18,7 @@ import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
 import { JI } from '../actors/rig.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
-import { LOOKS, TYPES, ATK } from '../actors/data.js';
+import { LOOKS, TYPES, ATK, SQUAD, FACES } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
 // the waystation, the muster), then the frontier (patrol, beacon, picket), the lost caravan and the tracks north, where Book One ends. Stage names are what saves store, so don't rename a checkpoint. A stage's run() is its script. setup() puts
@@ -1243,7 +1243,7 @@ stage('muster', {
     { const t = T1.type, [m0, m1] = t.moves; T1.type = { ...t, speed: 3.7, close: 0.3, press: 0.65, moves: [{ ...m0, wind: 0.5, rec: 0.6, chain: 0.5 }, { ...m1, wind: 0.42 }] }; T1.hp = T1.maxHp = 125; }
     const sgt = new Extra(TYPES.sergeant.look, ...wy(-1.2, 3.6), 2.6, { scale: TYPES.sergeant.scale }); sgt.watch = P;
     const off = new Extra(LOOKS.officer, ...wy(5.2, -6.2), 0.4), /* (owner, 6 Dec 2026: by the table from the start, turned to the ring and his sergeant; he used to stand before the yard hand with his back to the man asking his leave, then walk here) */ clerk = new Extra(LOOKS.clerk, ...wy(7.6, -9.3), 0, { scale: 0.96 }); clerk.watch = P;
-    const co = []; for (const [a, r] of [[0.5, 6.8], [1.25, 6.8], [-0.6, 6.8], [-1.35, 5.6], [-2.3, 6.8]]) { const e = new Extra(LOOKS.soldier, ring[0] + Math.sin(a) * r, ring[1] + Math.cos(a) * r, a + PI, /* the company, standing well back from the ring */ { scale: 0.97 + Math.abs(a) * 0.02 }); e.watch = P; co.push(e); }
+    const co = []; for (const [a, r] of [[0.5, 6.8], [1.25, 6.8], [-0.6, 6.8], [-1.35, 5.6], [-2.3, 6.8]]) { const i = co.length, who = i === 0 ? 'hale' : i === 2 ? 'brann' : null; /* the first and third are Hale and Brann, whom the sergeant calls into the ring */ const e = new Extra(who ? SQ(who, LOOKS.soldier) : LOOKS.soldier, ring[0] + Math.sin(a) * r, ring[1] + Math.cos(a) * r, a + PI, /* the company, standing well back from the ring */ { scale: who ? SC(who) : 0.97 + Math.abs(a) * 0.02 }); e.watch = P; co.push(e); }
     const guards = [new Extra(LOOKS.soldier, ...wy(0.4, -9.5), 0), new Extra(LOOKS.soldier, ...wy(2.6, -9.5), 0)]; // his escort
     // The officer stands in front of him to put it to him (owner, Nov 2026: he used to speak from behind the camera, and on a
     // phone was never seen at all), so the first shot is the two of them side on, the guards behind, the clerk's table beyond.
@@ -1349,7 +1349,7 @@ stage('muster', {
     const HP3 = 0.55, TROOP = 72; let out = []; // he gets up with a little over half of himself; the two fresh ones are lighter than the first soldier
     const rise = (e) => { e.layer = null; e.dead = false; e.solid = e.fixed = false; e.hold = false; e.stagDur = 0.3; e.st = 0; e.stop(0.5); e.set('circle'); };
     const ready = () => { // the two soldiers become foes where they stand; the sergeant gets up
-      const T = pair.map((x, i) => { x.setVisible(false); x.place(-200, -200 - i * 3, 0); const e = G.spawn('trooper', ...spots[i], { spare: true }); e.yoff = 0; e.set('circle'); e.face = PI; e.hp = e.maxHp = TROOP; e.home = home[i]; e.title = i ? 'BRANN' : 'HALE'; /* the two he will go on patrol with: the bar says who */ return e; });
+      const T = pair.map((x, i) => { x.setVisible(false); x.place(-200, -200 - i * 3, 0); const who = i ? 'brann' : 'hale', e = G.spawn('trooper', ...spots[i], { spare: true, look: SQ(who, TYPES.trooper.look), scale: SC(who) }); e.yoff = 0; e.set('circle'); e.face = PI; e.hp = e.maxHp = TROOP; e.home = home[i]; e.title = i ? 'BRANN' : 'HALE'; /* the two he will go on patrol with: the bar says who */ return e; });
       rise(S); S.hp = Math.round(S.maxHp * HP3); return [S, ...T];
     };
     let foes = ready(); await d.wait(0.6);
@@ -1424,12 +1424,16 @@ stage('muster', {
 // beacon's rock; he gets to them, and holds the rock while one of them climbs to light it. All lines are drafts.
 const fr = (x, z) => [FRONT.x + x, FRONT.z + z], fr3 = (x, y, z) => [FRONT.x + x, y + G.level.height(FRONT.x + x, FRONT.z + z), FRONT.z + z]; // (fr3: y is above the ground at that point)
 const LINE = { ...LOOKS.soldier, eye: undefined };
+// Hale, Brann and Wren as themselves over any kit (the line's, off duty, the drill's): SQUAD in data.js. SC is each one's size.
+const SQ = (who, base = LINE) => ({ ...base, ...SQUAD[who] }), SC = (who) => SQUAD[who].sc;
+// one of the line with a fixed face (the camp's people, who are the same men from one chapter to the next)
+const LF = (i, base) => ({ ...base, ...FACES[i % FACES.length] });
 // Brann's place from the riverbed on (owner, 6 Dec 2026): at the yard hand's shoulder, where the flank was. Kept in every chapter after.
 const SHOULDER = [-1.9, 1.3]; // (his right; with the squad, where Corin has the right, the left: SHOULDER_L)
 const SHOULDER_L = [1.9, 1.3];
 const file = (at, shoulder = false) => [ // the two who go with him: each has his own place behind the captain's shoulder
-  G.enlist({ soldier: true, name: 'HALE', look: { ...LINE, hair: 0x4a3424 }, scale: 1.0, slot: [3.4, 1.8], at: at[0] }),
-  G.enlist({ soldier: true, name: 'BRANN', look: { ...LINE, skin: 0xb98a66, hair: 0x1e1814 }, scale: 0.96, slot: shoulder ? SHOULDER : [-3.6, 3.0], at: at[1] })];
+  G.enlist({ soldier: true, name: 'HALE', look: SQ('hale'), scale: SC('hale'), slot: [3.4, 1.8], at: at[0] }),
+  G.enlist({ soldier: true, name: 'BRANN', look: SQ('brann'), scale: SC('brann'), slot: shoulder ? SHOULDER : [-3.6, 3.0], at: at[1] })];
 // Raiders getting up out of the sand at these points; `marks` sets some of them on the soldiers instead of on him.
 const ambush = (list, marks = []) => list.map(([kind, x, z], i) => { const e = G.spawn(kind, ...fr(x, z), { rise: true }); if (marks[i]) e.mark = marks[i]; return e; });
 const rallyAll = () => { for (const a of G.allies) a.rally(); };
@@ -1510,8 +1514,8 @@ function camp(d, mode, said = {}) {
   put('lookout', look, at.lookout, 0.15, { voice: 'SENTRY', k: 0.5, seed: 1.1 }); // facing north, over the stones
   if (mode === 'day') {
     const cp = [hearth[0] - 0.75, hearth[1]]; put('cook', COOK, cp, face(cp, hearth), { voice: 'COOK', pose: pose({ spine: [0.3], neck: [0.15], shR: [-0.95, 0, 0.12], elR: [-0.7], haR: [0.3], shL: [-0.45, 0, -0.1], elL: [-0.9] }, PZ.kneelBy), seed: 2.2 });
-    const [dx, dz] = at.dice; for (const [k, p, o, seed, kind] of [['dice', [12.55, -41.85], { skin: 0xb98a66, hair: 0x1e1814 }, 3.3, 'lean'], ['dice2', [14.3, -41.15], { hair: 0x6a4a2a }, 4.7, 'back']]) put(k, { ...OFF, ...o }, p, face(p, [dx, dz]) + (kind === 'back' ? 0.25 : -0.1), { voice: 'SOLDIER', pose: SEAT(0.98, kind), seed });
-    put('wheel', { ...OFF, skin: 0xc4926c, hair: 0x4a3424 }, at.wheel, 0, { voice: 'SOLDIER', pose: pose({ shR: [-1.1, 0, 0.1], elR: [-0.5], shL: [-1.0, 0, -0.1], elL: [-0.55] }, SEAT(0.98, 'lean')), seed: 5.1 });
+    const [dx, dz] = at.dice; for (const [k, p, o, seed, kind] of [['dice', [12.55, -41.85], FACES[0], 3.3, 'lean'], ['dice2', [14.3, -41.15], FACES[5], 4.7, 'back']]) put(k, { ...OFF, ...o }, p, face(p, [dx, dz]) + (kind === 'back' ? 0.25 : -0.1), { voice: 'SOLDIER', pose: SEAT(0.98, kind), seed });
+    put('wheel', LF(6, OFF), at.wheel, 0, { voice: 'SOLDIER', pose: pose({ shR: [-1.1, 0, 0.1], elR: [-0.5], shL: [-1.0, 0, -0.1], elL: [-0.55] }, SEAT(0.98, 'lean')), seed: 5.1 });
     // the water: from the well round the palm to the hearth, and back; he stands at each end a while
     const route = [[-11.4, -38.0], [-10.2, -41.3], [-7.6, -41.6], [-4.0, -45.4]], w = put('water', { ...OFF, hair: 0x3a2c22, skin: 0xd0a07c }, route[0], face(route[0], hearth), { voice: 'SOLDIER', k: 0.5, seed: 6.6 });
     { const b = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), new T.MeshToonMaterial({ color: 0x5c4028 })); b.position.set(0, -0.2, 0.02); b.castShadow = true; w.rig.J.haR.add(b); }
@@ -1519,7 +1523,7 @@ function camp(d, mode, said = {}) {
     d.every((dt) => { if (w.stopT > G.time || w.watch || !P.controlEnabled || G.cinematic || G.talking) return; if (w.to) return; if ((wait -= dt) > 0) return;
       const n = i + dir; if (n < 0 || n >= route.length) { dir = -dir; wait = dir < 0 ? 3.2 : 2.6; w.faceTo = dir < 0 ? face(route[i], [-1.5, -45.5]) : face(route[i], hearth); return; } i = n; w.go(...W(route[i]), 1.25); });
   } else {
-    const sp = at.seat; put('awake', { ...OFF, hair: 0x4a3424, skin: 0xb98a66 }, sp, face(sp, hearth) + 0.2, { voice: 'SOLDIER', pose: SEAT(0.98, 'clasp'), seed: 7.4 });
+    const sp = at.seat; put('awake', LF(7, OFF), sp, face(sp, hearth) + 0.2, { voice: 'SOLDIER', pose: SEAT(0.98, 'clasp'), seed: 7.4 });
   }
   // a line, once each, as he comes near; they look round at him while it is said, and go back to what they were doing after
   const near = Object.entries(folk).filter(([k]) => said[k.replace(/2$/, '')]);
@@ -1670,8 +1674,8 @@ stage('beacon', {
     else { ui.fade(1, 0); G.resetWorld({ site: 'front', sky: ['day', 'dusk'], look: 'ranker', player: [...fr(-8.5, 29.5), 0.7], corin: null }); [hale, brann] = file([[...fr(-10.5, 28), 0.7], [...fr(-9, 27), 0.7]], true); cam.behind(); ui.fade(0, 0.8); }
     G.carry = null; G.maxAtk = 2; actOne(true); ui.objective(''); ui.hint('');
     // Under the rock: what is left of the patrol. Two on their feet with their backs to it, the corporal down, one more who can climb.
-    const foot = fr(18.4, 42.8), post = (name, x, z, f, o) => { const a = G.enlist({ soldier: true, name, look: { ...LINE, ...o }, scale: 0.98, at: [...fr(x, z), f] }); a.post = [...fr(x, z), f]; a.hp = a.maxHp = 150; return a; };
-    const p1 = post('SOLDIER', 15.4, 41.6, -2.2, { hair: 0x6a4a2a }), wren = post('WREN', 19.6, 40.2, 2.8, { skin: 0xc4926c, hair: 0x2a1c14 });
+    const foot = fr(18.4, 42.8), post = (name, x, z, f, o, sc = 0.98) => { const a = G.enlist({ soldier: true, name, look: { ...LINE, ...o }, scale: sc, at: [...fr(x, z), f] }); a.post = [...fr(x, z), f]; a.hp = a.maxHp = 150; return a; };
+    const p1 = post('SOLDIER', 15.4, 41.6, -2.2, FACES[4]), wren = post('WREN', 19.6, 40.2, 2.8, SQUAD.wren, SC('wren'));
     const corp = new Extra({ ...LINE, weapon: 'none', shield: undefined, hair: 0x8a8680 }, ...fr(18.2, 44.0), -2.6); corp.play(C(0.1, [0, PZ.sit]), 0.01);
     // Corin (story, 16 Nov 2026): the corporal's kid brother and his runner, a boy, on his knees beside him. Nobody's target.
     // Everything in the scenes here is placed from where the corporal sits (owner, 6 Dec 2026: the shots wanted revisiting): `a` across
@@ -1736,7 +1740,7 @@ stage('beacon', {
     CORP(); turnHead(boy, P, 0.5, -0.12);
     await pass(d, 'Corporal', '...Well. You heard him, Wren. Go.');
     // She goes round the rock to climb it (an Extra from here: she is out of the fight). The boy watches her go, then back to the wound.
-    { const i = G.allies.indexOf(wren); G.allies.splice(i, 1); wren.dispose(); const w = new Extra({ ...LINE, skin: 0xc4926c, hair: 0x2a1c14, weapon: 'none', shield: undefined }, wren.pos.x, wren.pos.z, wren.face, { scale: 0.98 }); w.go(...at(2.9, 0.6), 3.4);
+    { const i = G.allies.indexOf(wren); G.allies.splice(i, 1); wren.dispose(); const w = new Extra({ ...SQ('wren'), weapon: 'none', shield: undefined }, wren.pos.x, wren.pos.z, wren.face, { scale: SC('wren') }); w.go(...at(2.9, 0.6), 3.4);
       d.until(() => w.fixed).then(() => { w.go(...fr(20.6, 45.4), 3.4); return d.until(() => w.fixed); }).then(() => w.setVisible(false), () => {}); turnHead(boy, w, 0.5, -0.2); d.wait(1.8).then(() => { turnHead(boy, null, 0.6, 0.25); shove(); }, () => {}); }
     cam.shot(fr3(12, 2.4, 36), [L.front.beacon[0], L.front.top + 6, L.front.beacon[1]], 2.5); await d.wait(2.6);
     { const b = takeOut(P, 0, 0.5); beadShot(P, 5); await d.wait(0.9); await glow(d, b, 1, 0.6); await d.wait(1.3); putAway(P, b, 0.4); await d.wait(0.4); } // the bead (see takeOut): his hand has gone to it, and it is lit. They are coming
@@ -1927,9 +1931,9 @@ stage('picket', {
     boy.work = { kind: 'press', t0: G.time - 3 }; boy.lookP = 0.25; // (he has been pressing on the wound since the rock: the same hands as the beacon's)
     const sgt = new Extra(TYPES.sergeant.look, ...fr(...loc(-2.4, 2.1)), 0, { scale: TYPES.sergeant.scale }); sgt.face = sgt.angleTo(corp); sgt.lookP = 0.2;
     camp(d, 'night'); // the lookout, and one who can't sleep; no lines tonight
-    const fh = sit({ ...OFF, hair: 0x4a3424 }, 7.96, -37.2, 1.0, 'HALE', 'lean', 0.18, 1.3), fb = sit({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, 8.24, -38.0, 0.96, 'BRANN', 'clasp', -0.22, 4.1);
+    const fh = sit(SQ('hale', OFF), 7.96, -37.2, SC('hale'), 'HALE', 'lean', 0.18, 1.3), fb = sit(SQ('brann', OFF), 8.24, -38.0, SC('brann'), 'BRANN', 'clasp', -0.22, 4.1);
     fb.lookP = 0.3; // (he doesn't look up)
-    const wren = new Extra({ ...OFF, skin: 0xc4926c, hair: 0x2a1c14 }, ...fr(6.5, -40.0), toFire(6.5, -40.0) - 0.5, { scale: 0.98, name: 'WREN' }); // on her knees, apart, at her hands
+    const wren = new Extra(SQ('wren', OFF), ...fr(6.5, -40.0), toFire(6.5, -40.0) - 0.5, { scale: SC('wren'), name: 'WREN' }); // on her knees, apart, at her hands
     wren.unbound = true; wren.play(C(0.1, [0, pose({ spine: [0.3], neck: [0.3], shL: [-0.55, 0, -0.4], elL: [-1.3], shR: [-0.55, 0, 0.4], elR: [-1.3], haR: [0.6] }, PZ.kneelBy)]), 0.01); wren.live = { k: 1.2, seed: 3.4 };
     const heads = d.every(() => { if (P.dist(fh) < 6) at(fh, P); else fh.lookY *= 0.97; }); // Hale's head follows him as he goes by
     // One take: down out of the dark over the stakes, across the sleeping picket to the trough, and in behind him.
@@ -2072,7 +2076,7 @@ stage('lesson', {
     // the boy at his shoulder, his brother's buckler on his arm and the short sword at his side
     const lad = new Extra(LOOKS.lad, ...fr(3.4, -30.0), -0.55, { scale: BOY_SCALE, name: 'CORIN' });
     // Hale and Brann, already out on the pan (Hale as he will stand there: the drill's look, his javelins)
-    const HALE = { ...TYPES.drill.look, hair: 0x4a3424 }, hl = new Extra(HALE, ...fr(2.4, -23.6), PI + 0.25, { scale: 1.0, name: 'HALE' }), bn = new Extra({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, ...fr(0.1, -23.3), PI - 0.25, { scale: 0.96, name: 'BRANN' }); // (together, waiting for them: owner, 10 Dec 2026, the meet is back)
+    const HALE = SQ('hale', TYPES.drill.look), hl = new Extra(HALE, ...fr(2.4, -23.6), PI + 0.25, { scale: SC('hale'), name: 'HALE' }), bn = new Extra(SQ('brann', OFF), ...fr(0.1, -23.3), PI - 0.25, { scale: SC('brann'), name: 'BRANN' }); // (together, waiting for them: owner, 10 Dec 2026, the meet is back)
     hl.watch = P; bn.watch = P; // (they have turned to watch the two of them come out)
 
     // His eyes on whoever `eyes` is (owner, 10 Dec 2026: the yard hand was often not looking at Corin, and it hurt the scene). As an
@@ -2117,7 +2121,7 @@ stage('lesson', {
 
     // ---- on the pan. The two who will be partners swap for the drill's figures behind the cut (the same looks, standing where they stood).
     const HM = fr(4.6, -19.0), MK = fr(2.2, -26.6);
-    const H = drillWith('drill', 'HALE', HALE, 1.0, [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
+    const H = drillWith('drill', 'HALE', HALE, SC('hale'), [hl.pos.x, hl.pos.z], hl.face); H.jSp = 13.5; H.hold = true; hl.ok = false; hl.disposed = true; hl.dispose(); G.extras.splice(G.extras.indexOf(hl), 1);
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
     bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; G.blunt = true;
     const MSH = beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the boy's mark and Hale's, and every shot of the boy's tries on that side
@@ -2259,12 +2263,12 @@ stage('lesson', {
 // (Glass blades are the only hint: no Vessa, no word of the Usurper. That is for the midpoint.)
 const CPL = 'Corporal'; // his speaker label from here on, until he is made captain
 const wa = (x, z) => [WASH.x + x, WASH.z + z], wa3 = (x, y, z) => [WASH.x + x, y + G.level.height(WASH.x + x, WASH.z + z), WASH.z + z]; // (wa3: y is above the ground there)
-const WREN = { ...LINE, skin: 0xc4926c, hair: 0x2a1c14 };
+const WREN = SQ('wren');
 // the four who go with him: each with his own place behind the corporal's shoulder. Corin a few weeks on: a short sword and a buckler now, and still small for the line.
 // With no `at`, each is put in his place for the way the corporal faces (Ally.fallIn), ready to march.
 const squad = (at) => {
   const mk = (name, look, scale, slot, i) => { const a = G.enlist({ soldier: true, name, look, scale, slot, at: at && at[i] }); if (!at) a.fallIn(); return a; };
-  const S = { hale: mk('HALE', { ...LINE, hair: 0x4a3424 }, 1.0, [4.2, 2.6], 0), brann: mk('BRANN', { ...LINE, skin: 0xb98a66, hair: 0x1e1814 }, 0.96, SHOULDER_L, 1), wren: mk('WREN', WREN, 0.98, [0.9, 6.2], 2), corin: mk('CORIN', LOOKS.lad, 0.86, [-1.6, 1.5], 3) };
+  const S = { hale: mk('HALE', SQ('hale'), SC('hale'), [4.2, 2.6], 0), brann: mk('BRANN', SQ('brann'), SC('brann'), SHOULDER_L, 1), wren: mk('WREN', WREN, SC('wren'), [0.9, 6.2], 2), corin: mk('CORIN', LOOKS.lad, 0.86, [-1.6, 1.5], 3) };
   S.corin.hp = S.corin.maxHp = 150; return S;
 };
 stage('caravan', {
@@ -2638,9 +2642,9 @@ stage('tracks', {
       // each sits his own way (SEATS), not quite square to the fire, and breathes and shifts while the scene plays (Extra.live)
       const sit = (look, x, z, scale, name, kind, turn, seed) => { const e = new Extra(look, ...fr(x, z), toFire(x, z) + turn, { scale, name }); e.unbound = true; e.play(C(0.1, [0, SEAT(scale, kind)]), 0.01); e.live = { k: 1, seed }; return e; };
       const fire = {
-        hale: sit({ ...OFF, hair: 0x4a3424 }, 7.96, -37.2, 1.0, 'HALE', 'lean', 0.18, 1.3), brann: sit({ ...OFF, skin: 0xb98a66, hair: 0x1e1814 }, 8.24, -38.0, 0.96, 'BRANN', 'back', -0.22, 4.1),
+        hale: sit(SQ('hale', OFF), 7.96, -37.2, SC('hale'), 'HALE', 'lean', 0.18, 1.3), brann: sit(SQ('brann', OFF), 8.24, -38.0, SC('brann'), 'BRANN', 'back', -0.22, 4.1),
         drover: sit(LOOKS.drover, 5.98, -36.32, 1.0, 'DROVER', 'clasp', 0.12, 2.7), corin: sit({ ...LOOKS.lad, shield: undefined, weapon: 'none' }, 5.22, -36.68, 0.86, 'CORIN', 'hug', -0.15, 6.2),
-        wren: new Extra({ ...OFF, skin: 0xc4926c, hair: 0x2a1c14 }, ...fr(6.5, -40.0), toFire(6.5, -40.0), { scale: 0.98, name: 'WREN' }),
+        wren: new Extra(SQ('wren', OFF), ...fr(6.5, -40.0), toFire(6.5, -40.0), { scale: SC('wren'), name: 'WREN' }),
       };
       // Wren on her knees, turning the piece of glass over in her hands in front of her
       fire.wren.unbound = true; fire.wren.play(C(0.1, [0, pose({ spine: [0.2], neck: [0.1], shL: [-0.75, 0, -0.3], elL: [-1.15], shR: [-0.75, 0, 0.3], elR: [-1.15], haR: [0.6] }, PZ.kneelBy)]), 0.01); fire.wren.live = { k: 0.8, seed: 3.4 };
@@ -2729,7 +2733,7 @@ stage('tracks', {
       kid.setVisible(false); sgt.watch = null; sgt.place(...fr(7.4, -33.6), 0); sgt.watch = P; L.setSky('dawn'); L.setDawn(0); // (behind the black: the sun is never moved in view)
       G.spar = true; G.blunt = true; G.freezeAI = true;
       const Co = G.corin; Co.wear('lad', 0.86); Co.setVisible(true); Co.place(...fr(3.5, -35.1), PI); Co.setMode('idle');
-      const B = drillWith('drillshield', 'BRANN', { ...TYPES.drillshield.look, skin: 0xb98a66, hair: 0x1e1814 }, 0.96, fr(1.3, -36.4), 0), Hm = drillWith('drillman', 'HALE', { ...TYPES.drillman.look, hair: 0x4a3424 }, 1.0, fr(1.0, -39.6), 0);
+      const B = drillWith('drillshield', 'BRANN', SQ('brann', TYPES.drillshield.look), SC('brann'), fr(1.3, -36.4), 0), Hm = drillWith('drillman', 'HALE', SQ('hale', TYPES.drillman.look), SC('hale'), fr(1.0, -39.6), 0);
       P.place(...fr(3.9, -37.6), -PI / 2); P.state = 'loco'; P.stop(0.1); B.face = B.angleTo(P); Hm.face = Hm.angleTo(P); Hm.hold = true; // (Hale waits his turn)
       let bashed = false, launched = false; const waved = new Set();
       const offD = G.on((k, e) => { if (k !== 'landed') return; if (e.enemy === B && e.atk.bash && e.result !== 'block') bashed = true; if (e.enemy === Hm && e.atk.launch) launched = true; if (e.wave) waved.add(e.enemy); });

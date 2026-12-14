@@ -12,7 +12,7 @@ import { cam, updateCamera } from './world/camera.js';
 import { Player } from './actors/player.js';
 import { Enemy } from './actors/enemy.js';
 import { Ally } from './actors/ally.js';
-import { ATK, LOOKS } from './actors/data.js';
+import { ATK, LOOKS, FACES, SQUAD } from './actors/data.js';
 import { Extra } from './actors/extra.js';
 import { loadModel } from './actors/model.js';
 import { CL, PZ, C } from './actors/anim.js';
@@ -265,5 +265,5 @@ requestAnimationFrame(frame);
 Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 1500))]).then(() => $('title').classList.remove('loading'));
 
 // handles for the headless playtest and for poking at things in the console
-Object.assign(G, { step, begin, I, keys, press, cam, CL, PZ, C, director, STAGES, opts, Extra, LOOKS, throwJavelin });
+Object.assign(G, { step, begin, I, keys, press, cam, CL, PZ, C, director, STAGES, opts, Extra, LOOKS, FACES, SQUAD, throwJavelin });
 window.G = G; G.ui = ui; G.fx = FX; G.sfx = SFX; // (FX and SFX for tests: stills of particles and stains, test/sfx.mjs)
