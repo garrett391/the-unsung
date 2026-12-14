@@ -270,7 +270,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(20, { until: "G.beat==='later'" }); await play(1.8); await page.waitForTimeout(1600); await shot('1a0f-four-days-later');
   await play(60, { tap: true, until: dtxt('/salt caravan/') }); await play(1.0); await page.waitForTimeout(2500); await shot('1a-picket');
   await play(30, { tap: true, until: dtxt('/your arm/') }); await play(4.0); await shot('1b-the-stripe'); await play(30, { tap: true, until: dtxt('/^Corporal\\.$/') }); await play(0.6); await shot('1b2-corporal');
-  await play(30, { tap: true, until: dtxt('/run for him/') }); await play(2.6); await shot('1c-corin');
+  await play(4.2); await shot('1c-corin');
   await play(30, { tap: true, until: dtxt('/getting used/') }); await play(1.0); await shot('1c2-corporal');
   log('the old road', await play(90, { until: "G.beat==='road'" })); await play(2.6); await page.waitForTimeout(1500); await shot('1d-the-old-road');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1e-sets-out');

@@ -2411,14 +2411,14 @@ stage('caravan', {
         cam.shot([ax + fw[0] * 0.75 + rt[0] * 0.95, y + 1.0, az + fw[1] * 0.75 + rt[1] * 0.95], [ax, y + 1.2, az]); cam.shot([ax + fw[0] * 0.65 + rt[0] * 0.8, y + 1.02, az + fw[1] * 0.65 + rt[1] * 0.8], [ax, y + 1.2, az], 7); }
       // (Owner, 14 Dec 2026: tightened. Whose stripe it was is left to the place: the grave behind them, the boy at the trough where
       // his brother died. "It was his. It's yours now.", "That was my brother's." and "...Then I'll run." are cut; the rank is given in
-      // one word, the boy is given one plain order, and he answers it with a nod.) The stripe going on in silence, then the word to his face.
+      // one word, and the boy answers the stripe with a nod. "Corin. You run for him now." was cut too: the grave's "The boy's yours now"
+      // already gave him over, and the orders name him with the squad.) The stripe going on in silence, then the word to his face.
       await d.wait(2.2);
       cam.shot(fr3(0.9 + dir[0] * 1.6 - perp[0] * 1.15, 1.7, -38.4 + dir[1] * 1.6 - perp[1] * 1.15), eye(P, 1.4)); cam.shot(fr3(0.9 + dir[0] * 1.5 - perp[0] * 1.1, 1.7, -38.4 + dir[1] * 1.5 - perp[1] * 1.1), eye(P, 1.45), 8); // past the sergeant's other shoulder, at him
       await d.wait(0.5); await passes(d, [['Sergeant', 'Corporal.']]);
       { const f = S.corin.face, cx = 3.7 + Math.sin(f) * 2.3 + Math.cos(f) * 0.9, cz = -42.9 + Math.cos(f) * 2.3 - Math.sin(f) * 0.9; cam.shot(fr3(cx, 1.25, cz), eye(S.corin, 1.0)); cam.shot(fr3(cx - Math.sin(f) * 0.2, 1.2, cz - Math.cos(f) * 0.2), eye(S.corin, 1.0), 6); } // the boy, by the trough, from in front of him
       { const Co = S.corin; let nk = 0; Co.layer = function (c) { if (!nk) return c; const o = this._nod || (this._nod = new Float32Array(c.length)); o.set(c); o[JI.neck * 3] += nk; return o; };
-        await d.wait(1.4); await passes(d, [['Sergeant', 'Corin. You run for him now.']]);
-        await d.wait(0.5); await d.tween(0.8, (u) => { nk = 0.3 * Math.sin(PI * u); }); await d.wait(0.6); Co.layer = null; } // a beat on it, then one nod
+        await d.wait(2.2); await d.tween(0.8, (u) => { nk = 0.3 * Math.sin(PI * u); }); await d.wait(0.8); Co.layer = null; } // he looks at it a while, then one nod, and nothing said
       cam.shot(fr3(6.6, 1.7, -32.8), fr3(2.0, 1.3, -36.4)); cam.shot(fr3(6.2, 1.65, -33.2), fr3(2.0, 1.3, -36.4), 8); // the four of them, and him
       await passes(d, [
         ['Hale', "Corporal. ...That'll take some getting used to."],
