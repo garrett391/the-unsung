@@ -1726,11 +1726,11 @@ stage('beacon', {
     CORP(); turnHead(corp, P, 0.6, 0);
     await pass(d, 'Corporal', "Dark, the company takes this rock for lost. Lit, they know we're still holding it, and they come.");
     WREN(); turnHead(boy, wren, 0.5, -0.1);
-    await pass(d, 'Wren', 'I can climb it, Corporal. I told you yesterday.');
-    CORP(); turnHead(corp, wren, 0.5); turnHead(boy, null, 0.6, 0.25); await d.wait(0.2);
-    await pass(d, 'Corporal', 'And yesterday there was no one to keep them off you while you did.');
-    HIM(); turnHead(corp, P, 0.7); shove(); await d.wait(0.9);
-    await d.talk([['Corporal', 'You, the quiet one. Can you hold this rock until she gets it lit?']], { duck: false }); // (owner, 6 Dec 2026: the only tapped line here; the music dipping for it alone read oddly)
+    await pass(d, 'Wren', 'I can climb it.');
+    // (owner, 14 Dec 2026: the corporal's "And yesterday there was no one to keep them off you" was cut as bicker; he turns
+    // straight to the yard hand)
+    HIM(); turnHead(corp, P, 0.7); turnHead(boy, null, 0.6, 0.25); shove(); await d.wait(0.5);
+    await d.talk([['Corporal', 'You. Can you watch our backs while she climbs?']], { duck: false }); // (owner, 6 Dec 2026: the music dipping for it alone read oddly)
     await d.wait(0.6);
     await pass(d, ME, "Climb. I'll keep them off you.");
     CORP(); turnHead(boy, P, 0.5, -0.12);
