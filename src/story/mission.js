@@ -2403,20 +2403,26 @@ stage('caravan', {
       const dir = [-0.476, -0.879], perp = [0.879, -0.476];
       cam.shot(fr3(2.2 - dir[0] * 2.3 + perp[0] * 1.0, 1.8, -36.0 - dir[1] * 2.3 + perp[1] * 1.0), eye(sgt, 1.45)); cam.shot(fr3(2.2 - dir[0] * 2.1 + perp[0] * 0.95, 1.8, -36.0 - dir[1] * 2.1 + perp[1] * 0.95), eye(sgt, 1.45), 9); // over his shoulder, at the sergeant
       await passes(d, [
-        ['Sergeant', "The salt caravan should have come up the old road four days ago. Nobody's seen it."],
-        ['Sergeant', "Somebody has to go out and look. That's you. ...Give me your arm."],
+        ['Sergeant', "The salt caravan's four days late on the old road. Nobody's seen it."],
+        ['Sergeant', 'Give me your arm.'],
       ]);
       P.wear('corporal'); SFX.cue && SFX.cue(); // (owner, 21 Nov 2026: it wasn't clear what he was given) the stripe, close, on his sword arm
       { const f = P.face, fw = [Math.sin(f), Math.cos(f)], rt = [-Math.cos(f), Math.sin(f)], ax = P.pos.x + rt[0] * 0.3, az = P.pos.z + rt[1] * 0.3, y = L.height(P.pos.x, P.pos.z);
         cam.shot([ax + fw[0] * 0.75 + rt[0] * 0.95, y + 1.0, az + fw[1] * 0.75 + rt[1] * 0.95], [ax, y + 1.2, az]); cam.shot([ax + fw[0] * 0.65 + rt[0] * 0.8, y + 1.02, az + fw[1] * 0.65 + rt[1] * 0.8], [ax, y + 1.2, az], 7); }
-      await d.wait(1.6); await passes(d, [['Sergeant', "The corporal's stripe. It was his. It's yours now."]]);
+      // (Owner, 14 Dec 2026: tightened. Whose stripe it was is left to the place: the grave behind them, the boy at the trough where
+      // his brother died. "It was his. It's yours now.", "That was my brother's." and "...Then I'll run." are cut; the rank is given in
+      // one word, the boy is given one plain order, and he answers it with a nod.) The stripe going on in silence, then the word to his face.
+      await d.wait(2.2);
       cam.shot(fr3(0.9 + dir[0] * 1.6 - perp[0] * 1.15, 1.7, -38.4 + dir[1] * 1.6 - perp[1] * 1.15), eye(P, 1.4)); cam.shot(fr3(0.9 + dir[0] * 1.5 - perp[0] * 1.1, 1.7, -38.4 + dir[1] * 1.5 - perp[1] * 1.1), eye(P, 1.45), 8); // past the sergeant's other shoulder, at him
+      await d.wait(0.5); await passes(d, [['Sergeant', 'Corporal.']]);
       { const f = S.corin.face, cx = 3.7 + Math.sin(f) * 2.3 + Math.cos(f) * 0.9, cz = -42.9 + Math.cos(f) * 2.3 - Math.sin(f) * 0.9; cam.shot(fr3(cx, 1.25, cz), eye(S.corin, 1.0)); cam.shot(fr3(cx - Math.sin(f) * 0.2, 1.2, cz - Math.cos(f) * 0.2), eye(S.corin, 1.0), 6); } // the boy, by the trough, from in front of him
-      await passes(d, [['Corin', "That was my brother's."], ['Sergeant', "And now it's his. You're his runner, same as you were your brother's."], ['Corin', "...Then I'll run."]]);
+      { const Co = S.corin; let nk = 0; Co.layer = function (c) { if (!nk) return c; const o = this._nod || (this._nod = new Float32Array(c.length)); o.set(c); o[JI.neck * 3] += nk; return o; };
+        await d.wait(1.4); await passes(d, [['Sergeant', 'Corin. You run for him now.']]);
+        await d.wait(0.5); await d.tween(0.8, (u) => { nk = 0.3 * Math.sin(PI * u); }); await d.wait(0.6); Co.layer = null; } // a beat on it, then one nod
       cam.shot(fr3(6.6, 1.7, -32.8), fr3(2.0, 1.3, -36.4)); cam.shot(fr3(6.2, 1.65, -33.2), fr3(2.0, 1.3, -36.4), 8); // the four of them, and him
       await passes(d, [
         ['Hale', "Corporal. ...That'll take some getting used to."],
-        ['Sergeant', "Hale, Brann, Wren, and the boy. Find the caravan and come back and tell me. Don't go chasing anything into the deep desert. ...And get them home."], // (draft: the order he dies repeating, planted as an ordinary one)
+        ['Sergeant', "Hale, Brann, Wren, the boy. Find the caravan and come back. Don't chase anything into the deep desert. ...And get them home."], // (draft: the order he dies repeating, planted as an ordinary one)
       ]);
       await d.wait(0.6); ui.fade(1, 1.4); await d.wait(1.6); ui.hideDialogue();
       // (Owner, 8 Dec 2026: a walk out at dusk stood here; 9 Dec 2026: it was the chapter's second shot of the five walking, and
