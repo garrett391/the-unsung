@@ -209,7 +209,7 @@ function closeOn(e, to, o = {}) {
   // (From his front: if the one he speaks to is behind him, the camera goes where he is facing, or will be once he has turned to whoever he watches.)
   const f = e.watch && !e.dead ? e.angleTo(e.watch) : e.face, ta = to && to !== e ? Math.atan2(to.pos.x - e.pos.x, to.pos.z - e.pos.z) : f, a0 = Math.abs(wrap(ta - f)) > 1.3 ? f : ta;
   const r = o.r || 3.0, at = (a, k) => [e.pos.x + Math.sin(a) * k, e.pos.z + Math.cos(a) * k];
-  const figs = [G.player, ...G.enemies.filter((f) => !f.gone), ...G.extras.filter((f) => !f.root || f.root.visible !== false)].filter((f) => f !== e);
+  const figs = [G.player, ...G.enemies.filter((f) => !f.gone), ...[...G.extras, ...(G.allies || [])].filter((f) => !f.root || f.root.visible !== false)].filter((f) => f !== e); // (soldiers on his side too: Hale's shot at the picket must clear the others)
   const near = (x, z, px, pz, m, top = 1) => { const dx = e.pos.x - x, dz = e.pos.z - z, u = clamp(((px - x) * dx + (pz - z) * dz) / (dx * dx + dz * dz), 0, top); return Math.hypot(px - x - dx * u, pz - z - dz * u) < m; };
   const ok = ([x, z]) => (!o.inside || o.inside(x, z)) && figs.every((g) => !near(x, z, g.pos.x, g.pos.z, 1.0) && Math.hypot(g.pos.x - x, g.pos.z - z) > 1.6) && OBSTACLES.every((b) => !near(x, z, b.x, b.z, b.r + 0.15, 0.7)); // (a prop right by him, a table, is looked over)
   const a = [0.5, -0.5, 0.9, -0.9, 0.15, 1.3, -1.3, 1.8, -1.8].map((k) => a0 + k).find((k) => ok(at(k, r))) ?? a0 + 0.5;
@@ -2418,11 +2418,12 @@ stage('caravan', {
       await d.wait(0.5); await passes(d, [['Sergeant', 'Corporal.']]);
       { const f = S.corin.face, cx = 3.7 + Math.sin(f) * 2.3 + Math.cos(f) * 0.9, cz = -42.9 + Math.cos(f) * 2.3 - Math.sin(f) * 0.9; cam.shot(fr3(cx, 1.25, cz), eye(S.corin, 1.0)); cam.shot(fr3(cx - Math.sin(f) * 0.2, 1.2, cz - Math.cos(f) * 0.2), eye(S.corin, 1.0), 6); } // the boy, by the trough, from in front of him
       { const Co = S.corin; let nk = 0; Co.layer = function (c) { if (!nk) return c; const o = this._nod || (this._nod = new Float32Array(c.length)); o.set(c); o[JI.neck * 3] += nk; return o; };
-        await d.wait(2.2); await d.tween(0.8, (u) => { nk = 0.3 * Math.sin(PI * u); }); await d.wait(0.8); Co.layer = null; } // he looks at it a while, then one nod, and nothing said
-      cam.shot(fr3(6.6, 1.7, -32.8), fr3(2.0, 1.3, -36.4)); cam.shot(fr3(6.2, 1.65, -33.2), fr3(2.0, 1.3, -36.4), 8); // the four of them, and him
+        await d.wait(0.9); await d.tween(0.5, (u) => { nk = 0.3 * Math.sin(PI * u); }); await d.wait(0.5); Co.layer = null; } // he looks at it a beat, then one nod, and nothing said (owner, 14 Dec 2026: quicker)
+      // (Owner, 14 Dec 2026: the camera stayed on a wide of the group through both lines. Each speaker has his shot now.)
       await passes(d, [
-        ['Hale', "Corporal. ...That'll take some getting used to."],
-        ['Sergeant', "Hale, Brann, Wren, the boy. Find the caravan and come back. Don't chase anything into the deep desert. ...And get them home."], // (draft: the order he dies repeating, planted as an ordinary one)
+        ['Hale', "Corporal. ...That'll take some getting used to.", () => closeOn(S.hale, P, { r: 2.3, y: 1.55, dur: 5 })], // on Hale, from in front
+        ['Sergeant', "Hale, Brann, Wren, the boy. Find the caravan and come back. Don't chase anything into the deep desert. ...And get them home.", () => { // on the sergeant, over the corporal's other shoulder: the opening's side had Hale's helm in the lens, and from in front of him the sergeant was in profile, looking off at him (draft: the order he dies repeating, planted as an ordinary one)
+          cam.shot(fr3(2.2 - dir[0] * 1.6 - perp[0] * 0.9, 1.75, -36.0 - dir[1] * 1.6 - perp[1] * 0.9), eye(sgt, 1.5), 0, { lens: 0.8 }); cam.shot(fr3(2.2 - dir[0] * 1.45 - perp[0] * 0.85, 1.74, -36.0 - dir[1] * 1.45 - perp[1] * 0.85), eye(sgt, 1.5), 8); }],
       ]);
       await d.wait(0.6); ui.fade(1, 1.4); await d.wait(1.6); ui.hideDialogue();
       // (Owner, 8 Dec 2026: a walk out at dusk stood here; 9 Dec 2026: it was the chapter's second shot of the five walking, and
