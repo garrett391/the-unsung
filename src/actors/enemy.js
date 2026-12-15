@@ -7,7 +7,7 @@ import { NJ, PL, JI } from './rig.js';
 import { drip } from '../gfx/fx.js';
 import { CL, PZ, C } from './anim.js';
 import { TYPES } from './data.js';
-import { FX, Trail, shock, blood, poof, breakGlass } from '../gfx/fx.js';
+import { FX, Trail, shock, blood, poof, breakGlass, glassPiece } from '../gfx/fx.js';
 import { pickLock } from './player.js';
 import { steer, route } from '../world/level.js';
 import { throwJavelin } from './missile.js';
@@ -15,6 +15,8 @@ import { throwJavelin } from './missile.js';
 const tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpR = new T.Vector3();
 // A die-hard getting up off the ground (`again`): the fall run backwards, through a knee, to his guard.
 const UP = C(1.5, [0, PZ.d2], [0.5, PZ.d1], [0.95, PZ.kneel], [1.25, PZ.rise3, 'i'], [1.5, PZ.guard]);
+// How much of his health a Veiled gets up with, the first time, the second, the third and after: less each time (owner, 15 Dec 2026).
+const RISE = [0.62, 0.48, 0.36, 0.26];
 const RED = [1, 0.12, 0.06], WHITE = [1, 1, 1];
 export const attackers = () => G.enemies.reduce((n, e) => n + ((e.state === 'wind' || e.state === 'strike') && !e.marked() && !e.mv.throw ? 1 : 0), 0); // those swinging at him (one set on a soldier is not his to worry about, and a javelin is not a blade at his shoulder)
 const throwing = () => G.enemies.reduce((n, e) => n + ((e.state === 'wind' || e.state === 'strike') && e.mv.throw ? 1 : 0), 0);
@@ -23,7 +25,11 @@ const load = (who, self) => { let n = 0; for (const e of G.enemies) if (e !== se
 
 export class Enemy extends Char {
   constructor(kind, x, z, o = {}) {
-    const t = TYPES[kind]; super(o.look || t.look, o.scale || t.scale); // (o.look, o.scale: one of a kind dressed as himself, e.g. Hale in a drill)
+    // lives: how many lives are in a Veiled's blade (o.lives, else the type's), so how many times he gets up; the glass on his
+    // sword arm shows it (rig option `crust`), unless a stage dresses him itself (o.look).
+    const t = TYPES[kind], lives = o.lives ?? t.lives ?? 0, crust = t.lives != null && !o.look ? Math.min(4, lives) : 0;
+    super(o.look || (crust ? { ...t.look, crust } : t.look), o.scale || t.scale); // (o.look, o.scale: one of a kind dressed as himself, e.g. Hale in a drill)
+    this.lives = lives; this.rises = 0; this.bladeCol = this.bladeBase.clone(); this.litK = crust >= 4 ? 1 : 0; // (lit: a blade with many lives in it)
     this.kind = kind; this.type = t; this.hp = this.maxHp = t.hp * (o.hpMul || 1); this.pos.set(x, 0, z); this.guard = 1;
     this.state = o.rise || o.vault ? 'spawn' : 'chase'; this.yoff = o.rise ? -2 : 0; this.st = 0;
     // vault: { to: [x, z], h }: he crouches on a wall top (x, z, at height h), then jumps down to `to` and comes on (the waystation's wall)
@@ -75,18 +81,33 @@ export class Enemy extends Char {
   parried() { this.set('parried'); this.open = true; this.play(CL.stun, 0.06); this.vel.set(0, 0, 0); this.trailOn = false; this.yoff = 0; }
   die(from) {
     this.dead = true; this.open = false; this.set('dead'); this.play(CL.death, 0.08); this.trailOn = false; G.kills++; if (!this.type.silent) SFX.die(); // (silent: the Veiled make no sound, falling or striking; only their steel is heard)
-    if (this.type.look && this.type.look.glass) this.breakBlade(from); // the Usurper's soldiers: their blades held nothing, so they break as their men fall
+    const lk = this.type.look; if (lk && (lk.glass || lk.edge === 'glass')) this.breakBlade(from); // a glass blade with nothing left in it breaks as its man falls for good: the Usurper's soldiers (theirs never held anything) and a Veiled on his last life
     if (G.player.lock === this) G.player.lock = pickLock(true);
     G.emit('kill', { enemy: this });
   }
   flee() { if (!this.dead && !this.type.fearless) this.set('flee'); } // fearless: never breaks and runs (the Veiled)
-  // A die-hard (type field `again`: seconds he lies there) the first time he is cut down: he falls as the dead fall and lies
-  // still, out of reach (`dead`, so nothing can strike or lock on to him; `downed` marks that he is not finished), then gets
-  // up again with half his health. The second time he stays down.
-  fell() {
-    this.downed = true; this.dead = true; this.hp = 0; this.open = false; this.set('felled'); this.play(CL.death, 0.08); this.trailOn = false; this.mark = null;
+  // A Veiled with a life left in his blade (`lives`) is cut down: one is spent. The outermost glass on his arm breaks off him, he
+  // falls as the dead fall and lies still for the type's `again` seconds, out of reach (`dead`, so nothing can strike or lock on to
+  // him; `downed` marks that he is not finished), then gets up with less health than the time before (RISE). With none left he
+  // dies, and his blade breaks (die).
+  fell(from) {
+    this.lives--; this.downed = true; this.dead = true; this.hp = 0; this.open = false; this.set('felled'); this.play(CL.death, 0.08); this.trailOn = false; this.mark = null;
+    this.spend(from);
     if (G.player.lock === this) G.player.lock = pickLock(true);
     G.emit('felled', { enemy: this });
+  }
+  // The life spent: the outermost tier of glass on him breaks off and falls (a small break, not the blade's), and a lit blade dims
+  // once he carries fewer than four.
+  spend(from) {
+    const cr = this.rig.crust, tier = cr && cr[Math.min(this.lives, cr.length - 1)];
+    if (cr && cr.length > this.lives && tier && tier[0].visible) {
+      this.root.updateMatrixWorld(true); const f = from || G.player, ox = this.pos.x - f.pos.x, oz = this.pos.z - f.pos.z, ol = Math.hypot(ox, oz) || 1;
+      for (const m of tier) { m.visible = false; const p = m.getWorldPosition(tmpR), k = this.scale || 1;
+        for (let i = 0; i < 2; i++) glassPiece(p, new T.Vector3((ox / ol) * rnd(0.6, 1.6) + rnd(-0.8, 0.8), rnd(0.6, 2.2), (oz / ol) * rnd(0.6, 1.6) + rnd(-0.8, 0.8)), { size: rnd(0.045, 0.085) * k });
+        FX.sparks.emit(p, 3, 1.6, 0x9ff0e0, 0.4, { up: 0.6 }); }
+      SFX.chip();
+    }
+    if (this.lives < 4) this.litK = 0;
   }
   // Returns 'block' | 'hit' | 'kill'.
   takeHit(a, from, dmg) {
@@ -122,7 +143,7 @@ export class Enemy extends Char {
     if (!a.quiet) { G.hitstop = Math.max(G.hitstop, a.stop || 0.05); G.shake = Math.max(G.shake, a.crit ? 0.5 : a.heavy ? 0.35 : 0.16); } if (a.crit) G.slow = 0.4; // quiet: a soldier's blow beside him, which must not stop the game's clock or shake his camera
     this.vel.copy(dir).multiplyScalar((a.knock || 2) / (this.scale * this.scale));
     if (!G.blunt) blood(hp, dir, a.crit ? 3 : a.heavy ? 2 : 1, this.hp <= 0, from); // (everyone bleeds, the glass soldiers too: owner, 15 Dec 2026)
-    if (this.hp <= 0) { if (this.type.again && !this.risen) { this.fell(); return 'kill'; } this.die(from); if (a.launch) { this.yv = a.launch * 0.7; this.yoff = 0.01; } return 'kill'; }
+    if (this.hp <= 0) { if (this.lives > 0) { this.fell(from); return 'kill'; } this.die(from); if (a.launch) { this.yv = a.launch * 0.7; this.yoff = 0.01; } return 'kill'; }
     if (a.launch && !this.type.heavy) { this.set('air'); this.yv = a.launch; this.yoff = 0.02; this.play(CL.air, 0.08); this.open = false; this.trailOn = false; return 'hit'; }
     if (this.state === 'air') { this.yv = Math.max(this.yv, 3.5); return 'hit'; }
     if (this.state === 'down') return 'hit';
@@ -167,6 +188,9 @@ export class Enemy extends Char {
     const brake = (k) => this.vel.multiplyScalar(Math.exp(-k * dt)); let eye = 1;
     if (t.hurt && this.state !== 'down' && Math.random() < dt * 2.2) drip(tmpB.set(this.pos.x + rnd(-0.12, 0.12), this.pos.y + 1.1 * this.scale, this.pos.z + rnd(-0.12, 0.12)));
     const speed = t.speed + (this.phase2 ? 0.8 : 0);
+    if (this.litK || this.wasLit) { // a blade with many lives in it is lit, and beats slowly; it dims when he carries fewer (spend)
+      this.wasLit = this.litK > 0; this.bladeBase.copy(this.bladeCol).multiplyScalar(1 + this.litK * (1.1 + 0.45 * Math.sin(G.time * 2.6 + this.dir)));
+      if (!this._wet) this.rig.bladeMat.color.copy(this.bladeBase); }
     if ((G.freezeAI || this.hold) && ['chase', 'circle', 'wind', 'strike', 'recover'].includes(this.state)) // hold: a stage script keeps this one out of the fight for now
       { brake(8); this.trailOn = false; this.setLoco(4, dt);
         // stepRound: a script turning him on the spot sets it, so his feet step round with him (as the player's and an Ally's; owner, 10 Dec 2026)
@@ -273,9 +297,10 @@ export class Enemy extends Char {
           if (!this.sank) { this.sank = true; poof(this.pos, this.scale * 0.8); } this.yoff -= dt * 3.2; brake(6); }
         if (this.st > 4) this.gone = true; break; }
       case 'felled': brake(5); eye = 0; this.yoff = 0; // lying as the dead lie; then the light comes back into his eyes, and he gets up
-        if (this.st >= t.again) { this.set('rising'); this.play(UP, 0.35); poof(this.pos, this.scale * 0.55); G.emit('rising', { enemy: this }); } break;
+        // (stay: a stage keeps him lying there that long, e.g. until a cutscene gets him up)
+        if (this.st >= (this.stay || t.again)) { this.set('rising'); this.play(UP, 0.35); poof(this.pos, this.scale * 0.55); G.emit('rising', { enemy: this }); } break;
       case 'rising': brake(8); eye = Math.min(3, this.st * 3.5);
-        if (this.st >= UP.dur) { this.dead = false; this.downed = false; this.risen = true; this.hp = this.maxHp * 0.5; this.poise = t.poise; this.set('circle'); this.stop(0.2); this.cd = rnd(0.2, 0.7); } break;
+        if (this.st >= UP.dur) { this.dead = false; this.downed = false; this.risen = true; this.hp = this.maxHp * RISE[Math.min(this.rises++, RISE.length - 1)]; this.poise = t.poise; this.set('circle'); this.stop(0.2); this.cd = rnd(0.2, 0.7); } break;
       case 'dead':
         brake(5); eye = Math.max(0, 1 - this.st);
         if (this.yoff > 0 || this.yv > 0) { this.yv -= 20 * dt; this.yoff = Math.max(0, this.yoff + this.yv * dt); }

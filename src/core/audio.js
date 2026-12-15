@@ -206,6 +206,8 @@ export const SFX = {
   clang: () => { if (!take('clang', 0.8)) { steel(410, 0.09, 0.16); noise(0.09, 0.3, 900, 300, 'bandpass', 0.8); } },
   // Glass breaking: a recorded small break for a glass blade; big adds a thick plate going over, for the door in the sand.
   shatter: (big) => { if (big) take('pane', 0.9, 1, 0.03); if (!take('shatter', big ? 0.5 : 0.7)) { noise(0.55, 0.2, 9000, 3200, 'highpass', 0.9); steel(2300, 0.09, 0.5); steel(3400, 0.07, 0.38); steel(1650, 0.07, 0.7); } },
+  // A life spent off a Veiled (Enemy.spend): the same recorded break, quieter and higher, so it is not taken for his blade going.
+  chip: () => { if (!take('shatter', 0.3, 1.45)) { noise(0.25, 0.12, 9000, 4200, 'highpass', 0.9); steel(3800, 0.05, 0.3); } },
   parry: () => { if (!take('parry', 1.0, 1.06)) { steel(560, 0.13, 0.32); noise(0.28, 0.16, 6000, 2200, 'bandpass', 1.2); } tone(140, 0.16, 'triangle', 0.22, 70); },
   roll: () => noise(0.26, 0.14, 250, 800, 'bandpass', 0.8),
   // A foot landing (kind: 'sand', 'run' or 'gravel'; no synthesized fallback: until they load, steps are silent).

@@ -2290,8 +2290,10 @@ stage('caravan', {
       for (let i = 0; i < n; i++) { const a = a0 + (i / n) * PI * 2; for (let r = r1; r >= r0; r -= 0.6) { const x = WASH.x + cx + Math.sin(a) * r, z = WASH.z + cz + Math.cos(a) * r; if (clearAt(x, z) && !out.some((p) => Math.hypot(p[0] - x, p[1] - z) < 1.8)) { out.push([x, z]); break; } } }
       return out; };
     // They get up at those places, and each takes the nearest of the five who has fewer than `cap` on him already (the corporal is one of the five).
-    const surround = (pts, kinds, cap) => { const who = [P, S.hale, S.brann, S.wren, S.corin], n = who.map(() => 0);
-      return pts.map(([x, z], i) => { const e = G.spawn(kinds[i % kinds.length], x, z, { rise: true }); let b = 0, bd = 1e9; who.forEach((w, k) => { const l = Math.hypot(w.pos.x - x, w.pos.z - z); if (n[k] < cap && l < bd) { bd = l; b = k; } }); n[b]++; if (b) e.mark = who[b]; return e; }); };
+    // lives(kind, b): how many lives are in a Veiled's blade, given who he is set on (b: 0 the corporal, else a soldier).
+    const surround = (pts, kinds, cap, lives) => { const who = [P, S.hale, S.brann, S.wren, S.corin], n = who.map(() => 0);
+      return pts.map(([x, z], i) => { const kind = kinds[i % kinds.length]; let b = 0, bd = 1e9; who.forEach((w, k) => { const l = Math.hypot(w.pos.x - x, w.pos.z - z); if (n[k] < cap && l < bd) { bd = l; b = k; } }); n[b]++;
+        const e = G.spawn(kind, x, z, { rise: true, lives: lives && kind === 'veiled' ? lives(kind, b) : undefined }); if (b) e.mark = who[b]; return e; }); };
     // The drover walks a path (slowly, and he stops if the corporal gets too far ahead) with the boy at his shoulder, until `done`.
     const escort = async (path, done) => { let leg = 0, apart = false; drover.unbound = false; drover.stop(0.3); give(); wash(true); ui.objective('Get the drover back to the picket'); L.marker(...wa(0, -46));
       const lead = d.every(() => {
@@ -2550,10 +2552,16 @@ stage('caravan', {
     await escort([[9.4, 9.5], [6.0, 0], [2.0, -6], [-0.8, -12.5]], () => drover.pos.z < WASH.z - 8);
 
     // ---- the narrows, the second fight: the Veiled. They get up out of the sand all round, ahead and behind, and stand there.
-    // They say nothing, they don't run, and the first time one is cut down he lies still a moment and gets up again
-    // (TYPES.veiled, Enemy.fell). Two to a man.
+    // They say nothing and they don't run, and one with a life left in his blade gets up again when he is cut down, as many times
+    // as the glass on his arm says (TYPES.veiled, Enemy.fell; docs/story.md, the rules of glass). Two to a man. The two on the
+    // corporal both have lives, so the first he cuts down gets up, and his blade has not broken (the prologue taught that a broken
+    // blade is a man finished); one of them has glass to the elbow and gets up three times, and Brann counts. Those on the soldiers
+    // have none or one.
     sitDown(...POCKET, PI / 2); S.corin.post = [...wa(...CPOST), PI / 2]; // the boy takes him to the rocks off the west bank, and stands over him
-    const veiled = surround(ring(-1.2, -13.5, 7, 12, 6), ['veiled'], 2); for (const e of veiled) e.hold = true;
+    let mine = 0, theirs = 0; const veiled = surround(ring(-1.2, -13.5, 7, 12, 6), ['veiled'], 2, (k, b) => (b ? theirs++ % 2 : [3, 1][mine++] ?? 1)); for (const e of veiled) e.hold = true;
+    const glassy = veiled.find((e) => e.lives === 3), counts = ['...One.', 'Two.', '...Three.']; let counted = 0;
+    let wasR = false; const count = d.every(() => { const r = !!glassy && glassy.state === 'rising'; // (nobody explains: he counts)
+      if (r && !wasR && counted < counts.length && !S.brann.out) { const w = counts[counted++]; d.wait(0.5).then(() => ui.say('Brann', w, 1.6), () => {}); } wasR = r; });
     G.freezeAI = true; wash(true); await d.wait(1.0);
     { const v = veiled.reduce((a, b) => (b.pos.z < a.pos.z ? b : a)); await glance(d, v.pos.x, v.pos.z, { hold: 2.4, back: 7, h: 2.2, y: 1.5 }); } // they stand, and say nothing
     ui.say('Wren', "Corporal. In white, all around us. ...They're just standing there.", 3.4); quiet = G.time + 3.8;
@@ -2561,14 +2569,10 @@ stage('caravan', {
       const b = takeOut(P, 1, 0.4); beadShot(P, 4); await d.wait(2.0); putAway(P, b, 0.3); P.calm = false; cam.release(); cam.behind(); G.cinematic = false; ui.cinematic(false); P.controlEnabled = was; P.buf.a = ''; }
     G.freezeAI = false; G.maxAtk = 3; ui.objective('Stand with Corin');
     d.wait(1.6).then(() => { for (const e of veiled) { e.hold = false; e.cd = rnd(0.3, 1.0); } }, () => {});
-    await d.until(() => veiled.every((e) => e.dead && !e.downed)); // (one lying still is not finished with)
-    G.maxAtk = 2; await d.wait(1.2); rallyAll(); await settled(d);
-    // (owner, 22 Nov 2026: what they saw is said once the fight is over, as lines to read, not in passing mid-fight)
-    hush(); await passes(d, [
-      ['Brann', "Corporal, I cut one of them down. I know I did. He lay there, and then he got up."],
-      ['Wren', "They all do it. Once. The second time, they stay down."],
-      ['Corin', 'Then we put them down twice.'], // (audit: kept on the owner's word, and given to the youngest voice, so it is bravado and not a quip)
-    ]);
+    await d.until(() => veiled.every((e) => e.dead && !e.downed)); count(); // (one lying still is not finished with)
+    G.maxAtk = 2; await d.wait(1.2); rallyAll(); await settled(d); hush(); await d.wait(0.8);
+    // (15 Dec 2026: the exchange after the fight is gone, "Then we put them down twice." with it: they don't all get up once, and
+    // nobody explains. What they saw is Brann's count, and the blades that broke.)
     G.seenCaravan = 3; // (a retry starts from the rocks here)
     } else give();
 
@@ -2579,13 +2583,13 @@ stage('caravan', {
     // not care for the Pale Blade). Both kinds together, as the drover said they came: a full ring on open ground. When the last
     // of the Veiled is down for good his glass blade breaks, and the raiders who are left run.
     sitDown(...END, PI / 2); S.corin.post = [...wa(END[0] + 1.5, END[1] + 0.7), PI / 2];
-    const last = surround(ring(-0.3, -47.5, 12, 10.5, 7), ['veiled', 'raider', 'raider', 'skirmisher', 'veiled', 'raider'], 3), pale = last.filter((e) => e.kind === 'veiled');
+    let nv = 0; const last = surround(ring(-0.3, -47.5, 12, 10.5, 7), ['veiled', 'raider', 'raider', 'skirmisher', 'veiled', 'raider'], 3, () => [0, 1, 0, 2][nv++ % 4]), pale = last.filter((e) => e.kind === 'veiled'); // (lives: most none or one, one with glass to the forearm)
     G.freezeAI = true; await d.wait(0.6); quiet = G.time + 1.4; // (Hale's "All round us! Both kinds!" is cut: the ring getting up is the caption)
     await glance(d, ...wa(-0.3, -47.5), { from: wa3(1.5, 10, -31.5), y: 0.4, hold: 2.6 });
     G.freezeAI = false; G.maxAtk = 3; ui.objective('Break them'); for (const e of last) e.cd = rnd(0.6, 2.2);
     let fallen = null; const tally = d.every(() => { for (const e of pale) if (e.dead && !e.downed && !e.counted) { e.counted = true; fallen = e; } });
     await d.until(() => pale.every((e) => e.counted));
-    tally(); { const p = fallen.pos.clone(); p.y += 0.5; FX.sparks.emit(p, 30, 5, 0x9ff0e0, 0.9); FX.grit.emit(p, 24, 3.5, 0xbff5ea, 1.1); SFX.shatter(); G.shake = Math.max(G.shake, 0.25); } // the glass goes as he does
+    tally(); G.shake = Math.max(G.shake, 0.2); // (his blade broke as he fell: Enemy.die)
     for (const e of last) e.flee(); G.maxAtk = 2;
     await d.until(() => !G.enemies.some((e) => !e.dead));
     ui.objective(''); await d.wait(1.4); rallyAll(); await settled(d);
@@ -2854,24 +2858,40 @@ stage('tracks', {
       await d.talk([['Sergeant', "You've seen one of these before."], [CPL, '...A bigger one. I thought it was shut.']]);
       await d.wait(0.5);
     }
-    // ---- the Veiled, among the glass: all round, two to a man
-    const pts = ring(0, -1.5, 10, 13.5, 6.5), fs = who(), cnt = fs.map(() => 0);
-    const veiled = pts.map(([x, z]) => { const e = G.spawn('veiled', x, z, { rise: true }); let b = 0, bd = 1e9; fs.forEach((w, k) => { const l = Math.hypot(w.pos.x - x, w.pos.z - z); if (cnt[k] < 2 && l < bd) { bd = l; b = k; } }); cnt[b]++; if (b) e.mark = fs[b]; e.hold = true; return e; });
+    // ---- the Veiled, among the glass: all round, two to a man. Most have none or one life in their blades; on the corporal, one
+    // with glass to the jaw and a lit blade (four lives: the most in the book). He is the one who kills the sergeant: he gets up
+    // three times, and the fourth time he is cut down he stays down, his blade whole, with his last life in him, until the scene
+    // after the fight gets him up (`stay`). (docs/story.md, the rules of glass; 15 Dec 2026)
+    const pts = ring(0, -1.5, 10, 13.5, 6.5), fs = who(), cnt = fs.map(() => 0); let mine = 0, theirs = 0;
+    const veiled = pts.map(([x, z]) => { let b = 0, bd = 1e9; fs.forEach((w, k) => { const l = Math.hypot(w.pos.x - x, w.pos.z - z); if (cnt[k] < 2 && l < bd) { bd = l; b = k; } }); cnt[b]++;
+      const e = G.spawn('veiled', x, z, { rise: true, lives: b ? [0, 1, 0, 0, 1][theirs++ % 5] : [4, 1][mine++] ?? 0 }); if (b) e.mark = fs[b]; e.hold = true; return e; });
+    const killer = veiled.find((e) => e.lives === 4), keep = d.every(() => { if (killer && killer.state === 'felled' && killer.lives === 0) killer.stay = 1e9; }); G.killer = killer; // (for tests)
     deep('gait'); await d.wait(0.8);
     { const v = veiled.reduce((a, b) => (b.pos.z < a.pos.z ? b : a)); cam.shot([v.pos.x + 2.4, v.pos.y + 1.7, v.pos.z - 4.6], [v.pos.x, v.pos.y + 1.4, v.pos.z + 2], 0.8); await d.wait(2.6); }
     for (const k in MARKS) S[k].post = null;
     give(); G.maxAtk = 3; ui.objective('Stand together'); say([['Sergeant', 'Close up! On me!', 2.4]]); // (draft: an order, not a slogan)
     d.wait(1.2).then(() => { for (const e of veiled) { e.hold = false; e.cd = rnd(0.3, 1.2); } }, () => {});
-    await d.until(() => veiled.every((e) => e.dead && !e.downed));
+    await d.until(() => veiled.every((e) => (e.dead && !e.downed) || e.stay)); keep(); if (killer) killer.hold = true;
     G.maxAtk = 2; ui.objective(''); await d.wait(1.6); rallyAll(); await settled(d);
 
     // ---- one of them gets up once more
     take(); ui.letterbox(true); G.freezeAI = true; hush(); ui.fade(1, 0.5); await d.wait(0.6); stopMusic(2.5); // (audit item 12: no music tells it before it happens. "Beneath the Sealed Glass" comes after "It's just cold.")
     toMarks(); for (const e of G.enemies) if (Math.hypot(e.pos.x - HOLLOW.x, e.pos.z - HOLLOW.z - 1) < 4.5) e.setVisible(false); // (none lying on the marks)
+    if (killer) { killer.setVisible(false); killer.gone = true; } // (the one lying on his mark below stands in for him: it is put there behind the fade)
     { const k = G.allies.indexOf(S.sgt); if (k >= 0) G.allies.splice(k, 1); S.sgt.dispose(); }
     const sg = new Extra(SGT, ...ho(...MARKS.sgt), 0, { scale: SSC }); sg.face = sg.angleTo(P); sg.watch = P;
     const V = new Extra(LOOKS.veiled, ...ho(-1.5, -2.2), 0.3, { scale: TYPES.veiled.scale }); V.dead = true; V.play(C(0.1, [0, PZ.prone]), 0.01);
     cam.shot(ho3(-5.0, 2.0, -1.6), ho3(0.2, 1.4, 4.6)); cam.shot(ho3(-4.6, 1.9, -1.2), ho3(0.2, 1.4, 4.6), 9); ui.fade(0, 0.8); await d.wait(1.4);
+    // the cutaway (15 Dec 2026): close and low on the sand, his blade lying by his hand, whole, and the light comes up in it. The
+    // player knows (a blade that hasn't broken is a man not finished, and lit glass is the one behind it watching) before anyone
+    // in the scene does. Nothing is said over it.
+    { V.root.updateMatrixWorld(true); const a = V.rig.wBase.getWorldPosition(new T.Vector3()), b = V.rig.wTip.getWorldPosition(new T.Vector3()), m = a.clone().lerp(b, 0.5), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
+      let nx = -dz / l, nz = dx / l; if (nx * (HOLLOW.x - 5 - m.x) + nz * (HOLLOW.z - 1.6 - m.z) < 0) { nx = -nx; nz = -nz; } // (from the side the wide was shot from)
+      const gy = L.height(m.x, m.z), at = [m.x + nx * 0.95 - (dx / l) * 0.35, gy + 0.32, m.z + nz * 0.95 - (dz / l) * 0.35], to = [m.x, Math.max(m.y, gy + 0.05), m.z];
+      cam.shot(at, to, 0, { lens: 0.75 }); cam.shot([at[0] + nx * 0.12, at[1] + 0.03, at[2] + nz * 0.12], to, 5, { ease: 'out' }); G.beat = 'blade';
+      const c0 = V.rig.bladeMat.color.clone(); await d.wait(0.9); await d.tween(2.0, (u) => V.rig.bladeMat.color.copy(c0).multiplyScalar(1 + 1.2 * u * u)); await d.wait(1.0);
+      V.lit = d.every(() => V.rig.bladeMat.color.copy(c0).multiplyScalar(2.2 + 0.35 * Math.sin(G.time * 2.6))); // (and it beats, as his did in the fight, until it breaks)
+      cam.shot(ho3(-5.0, 2.0, -1.6), ho3(0.2, 1.4, 4.6)); cam.shot(ho3(-4.6, 1.9, -1.2), ho3(0.2, 1.4, 4.6), 9); await d.wait(0.5); }
     await d.talk([['Sergeant', 'Corporal. Come away from it.']]); // (Hale's "Somebody tell me that's the last of them" told what was coming, and is cut: a plain order, the last thing he asks of him)
     await d.wait(1.0);
     cam.shot(ho3(-3.2, 0.45, -4.4), ho3(-0.6, 1.0, 1.4)); cam.shot(ho3(-3.0, 0.5, -4.0), ho3(-0.6, 1.0, 1.4), 5); // from the sand behind the dead one: his back, and the door
@@ -2892,7 +2912,9 @@ stage('tracks', {
     await d.wait(0.75);
     sg.play(eClip('slash', 0.28, 1.0), 0.08); SFX.swing(0.6); await d.wait(0.4); // run through, he cuts it down himself
     SFX.hit(); SFX.shatter();
-    { const p = V.pos.clone(); p.y += 1.1; FX.sparks.emit(p, 26, 5, 0x9ff0e0, 0.9); FX.grit.emit(p, 20, 3.5, 0xbff5ea, 1.1); } // the blade breaks off in him
+    { const p = V.pos.clone(); p.y += 1.1; FX.sparks.emit(p, 26, 5, 0x9ff0e0, 0.9); FX.grit.emit(p, 20, 3.5, 0xbff5ea, 1.1); // the blade breaks off in him: his last life was spent getting up
+      V.lit(); V.root.updateMatrixWorld(true); const a = V.rig.wBase.getWorldPosition(new T.Vector3()), b = V.rig.wTip.getWorldPosition(new T.Vector3()); for (const m of V.rig.blade) m.visible = false;
+      breakGlass(a, b.sub(a), 0.45, { n: 4, scale: 0.9, kick: new T.Vector3(V.pos.x - sg.pos.x, 0.4, V.pos.z - sg.pos.z).normalize() }); }
     V.lie(C(0.8, [0, PZ.hit], [0.8, PZ.prone, 'i'])); await d.wait(1.1);
     turnTo(d, sg, sg.angleTo(P), 0.6).catch(() => {}); sg.play(C(1.0, [0.35, PZ.d1], [1.0, pose({ spine: [0.2], chest: [0.05], neck: [0.12] }, PZ.kneel)]), 0.3); // to his knees, but upright: he is still looking at him
     await d.wait(1.0); // (this wait and the one on the lifted face below had been swallowed by the comments before them: direction pass, P1)

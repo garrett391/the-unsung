@@ -62,6 +62,27 @@ const pleats = (r0, r1, len, n) => memo(`k${r0},${r1},${len},${n}`, () => {
   g.computeVertexNormals(); return g;
 });
 const ballS = (r) => memo('S' + r, () => new T.SphereGeometry(r, 28, 20)); // skin: enough segments that the toon bands don't follow the facets
+// Glass grown over a body (o.crust, the Veiled): flat-faceted shapes shaded in their vertex colours, dark at the root and pale at
+// the point, each face its own tone (the vault's crystals, made small). Unlit, so they read as glass on cloth in any light; one
+// material for every figure, never flashed or disposed with a rig.
+const glassify = (g, h) => { g = g.toNonIndexed(); g.computeVertexNormals(); const p = g.attributes.position, nm = g.attributes.normal, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const y = Math.min(1, Math.max(0, h ? p.getY(i) / h : 0.55 + p.getY(i) * 8)), f = (0.3 + 0.7 * y * y) * (0.55 + 0.6 * Math.max(0, nm.getX(i) * -0.45 + nm.getY(i) * 0.5 + nm.getZ(i) * 0.74)); c[i * 3] = 0.24 * f + 0.3 * y ** 4; c[i * 3 + 1] = 0.9 * f; c[i * 3 + 2] = 0.82 * f; }
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; };
+const xtalG = () => memo('xtal', () => { const sh = new T.CylinderGeometry(0.13, 0.16, 0.62, 6, 1, true); sh.translate(0, 0.31, 0); const tp = new T.ConeGeometry(0.13, 0.38, 6, 1, true); tp.translate(0, 0.81, 0); return glassify(mergeGeometries([sh.toNonIndexed(), tp.toNonIndexed()]), 1); }); // a six-sided crystal standing on its root, 1 tall
+const shellG = () => memo('gshell', () => glassify(new T.IcosahedronGeometry(1, 1))); // a faceted glass casing (the hand)
+let XM = null; const crustMat = () => (XM ||= new T.MeshBasicMaterial({ vertexColors: true }));
+const UPV = new T.Vector3(0, 1, 0), tv = new T.Vector3();
+// Where the glass grows, tier by tier, on the sword arm (the right: -x is outward, +z the front, limbs hang down -y from each joint):
+// 1 the hand, 2 the forearm, 3 the elbow and upper arm, 4 the shoulder and up the side of the neck to the jaw. Each row:
+// joint, x, y, z, height, the way it points (dx, dy, dz), width.
+const CRUST = [
+  [['haR', -0.034, -0.05, 0.0, 0.09, -1, -0.15, 0.25, 1], ['haR', -0.03, -0.018, -0.024, 0.08, -1, 0.35, -0.45, 1], ['haR', -0.022, -0.088, 0.034, 0.05, -0.8, -0.5, 0.6, 1], ['elR', -0.07, -0.215, 0.02, 0.085, -1, -0.3, 0.2, 1]],
+  [['elR', -0.076, -0.17, 0.012, 0.13, -1, -0.2, 0.15, 1], ['elR', -0.062, -0.11, 0.048, 0.1, -0.8, 0.1, 0.7, 1], ['elR', -0.07, -0.07, -0.034, 0.11, -0.9, 0.3, -0.5, 1], ['elR', -0.024, -0.2, 0.074, 0.085, -0.3, -0.2, 1, 1], ['elR', -0.032, -0.14, -0.072, 0.08, -0.4, 0.1, -1, 1]],
+  [['elR', -0.06, 0.0, -0.045, 0.14, -0.7, 0.2, -0.8, 1.1], ['elR', 0.0, -0.02, -0.078, 0.12, 0, 0.1, -1, 1], ['elR', -0.072, -0.03, 0.022, 0.1, -1, 0, 0.3, 1],
+    ['shR', -0.086, -0.15, 0.0, 0.15, -1, 0.15, 0.05, 1.1], ['shR', -0.07, -0.22, 0.05, 0.11, -0.8, -0.1, 0.6, 1], ['shR', -0.062, -0.1, -0.06, 0.12, -0.7, 0.3, -0.7, 1], ['shR', -0.03, -0.2, -0.08, 0.1, -0.3, 0, -1, 1]],
+  [['shR', -0.05, 0.06, 0.0, 0.17, -0.5, 1, 0.1, 1.15], ['shR', -0.085, 0.0, 0.04, 0.14, -1, 0.6, 0.4, 1], ['shR', -0.03, 0.07, -0.05, 0.13, -0.2, 1, -0.6, 1],
+    ['neck', -0.082, 0.03, 0.0, 0.12, -1, 0.25, 0.1, 1], ['neck', -0.062, -0.015, 0.06, 0.1, -0.6, 0.3, 0.8, 1], ['neck', -0.09, 0.105, 0.045, 0.11, -1, 0.35, 0.45, 1], ['neck', -0.1, 0.135, -0.012, 0.1, -1, 0.45, 0, 1], ['neck', -0.07, 0.09, 0.085, 0.08, -0.5, 0.1, 1, 1]],
+];
 // Cloth turned on a profile and then creased: `fold(a, v)` swells or draws in the radius at angle `a` round the body (0 is the
 // front) and `v` along the profile (0 at its first point). The seam is at the back, so the front is the middle of the texture.
 const folded = (k, pts, fold, seg = 36, n = 14) => memo(k, () => {
@@ -397,6 +418,12 @@ export function buildHumanoid(o) {
     for (const [x, y, z, h, rx, rz] of [[0.05, 0.17, 0, 0.3, 0, -0.3], [0.1, 0.1, 0.04, 0.17, 0.3, -0.75], [0.03, 0.12, -0.07, 0.2, -0.45, -0.15]]) mk(new T.ConeGeometry(h * 0.16, h, 4), mGl, J.shL, x, y, z).rotation.set(rx, 0, rz);
     const mW = M(0x3d0a0d); if (o.wound) mk(new T.BoxGeometry(0.26, 0.035, 0.02), mW, chest, -0.02, 0.2, 0.222).rotation.set(0.18, 0, 0.75); if (o.wound) mk(new T.BoxGeometry(0.05, 0.12, 0.02), mW, chest, -0.09, 0.08, 0.2).rotation.z = 0.2;
   }
+  // o.crust (1..4): glass grown over a Veiled's sword arm, a tier for each life in his blade (docs/story.md, the rules of glass).
+  // Each tier is its own meshes (crust[i]), so a life spent breaks the outermost off him (Enemy.fell) with no rebuild.
+  const crust = [];
+  for (let i = 0; i < Math.min(4, o.crust || 0); i++) crust.push(CRUST[i].map(([j, x, y, z, h, dx, dy, dz, w]) => {
+    const m = mk(xtalG(), crustMat(), J[j], x, y, z); m.quaternion.setFromUnitVectors(UPV, tv.set(dx, dy, dz).normalize()); m.scale.set(h * w * 1.45, h * 0.85, h * w * 1.45); m.rotateY(x * 40 + y * 17); return m; })); // (chunky, so it reads as glass grown over him, not spines)
+  if (crust.length) { const sh = mk(shellG(), crustMat(), J.haR, -0.003, -0.058, 0.006); sh.scale.set(0.044, 0.06, 0.06); crust[0].push(sh); } // the hand in a casing of it
   if (o.skirt) { // long cloth panels hanging from the belt, front and back
     const mK = M(o.skirt, { side: T.DoubleSide, map: clothTex });
     for (const sd of [1, -1]) { const pn = mk(drape(0.25, 0.3, 0.52, -0.035), mK, hips, 0, -0.12, sd * 0.222); pn.rotation.set(-sd * 0.1, sd < 0 ? PI : 0, 0); mk(rbox(0.3, 0.03, 0.02, 0.008), mT, hips, 0, -0.63, sd * 0.266); }
@@ -488,5 +515,5 @@ export function buildHumanoid(o) {
       if (last) { if (!o.tatter) mk(drape(wd + 0.004, wd + 0.004, 0.035, BOW), mH, p, 0, -0.27, -0.003); } else p = joint(p, 0, -0.3, 0);
     }
   }
-  return { root, J, mats, shieldMat, wBase, wTip, bladeMat: o.weapon ? mS : mBlade, blade, cape, eye: mEye };
+  return { root, J, mats, shieldMat, wBase, wTip, bladeMat: o.weapon ? mS : mBlade, blade, crust, cape, eye: mEye };
 }

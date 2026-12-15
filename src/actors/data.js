@@ -137,14 +137,16 @@ export const TYPES = {
     look: { ...RAIDER, armor: 0x7a6248, trim: 0x8a3226, under: 0xb8a37c, wrap: 0x6a2a20, skirt: undefined, weapon: 'javelin', blade: 1.05, quiver: 1 },
     moves: [{ style: 'thrust', wind: 0.5, rec: 0.8, dmg: 10, range: 2.6, lunge: 7 }, { style: 'over', wind: 0.85, rec: 0.75, dmg: 12, range: 0, lunge: 0, throw: true, follow: true }] },
   // The Veiled (data above, LOOKS.veiled). `silent`: no breath as they wind up, no cry as they fall; `fearless`: flee() does
-  // nothing, so where raiders break and run, these fight until they drop; `again`: the first time one is cut down he lies
-  // still for that many seconds and then gets up with half his health (Enemy.fell). Owner, 19 Nov 2026: they were too easy
+  // nothing, so where raiders break and run, these fight until they drop; `lives`: how many lives are in his blade, so how many
+  // times he gets up (a stage gives each his own with G.spawn's `lives`; this is the default), shown by the glass on his sword arm
+  // (rig option `crust`, one tier a life, up to four); `again`: how many seconds he lies still before he does (Enemy.fell). Each
+  // time he gets up he has less health; on the last death his blade breaks (owner, 15 Dec 2026). Owner, 19 Nov 2026: they were too easy
   // for what the chapter makes of them. Now quicker on their feet, closer in, less wait between attacks (`press`), a quicker
   // cut that runs on into the thrust more often.
-  veiled: { name: 'VEILED', hp: 74, speed: 4.6, poise: 2, scale: 1.04, silent: true, fearless: true, again: 2.6, close: 0.3, press: 0.5, tele: 0xd8ccff, look: LOOKS.veiled,
+  veiled: { name: 'VEILED', hp: 74, speed: 4.6, poise: 2, scale: 1.04, silent: true, fearless: true, lives: 1, again: 2.6, close: 0.3, press: 0.5, tele: 0xd8ccff, look: LOOKS.veiled,
     moves: [{ style: 'slash', wind: 0.5, rec: 0.6, dmg: 14, range: 2.45, lunge: 7.5, chain: 0.6, then: 1 }, { style: 'thrust', wind: 0.32, rec: 0.75, dmg: 12, range: 2.75, lunge: 10, follow: true }] },
   // The last of the Veiled in the narrows (owner, 21 Nov 2026: the fight needed an end): taller, harder, and the same glass in his hand.
-  paleblade: { name: 'THE PALE BLADE', hp: 170, speed: 4.4, poise: 4, scale: 1.2, heavy: true, silent: true, fearless: true, again: 3.2, close: 0.3, press: 0.45, tele: 0xd8ccff, trail: 0x8fd8cc, look: { ...LOOKS.veiled, blade: 1.2 },
+  paleblade: { name: 'THE PALE BLADE', hp: 170, speed: 4.4, poise: 4, scale: 1.2, heavy: true, silent: true, fearless: true, lives: 1, again: 3.2, close: 0.3, press: 0.45, tele: 0xd8ccff, trail: 0x8fd8cc, look: { ...LOOKS.veiled, blade: 1.2 },
     moves: [{ style: 'slash', wind: 0.48, rec: 0.6, dmg: 16, range: 2.8, lunge: 8, chain: 0.7, then: 1 }, { style: 'thrust', wind: 0.3, rec: 0.7, dmg: 14, range: 3.1, lunge: 10.5, follow: true, chain: 0.35, then: 2 }, { style: 'over', wind: 0.7, rec: 1.0, dmg: 20, range: 3.0, lunge: 6, follow: true }] },
   // Leads the raid on the waystation: a raider's cut that can run on into an overhead with a shockwave.
   chief: { name: 'RAID LEADER', hp: 220, speed: 3.1, poise: 4, scale: 1.16, heavy: true,

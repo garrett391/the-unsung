@@ -294,6 +294,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1l-fight');
   if (!(await page.evaluate(() => { const v = G.extras[0]; return !!v.clip && !v.to; }))) errors.push('the drover is not sitting through the fight (narrows)'); // (owner, 22 Nov 2026: he used to walk aside and stand)
   log('getting up', await play(200, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.state==='rising')" })); await play(0.9, { bot: true, god: true }); await shot('1m-getting-up');
+  log('counted', await play(200, { bot: true, god: true, heavy: true, until: dtxt('/Two\\./') + '||' + obj('/back to the picket/') })); await shot('1m2-two'); // Brann counts the one with glass to the elbow (lives in his blade)
   log('narrows won', await play(400, { bot: true, god: true, heavy: true, tap: true, until: obj('/back to the picket/') })); await play(1.0); await shot('1n-on-again');
   for (let k = 0; k < 200 && !(await page.evaluate("G.cinematic")); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `G.cinematic||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: "G.cinematic" }); }
   await play(2.0); await shot('1n2-last-wave'); // out on the plain: both kinds, all round
@@ -344,7 +345,9 @@ if (at('tracks')) {
   await play(30, { tap: true, until: dtxt('/seen one/') }); await play(0.8); await shot('2f2-seen-one');
   log('the veiled', await play(60, { tap: true, until: "G.enemies.length>0" })); await play(2.2); await shot('2g-veiled');
   await play(20, { until: "G.player.controlEnabled" }); await play(8, { bot: true, god: true }); await shot('2h-fight');
-  log('cleared', await play(700, { bot: true, god: true, heavy: true, until: "G.cinematic" })); await play(40, { until: "G.talking" }); await play(0.8); await shot('2i-the-last');
+  log('cleared', await play(700, { bot: true, god: true, heavy: true, until: "G.cinematic" }));
+  log('the blade', await play(20, { until: "G.beat==='blade'" })); await play(3.4); await shot('2h2-his-blade'); // the cutaway: the one who will get up again, his blade whole, the light coming up in it
+  await play(40, { until: "G.talking" }); await play(0.8); await shot('2i-the-last');
   await play(30, { tap: true, until: "!G.talking&&G.extras.length>1&&G.extras[1].clip&&!G.extras[1].dead" }); await play(1.2); await shot('2j-gets-up');
   await play(30, { until: "G.beat==='thrust'" }); await play(0.25); await shot('2k-run-through');
   await play(30, { tap: true, until: dtxt('/just cold/') }); await play(0.8); await shot('2l-cold');
