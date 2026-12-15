@@ -1781,33 +1781,20 @@ stage('beacon', {
       cam.shot(at(15, 1.5), [mx, L.front.top * 0.55, mz], 0, { lens: 1.25 }); cam.shot(at(13.5, 1.5), [mx, L.front.top * 0.6, mz], 7, { lens: 1.25 }); }
     await d.wait(4.2); rallyAll(); G.freezeAI = true;
     ui.fade(1, 0.6); await d.wait(0.7); ui.letterbox(false);
-    MARKS[0] = [hale, 1.8, 2.9]; MARKS[1] = [brann, 2.9, 4.0]; // (after the fire Hale and Brann stand where Wren was: on the other side they filled the shot of him turned from them)
+    MARKS[0] = [hale, 1.8, 2.9]; MARKS[1] = [brann, 2.9, 4.0]; // (after the fire Hale and Brann stand where Wren was)
     toMarks(); boy.lookY = 0; boy.lookP = -0.5; corp.lookY = 0; corp.lookP = -0.3; // (both looking up at it)
     // from low beside the boy, up the rock to the fire on the tower
     { const [bx, bz] = L.front.beacon; cam.shot(c3(1.9, 1.5, 0.5), [bx, L.front.top + 8, bz], 0, { lens: 0.85 }); cam.shot(c3(1.85, 1.45, 0.55), [bx, L.front.top + 8.5, bz], 8, { lens: 0.85 }); }
     ui.fade(0, 0.8); await d.wait(1.6);
     await pass(d, 'Corporal', "It's burning. The company will have seen it.");
     CORP(); turnHead(corp, P, 0.8, 0); turnHead(boy, corp, 0.7, -0.1); await d.wait(0.4);
-    await pass(d, 'Corporal', "Everyone under this rock is walking home. An hour ago I couldn't have said that.");
-    hold(c3(0.25, 0.45, 0.72), c3(0.28, 0.5, 0.74), [(P.pos.x + hale.pos.x) / 2, L.height(P.pos.x, P.pos.z) + 1.45, (P.pos.z + hale.pos.z) / 2], 7, 1.0); // up from the corporal: Hale, and the man he means
-    hale.face = hale.angleTo(corp); await d.wait(0.3);
-    await pass(d, 'Hale', 'That was him, Corporal. We just tried to keep up.');
-    // (audit: the game in one frame) he has turned from it: his back to the man giving him the credit, his head down, and the fire he lit burning over his shoulder
-    { const [bx, bz] = L.front.beacon, a = Math.atan2(bx - P.pos.x, bz - P.pos.z), dx = Math.sin(a), dz = Math.cos(a), f0 = P.face;
-      P.face = a + PI - 0.35; P.lookP = 0.28; hale.face = hale.angleTo(P);
-      // low and wide, so the fire at the top of the tower is in the frame over him. (Owner, 6 Dec 2026: from the one place it was
-      // shot, it looked out through Brann's body.) The first of several places with nobody near it or between it and him.
-      const near = (x, z, r) => [...G.allies, ...G.extras].some((f) => f.root.visible !== false && Math.hypot(f.pos.x - x, f.pos.z - z) < r);
-      const clear = ([x, , z]) => { for (let i = 0; i <= 8; i++) { const u = i / 8; if (near(x + (P.pos.x - x) * u * 0.85, z + (P.pos.z - z) * u * 0.85, i ? 0.75 : 1.8)) return false; } return true; };
-      const spots = [[2.9, 0.7], [2.9, -0.7], [3.4, 1.5], [3.4, -1.5], [2.4, 0], [3.8, 2.4], [3.8, -2.4]].map(([k, s]) => [P.pos.x - dx * k - dz * s, P.pos.y + 0.55, P.pos.z - dz * k + dx * s]);
-      const inFrame = ([x, , z]) => { const vx = P.pos.x + dx * 6 - x, vz = P.pos.z + dz * 6 - z, vl = Math.hypot(vx, vz), dp = Math.hypot(P.pos.x - x, P.pos.z - z); // nobody nearer than him inside the frame (wide lens: about 45 degrees either side)
-        return ![...G.allies, ...G.extras].some((f) => { const fx = f.pos.x - x, fz = f.pos.z - z, fl = Math.hypot(fx, fz); return fl < dp + 0.5 && (fx * vx + fz * vz) / (fl * vl) > 0.68; }); };
-      cam.hold(spots.find((p) => clear(p) && inFrame(p)) || spots.find(clear) || spots[0], [P.pos.x + dx * 6, P.pos.y + 4.3, P.pos.z + dz * 6], { lens: 1.35 });
-      await d.wait(3.0); P.face = f0; P.lookP = 0; }
-    CORP(); turnHead(corp, P, 0.1, 0);
-    await pass(d, 'Corporal', "I saw. I'll be telling the captain about you, soldier.");
+    // (Owner, 15 Dec 2026: the credit after the fire, Hale's "That was him, Corporal", the shot of him turned from it and "I'll be
+    // telling the captain about you", talked like a win while the man saying it is bleeding to death; cut. The corporal says only that
+    // they are all going home, to him, and the boy, pressing the wound, says what everyone can see: not him. The thanks is at the trough.)
+    await pass(d, 'Corporal', 'Everyone under this rock is walking home.');
+    await d.wait(0.7);
     KID(); shove(); turnHead(boy, corp, 0.35, -0.15);
-    await pass(d, 'Corin', "You can tell the captain from a bed. You've bled through it again.");
+    await pass(d, 'Corin', "You're not walking anywhere. You've bled through it again.");
     // he has the boy get him up: the boy lets go, stands, gets in under his arm and takes the weight; the corporal leans forward off the rock
     CORP(); turnHead(corp, boy, 0.6, 0.1);
     pass(d, 'Corporal', "Help me up, runner. ...Slowly. It's a long walk to the well.").catch(() => {});

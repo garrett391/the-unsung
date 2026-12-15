@@ -218,7 +218,7 @@ if (at('beacon')) {
   await play(60, { tap: true, until: "G.hold" }); await play(0.5); await shot('0x2-hold');
   log('hold 25s', await play(25, { bot: true, god: true, heavy: true, home: [278.4, -117.2] })); await shot('0x3-hold');
   log('hold', await play(240, { bot: true, god: true, heavy: true, home: [278.4, -117.2], until: "!G.hold" })); await shot('0x4-dusk');
-  await play(30, { until: "G.cinematic" }); await play(3.2); await shot('0y0-it-catches'); await play(4.2); await shot('0y-lit'); await play(30, { until: "(G.ui._full||'').includes('burning')" }); await play(1.0); await shot('0y2-after'); await play(30, { until: "(G.ui._full||'').includes('keep up')" }); await play(4.2); await shot('0y3-turned-from-it'); await play(30, { until: "(G.ui._full||'').includes('Help me up')" }); await play(3.4); await shot('0y4-help-me-up'); // the fire he lit over his shoulder, and his back to the credit
+  await play(30, { until: "G.cinematic" }); await play(3.2); await shot('0y0-it-catches'); await play(4.2); await shot('0y-lit'); await play(30, { until: "(G.ui._full||'').includes('burning')" }); await play(1.0); await shot('0y2-after'); await play(30, { until: "(G.ui._full||'').includes('walking anywhere')" }); await play(1.6); await shot('0y3-not-walking'); await play(30, { until: "(G.ui._full||'').includes('Help me up')" }); await play(3.4); await shot('0y4-help-me-up'); // the boy at the wound, and the walk home
   log('to the picket', await play(60, { tap: true, until: stageIs('picket') }));
 }
 await stopAt('patrol', 'beacon');
