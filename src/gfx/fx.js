@@ -227,11 +227,15 @@ export function beam(from, to, color = 0x9ff0e0) {
 // (`hang`), and is then drawn off that way, quicker and quicker, trailing light, until it is gone (`life`). `breakGlass`
 // breaks a blade from `from` along `dir` for `len` metres into such pieces. Everything in FX.glass, including anything a stage
 // hands to it (`FX.glass.attach(obj)`: the sword itself, until it breaks), is cleared by clearGlass() (resetWorld).
-const SHARD_G = new T.ConeGeometry(1, 1, 3).scale(1, 1, 0.32), tmpG = new V3(), tmpH = new V3();
+// A piece: a flat three-sided splinter, each face its own tone of glass from dark to pale (15 Dec 2026: one flat bright colour,
+// lying on the ground they read as white scraps of paper; shaded this way they read as glass, and lying ones don't bloom).
+const SHARD_G = (() => { const g = new T.ConeGeometry(1, 1, 3).scale(1, 1, 0.32).toNonIndexed(); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.5, f = (0.35 + 0.65 * y) * (0.5 + 0.6 * Math.abs(n.getX(i) * -0.45 + n.getY(i) * 0.5 + n.getZ(i) * 0.74)); c[i * 3] = 0.26 * f + 0.25 * y ** 4; c[i * 3 + 1] = 0.9 * f; c[i * 3 + 2] = 0.84 * f; }
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; })(), tmpG = new V3(), tmpH = new V3();
 const glassMat = (k) => new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.82, 0.74).multiplyScalar(k) });
 let GM_LIE = null, GM_FLY = null;
 export function glassPiece(p, v, o = {}) {
-  GM_LIE ||= glassMat(1.25); GM_FLY ||= glassMat(2.4);
+  GM_LIE ||= new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(0.95, 0.95, 0.95) }); GM_FLY ||= glassMat(2.4); // (flying: lit, trailing light)
   if (FX.glass.children.length > 150) { const old = FX.glass.children.find((c) => c.userData.rest); if (old) FX.glass.remove(old); } // (each a draw: every glass soldier's blade leaves pieces, so the oldest lying ones go first)
   const m = new T.Mesh(SHARD_G, o.away ? GM_FLY : GM_LIE), sz = o.size || 0.1; m.scale.set(sz * 0.32, sz, sz * 0.32); m.position.copy(p);
   m.rotation.set(rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)); FX.glass.add(m);

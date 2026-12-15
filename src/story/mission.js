@@ -2878,24 +2878,42 @@ stage('tracks', {
     take(); ui.letterbox(true); G.freezeAI = true; hush(); ui.fade(1, 0.5); await d.wait(0.6); stopMusic(2.5); // (audit item 12: no music tells it before it happens. "Beneath the Sealed Glass" comes after "It's just cold.")
     toMarks(); for (const e of G.enemies) if (Math.hypot(e.pos.x - HOLLOW.x, e.pos.z - HOLLOW.z - 1) < 4.5) e.setVisible(false); // (none lying on the marks)
     if (killer) { killer.setVisible(false); killer.gone = true; } // (the one lying on his mark below stands in for him: it is put there behind the fade)
+    for (const g of [...FX.glass.children]) if (Math.hypot(g.position.x - HOLLOW.x + 0.5, g.position.z - HOLLOW.z) < 6.5) FX.glass.remove(g); // (and no pieces from the fight lying about the marks: close to, they read as scraps of paper)
     { const k = G.allies.indexOf(S.sgt); if (k >= 0) G.allies.splice(k, 1); S.sgt.dispose(); }
     const sg = new Extra(SGT, ...ho(...MARKS.sgt), 0, { scale: SSC }); sg.face = sg.angleTo(P); sg.watch = P;
     const V = new Extra(LOOKS.veiled, ...ho(-1.5, -2.2), 0.3, { scale: TYPES.veiled.scale }); V.dead = true; V.play(C(0.1, [0, PZ.prone]), 0.01);
     cam.shot(ho3(-5.0, 2.0, -1.6), ho3(0.2, 1.4, 4.6)); cam.shot(ho3(-4.6, 1.9, -1.2), ho3(0.2, 1.4, 4.6), 9); ui.fade(0, 0.8); await d.wait(1.4);
     // the cutaway (15 Dec 2026): close and low on the sand, his blade lying by his hand, whole, and the light comes up in it. The
     // player knows (a blade that hasn't broken is a man not finished, and lit glass is the one behind it watching) before anyone
-    // in the scene does. Nothing is said over it.
-    { V.root.updateMatrixWorld(true); const a = V.rig.wBase.getWorldPosition(new T.Vector3()), b = V.rig.wTip.getWorldPosition(new T.Vector3()), m = a.clone().lerp(b, 0.5), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
-      let nx = -dz / l, nz = dx / l; if (nx * (HOLLOW.x - 5 - m.x) + nz * (HOLLOW.z - 1.6 - m.z) < 0) { nx = -nx; nz = -nz; } // (from the side the wide was shot from)
-      const gy = L.height(m.x, m.z), at = [m.x + nx * 0.95 - (dx / l) * 0.35, gy + 0.32, m.z + nz * 0.95 - (dz / l) * 0.35], to = [m.x, Math.max(m.y, gy + 0.05), m.z];
-      cam.shot(at, to, 0, { lens: 0.75 }); cam.shot([at[0] + nx * 0.12, at[1] + 0.03, at[2] + nz * 0.12], to, 5, { ease: 'out' }); G.beat = 'blade';
+    // in the scene does. Nothing is said over it. Lying face down his sword would be under him and in the sand, so it is laid
+    // out flat beside his hand (a copy, sharing his blade's material, so it lights with it) and given back as he gets up.
+    const wj = V.rig.wTip.parent, sw = new T.Group();
+    { V.root.updateMatrixWorld(true); const hand = V.rig.J.haR.getWorldPosition(new T.Vector3()), f = V.face, k = TYPES.veiled.scale;
+      // which way it lies from his hand: out from his side, turned whichever way keeps it clearest of everyone (it lay under Corin's feet)
+      const figs = [P, sg, ...G.allies].filter((o) => o && o.root.visible), segD = (q, ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((q.x - ax) * vx + (q.z - az) * vz) / (vx * vx + vz * vz))); return Math.hypot(q.x - ax - vx * t, q.z - az - vz * t); };
+      let dir = null, bd = -1e9; for (let i = -7; i <= 7; i++) { const a = i * 0.21, rx = -Math.cos(f), rz = Math.sin(f), c = new T.Vector3(rx * Math.cos(a) + rz * Math.sin(a), 0, -rx * Math.sin(a) + rz * Math.cos(a));
+        let m = segD(V.pos, hand.x + c.x * 0.5, hand.z + c.z * 0.5, hand.x + c.x * 1.6, hand.z + c.z * 1.6) + 0.5; for (const o of figs) m = Math.min(m, segD(o.pos, hand.x, hand.z, hand.x + c.x * 1.6, hand.z + c.z * 1.6));
+        if (m - Math.abs(a) * 0.15 > bd) { bd = m - Math.abs(a) * 0.15; dir = c; } }
+      const up = new T.Vector3(0, 1, 0);
+      for (const ch of wj.children) if (ch.isMesh) sw.add(ch.clone()); wj.visible = false; sw.scale.setScalar(k);
+      sw.setRotationFromMatrix(new T.Matrix4().makeBasis(up, new T.Vector3().crossVectors(dir, up), dir)); sw.position.set(hand.x + dir.x * 0.1, L.height(hand.x, hand.z) + 0.03, hand.z + dir.z * 0.1); G.prop(sw);
+      const tall = innerWidth < innerHeight, R = tall ? 1.9 : 1.55, mid = sw.position.clone().addScaledVector(dir, (tall ? 0.42 : 0.6) * k); mid.y = L.height(mid.x, mid.z) + 0.05; // (an upright phone sees the hilt end and his hand)
+      // from the side of it (it reads side on) and clear of everyone standing about (a boot filled the first try)
+      let at = null, bs = 1e9; for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2, c = new T.Vector3(mid.x + Math.sin(a) * R, 0, mid.z + Math.cos(a) * R); c.y = L.height(c.x, c.z) + 0.4;
+        const v = mid.clone().sub(c).setY(0).normalize(); let sc = Math.abs(v.x * dir.x + v.z * dir.z) * 2;
+        for (const u of [-0.95, -0.3, 0.35, 0.95]) if (Math.hypot(c.x - V.pos.x - Math.sin(f) * u, c.z - V.pos.z - Math.cos(f) * u) < 1.15) sc += 10; // (not inside the lying man himself: his feet filled a phone's frame)
+        for (const o of [P, sg, ...G.allies]) { if (!o || !o.root.visible) continue; const w = new T.Vector3(o.pos.x - c.x, 0, o.pos.z - c.z), l = w.length(), ang = Math.acos(Math.max(-1, Math.min(1, w.dot(v) / (l || 1))));
+          if (l < 1.3) sc += 10; else if (ang < 0.7 && l < R + 3.4) sc += R + 4.9 - l; }
+        if (sc < bs) { bs = sc; at = c; } }
+      const to = [mid.x, mid.y, mid.z], away = at.clone().sub(mid).setY(0).normalize();
+      cam.shot([at.x, at.y, at.z], to, 0, { lens: 0.75 }); cam.shot([at.x + away.x * 0.12, at.y + 0.03, at.z + away.z * 0.12], to, 5, { ease: 'out' }); G.beat = 'blade';
       const c0 = V.rig.bladeMat.color.clone(); await d.wait(0.9); await d.tween(2.0, (u) => V.rig.bladeMat.color.copy(c0).multiplyScalar(1 + 1.2 * u * u)); await d.wait(1.0);
       V.lit = d.every(() => V.rig.bladeMat.color.copy(c0).multiplyScalar(2.2 + 0.35 * Math.sin(G.time * 2.6))); // (and it beats, as his did in the fight, until it breaks)
       cam.shot(ho3(-5.0, 2.0, -1.6), ho3(0.2, 1.4, 4.6)); cam.shot(ho3(-4.6, 1.9, -1.2), ho3(0.2, 1.4, 4.6), 9); await d.wait(0.5); }
     await d.talk([['Sergeant', 'Corporal. Come away from it.']]); // (Hale's "Somebody tell me that's the last of them" told what was coming, and is cut: a plain order, the last thing he asks of him)
     await d.wait(1.0);
     cam.shot(ho3(-3.2, 0.45, -4.4), ho3(-0.6, 1.0, 1.4)); cam.shot(ho3(-3.0, 0.5, -4.0), ho3(-0.6, 1.0, 1.4), 5); // from the sand behind the dead one: his back, and the door
-    await d.wait(0.9); SFX.tele(); V.dead = false; V.play(C(1.4, [0, PZ.prone], [0.55, PZ.kneel], [1.1, PZ.rise3, 'i'], [1.4, PZ.guard]), 0.2);
+    await d.wait(0.9); SFX.tele(); V.dead = false; V.play(C(1.4, [0, PZ.prone], [0.55, PZ.kneel], [1.1, PZ.rise3, 'i'], [1.4, PZ.guard]), 0.2); wj.visible = true; sw.removeFromParent(); // (his sword back in his hand)
     { const p = V.pos.clone(); p.y += 0.3; FX.sparks.emit(p, 14, 2.2, 0x9ff0e0, 0.9, { up: 1.2 }); }
     await d.wait(1.5); ui.say('Corin', 'Corporal—!', 1.6); // (draft)
     // (Owner's thought, 6 Dec 2026: the shield rush is taught at the muster and never seen again.) It is how he gets there: the

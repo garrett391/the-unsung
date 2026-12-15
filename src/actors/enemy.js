@@ -103,7 +103,7 @@ export class Enemy extends Char {
     if (cr && cr.length > this.lives && tier && tier[0].visible) {
       this.root.updateMatrixWorld(true); const f = from || G.player, ox = this.pos.x - f.pos.x, oz = this.pos.z - f.pos.z, ol = Math.hypot(ox, oz) || 1;
       for (const m of tier) { m.visible = false; const p = m.getWorldPosition(tmpR), k = this.scale || 1;
-        for (let i = 0; i < 2; i++) glassPiece(p, new T.Vector3((ox / ol) * rnd(0.6, 1.6) + rnd(-0.8, 0.8), rnd(0.6, 2.2), (oz / ol) * rnd(0.6, 1.6) + rnd(-0.8, 0.8)), { size: rnd(0.045, 0.085) * k });
+        glassPiece(p, new T.Vector3((ox / ol) * rnd(0.6, 1.6) + rnd(-0.8, 0.8), rnd(0.6, 2.2), (oz / ol) * rnd(0.6, 1.6) + rnd(-0.8, 0.8)), { size: rnd(0.045, 0.08) * k });
         FX.sparks.emit(p, 3, 1.6, 0x9ff0e0, 0.4, { up: 0.6 }); }
       SFX.chip();
     }
