@@ -1136,7 +1136,7 @@ unchore(drover);       drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); 
     // "Hold"; what happened here; the drover, the one of them not tied, comes out from behind the cart and tells it; the
     // lieutenant puts it to him that stations have been opened from inside; the two still roped by the tower say he was
     // roped with them; and the lieutenant jumps to the one answer left: no yard hand fights like that, so he is a deserter.
-    const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI), s1 = new Extra(LOOKS.soldier, ...wy(-1.3, 21), PI), s2 = new Extra(LOOKS.soldier, ...wy(1.2, 21.6), PI);
+    const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI), s1 = new Extra(LF(3, LOOKS.soldier), ...wy(-1.3, 21), PI), s2 = new Extra(LF(7, LOOKS.soldier), ...wy(1.2, 21.6), PI); // (the two who take his arms here walk him out at the muster: the same faces, LF(3) and LF(7))
     P.wet = 1; // the blade is red
     for (const c of caught) c.watch = null; // still on their knees, roped, by the tower
     drover.place(...wy(7.3, -4.6), -0.9); drover.stop(0.01); drover.watch = null; drover.lookP = 0.2; drover.sneak = 1; drover.setVisible(true); // down behind the cart's load, where he hid
@@ -1235,7 +1235,7 @@ stage('muster', {
     // Two rounds (owner, Nov 2026: one bout was a few blows and over). First one of the line, then the sergeant
     // himself, who is harder and has a shield rush that a raised shield does not stop. Until his turn the sergeant
     // is an Extra at the ring's edge (an Enemy standing by could be locked on to and struck).
-    const T1 = G.spawn('trooper', ...wy(1.5, 0.9), { spare: true }); T1.face = PI;
+    const T1 = G.spawn('trooper', ...wy(1.5, 0.9), { spare: true, look: LF(1, TYPES.trooper.look) }); T1.face = PI; // (owner, 15 Dec 2026: he took the line's next face, and was sometimes a woman the sergeant then called "lad": now always the same young man)
     // (Owner, 8 Dec 2026: the first bout was a little too easy.) This one soldier is quicker and keener than the line's usual
     // (round three's two are left as they were: three at once is hard enough): more health, he closes in and gives less time
     // between attacks, his cut winds up quicker and runs on into the thrust more often.
@@ -1243,7 +1243,7 @@ stage('muster', {
     const sgt = new Extra(TYPES.sergeant.look, ...wy(-1.2, 3.6), 2.6, { scale: TYPES.sergeant.scale }); sgt.watch = P;
     const off = new Extra(LOOKS.officer, ...wy(5.2, -6.2), 0.4), /* (owner, 6 Dec 2026: by the table from the start, turned to the ring and his sergeant; he used to stand before the yard hand with his back to the man asking his leave, then walk here) */ clerk = new Extra(LOOKS.clerk, ...wy(7.6, -9.3), 0, { scale: 0.96 }); clerk.watch = P;
     const co = []; for (const [a, r] of [[0.5, 6.8], [1.25, 6.8], [-0.6, 6.8], [-1.35, 5.6], [-2.3, 6.8]]) { const i = co.length, who = i === 0 ? 'hale' : i === 2 ? 'brann' : null; /* the first and third are Hale and Brann, whom the sergeant calls into the ring */ const e = new Extra(who ? SQ(who, LOOKS.soldier) : LOOKS.soldier, ring[0] + Math.sin(a) * r, ring[1] + Math.cos(a) * r, a + PI, /* the company, standing well back from the ring */ { scale: who ? SC(who) : 0.97 + Math.abs(a) * 0.02 }); e.watch = P; co.push(e); }
-    const guards = [new Extra(LOOKS.soldier, ...wy(0.4, -9.5), 0), new Extra(LOOKS.soldier, ...wy(2.6, -9.5), 0)]; // his escort
+    const guards = [new Extra(LF(3, LOOKS.soldier), ...wy(0.4, -9.5), 0), new Extra(LF(7, LOOKS.soldier), ...wy(2.6, -9.5), 0)]; // his escort: the two who took his arms in the yard
     // The officer stands in front of him to put it to him (owner, Nov 2026: he used to speak from behind the camera, and on a
     // phone was never seen at all), so the first shot is the two of them side on, the guards behind, the clerk's table beyond.
     // ---- The bead, the second time (see takeOut): before anyone speaks. He has been held the night; he has it out, turning to
@@ -1312,7 +1312,7 @@ stage('muster', {
     await d.wait(1.2);
     await pass(d, 'Soldier', "I yield. ...Sergeant, he's more than he looks.", on(T1, P, 1.0)); await pass(d, 'Sergeant', 'I have eyes. Out of the ring, lad.', on(sgt, T1));
     ui.fade(1, 0.5); await d.wait(0.7);
-    T1.gone = true; sgt.setVisible(false); sgt.place(...wy(-9, 9.5), 0); /* out of everyone's way */ { const e = new Extra(LOOKS.soldier, ...wy(-1.2, 3.6), 2.6); e.watch = P; }
+    T1.gone = true; sgt.setVisible(false); sgt.place(...wy(-9, 9.5), 0); /* out of everyone's way */ { const e = new Extra(LF(1, LOOKS.soldier), ...wy(-1.2, 3.6), 2.6); e.watch = P; } /* (the same man, back with the company) */
     const S = G.spawn('sergeant', ...wy(1.5, 0.9), { spare: true }); S.face = PI;
     P.place(...wy(1.5, -3.9), 0); P.hp = 100; P.st = 100; cam.behind(); ui.fade(0, 0.6); await d.wait(0.7);
     await pass(d, 'Sergeant', "Blunt steel. You'll still feel it tomorrow.", on(S, P));
@@ -1439,6 +1439,9 @@ const rallyAll = () => { for (const a of G.allies) a.rally(); };
 // Corin at the beacon: a runner too young for the line, years before he is the squire of the first night. No plate: the company's
 // navy under a leather jack and an iron hat, and a crimson neckcloth (the colour of the crest he wears later), so he is not one more steel figure.
 const BOY = LOOKS.boy, BOY_SCALE = 0.8;
+// The corporal, Corin's brother (owner, 15 Dec 2026: his face changed every scene: with none of his own he took the line's next one):
+// the boy's skin and hair, and a short beard, the same at the beacon and the picket.
+const BRO = { skin: BOY.skin, hair: BOY.hair, beard: 1, locks: 1 };
 const OFF = { ...LINE, shield: undefined, weapon: 'none' }; // one of the line off duty, arms laid by
 // Sitting on a log by the fire. The hips are put at the same height whatever the figure's scale (the logs are 0.43 m high).
 // Each sits his own way (owner, 22 Nov 2026: all of them square on the log with their arms bent read as dolls):
@@ -1509,7 +1512,7 @@ function camp(d, mode, said = {}) {
   L.front.camp({ night: mode === 'night' });
   const put = (role, look, p, face, o = {}) => { const e = new Extra(look, ...W(p), face, { scale: o.scale || 0.98 }); e.voice = o.voice; e.home = face; e.sits = !!o.pose; if (o.pose) { e.unbound = true; e.play(C(0.1, [0, o.pose]), 0.01); } e.live = { k: o.k || 0.8, seed: o.seed || 0 }; folk[role] = e; return e; };
   const face = (p, q) => Math.atan2(q[0] - p[0], q[1] - p[1]);
-  const hearth = at.hearth, look = { ...LINE, hair: 0x2c2420 };
+  const hearth = at.hearth, look = LF(9, LINE); // (the lookout is the same man in every chapter: with no face of his own he took the line's next one)
   put('lookout', look, at.lookout, 0.15, { voice: 'SENTRY', k: 0.5, seed: 1.1 }); // facing north, over the stones
   if (mode === 'day') {
     const cp = [hearth[0] - 0.75, hearth[1]]; put('cook', COOK, cp, face(cp, hearth), { voice: 'COOK', pose: pose({ spine: [0.3], neck: [0.15], shR: [-0.95, 0, 0.12], elR: [-0.7], haR: [0.3], shL: [-0.45, 0, -0.1], elL: [-0.9] }, PZ.kneelBy), seed: 2.2 });
@@ -1675,7 +1678,7 @@ stage('beacon', {
     // Under the rock: what is left of the patrol. Two on their feet with their backs to it, the corporal down, one more who can climb.
     const foot = fr(18.4, 42.8), post = (name, x, z, f, o, sc = 0.98) => { const a = G.enlist({ soldier: true, name, look: { ...LINE, ...o }, scale: sc, at: [...fr(x, z), f] }); a.post = [...fr(x, z), f]; a.hp = a.maxHp = 150; return a; };
     const p1 = post('SOLDIER', 15.4, 41.6, -2.2, FACES[4]), wren = post('WREN', 19.6, 40.2, 2.8, SQUAD.wren, SC('wren'));
-    const corp = new Extra({ ...LINE, weapon: 'none', shield: undefined, hair: 0x8a8680 }, ...fr(18.2, 44.0), -2.6); corp.play(C(0.1, [0, PZ.sit]), 0.01);
+    const corp = new Extra({ ...LINE, weapon: 'none', shield: undefined, ...BRO }, ...fr(18.2, 44.0), -2.6); corp.play(C(0.1, [0, PZ.sit]), 0.01);
     // Corin (story, 16 Nov 2026): the corporal's kid brother and his runner, a boy, on his knees beside him. Nobody's target.
     // Everything in the scenes here is placed from where the corporal sits (owner, 6 Dec 2026: the shots wanted revisiting): `a` across
     // his front (+ is the boy's side), `n` out from him, away from the rock. The rock is behind him, so no camera has n < 0.
@@ -1923,7 +1926,7 @@ stage('picket', {
     ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'night', look: 'ranker', player: [...fr(3.6, -23.5), PI], corin: null, quiet: true }); G.carry = null; G.freezeAI = true; take(); ui.letterbox(true);
     L.front.light(true, 0.6); // the beacon they lit, still burning on its rock in the north
     playMusic('watch', { cross: 3, fade: 3 }); // (owner, Nov 2026) "A Brother's Final Watch", from the walk in to the corporal, through his death and the morning; loops
-    const corp = new Extra({ ...OFF, hair: 0x8a8680 }, ...fr(...loc(0, 0)), 0.4); corp.unbound = true; corp.play(C(0.1, [0, PZ.sit]), 0.01); // against the trough, facing the fire
+    const corp = new Extra({ ...OFF, ...BRO }, ...fr(...loc(0, 0)), 0.4); corp.unbound = true; corp.play(C(0.1, [0, PZ.sit]), 0.01); // against the trough, facing the fire
     blood(new T.Vector3(corp.pos.x, corp.pos.y + 0.25, corp.pos.z), new T.Vector3(Math.sin(0.4), 0, Math.cos(0.4)), 1, true); // (owner left it to me, 6 Dec 2026: yes, a dark pool under him: the wound is why this scene exists)
     snapped(...fr(...loc(0.55, 0.8)), 1.4, true); // and the javelin that made it, snapped, by the pool
     const boy = new Extra(BOY, ...fr(...loc(0.95, 0.25)), 0, { scale: BOY_SCALE, name: 'CORIN' }); boy.unbound = true; boy.face = boy.angleTo(corp); boy.play(C(0.1, [0, PRESS]), 0.01);
