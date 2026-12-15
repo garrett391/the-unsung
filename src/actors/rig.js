@@ -31,8 +31,8 @@ const drape = (w0, w1, h, bow) => memo(`d${w0},${w1},${h},${bow}`, () => {
   g.computeVertexNormals(); return g;
 });
 // A sword blade: diamond in section, tapering, with the point built in. Flat-shaded, as steel is.
-function bladeGeo(len, w, t, tip) {
-  const w1 = w * 0.7, t1 = t * 0.75, P = [[0, w / 2, 0], [t / 2, 0, 0], [0, -w / 2, 0], [-t / 2, 0, 0], [0, w1 / 2, len], [t1 / 2, 0, len], [0, -w1 / 2, len], [-t1 / 2, 0, len], [0, 0, len + tip]], pos = [];
+function bladeGeo(len, w, t, tip, skew = 0) { // skew: the point off to one edge (a snapped blade's slanted break)
+  const w1 = w * 0.7, t1 = t * 0.75, P = [[0, w / 2, 0], [t / 2, 0, 0], [0, -w / 2, 0], [-t / 2, 0, 0], [0, w1 / 2, len], [t1 / 2, 0, len], [0, -w1 / 2, len], [-t1 / 2, 0, len], [0, skew, len + tip]], pos = [];
   const tri = (a, b, c) => { // wind each face outward from the blade's axis
     const A = new T.Vector3(...P[a]), B = new T.Vector3(...P[b]), C = new T.Vector3(...P[c]), n = B.clone().sub(A).cross(C.clone().sub(A)), m = A.clone().add(B).add(C).multiplyScalar(1 / 3); m.z = 0;
     for (const q of n.dot(m) >= 0 ? [A, B, C] : [A, C, B]) pos.push(q.x, q.y, q.z);
@@ -433,7 +433,7 @@ export function buildHumanoid(o) {
   };
   leg(1, 'thL', 'knL', 'anL'); leg(-1, 'thR', 'knR', 'anR');
   // weapon: blade along +Z of the hand, edge in the YZ plane
-  const w = joint(haR, 0, -0.05, 0), len = o.blade || 0.92;
+  const w = joint(haR, 0, -0.05, 0), len = o.blade || 0.92, blade = []; // blade: the sword's blade and fuller, which a glass blade's breaking hides (Enemy.breakBlade)
   if (o.weapon !== 'none') {
     mk(new T.CylinderGeometry(0.02, 0.02, 0.24, 8), mD, w, 0, 0, -0.01).rotation.x = PI / 2;
     mk(ball(0.036), mT, w, 0, 0, -0.14);
@@ -453,8 +453,9 @@ export function buildHumanoid(o) {
   } else {
     mk(rbox(0.04, 0.26, 0.045, 0.016), mT, w, 0, 0, 0.115);
     mk(ball(0.032), mT, w, 0, 0.14, 0.115); mk(ball(0.032), mT, w, 0, -0.14, 0.115);
-    mk(memo('blade' + len, () => bladeGeo(len, 0.066, 0.026, 0.12)), mBlade, w, 0, 0, 0.13);
-    mk(rbox(0.028, 0.016, len * 0.6, 0.007), mD, w, 0, 0, 0.15 + len * 0.3); // fuller
+    // snap: the blade snapped off that far from the guard, with no point (a glass soldier lying dead: his blade broke as he fell)
+    const bl = o.snap ? o.snap : len; blade.push(mk(memo((o.snap ? 'snap' : 'blade') + bl, () => (o.snap ? bladeGeo(bl, 0.066, 0.026, 0.07, 0.024) : bladeGeo(bl, 0.066, 0.026, 0.12))), mBlade, w, 0, 0, 0.13));
+    if (!o.snap) blade.push(mk(rbox(0.028, 0.016, len * 0.6, 0.007), mD, w, 0, 0, 0.15 + len * 0.3)); // fuller
   }
   const reach = o.weapon === 'glaive' ? len + 0.7 : 0.13 + len + 0.1;
   const wBase = joint(w, 0, 0, o.weapon === 'glaive' ? len - 0.3 : 0.2), wTip = joint(w, 0, 0, reach);
@@ -487,5 +488,5 @@ export function buildHumanoid(o) {
       if (last) { if (!o.tatter) mk(drape(wd + 0.004, wd + 0.004, 0.035, BOW), mH, p, 0, -0.27, -0.003); } else p = joint(p, 0, -0.3, 0);
     }
   }
-  return { root, J, mats, shieldMat, wBase, wTip, bladeMat: o.weapon ? mS : mBlade, cape, eye: mEye };
+  return { root, J, mats, shieldMat, wBase, wTip, bladeMat: o.weapon ? mS : mBlade, blade, cape, eye: mEye };
 }

@@ -283,9 +283,8 @@ stage('forecourt', {
       // 3. One take (owner's idea, Dec 2026, after The Book of Eli): no cuts while he goes through four of them. The camera is low
       // in the court and drifts round him; the gate and the red sky are behind them, so they come at him out of the light. Each
       // is a move he has in play: the three strokes, the bash and the launch, the roll and the cut out of it, the heavy blow.
-      // A glass soldier struck down here breaks (`breaks`; whether every glass foe does is the owner's open question: GLASS_BREAKS).
+      // Each bleeds and falls, and his glass blade breaks in his hand (Enemy.breakBlade): the rule of glass the player learns here.
       const kill = (k, e, o = {}) => swing(k, e, true, o);
-      for (const e of [b, e1, e2, e3]) e.breaks = true; // they break where they fall (GLASS_BREAKS in data.js; a trial everywhere else)
       const take = (() => { // the camera: a fixed distance off the fight, from the court's side of it, turning slowly round it the whole time
         const at = new T.Vector3(P.pos.x, 0, P.pos.z), t0 = G.time; let foe = b;
         const stop = d.every((dt) => {

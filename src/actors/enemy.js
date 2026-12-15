@@ -6,7 +6,7 @@ import { Char } from './char.js';
 import { NJ, PL, JI } from './rig.js';
 import { drip } from '../gfx/fx.js';
 import { CL, PZ, C } from './anim.js';
-import { TYPES, GLASS_BREAKS } from './data.js';
+import { TYPES } from './data.js';
 import { FX, Trail, shock, blood, poof, breakGlass } from '../gfx/fx.js';
 import { pickLock } from './player.js';
 import { steer, route } from '../world/level.js';
@@ -73,8 +73,9 @@ export class Enemy extends Char {
     return o;
   }
   parried() { this.set('parried'); this.open = true; this.play(CL.stun, 0.06); this.vel.set(0, 0, 0); this.trailOn = false; this.yoff = 0; }
-  die() {
+  die(from) {
     this.dead = true; this.open = false; this.set('dead'); this.play(CL.death, 0.08); this.trailOn = false; G.kills++; if (!this.type.silent) SFX.die(); // (silent: the Veiled make no sound, falling or striking; only their steel is heard)
+    if (this.type.look && this.type.look.glass) this.breakBlade(from); // the Usurper's soldiers: their blades held nothing, so they break as their men fall
     if (G.player.lock === this) G.player.lock = pickLock(true);
     G.emit('kill', { enemy: this });
   }
@@ -120,9 +121,8 @@ export class Enemy extends Char {
     FX.sparks.emit(hp, a.crit ? 34 : a.heavy ? 20 : 11, a.crit ? 8 : 5.5, a.crit ? 0xffe890 : 0xfff4d0, 0.32, { vx: dir.x * 3, vz: dir.z * 3, up: 1, boost: 1.6 });
     if (!a.quiet) { G.hitstop = Math.max(G.hitstop, a.stop || 0.05); G.shake = Math.max(G.shake, a.crit ? 0.5 : a.heavy ? 0.35 : 0.16); } if (a.crit) G.slow = 0.4; // quiet: a soldier's blow beside him, which must not stop the game's clock or shake his camera
     this.vel.copy(dir).multiplyScalar((a.knock || 2) / (this.scale * this.scale));
-    const breaks = this.hp <= 0 && !(this.type.again && !this.risen) && (this.breaks || GLASS_BREAKS) && !!(this.type.look && this.type.look.glass); // a glass foe struck down breaks (see GLASS_BREAKS)
-    if (!G.blunt && !breaks) blood(hp, dir, a.crit ? 3 : a.heavy ? 2 : 1, this.hp <= 0, from);
-    if (this.hp <= 0) { if (this.type.again && !this.risen) { this.fell(); return 'kill'; } this.die(); if (breaks) { this.shatter(from); return 'kill'; } if (a.launch) { this.yv = a.launch * 0.7; this.yoff = 0.01; } return 'kill'; }
+    if (!G.blunt) blood(hp, dir, a.crit ? 3 : a.heavy ? 2 : 1, this.hp <= 0, from); // (everyone bleeds, the glass soldiers too: owner, 15 Dec 2026)
+    if (this.hp <= 0) { if (this.type.again && !this.risen) { this.fell(); return 'kill'; } this.die(from); if (a.launch) { this.yv = a.launch * 0.7; this.yoff = 0.01; } return 'kill'; }
     if (a.launch && !this.type.heavy) { this.set('air'); this.yv = a.launch; this.yoff = 0.02; this.play(CL.air, 0.08); this.open = false; this.trailOn = false; return 'hit'; }
     if (this.state === 'air') { this.yv = Math.max(this.yv, 3.5); return 'hit'; }
     if (this.state === 'down') return 'hit';
@@ -139,12 +139,16 @@ export class Enemy extends Char {
     }
     return 'hit';
   }
-  // Breaks into glass where he stands: pieces thrown away from whoever struck him, a white flash, the recorded break.
-  shatter(from) {
-    const p = this.pos, sc = this.scale || 1, c = new T.Vector3(p.x, p.y + sc, p.z), f = from || G.player, ox = p.x - f.pos.x, oz = p.z - f.pos.z, ol = Math.hypot(ox, oz) || 1, kick = new T.Vector3((ox / ol) * 2.2, 0.6, (oz / ol) * 2.2);
-    for (const h of [0.3, 0.75, 1.2, 1.6]) breakGlass(new T.Vector3(p.x + rnd(-0.12, 0.12), p.y + h * sc, p.z + rnd(-0.12, 0.12)), new T.Vector3(rnd(-0.4, 0.4), 1, rnd(-0.4, 0.4)), 0.45 * sc, { n: 5, scale: 1.5 * sc, kick });
-    FX.sparks.emit(c, 40, 1.6, 0xffffff, 0.22, { grav: 0, boost: 3 }); FX.sparks.emit(c, 26, 4.5, 0x9ff0e0, 0.8, { up: 1 }); FX.grit.emit(c, 24, 3.5, 0xd8f6f0, 1.0);
-    shock(p, 1.6, 0x9ff0e0); SFX.shatter(); this.setVisible(false);
+  // A glass blade with nothing left in it breaks (the rules of glass, docs/story.md, 15 Dec 2026): as its man dies for good it
+  // breaks in his hand, the pieces thrown away from whoever struck him, to lie where they fall until resetWorld. A small white
+  // flash and the recorded break. The man himself bleeds and falls like anyone (the whole-body shatter tried in the opening is gone).
+  breakBlade(from) {
+    const bl = this.rig.blade; if (!bl || !bl.length || !bl[0].visible) return;
+    this.root.updateMatrixWorld(true); const a = this.rig.wBase.getWorldPosition(new T.Vector3()), b = this.rig.wTip.getWorldPosition(new T.Vector3()), dir = b.clone().sub(a), len = dir.length() * 0.92;
+    for (const m of bl) m.visible = false;
+    const f = from || G.player, ox = this.pos.x - f.pos.x, oz = this.pos.z - f.pos.z, ol = Math.hypot(ox, oz) || 1, kick = new T.Vector3((ox / ol) * 1.4, 0.4, (oz / ol) * 1.4), mid = a.clone().addScaledVector(dir, 0.5);
+    breakGlass(a, dir, len, { n: 7, scale: 0.9 * (this.scale || 1), kick });
+    FX.sparks.emit(mid, 16, 1.4, 0xffffff, 0.18, { grav: 0, boost: 2.6 }); FX.sparks.emit(mid, 12, 3.2, 0x9ff0e0, 0.6, { up: 1 }); SFX.shatter();
   }
   pickMove(d) {
     const ms = this.type.moves; if (ms.length === 1) return ms[0];

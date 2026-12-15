@@ -33,7 +33,19 @@ PZ.sitDead = P({ neck: [0.75, -0.2, 0.25], spine: [0.3], shL: [0.25, 0, 0.3], el
 export function wreckage(scene, X, Z, Q) {
   const add = (geo, mat, x, y, z, ry) => { const m = new T.Mesh(geo, mat); m.position.set(X(x), y, Z(z)); if (ry) m.rotation.y = ry; m.castShadow = m.receiveShadow = !!mat.isMeshToonMaterial; scene.add(m); return m; };
   const mSteel = toon(0xc9ccd2, { shine: 0.9 }), mGrip = toon(0x3a2c22), mGl = new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.82, 0.74) });
-  const sword = (x, z, ry, glass, len = 0.95) => { const g = new T.Group(); g.position.set(X(x), 0.035, Z(z)); g.rotation.y = ry; scene.add(g); // len < 0.95: snapped; the rest of the blade lies somewhere near (`piece`)
+  // Glass: a glass blade with nothing left in it breaks as its man dies (the rules of glass, docs/story.md, 15 Dec 2026), so no
+  // dead glass soldier holds a whole one, and none lies whole on the floor. What is left in his hand is snapped short, and the
+  // rest lies about him in shards, as the pieces of a blade broken in play lie (fx.js glassPiece). The shards draw on their own
+  // numbers (`sr`), so the site's dressing (`Q`) is where it was, and are one instanced mesh.
+  const sr = rng(733), S = (a, b) => a + sr() * (b - a); let shardM = null; const SH = new T.Object3D();
+  const shards = (x, z, n, r0, r1) => {
+    if (!shardM) { shardM = new T.InstancedMesh(new T.ConeGeometry(1, 1, 3).scale(1, 1, 0.32), new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.82, 0.74).multiplyScalar(1.1) }), 240); shardM.count = 0; shardM.frustumCulled = false; scene.add(shardM); }
+    for (let k = 0; k < n && shardM.count < 240; k++) { const a = S(0, 6.3), r = S(r0, r1), sz = S(0.06, 0.16);
+      SH.position.set(X(x + Math.sin(a) * r), 0.02, Z(z + Math.cos(a) * r)); SH.rotation.set(PI / 2 + S(-0.15, 0.15), 0, S(0, 6.3)); SH.scale.set(sz * 0.32, sz, sz * 0.32); SH.updateMatrix(); shardM.setMatrixAt(shardM.count++, SH.matrix); }
+    shardM.instanceMatrix.needsUpdate = true; };
+  const sword = (x, z, ry, glass, len = 0.95) => { // len < 0.95: snapped; the rest of the blade lies somewhere near (`piece`)
+    if (glass && len >= 0.95) { len = S(0.26, 0.42); shards(x + Math.sin(ry) * 0.75, z + Math.cos(ry) * 0.75, 5, 0.05, 0.45); } // (a glass blade is never whole on the floor)
+    const g = new T.Group(); g.position.set(X(x), 0.035, Z(z)); g.rotation.y = ry; scene.add(g);
     const b = new T.Mesh(new T.BoxGeometry(0.06, 0.016, len), glass ? mGl : mSteel); b.position.z = 0.075 + len / 2; const c = new T.Mesh(new T.BoxGeometry(0.26, 0.03, 0.04), mGrip); c.position.z = 0.07; const h = new T.Mesh(new T.BoxGeometry(0.035, 0.03, 0.2), mGrip); h.position.z = -0.04; g.add(b, c, h); for (const m of [b, c, h]) m.castShadow = !glass; };
   const piece = (x, z, ry, glass, len) => add(new T.BoxGeometry(0.06, 0.016, len), glass ? mGl : mSteel, x, 0.035, z, ry);
   const spear = (x, z, ry, len, head = true) => { const g = new T.Group(); g.position.set(X(x), 0.03, Z(z)); g.rotation.y = ry; scene.add(g);
@@ -51,7 +63,9 @@ export function wreckage(scene, X, Z, Q) {
     sl.position.y = 0.165; cb.position.y = 0.24; cb.rotation.y = PI / 2; cb.scale.y = 0.78; bt.rotation.x = PI / 2; bt.position.y = 0.004; h.add(sh, sl, cb, bt); };
   const mBlood = new T.MeshBasicMaterial({ color: 0x2a0709, transparent: true, opacity: 0.86, depthWrite: false });
   const pool = (x, z, s) => { for (let k = 0; k < 3; k++) { const m = new T.Mesh(new T.CircleGeometry(s * Q(0.35, 0.7), 14), mBlood); m.rotation.x = -PI / 2; m.scale.set(1, Q(0.6, 1), 1); m.rotation.z = Q(0, 3); m.position.set(X(x + (k ? Q(-0.5, 0.5) * s : 0)), 0.02 + k * 0.001, Z(z + (k ? Q(-0.5, 0.5) * s : 0))); m.renderOrder = 1; scene.add(m); } };
-  const body = (look, pose, x, z, face, o = {}) => { const f = bakeFigure(look, pose, o.scale || 1); f.position.set(X(x), 0, Z(z)); f.rotation.y = face; scene.add(f); if (!o.dry) pool(x + Math.sin(face) * 0.5, z + Math.cos(face) * 0.5, o.pool || 0.9); };
+  const body = (look, pose, x, z, face, o = {}) => {
+    if (look.glass && look.weapon !== 'none') { look = { ...look, snap: S(0.14, 0.32) }; shards(x, z, 5, 0.35, 1.1); } // a dead glass soldier: his blade broke as he fell
+    const f = bakeFigure(look, pose, o.scale || 1); f.position.set(X(x), 0, Z(z)); f.rotation.y = face; scene.add(f); if (!o.dry) pool(x + Math.sin(face) * 0.5, z + Math.cos(face) * 0.5, o.pool || 0.9); };
   return { sword, piece, spear, shield, helm, pool, body };
 }
 

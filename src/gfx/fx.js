@@ -232,6 +232,7 @@ const glassMat = (k) => new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.82, 
 let GM_LIE = null, GM_FLY = null;
 export function glassPiece(p, v, o = {}) {
   GM_LIE ||= glassMat(1.25); GM_FLY ||= glassMat(2.4);
+  if (FX.glass.children.length > 150) { const old = FX.glass.children.find((c) => c.userData.rest); if (old) FX.glass.remove(old); } // (each a draw: every glass soldier's blade leaves pieces, so the oldest lying ones go first)
   const m = new T.Mesh(SHARD_G, o.away ? GM_FLY : GM_LIE), sz = o.size || 0.1; m.scale.set(sz * 0.32, sz, sz * 0.32); m.position.copy(p);
   m.rotation.set(rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)); FX.glass.add(m);
   m.userData = { v: v.clone(), spin: new V3(rnd(-14, 14), rnd(-14, 14), rnd(-14, 14)), age: 0, away: o.away ? o.away.clone().normalize() : null, hang: o.hang ?? 0.35,

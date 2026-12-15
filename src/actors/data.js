@@ -104,10 +104,6 @@ export const LOOKS = {
 // tones: each raider takes the next of these skins as he is built (Char._crowd): the desert's people are not one shade either.
 const RAIDER = { tones: [0x8a5a3c, 0xb07a52, 0x6e4630, 0x9a6440, 0x5a3826, 0xc08a62], armor: 0x5a4636, trim: 0x9a6a36, under: 0x9a8662, dark: 0x2a2420, steel: 0xa8a8a2, eye: 0xff9a3c, rim: 0x40281a, plain: true, helm: 'wrap', wrap: 0x2b2624, skin: 0x8a5a3c, hair: 0x1a1614, skirt: 0x6a2c22 };
 const PLATED = { ...RAIDER, plain: false }, HELMED = { ...PLATED, helm: undefined, skirt: undefined };
-// Whether glass foes break when struck down instead of bleeding (owner, Dec 2026: undecided until the lore of what is under the
-// glass is settled). Off: they bleed, except a foe given `breaks` by a script (the forecourt's opening). On: every foe whose
-// look is glass breaks (the Usurper is spared, so he never dies to break).
-export const GLASS_BREAKS = false;
 export const TYPES = {
   // Owner, Nov 2026 (the waystation was a little easy): the cut now sometimes runs on into an overhead (`follow`: only
   // ever after the cut), so a raised shield after the first blow is not the end of it. Slower than the cut, and it can be read.
