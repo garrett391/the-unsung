@@ -289,21 +289,29 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(60, { until: dtxt("/That's enough/") }); await play(1.0); await shot('1j1-thats-enough'); await play(20, { until: dtxt('/slow on my feet/') }); await play(1.0); await shot('1j1b-slow');
   log('the way back', await play(60, { tap: true, until: obj('/back to the picket/') })); await play(1.0); await shot('1j2-the-way-back');
   if (await page.evaluate(() => G.player.pos.z > -120 + 18)) await walkW([[1.4, 23], [3.0, 17.5]], 'false'); // (the fight may end up the wash, behind the overturned wagon: the bot does not steer round things)
-  await walkW([[3.4, 12.5], [8.6, 7.5]], 'G.enemies.length>0');
-  for (let k = 0; k < 160 && !(await page.evaluate("G.enemies.length>0")); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `G.enemies.length>0||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: "G.enemies.length>0" }); }
-  await play(20, { until: "G.cinematic" }); await play(2.2); await shot('1k-the-veiled'); // in the narrows: they get up and stand there
+  // the way back: one of them standing in the narrows; he goes out alone and cuts him down; the drover knows him; he gets up; and they are on the banks
+  const one = "G.beat==='one'";
+  await walkW([[3.4, 12.5], [8.6, 7.5]], one);
+  for (let k = 0; k < 160 && !(await page.evaluate(one)); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `${one}||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: one }); }
+  await play(1.8); await shot('1k-one-of-them'); // a pale figure, a long way down the wash
+  await play(20, { until: dtxt('/one of them/') }); await play(0.8); await shot('1k1-the-drover');
   await play(20, { until: "G.beadOut" }); await play(1.2); await shot('1k2-the-bead-lit');
-  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true, until: "G.beat==='rise'" }); if (!(await page.evaluate("G.beat==='rise'"))) await shot('1l-fight'); // (unless the rule's cut has already come)
+  await play(20, { until: dtxt('/Stay with him/') }); await play(0.8); await shot('1k3-stay');
+  await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1k4-go-on-alone');
+  await walkW([[-1.0, -11], [-2.2, -15]], "G.enemies.some(e=>!e.hold&&!e.dead)"); await play(0.4); await shot('1l-he-comes');
+  if (await page.evaluate(() => G.allies.some((a) => a.foe))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
+  log('the one is down', await play(200, { bot: true, god: true, heavy: true, until: "G.beat==='known'" })); await play(1.2); await shot('1l2-down');
+  if (!(await page.evaluate(() => G.enemies.some((e) => e.downed && e.rig.blade && e.rig.blade.every((m) => m.visible !== false))))) errors.push('the first Veiled is not lying with his blade whole');
+  await play(30, { until: dtxt('/I know him/') }); await play(0.8); await shot('1m-i-know-him');
+  await play(30, { until: dtxt('/was dying/') }); await play(1.0); await shot('1m1-dying');
+  await play(30, { until: "G.beat==='hand'" }); await play(1.0); await shot('1m2-his-blade');
+  await play(30, { until: "G.beat==='rise'" }); await play(0.5); await shot('1m3-he-gets-up'); await play(0.7); await shot('1m4-up');
+  await play(30, { until: "G.beat==='banks'" }); await play(0.8); await shot('1n-on-the-banks'); await play(1.5); await shot('1n1-the-other-bank');
+  await play(1.9); await shot('1n2-they-jump'); await play(0.5); await shot('1n3-they-land');
+  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1n4-fight');
   if (!(await page.evaluate(() => { const v = G.extras[0]; return !!v.clip && !v.to; }))) errors.push('the drover is not sitting through the fight (narrows)'); // (owner, 22 Nov 2026: he used to walk aside and stand)
-  log('the rule shown', await play(200, { bot: true, god: true, heavy: true, until: "G.beat==='rise'||" + obj('/back to the picket/') })); await play(0.5); await shot('1m-cut-down'); // the first one the corporal cuts down: the fight holds, low on the sand by him
-  await play(10, { until: "G.enemies.some(e=>e.state==='rising'&&e.st>0.6)||!G.cinematic" }); await shot('1m2-he-gets-up');
-  await play(10, { until: "!G.cinematic" }); await play(0.6, { bot: true, god: true }); await shot('1m3-back-to-it');
-  log('narrows won', await play(400, { bot: true, god: true, heavy: true, tap: true, until: obj('/back to the picket/') })); await play(1.0); await shot('1n-on-again');
-  for (let k = 0; k < 200 && !(await page.evaluate("G.cinematic")); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `G.cinematic||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: "G.cinematic" }); }
-  await play(2.0); await shot('1n2-last-wave'); // out on the plain: both kinds, all round
-  await play(20, { until: "G.player.controlEnabled" }); await play(8, { bot: true, god: true }); await shot('1n3-last-fight');
-  if (!(await page.evaluate(() => { const v = G.extras[0]; return !!v.clip && !v.to; }))) errors.push('the drover is not sitting through the fight (plain)'); // (owner, 22 Nov 2026: he used to walk aside and stand)
-  log('cleared', await play(500, { bot: true, god: true, heavy: true, until: "G.talking" })); await play(1.0); await shot('1o-after');
+  if (await page.evaluate(() => G.enemies.some((e) => !e.dead && e.vault))) errors.push('a Veiled never came down off the bank');
+  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(2.6); await shot('1o-the-piece'); await play(3.2); await shot('1o2-he-looks');
   log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
 }
 await stopAt('caravan');

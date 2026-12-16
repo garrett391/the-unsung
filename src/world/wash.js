@@ -37,6 +37,7 @@ export const WAREA = OPEN.area, washRoute = OPEN.route;
 // Where things are, for the stage (local): the three wagons (x, z, which way the front faces, and the one on its side), the casks
 export const WAGONS = [[6.2, 10.6, PI + 0.22], [12.4, 16.6, PI - 0.62], [6.2, 24.0, PI + 0.95, 1]];
 export const CASKS = [7.6, 15.0];
+export const JUMP = 1.3; // how high the jump down off a bank arcs (see `rims`)
 export const TRACKS = [[3.5, 25.5], [0.5, 31], [-3.5, 38], [-6.5, 45], [-9, 53], [-12, 62]]; // the drivers and the beasts, walked away north
 
 function land(x, z) {
@@ -72,7 +73,7 @@ export function buildWash(scene, kit) {
   const height = (wx, wz) => hl(wx - WASH.x, wz - WASH.z);
 
   // ---- rock: heavy along the wash's banks, scattered on the plain, half buried out on the dunes
-  const rock = rockSet(g, hl, q, block);
+  const nRock = g.children.length; const rock0 = rockSet(g, hl, q, block), rocks = [], rock = (x, z, r, o) => { rocks.push([x, z, r]); rock0(x, z, r, o); }; rock.done = rock0.done; // (kept: where someone can stand on a bank, clear of them)
   for (let i = 0; i < DISCS.length; i++) { const [cx, cz, cr] = DISCS[i], n = Math.round((cr * 2 * PI) / 2.4);
     for (let k = 0; k < n; k++) { const a = (k / n) * PI * 2 + Q(-0.1, 0.1), x = cx + Math.sin(a) * (cr + 1.3), z = cz + Math.cos(a) * (cr + 1.3); if (outside(x, z) < 1.1) continue;
       const [wd, ws] = nearLine(x, z), bank = wd < 11 && ws > 8 && !(z > 40 && x < 4); // (not across the way the tracks go out)
@@ -83,6 +84,23 @@ export function buildWash(scene, kit) {
   for (const [x, z, r] of [[-5, -47, 1.0], [6, -55, 1.2], [3.5, -30, 0.8], [1.8, -15.5, 0.9], [-9.2, -15.5, 1.1], [7.5, 1.5, 0.9], [-0.5, 31.5, 0.8]]) rock(x, z, r, { solid: true });
   for (let i = 0; i < 80; i++) { const a = Q(0, 6.3), d = Q(28, 95), x = Math.sin(a) * d, z = Math.cos(a) * d - 6; if (outside(x, z) > 7) rock(x, z, Q(0.6, 3.4), { sy: Q(0.5, 1.0) }); }
   rock.done();
+  // Places up on the banks of the narrows where someone can stand against the sky and jump down into the bed (the Veiled, on
+  // the way back: mission.js). Each: where he stands [x, z], how far that is above the ground there (he may be standing on a
+  // rock: its top is found by a ray straight down), where he lands [x, z], and which bank (-1 west, 1 east); local. The top
+  // must be level enough to stand on, and the jump (JUMP: its arc and the same curve as Enemy's vault) must clear every rock.
+  const rims = [];
+  { const stones = g.children.slice(nRock); g.updateMatrixWorld(true); const ray = new T.Raycaster(), dn = V(0, -1, 0), o3 = V(0, 0, 0);
+    const top = (x, z) => { ray.set(o3.set(WASH.x + x, 60, WASH.z + z), dn); const h = ray.intersectObjects(stones, false)[0]; return Math.max(hl(x, z), h ? h.point.y : -1e9); };
+    for (let s = 0; s < LLEN; s += 0.6) { const [ax, az] = along(s), [bx2, bz2] = along(Math.min(LLEN, s + 0.5)); if (az < -31 || az > -4) continue;
+      const tl = Math.hypot(bx2 - ax, bz2 - az) || 1, nx = (bz2 - az) / tl, nz = -(bx2 - ax) / tl;
+      for (const side of [-1, 1]) { let land = null, best = null;
+        for (let d = 2; d < 15; d += 0.3) { const x = ax + nx * side * d, z = az + nz * side * d, o = outside(x, z);
+          if (o < -2.4) { land = [x, z]; continue; } if (o < 0.6 || !land) continue; if (o > 6) break;
+          const y = top(x, z), flat = Math.max(...[[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].map(([u, v]) => Math.abs(top(x + u, z + v) - y))), h = y - hl(x, z), drop = y - hl(...land);
+          if (flat > 0.22 || drop < 2.2 || drop > 6.5) continue; let ok = true;
+          for (let k = 0.1; k < 0.95; k += 0.1) { const px = lerp(x, land[0], k), pz = lerp(z, land[1], k); if (hl(px, pz) + h * (1 - k * k) + Math.sin(PI * k) * JUMP < top(px, pz) + 0.15) ok = false; }
+          if (ok && (!best || drop > best.drop)) best = { at: [x, z], h, to: land, drop, side: nx * side < 0 ? -1 : 1 }; }
+        if (best && !rims.some((r) => Math.hypot(r.at[0] - best.at[0], r.at[1] - best.at[1]) < 2.6)) rims.push(best); } } }
 
   // ---- mesas on the skyline, and the far butte the tracks are heading for
   kit.into(g, () => {
@@ -257,5 +275,5 @@ export function buildWash(scene, kit) {
     const p = G.player.pos; if (Math.random() < dt * 11) FX.dust.emit(tmp.set(p.x + (Math.random() - 0.5) * 30, 0, p.z + (Math.random() - 0.5) * 30).setY(height(tmp.x, tmp.z) + 0.1 + Math.random() * 0.5), 1, 0.3, 0xdcc8a2, 2.4, { grav: -0.05, vx: 2.6, vz: -1.0, spread: 0.2, flat: 1 });
   };
   const w2 = (k) => { const [x, z, ry] = WAGONS[k]; return [WASH.x + x, WASH.z + z, ry]; };
-  return { group: g, obs, height, update, reset: () => before(false), before, banners: [], wagon: w2, Wc, sheet: hl.mesh };
+  return { group: g, obs, height, update, reset: () => before(false), before, banners: [], wagon: w2, Wc, sheet: hl.mesh, rims, hl };
 }

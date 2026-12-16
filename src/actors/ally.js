@@ -75,6 +75,7 @@ export class Ally extends Char {
   }
   // Who to fight: the nearest raider, but not the one every other soldier is already on (and, holding a post, nobody far from it).
   pickFoe() {
+    if (this.standBy) return null; // (a stage keeps him out of it: the corporal's own fight)
     let foe = null, bs = 16;
     for (const e of G.enemies) {
       if (e.dead || e.state === 'spawn' || e.hold) continue; if (this.post && Math.hypot(e.pos.x - this.post[0], e.pos.z - this.post[1]) > 9) continue;
