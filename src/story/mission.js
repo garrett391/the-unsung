@@ -2321,9 +2321,12 @@ stage('caravan', {
     const escort = async (path, done) => { let leg = 0, apart = false; drover.unbound = false; drover.stop(0.3); give(); ui.objective('Get the drover back to the picket'); L.goal(...wa(0, -46));
       const lead = d.every(() => {
         const far = P.dist(drover) > 12; if (far !== apart) { apart = far; ui.hint(far ? 'Stay with the drover' : ''); }
-        const f = drover.face, sx = Math.cos(f), sz = -Math.sin(f); S.corin.post = [drover.pos.x + sx * 1.1 - Math.sin(f) * 0.4, drover.pos.z + sz * 1.1 - Math.cos(f) * 0.4, f]; // at his right shoulder
+        // (Owner, 16 Dec 2026: only the boy walked with him and the rest fell in on the corporal.) All four walk with the old man at
+        // his pace, round him: the boy at his right shoulder, Hale ahead on his left, Brann out on the right behind, Wren at his back.
+        const f = drover.face, sx = Math.cos(f), sz = -Math.sin(f), fx = Math.sin(f), fz = Math.cos(f), at = (r, b) => [drover.pos.x + sx * r - fx * b, drover.pos.z + sz * r - fz * b, f];
+        for (const [a, r, b] of [[S.corin, 1.1, 0.4], [S.hale, -1.7, -0.9], [S.brann, 2.5, 1.7], [S.wren, -0.8, 2.3]]) { a.post = at(r, b); a.postSp = 2.1; }
         if (!drover.to && leg < path.length && !far) { drover.go(...wa(...path[leg]), 1.7); leg++; } });
-      await d.until(done); lead(); ui.hint(''); L.marker(null); };
+      await d.until(done); lead(); ui.hint(''); L.marker(null); for (const a of G.allies) a.postSp = null; };
     // Before a fight he is taken to a place by the rocks and sits down there (owner, 22 Nov 2026: he walked aside and stood through
     // the fight). The rock he is to sit against is an obstacle, and bodies get in his way, so he may never reach the exact spot:
     // once he is near it, or has stopped getting any nearer, he sits where he is, facing `face`.
@@ -2332,6 +2335,9 @@ stage('caravan', {
         if (drover.to && l > 0.6 && G.time - still < 0.6) return;
         off(); drover.to = null; drover.vel.set(0, 0, 0); drover.faceTo = face; drover.unbound = true; drover.play(C(0.1, [0, PZ.sitUp]), 0.3); }); };
     const NARROW = [-2.6, -21.0]; let one = null; // where the first of the Veiled stands, in the bed of the narrows; and him
+    // He stands there from the moment they set off from the bend, facing up the wash toward them, and does nothing until the
+    // corporal comes to him (stay: once down he lies there until the scene gets him up; mineT: he is the corporal's, and goes for nobody else).
+    const standing = () => { if (one) return; one = G.spawn('lone', ...wa(...NARROW), { lives: 1 }); one.hold = true; one.stay = 1e9; one.mineT = 1e9; one.ward = true; one.face = 0; one.root.rotation.y = 0; };
     const DUEL = { at: [2.0, -7.6], sq: [[0.4, -5.2], [3.8, -6.4], [1.8, -3.6], [3.6, -4.2]], dv: [2.8, -3.4] }; // a retry of the duel: the corporal, the squad (Hale, Brann, Wren, Corin) and the drover where the walk leaves them
     // A camera low on the sand by one of them lying felled: three-quarters from behind the way he will face as he gets up (f; by
     // default the way he fell) and to one side, so he comes up across the frame toward whoever is beyond him. Clear of the banks, of
@@ -2607,6 +2613,7 @@ stage('caravan', {
       // stay down while his blade is whole. (docs/story.md, the rules of glass.) The fight on the plain after it is gone.
       // No music from here: the wind, and their feet. One thing said on the way.
       stopMusic(5); SFX.amb('wind', 0.6, 4); G.quiet = true;
+      standing(); // (owner, 16 Dec 2026: he should be standing down there already, not appear when they reach the narrows)
       d.wait(9).then(() => { if (!G.cinematic && !one) say([['Drover', 'They never looked at the salt. They walked down the line and counted us.', 4.8]]); }, () => {});
       await escort([[9.4, 9.5], [6.0, 0], [2.8, -5.0]], () => drover.pos.z < WASH.z - 2.5 || P.pos.z < WASH.z - 6.5);
       await settled(d, 1); take(); G.freezeAI = true; hush(); drover.to = null; drover.vel.set(0, 0, 0);
@@ -2618,7 +2625,7 @@ stage('caravan', {
     // (Enemy.takeHit). A retry starts at the long look at him, so dying in the duel doesn't mean the walk again.)
     if (lvl < 4) {
       G.beat = 'one';
-      one = G.spawn('lone', ...wa(...NARROW), { lives: 1 }); one.hold = true; one.stay = 1e9; one.mineT = 1e9; one.ward = true; one.face = one.angleTo(P); one.root.rotation.y = one.face; // (stay: once down he lies there until the scene gets him up; mineT: he is the corporal's, and goes for nobody else)
+      standing(); one.face = one.angleTo(P); one.root.rotation.y = one.face;
       P.face = P.angleTo(one); drover.watch = one;
       { const B = [P, drover, ...G.allies].reduce((a, b) => (b.dist(one) < a.dist(one) ? b : a)), f = B.angleTo(one), s = Math.sin(f), c = Math.cos(f), y = L.height(B.pos.x, B.pos.z) + 1.55, at = (k) => [B.pos.x + s * k, y, B.pos.z + c * k]; // from in front of them all, on a long lens: a pale figure, small and alone, a long way down the wash (past their shoulders, their backs filled the frame)
         cam.shot(at(1.2), eye(one, 1.2), 0, { lens: 0.42, hand: 0.004 }); cam.shot(at(1.9), eye(one, 1.2), 8, { lens: 0.42, hand: 0.004 }); }

@@ -30,7 +30,7 @@ const play = (sec, o = {}) => page.evaluate(async ([sec, o]) => {
   for (let i = 0; i < sec * 60; i++) {
     const P = G.player; P.inv = 9; if (o.until && (0, eval)(o.until)) return true;
     if (!P.controlEnabled && o.go) P.walk = null; // (left set, he walked on through the scene after)
-    if (o.go && P.controlEnabled) { const dx = -330 + o.go[0] - P.pos.x, dz = -120 + o.go[1] - P.pos.z, l = Math.hypot(dx, dz) || 1; P.walk = l > 0.5 ? { x: -330 + o.go[0], z: -120 + o.go[1], sp: 4.5 } : null; }
+    if (o.go && P.controlEnabled) { const dx = -330 + o.go[0] - P.pos.x, dz = -120 + o.go[1] - P.pos.z, l = Math.hypot(dx, dz) || 1; P.walk = l > 0.5 ? { x: -330 + o.go[0], z: -120 + o.go[1], sp: o.sp || 4.5 } : null; }
     if (o.kill) for (const e of G.enemies) if (!e.dead && !e.hold && e.state !== 'spawn' && e.state !== 'rising') e.takeHit({ dmg: 999, heavy: true, poise: 9, stop: 0 }, P, 999); // (poise: through a ward)
     if (o.track) (0, eval)(o.track);
     G.step(1 / 60, true); for (let k = 0; k < 12; k++) await null; if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)); // (the awaits: whatever the director resolved goes on before the next frame, as it does in play)
@@ -44,6 +44,11 @@ const need = async (what, ok) => { if (!ok) { errors.push(what); console.log('FA
 const GAP = "{ const V=G.enemies.find(e=>e.kind==='lone'); if(V&&V.state==='felled'){ V.root.updateMatrixWorld(true); const j=(n)=>V.rig.J[n].getWorldPosition(new V.pos.constructor()), h=j('neck'), f=j('anL').add(j('anR')).multiplyScalar(0.5), P=G.player, vx=h.x-f.x, vz=h.z-f.z, t=Math.max(0,Math.min(1,((P.pos.x-f.x)*vx+(P.pos.z-f.z)*vz)/(vx*vx+vz*vz||1))); G._gap=Math.min(G._gap??9, Math.hypot(P.pos.x-f.x-vx*t,P.pos.z-f.z-vz*t)); } }";
 if (lvl < 3) {
   await need('the way back never began', await play(40, { until: "G.player.controlEnabled&&/picket/.test(document.getElementById('obj').textContent)" }));
+  // the walk: he is already standing down the wash, on hold; the squad walks round the drover, not the corporal
+  await need('the one in the narrows was not already standing there', await page.evaluate(() => G.enemies.some((e) => e.kind === 'lone' && e.hold && !e.dead)));
+  await play(9, { go: [6.0, 0], sp: 1.9 }); await shot('walking-with-him');
+  { const r = await page.evaluate(() => { const dv = G.extras.find((e) => e.look === G.extras[0].look) && G.extras.filter((e) => !e.dead).sort((a, b) => a.pos.distanceTo(G.allies[0].pos) - b.pos.distanceTo(G.allies[0].pos))[0]; return G.allies.map((a) => [a.name, +Math.hypot(a.pos.x - dv.pos.x, a.pos.z - dv.pos.z).toFixed(1)]); }); console.log('round the drover:', JSON.stringify(r)); await need('the squad did not walk with the drover', r.every(([, l]) => l < 4.5)); }
+  await play(6, { go: [2.8, -5.0], sp: 1.9 }); await shot('down-the-wash');
   await need('nobody was standing in the narrows', await play(90, { go: [2.6, -7.5], until: beat('one') }));
   await play(1.6); await shot('one-of-them'); await play(2.4); await shot('the-drover');
   await play(20, { until: 'G.beadOut' }); await play(1.2); await shot('the-shard');
