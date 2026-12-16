@@ -1395,7 +1395,16 @@ stage('muster', {
     // The clerk's table (owner, 2 Dec 2026: no walk over to it, and no "Name?" / "Write whatever you like": straight to the
     // clerk and "Posting, sir?"). Each line on whoever says it.
     clerk.watch = off; off.watch = clerk; await d.wait(0.3);
-    await pass(d, 'Clerk', 'Posting, sir?', on(clerk, off)); await pass(d, 'Lieutenant', 'With us. The Third Company, on the wells.', on(off, clerk)); await pass(d, 'Clerk', '...Poor devil.', on(clerk, off)); // (muttered: it goes by)
+    // (Owner, 16 Dec 2026: in the last shots the three stood blown all round him, crowding him.) As the clerk speaks they step
+    // out of the ring, still heaving: Hale and Brann back to their places in the company, the sergeant to his lieutenant's
+    // shoulder, on the side away from the clerk's table. Until now they were foes (they had to be struck); they become Extras on
+    // the cut to the clerk, who is shot from the ring's side, so the change is behind the camera. Their breath slows as they go.
+    const stepOut = () => {
+      const looks = [[TYPES.sergeant.look, TYPES.sergeant.scale], [SQ('hale', TYPES.trooper.look), SC('hale')], [SQ('brann', TYPES.trooper.look), SC('brann')]], marks = [wy(5.6, -4.4), home[0], home[1]];
+      foes.forEach((e, i) => { e.gone = true; e.setVisible(false); const x = new Extra(looks[i][0], e.pos.x, e.pos.z, e.face, { scale: looks[i][1] }); x.watch = P; x.pant = 1;
+        d.wait([0.9, 0.2, 0.5][i]).then(() => x.go(...marks[i], 1.3)).catch(() => {}); d.tween(12, (u) => { x.pant = 1 - 0.45 * u; }).catch(() => {}); });
+    };
+    await pass(d, 'Clerk', 'Posting, sir?', () => { on(clerk, off)(); stepOut(); }); await pass(d, 'Lieutenant', 'With us. The Third Company, on the wells.', on(off, clerk)); await pass(d, 'Clerk', '...Poor devil.', on(clerk, off)); // (muttered: it goes by)
     // (Review, 5 Dec 2026: from the kick to here everything was done to him, and the act ended on someone who had chosen
     // nothing since the yard.) The lieutenant looks round at him, and he meets it: he turns to him and gives one nod. He has
     // had the shard out this morning, so the player knows why he goes; this is him saying he will. No words.

@@ -88,12 +88,15 @@ export class Extra extends Char {
       // kneeling sergeant walked in place against him). He heads for a point beside the nearest such figure on his line,
       // keeping to the side he chose for a second; if the figure is on the very spot he is going to, he stops short of it.
       let a = Math.atan2(dx, dz), hit = null, hf = 1e9, hl = 0, hR = 0; const ux = dx / (l || 1), uz = dz / (l || 1);
-      for (const o of [...G.enemies, ...G.extras]) {
-        if (o === this || !o.fixed || (o.dead && !o.solid) || o.gone || (o.root && o.root.visible === false)) continue;
+      // The hero too, while he stands (owner, 16 Dec 2026: the muster's three walking out of the ring could brush him); but
+      // one walking up to him (a mark beside him) goes straight there, as before.
+      const me = G.player, still = me && Math.hypot(me.vel.x, me.vel.z) < 0.4;
+      for (const o of still ? [...G.enemies, ...G.extras, me] : [...G.enemies, ...G.extras]) {
+        if (o === this || (o !== me && !o.fixed) || (o.dead && !o.solid) || o.gone || (o.root && o.root.visible === false)) continue;
         const ox = o.pos.x - this.pos.x, oz = o.pos.z - this.pos.z, f = ox * ux + oz * uz, lat = ox * uz - oz * ux, R = this.radius + o.radius + 0.25;
         if (f > -0.15 && f < Math.min(l, 2.6) + R && Math.abs(lat) < R && f < hf) { hit = o; hf = f; hl = lat; hR = R; }
       }
-      if (hit && Math.hypot(t.x - hit.pos.x, t.z - hit.pos.z) < hR) { if (l < hR + 0.5) { this.to = null; this.faceTo = t.face; } hit = null; }
+      if (hit && Math.hypot(t.x - hit.pos.x, t.z - hit.pos.z) < hR) { if (hit !== me && l < hR + 0.5) { this.to = null; this.faceTo = t.face; } hit = null; }
       if (hit) { if (!(G.time < this.sideT)) this.side = hl > 0 ? -1 : 1; this.sideT = G.time + 1; a = Math.atan2(hit.pos.x + uz * this.side * (hR + 0.2) - this.pos.x, hit.pos.z - ux * this.side * (hR + 0.2) - this.pos.z); }
       if (!this.to) { /* stopped short */ }
       else if (l < 0.15) { this.to = null; this.faceTo = t.face; }
