@@ -7,8 +7,7 @@ import { DECAL, decals } from '../gfx/decals.js';
 import { openArea, openSheet, rockSet } from './front.js';
 import { bakeFigure } from '../actors/rig.js';
 import { PZ, P } from '../actors/anim.js';
-import { LOOKS, TYPES } from '../actors/data.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LOOKS } from '../actors/data.js';
 
 // The hollow (Act I, "the tracks north"): a seventh site, two days into the deep desert, where the lost caravan's tracks end.
 // Coordinates are local: x east, z north, from HOLLOW. Open country, built as the frontier and the wash are (front.js).
@@ -90,37 +89,6 @@ export function glassClimb(look, pose, scale) {
   g.set(0); return g;
 }
 
-// ---- The door's people (local to the door: x across, + east; y up from the sand; z, + north, the far side). Each is
-// [look, pose, x, y, z, yaw, lean, pitch, scale]: yaw PI faces south, out at whoever comes up the hollow; lean tips the top of him
-// toward the middle of the door; pitch tips him forward (toward the south). `cut` is where what stands of him when the door is
-// broken ends (no cut: nothing stands).
-const UP = P({ spine: [-0.1], chest: [-0.12], neck: [-0.45], shL: [-2.95, 0, 0.16], elL: [-0.12], shR: [-2.95, 0, -0.16], elR: [-0.12], haL: [0.25], haR: [0.25] }); // standing, both arms straight up, and the face up after them
-const BEAR = P({ spine: [0.2], chest: [0.12], neck: [0.4], shL: [-2.6, 0, 0.6], elL: [-1.15], shR: [-2.6, 0, -0.6], elR: [-1.15] }, PZ.kneel); // on his knees, arms bent up over his head under the weight
-const CLIMB = P({ spine: [-0.15], chest: [-0.1], neck: [-0.55], shL: [-2.5, 0, 0.1], elL: [-0.15], shR: [-2.75, 0, -0.1], elR: [-0.1], thL: [-0.55], knL: [0.9], anL: [-0.2], thR: [0.12], knR: [0.15] }); // reaching on up, one knee drawn up as if climbing: seen side on, the line of the arch
-const PRESS = P({ spine: [0.05], neck: [-0.15], shL: [-1.3, 0, 0.5], elL: [-1.55], haL: [-0.5], shR: [-1.3, 0, -0.5], elR: [-1.55], haR: [-0.5] }); // both hands up flat in front of the face
-const PRESSK = P({ neck: [-0.25], shL: [-1.5, 0, 0.45], elL: [-1.35], haL: [-0.5], shR: [-1.45, 0, -0.5], elR: [-1.4], haR: [-0.5] }, PZ.kneel); // the same, on his knees
-const DOOR_FOLK = [
-  [LOOKS.carter, UP, -1.32, -0.22, 0, PI, 0.12, 0, 1.02, 0.95], [LOOKS.drover, UP, 1.32, -0.22, 0, PI, 0.12, 0, 1.0, 0.95], // the jambs
-  [LOOKS.labourer, CLIMB, -1.16, 2.0, 0, PI / 2, 0.52, 0, 0.98], [{ ...LOOKS.keeper, fem: 1, braid: 1 }, CLIMB, 1.16, 2.0, 0.04, -PI / 2, 0.52, 0, 0.96], // the arch, from their hands to the point: turned to each other, reaching
-  [TYPES.raider.look, BEAR, -2.02, -0.45, 0.28, PI - 0.45, 0.1, 0, 1.0, 0.75], [LOOKS.scribe, BEAR, 2.02, -0.45, 0.28, PI + 0.45, 0.1, 0, 0.98, 0.75], // sunk at its feet, holding them up
-  [{ ...LOOKS.carter, fem: 1, braid: 1 }, PRESS, -0.42, 0, 0.13, PI + 0.08, 0, 0.06, 0.97], [LOOKS.drover, PRESSK, 0.48, -0.05, 0.16, PI - 0.1, 0, 0.04, 1.0], [LOOKS.labourer, PRESS, 0.05, 1.2, 0.2, PI, 0, 0.1, 0.94], // in the pane, pushing out through its face
-];
-function doorOfThem(mGl) {
-  const all = [], low = [], M = new T.Matrix4(), Mi = new T.Matrix4(), qa = new T.Quaternion(), qb = new T.Quaternion(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
-  const AX = new T.Vector3(1, 0, 0), AY = new T.Vector3(0, 1, 0), AZ = new T.Vector3(0, 0, 1);
-  for (const [look, pose, x, y, z, yaw, lean, pitch, sc, cut] of DOOR_FOLK) {
-    // turned first, then tipped in the door's own frame: lean about z (toward the middle), pitch about x (forward, to the south)
-    qa.setFromAxisAngle(AY, yaw); qb.setFromAxisAngle(AZ, Math.sign(x || 1) * lean); qa.premultiply(qb); qb.setFromAxisAngle(AX, -pitch); qa.premultiply(qb);
-    M.compose(v.set(x, y, z), qa, one);
-    const fig = glassFigure(look, pose, sc, 9, mGl);
-    for (const m of fig.children) { const gg = m.geometry.clone().applyMatrix4(M); all.push(gg); }
-    if (cut != null) { const st = glassFigure(look, pose, sc, cut, mGl); for (const m of st.children) if (m.material === mGl) low.push(m.geometry.clone().applyMatrix4(M)); }
-  }
-  const frame = new T.Mesh(mergeGeometries(all), mGl); frame.castShadow = true; frame.receiveShadow = true;
-  const stumps = new T.Mesh(mergeGeometries(low), mGl); stumps.castShadow = true; stumps.receiveShadow = true;
-  return { frame, stumps };
-}
-
 export function buildHollow(scene, kit) {
   const g = new T.Group(); g.position.set(HOLLOW.x, 0, HOLLOW.z); scene.add(g);
   const q = rng(9191), Q = (a, b) => a + q() * (b - a), obs = [];
@@ -153,41 +121,24 @@ export function buildHollow(scene, kit) {
   const wx = (x) => HOLLOW.x + x, wz = (z) => HOLLOW.z + z;
   for (const [x, z, , , , lvl] of DRIVERS) for (let k = 0, n = lvl >= 8 ? 4 : 2; k < n; k++) { const a = Q(0, 6.3), d = Q(0.35, 0.8), sx = x + Math.sin(a) * d, sz = z + Math.cos(a) * d; kit.shard(wx(sx), hl(sx, sz) - 0.03, wz(sz), Q(0.18, lvl >= 8 ? 0.6 : 0.34), Q(-0.4, 0.4), Q(-0.4, 0.4)); }
   for (let k = 0; k < 26; k++) { const a = Q(0, 6.3), d = Q(4.4, 7.2), x = dx + Math.sin(a) * d, z = dz - 3.5 + Math.cos(a) * d; if (Math.abs(x) < 2.2 && z < dz - 3) continue; /* (the way up to the door is clear) */ kit.cluster(wx(x), hl(x, z) - 0.04, wz(z), Q(0.3, 0.95), Q(-0.3, 0.3)); }
-  for (let k = 0; k < 9; k++) { const x = dx + Q(-3.4, 3.4), z = dz + Q(1.0, 3.2); kit.cluster(wx(x), hl(x, z) - 0.05, wz(z), Q(0.4, 0.95), Q(-0.25, 0.25)); } // (low: the door's people are what stands up here)
+  for (let k = 0; k < 9; k++) { const x = dx + Q(-3.4, 3.4), z = dz + Q(1.0, 3.2); kit.cluster(wx(x), hl(x, z) - 0.05, wz(z), Q(0.7, 1.9), Q(-0.25, 0.25)); }
   for (const [x, z, r] of [[dx - 2.6, dz + 2.0, 1.2], [dx + 2.6, dz + 2.0, 1.2], [dx, dz + 2.4, 1.3]]) block(x, z, r);
 
-  // ---- the door, built of the people turned at it (owner, 15 Dec 2026). Its frame is them: one stands in the sand on either side
-  // with his arms straight up, one more leans in from his hands and reaches for the other over the opening, and their hands meet
-  // at the point of the arch; at its feet more are sunk to the waist, holding them up. In the pane, behind its face, others press
-  // out against it, faces and hands. No wall. All of it one glass, one mesh (`frame`), in one group, so the stage can take it down.
-  const door = new T.Group(), y0 = hl(dx, dz); door.position.set(wx(dx), y0, wz(dz)); scene.add(door);
-  const sh = (x, y, z, h, tilt, rz, ry) => { const m = kit.shard(wx(dx + x), y0 + y, wz(dz + z), h, tilt, rz, ry); m.position.sub(door.position); door.add(m); return m; };
-  const mDoor = toon(0x5aa89d, { shine: 0.95, emissive: 0x0d3631, emissiveIntensity: 0.5 }), { frame, stumps } = doorOfThem(mDoor); // (a darker glass than the drivers': they stand against the light in the pane)
-  door.add(frame);
-  for (const [x, y, h, rz] of [[-1.2, 2.05, 0.55, 0.5], [1.2, 2.05, 0.55, -0.5], [-1.0, 2.2, 0.38, -0.2], [1.0, 2.2, 0.38, 0.2], [-0.22, 3.62, 0.26, 0.7], [0.22, 3.62, 0.26, -0.7]]) sh(x, y, 0.02, h, Q(-0.2, 0.2), rz, Q(0, 3)); // glass grown out of the joins: where the ones above stand on the hands below, and under the hands at the point
-  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) sh(s * Q(1.2, 2.5), -0.08, Q(-0.4, 0.6), Q(0.25, 0.7), Q(-0.3, 0.3), s * Q(0, 0.5)); // and at its feet, out of the sand
-  const pane = new T.Mesh(new T.ShapeGeometry(new T.Shape([[-1.0, 0], [1.0, 0], [0.94, 1.85], [0.47, 2.72], [0, 3.48], [-0.47, 2.72], [-0.94, 1.85]].map(([a, b]) => new T.Vector2(a, b)))), new T.MeshBasicMaterial({ color: new T.Color(0.4, 1.15, 1.04), transparent: true, opacity: 0.24, side: T.DoubleSide, depthWrite: false, fog: false }));
-  pane.position.set(0, 0, -0.02); door.add(pane);
-  const lead = new T.MeshBasicMaterial({ color: new T.Color(0.75, 1.9, 1.7), fog: false }); // the leading, as on the Door: a thin bright line down the middle and two across
-  for (const [w, h, x, y] of [[0.035, 3.44, 0, 1.72], [1.92, 0.035, 0, 1.45], [1.12, 0.035, 0, 2.5]]) { const m = new T.Mesh(new T.BoxGeometry(w, h, 0.02), lead); m.position.set(x, y, -0.03); door.add(m); }
-  const light = new T.PointLight(0x7fe6d6, 9, 12, 1.6); light.position.set(0, 1.7, -0.9); door.add(light);
-  for (const s of [-1, 1]) { block(dx + s * 1.35, dz, 0.55); block(dx + s * 2.05, dz + 0.3, 0.6); }
-  block(dx, dz + 0.05, 0.8); // (and the opening: there are people in it, so nobody walks through)
-  // The following camera keeps out of them (clampCamera sees no props, and in a fight round the door it would stand inside
-  // their arms): within a flat-ended capsule along the door, below its point, it is drawn in along the line to him until it is
-  // clear, unless that would bring it within 2.4 m of him (his back to the door): then it swings round him, keeping its distance,
-  // to the nearest place either side that is clear of them and sees him past them. Nothing fits (never seen): it is put out of
-  // them on its own side.
-  const CX = wx(dx), CZ = wz(dz) + 0.1, HALF = 2.15, RAD = 0.85, TOP = y0 + 4.2;
-  const inDoor = (x, y, z) => door.visible && y < TOP && Math.hypot(Math.max(0, Math.abs(x - CX) - HALF), z - CZ) < RAD;
-  const seen = (x, y, z, look) => { for (let k = 1; k < 8; k++) { const u = k / 8; if (inDoor(lerp(look.x, x, u), lerp(look.y, y, u), lerp(look.z, z, u))) return false; } return !inDoor(x, y, z); };
-  const camKeep = (p, look) => {
-    if (!inDoor(p.x, p.y, p.z)) return;
-    const ox = p.x - look.x, oz = p.z - look.z, R = Math.hypot(ox, oz), a0 = Math.atan2(ox, oz);
-    for (let k = 1; k <= 24; k++) { const u = 1 - k / 24, x = lerp(look.x, p.x, u), z = lerp(look.z, p.z, u); if (!inDoor(x, p.y, z)) { if (R * u < 2.4) break; p.x = x; p.z = z; p.y = lerp(look.y, p.y, 0.5 + 0.5 * u) + (1 - u) * 0.8; return; } }
-    for (let s = 0.12; s < PI; s += 0.12) for (const sg of [1, -1]) { const a = a0 + sg * s, x = look.x + Math.sin(a) * R, z = look.z + Math.cos(a) * R; if (seen(x, p.y, z, look)) { p.x = x; p.z = z; return; } }
-    const ex = clamp(p.x, CX - HALF, CX + HALF), d = Math.hypot(p.x - ex, p.z - CZ) || 1e-3; p.x = ex + ((p.x - ex) / d) * (RAD + 0.05); p.z = CZ + ((p.z - CZ) / d) * (RAD + 0.05);
-  };
+  // ---- the door: two leaning jambs of glass that meet in a point, a sill, and between them a pane of nothing much, lit from
+  // the other side. No wall. Its pieces are one group, so the stage can take it down.
+  const door = new T.Group(), y0 = hl(dx, dz); scene.add(door);
+  const sh = (x, y, z, h, tilt, rz, ry) => { const m = kit.shard(wx(x), y, wz(z), h, tilt, rz, ry); door.add(m); return m; };
+  for (const s of [-1, 1]) {
+    sh(dx + s * 1.25, y0 - 0.1, dz, 3.3, 0, s * 0.3, 0.3); sh(dx + s * 1.45, y0 - 0.1, dz + 0.12, 2.3, 0.08, s * 0.14, 1.1); sh(dx + s * 1.1, y0 - 0.1, dz - 0.1, 1.5, -0.1, s * 0.5, 2.0);
+    sh(dx + s * 1.7, y0 - 0.1, dz - 0.05, 1.1, 0.2, -s * 0.3, 0.6); sh(dx + s * 0.46, y0 + 3.02, dz, 1.0, 0, s * 0.95, 0.3);
+  }
+  sh(dx, y0 + 3.45, dz, 0.95, 0, 0, 0.5);
+  const pane = new T.Mesh(new T.ShapeGeometry(new T.Shape([[-1.12, 0], [1.12, 0], [0.5, 2.95], [0, 3.65], [-0.5, 2.95]].map(([a, b]) => new T.Vector2(a, b)))), new T.MeshBasicMaterial({ color: new T.Color(0.5, 1.5, 1.35), transparent: true, opacity: 0.3, side: T.DoubleSide, depthWrite: false, fog: false }));
+  pane.position.set(wx(dx), y0, wz(dz)); door.add(pane);
+  const lead = new T.MeshBasicMaterial({ color: new T.Color(0.75, 1.9, 1.7), fog: false }); // the leading, as on the Door: a thin bright line down the middle and one across
+  for (const [w, h, x, y] of [[0.035, 3.6, 0, 1.8], [1.9, 0.035, 0, 1.45], [1.25, 0.035, 0, 2.6]]) { const m = new T.Mesh(new T.BoxGeometry(w, h, 0.02), lead); m.position.set(wx(dx + x), y0 + y, wz(dz)); door.add(m); }
+  const light = new T.PointLight(0x7fe6d6, 9, 12, 1.6); light.position.set(wx(dx), y0 + 1.7, wz(dz - 0.9)); door.add(light);
+  for (const s of [-1, 1]) block(dx + s * 1.35, dz, 0.55);
 
   // ---- the tracks in, and glass grit trodden about the pan
   { const pr = decals(DECAL.prints, 0x6a543c, 0.9, hl), drag = decals(DECAL.soft, 0xa8946e, 0.3, hl); // four abreast, down every bend of the way in
@@ -222,7 +173,7 @@ export function buildHollow(scene, kit) {
     }
     im.frustumCulled = false; grp.add(im);
     const order = far.sort((p, q2) => q2[0] - p[0]).map((p) => p[1]); // the far ones first, and in toward where he stands
-    stumps.position.set(wx(dx), y0, wz(dz)); grp.add(stumps); // what stands of them: the legs of the two who held it up, and the ones sunk at its feet
+    for (const s of [-1, 1]) { const m = kit.shard(wx(dx + s * 1.3), y0 - 0.1, wz(dz), R(0.5, 0.8), R(-0.2, 0.2), s * 0.4, R(0, 3)); grp.add(m); } // the stumps of the jambs
     // the piece of the blade: the point of a sword, a hand and a half long, lying flat
     const bm = new T.MeshBasicMaterial({ color: DULL.clone() }), blade = new T.Mesh(new T.CylinderGeometry(0.004, 0.075, 0.92, 4, 1).scale(1, 1, 0.3), bm);
     blade.position.set(wx(at[0]), hl(at[0], at[1]) + 0.022, wz(at[1])); blade.rotation.set(PI / 2, 0, 0.9, 'ZXY'); grp.add(blade);
@@ -235,5 +186,5 @@ export function buildHollow(scene, kit) {
     return o;
   })();
   const temp = new T.Group(); scene.add(temp); // what a stage stands in the hollow for one telling of it (cleared when the site is next set)
-  return { group: g, obs, height, update, door, temp, rubble, camKeep, reset: () => { door.visible = true; temp.clear(); rubble.show(false); rubble.light(0); rubble.sword(0); } };
+  return { group: g, obs, height, update, door, temp, rubble, reset: () => { door.visible = true; temp.clear(); rubble.show(false); rubble.light(0); rubble.sword(0); } };
 }
