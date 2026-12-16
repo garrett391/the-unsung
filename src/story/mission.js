@@ -1059,7 +1059,7 @@ unchore(drover);       drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); 
       // and the heavy blow are what the fight asks for, and the heavy blow, once it is being taught, ends him. The two at the
       // goods watch him (they turn as he moves), and one he walks up to stops waiting and fights.
       const idle = d.every((dt) => { for (const e of R) if (e.hold && !e.dead) { e.turnTo(e.angleTo(P), 4, dt); if (e.hp < e.maxHp) e.hold = false; /* (only one he cuts: at 2.8 m a roll carried him into one, owner, 6 Dec 2026) */ } }); // (locked on to him for the player, this once: owner, 5 Dec 2026, the lock kept finding a raider the other way) // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
-      const back = async (name, thought) => { SFX.learn(); ui.objective(''); ui.banner(name, 2.2); ui.hint(''); if (thought) ui.thought(thought, 4.5); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; G.slow = Math.max(G.slow, 0.5); shock(P.pos, 2, 0xffe2a0); await d.wait(1.1); P.flashCol = [1, 0.15, 0.1]; };
+      const back = async (name) => { SFX.learn(); ui.objective(''); ui.banner(name, 2.2); ui.hint(''); P.flashCol = [1, 0.8, 0.3]; P.flash = 0.9; G.slow = Math.max(G.slow, 0.5); shock(P.pos, 2, 0xffe2a0); await d.wait(1.1); P.flashCol = [1, 0.15, 0.1]; };
       // (Owner, 29 Nov 2026: the slowed tip came up the moment the sword was in his hand, before anyone had swung, so it read
       // as being told to roll before the fight had started.) Each tip now waits for the moment it is about. The objective
       // comes first and alone; the roll's tip comes as the raider winds up his first swing at him (the fight slows as the
@@ -1074,7 +1074,7 @@ unchore(drover);       drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); 
         else if (!swung && !rHint && G.time - t0 > 12) { rHint = true; ui.hint(ROLL); } // (he has kept away from the raider altogether)
         if (P.state === 'back' && !stepped) { stepped = true; const s = 'That was a step back. To roll, hold a direction and press {d}'; if (G.focus) ui.tip(s, rolled); else ui.hint(s); } // (still slowed, if the blade is still coming)
       });
-      await d.until(rolled); rollWatch(); G.wantRoll = false; await back('THE ROLL', 'I know this. ...My feet never forgot it.'); // (owner, 6 Dec 2026: the gap before the heavy blow was odd; it now follows at once, below) // (the thought is back, owner, 5 Dec 2026: the heavy blow's "And this" answers it; the audit had cut it, and a comment had swallowed the wait after it) the next objective comes once the name and the thought have been read, not on top of them (owner, 30 Nov 2026)
+      await d.until(rolled); rollWatch(); G.wantRoll = false; await back('THE ROLL'); // (owner, 6 Dec 2026: the gap before the heavy blow was odd; it now follows at once, below) (owner, 16 Dec 2026: no thoughts any more, here or anywhere; the name and the gold flash say it has come back to him)
       const HEAVY = 'Hold {h} to wind up a heavy blow, then let go', heaving = () => P.state === 'wind' || (P.state === 'atk' && P.at && P.at.heavy); // (the fight comes back to speed as he starts it, so it lands in the opening)
       // (Owner, 30 Nov 2026: the tip often came up mid-combo, so in the slow motion he was still swinging strikes and holding
       // Heavy did nothing.) The tip waits until he has stopped striking for a moment, drops any strike still queued, and for
@@ -1083,17 +1083,17 @@ unchore(drover);       drover.sneak = 1; drover.go(...wy(...DUCK), 2.3, -1.85); 
       ui.objective('Remember how to end it in one blow'); let opened = false, hHint = false, struck = -9; const t1 = G.time; G.wantHeavy = true; foe.spare = false; // (from here the heavy blow kills him)
       // (Owner, 6 Dec 2026: after the roll the heavy blow should come at once.) The swing he rolled under has left the raider
       // reeling: he is held off balance, and the heavy blow's tip comes right on the roll's name, while the opening is there.
-      // (Half a second for the roll's thought to be read first; then it goes as the tip comes, so they are not on top of each other.)
+      // (Half a second for the roll's name first, so the two are not on top of each other.)
       if (!foe.dead && P.dist(foe) < 7.5) { foe.stagDur = 3.2; foe.set('stagger'); foe.play(CL.stun, 0.12); foe.cd = 3.5; await d.wait(0.5);
-        if (!foe.dead) { if (P.buf.a === 'l') P.buf.a = ''; ui.thoughtOut(); opened = true; ui.tip(HEAVY, heaving); } }
+        if (!foe.dead) { if (P.buf.a === 'l') P.buf.a = ''; opened = true; ui.tip(HEAVY, heaving); } }
       const openWatch = d.every(() => {
         if (P.state === 'atk' || (P.buf.a === 'l' && G.time - P.buf.t < 0.3)) struck = G.time;
         const open = (foe.state === 'recover' || foe.state === 'parried') && (P.state === 'loco' || P.state === 'parry' || G.time - t1 > 5) && P.dist(foe) < 4.5 && (G.time - struck > 0.35 || G.time - t1 > 5); // (after 5 s it comes mid-combo too: a player who never stops striking never got it; G.wantHeavy turns a held Heavy into the wind-up as the strike ends)
-        if (!opened && open && G.time - t1 > 2) { opened = true; if (P.buf.a === 'l') P.buf.a = ''; ui.tip(HEAVY, heaving); } // (not on top of the roll's banner and thought)
+        if (!opened && open && G.time - t1 > 2) { opened = true; if (P.buf.a === 'l') P.buf.a = ''; ui.tip(HEAVY, heaving); } // (not on top of the roll's banner)
         else if (!opened && G.time - t1 > 3 && P.dist(foe) < 6 && foe.state !== 'wind' && foe.state !== 'strike') { opened = true; foe.stagDur = 3.2; foe.set('stagger'); foe.play(CL.stun, 0.12); foe.cd = 3.5; if (P.buf.a === 'l') P.buf.a = ''; ui.tip(HEAVY, heaving); } // (owner, 8 Dec 2026: struck a dozen times and the tip never came: strikes turned on his blade never leave him open. Three seconds in, he is left reeling and the tip comes)
         else if (!opened && !hHint && G.time - t1 > 12) { hHint = true; ui.hint(HEAVY); }
       });
-      await d.until(() => foe.dead || (P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0)); openWatch(); G.wantHeavy = false; await back('THE HEAVY BLOW', 'And this. ...The weight of it.');
+      await d.until(() => foe.dead || (P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0)); openWatch(); G.wantHeavy = false; await back('THE HEAVY BLOW');
       G.taughtWay = true; foe.spare = false; foe.turns = false; idle(); for (const e of R) e.hold = false; await d.wait(1.6); // (as above)
     }
     ui.objective('Drive the raiders out of the yard');
@@ -2712,7 +2712,7 @@ stage('tracks', {
       await d.chronicle('The well picket', ['<em>Before light.</em>']); ui.chronClose(); // (a place and a time: it goes by itself)
       const sgt = new Extra(SGT, ...fr(2.6, -36.4), 0, { scale: SSC }), kid = sit({ ...LOOKS.lad, shield: undefined, weapon: 'none' }, 5.22, -36.68, 0.86, '', 'hug', -0.15, 6.2); at(kid, P); // the boy is awake too, at the fire, watching him
       cam.shot(fr3(9.6, 1.5, -25.2), fr3(4.6, 1.3, -31.4)); cam.shot(fr3(9.0, 1.6, -25.8), fr3(4.6, 1.3, -31.4), 9); const bd = takeOut(P, 0, 0.01); ui.fade(0, 2.4); // him, alone at the stakes, looking north; the picket's fire behind. He has the bead out (see takeOut): dark
-      await d.wait(2.6); ui.thought('...It was shut. I shut it.', 4); sgt.go(...fr(4.1, -32.2), 1.5, 0.6); await d.wait(2.6); putAway(P, bd, 0.6); P.calm = true; await d.wait(1.0); sgt.watch = P; // (and away, as he hears the sergeant's step)
+      await d.wait(2.6); /* (owner, 16 Dec 2026: the thought here, "...It was shut. I shut it.", is cut with the rest) */ sgt.go(...fr(4.1, -32.2), 1.5, 0.6); await d.wait(2.6); putAway(P, bd, 0.6); P.calm = true; await d.wait(1.0); sgt.watch = P; // (and away, as he hears the sergeant's step)
       await turnTo(d, P, P.angleTo(sgt), 0.5);
       cam.shot(fr3(7.1, 1.75, -29.9), eye(sgt, 1.5)); cam.shot(fr3(6.9, 1.75, -30.0), eye(sgt, 1.5), 8); // past his shoulder, at the sergeant
       await d.talk([['Sergeant', "You haven't been to bed."], [CPL, "I'm going back out. To where those tracks go."], ['Sergeant', 'On your own, into the deep desert, against my order. The Watch has a word for that, Corporal.']]);
@@ -2824,7 +2824,6 @@ stage('tracks', {
       await d.until(() => P.pos.z > HOLLOW.z - 40.5); hush(); G.freezeAI = true; stopMusic(3); // (audit item 12: from the first driver on there is only the wind, until the Veiled get up)
       await glance(d, ...ho(1.3, -33), { from: ho3(-1.6, 1.5, -37.6), y: 1.1, hold: 3.0 }); G.freezeAI = false;
       say([['Hale', "Who'd stand a statue out here?", 2.6], ['Wren', "It isn't one. Look at his face. That's a driver. It's halfway up him.", 4.2], ['Sergeant', 'Nobody touches him.', 2.4]]);
-      d.wait(10.4).then(() => { if (!G.cinematic) ui.thought('...No. Not out here.', 4); }, () => {});
       // the hollow, from its rim
       await d.until(() => P.pos.z > HOLLOW.z - 26.5); hush(); G.freezeAI = true;
       await glance(d, ...ho(0, 1.5), { from: ho3(5.5, 5.2, -29), y: 1.0, hold: 3.6 }); G.freezeAI = false;
@@ -2937,7 +2936,7 @@ stage('tracks', {
     cam.shot(ho3(-1.45, 1.0, 2.9), eye(sg, 1.0)); cam.shot(ho3(-1.35, 1.0, 2.85), eye(sg, 1.0), 12); // close, from his open side (the shield is on the other): the lifted face
     await d.wait(1.2);
     await d.talk([['The glass', '...There you are.'], ['The glass', "A yard hand. A corporal. You do keep starting again, don't you?"], ['The glass', 'Nobody remembers you. ...Except me.']]); // (draft: the last line; the rule, said as a threat)
-    ui.thought('...Him.', 3); await d.wait(2.4);
+    await d.wait(1.8); // (owner, 16 Dec 2026: his thought "...Him." is cut, with every other thought; the lit face holds a beat)
     // and he is glass, like the rest
     { const p = sg.pos.clone(); p.y += 0.8; FX.sparks.emit(p, 40, 4, 0x9ff0e0, 1.0); SFX.shatter(); G.shake = Math.max(G.shake, 0.15);
       const st = glassMan({ ...SGT, glass: 1 }, pose({ spine: [0.2], chest: [0.05], neck: [-0.2] }, PZ.kneel), SSC); st.position.set(sg.pos.x, sg.pos.y, sg.pos.z); st.rotation.y = sg.face; L.hollow.temp.add(st); sg.setVisible(false); }

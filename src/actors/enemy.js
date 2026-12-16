@@ -42,7 +42,8 @@ export class Enemy extends Char {
     if (t.hurt) this.layer = this.hurtLayer;
     this.animate(0, G.time); // place the figure now: it is created after this frame's animation pass, and would be drawn once at the world origin
   }
-  set(s) { this.state = s; this.st = 0; }
+  // afraid: he has broken (flee) but was down, in the air or on a wall top; when he would come back into the fight he runs instead
+  set(s) { if (this.afraid && (s === 'chase' || s === 'circle')) { s = 'flee'; this.stop(0.25); } this.state = s; this.st = 0; }
   // `mark`: one of the soldiers beside him (an Ally) that this one fights instead of the captain, for as long as that soldier is on his feet
   // and the captain has not cut it: then it turns on him.
   marked() { const m = this.mark; return m && !m.out && m.root.visible ? m : null; }
@@ -85,7 +86,17 @@ export class Enemy extends Char {
     if (G.player.lock === this) G.player.lock = pickLock(true);
     G.emit('kill', { enemy: this });
   }
-  flee() { if (!this.dead && !this.type.fearless) this.set('flee'); } // fearless: never breaks and runs (the Veiled)
+  // Breaking off and running (fearless: never; the Veiled). (Owner, 16 Dec 2026: as the beacon burned some of the raiders slid
+  // away.) It used to switch the state and leave whatever clip was playing, so one caught mid-swing or reeling slid off in the
+  // last pose of it. Now one on his feet lets the clip go and runs; one who is down, in the air, mid-leap or on a wall top gets
+  // up or lands first and then runs (`afraid`, read by set); one still coming up out of the sand goes back under it where he is.
+  flee() {
+    if (this.dead || this.type.fearless || this.state === 'flee') return;
+    this.afraid = true; this.open = false; const s = this.state;
+    if (s === 'spawn' && !this.vault) { this.set('flee'); this.under = true; this.sank = true; this.trailOn = false; poof(this.pos, this.scale * 0.6); return; }
+    if (s === 'spawn' || s === 'air' || s === 'down' || s === 'getup' || this.yoff > 0.05) return;
+    this.trailOn = false; this.yoff = 0; this.set('flee'); this.stop(0.25);
+  }
   // A Veiled with a life left in his blade (`lives`) is cut down: one is spent. The outermost glass on his arm breaks off him, he
   // falls as the dead fall and lies still for the type's `again` seconds, out of reach (`dead`, so nothing can strike or lock on to
   // him; `downed` marks that he is not finished), then gets up with less health than the time before (RISE). With none left he
@@ -291,6 +302,7 @@ export class Enemy extends Char {
       case 'down': brake(8); if (this.st >= 1.0) { this.set('getup'); this.stop(0.4); } break;
       case 'getup': brake(8); if (this.st >= 0.4) { this.set('circle'); this.cd = rnd(0.4, 1.2); } break;
       case 'flee': {
+        if (this.under) { brake(8); this.yoff -= dt * 2.6; if (Math.random() < 0.6) FX.dust.emit(this.pos, 2, 1.4, 0xf0e2c4, 0.45, { flat: 1, spread: 0.4, grav: -1 }); if (this.yoff < -2.1 * this.scale || this.st > 1.6) this.gone = true; break; } // (back under the sand he was coming out of)
         this.turnTo(steer(this.pos, this.radius, Math.atan2(-dx, -dz), 6, this), 8, dt);
         this.vel.x = damp(this.vel.x, f.x * 5.5, 6, dt); this.vel.z = damp(this.vel.z, f.z * 5.5, 6, dt);
         if (this.st > 3.3 && G.level.ground) { // in open country they go back under the sand they came out of, instead of vanishing on the run
