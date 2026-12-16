@@ -81,7 +81,8 @@ export function updateCamera(dt, snap) {
   const ax = cDes.x - cLook.x, az = cDes.z - cLook.z; clampCamera(cDes, cLook, snap);
   // Indoors a wall may have turned the camera aside (hallCam). The yaw follows where it really is, so the mouse always starts
   // from what is on screen: turning away from the wall moves the camera at once, and turning into it is a soft stop.
-  if (indoors() && !p.lock && !cam.swing && (cDes.x - cLook.x !== ax || cDes.z - cLook.z !== az)) { const df = wrap(Math.atan2(cDes.x - cLook.x, cDes.z - cLook.z) - cam.yaw); cam.yaw += df * (snap ? 1 : 1 - Math.exp(-6 * dt)); }
+  // (The same for the hollow's door, the one prop in open country the camera is kept out of.)
+  if ((indoors() || (G.level && G.level.camKeep)) && !p.lock && !cam.swing && (cDes.x - cLook.x !== ax || cDes.z - cLook.z !== az)) { const df = wrap(Math.atan2(cDes.x - cLook.x, cDes.z - cLook.z) - cam.yaw); cam.yaw += df * (snap ? 1 : 1 - Math.exp(-6 * dt)); }
   // Indoors the camera sometimes has to cross over to his other side (his back to a wall, and the spot it held no longer
   // fits): it goes over his head, and a little slower, instead of whipping through him in a tenth of a second.
   let rate = 11; if (indoors() && !snap) { const gap = Math.hypot(cDes.x - cam.pos.x, cDes.z - cam.pos.z); if (gap > 2.5) { cDes.y += Math.min(1.2, (gap - 2.5) * 0.25); rate = 6; } }
