@@ -88,9 +88,11 @@ export function buildWash(scene, kit) {
   // the way back: mission.js). Each: where he stands [x, z], how far that is above the ground there (he may be standing on a
   // rock: its top is found by a ray straight down), where he lands [x, z], and which bank (-1 west, 1 east); local. The top
   // must be level enough to stand on, and the jump (JUMP: its arc and the same curve as Enemy's vault) must clear every rock.
-  const rims = [];
-  { const stones = g.children.slice(nRock); g.updateMatrixWorld(true); const ray = new T.Raycaster(), dn = V(0, -1, 0), o3 = V(0, 0, 0);
-    const top = (x, z) => { ray.set(o3.set(WASH.x + x, 60, WASH.z + z), dn); const h = ray.intersectObjects(stones, false)[0]; return Math.max(hl(x, z), h ? h.point.y : -1e9); };
+  const rims = [], stones = g.children.slice(nRock), ray = new T.Raycaster(), dn = V(0, -1, 0), o3 = V(0, 0, 0);
+  // The height of whatever stands highest at (x, z), local: the ground, or a rock's top. (Also returned: the stage's cameras use it to
+  // keep a rock out of the near part of a shot.)
+  const top = (x, z) => { ray.set(o3.set(WASH.x + x, 60, WASH.z + z), dn); const h = ray.intersectObjects(stones, false)[0]; return Math.max(hl(x, z), h ? h.point.y : -1e9); };
+  { g.updateMatrixWorld(true);
     for (let s = 0; s < LLEN; s += 0.6) { const [ax, az] = along(s), [bx2, bz2] = along(Math.min(LLEN, s + 0.5)); if (az < -31 || az > -4) continue;
       const tl = Math.hypot(bx2 - ax, bz2 - az) || 1, nx = (bz2 - az) / tl, nz = -(bx2 - ax) / tl;
       for (const side of [-1, 1]) { let land = null, best = null;
@@ -275,5 +277,5 @@ export function buildWash(scene, kit) {
     const p = G.player.pos; if (Math.random() < dt * 11) FX.dust.emit(tmp.set(p.x + (Math.random() - 0.5) * 30, 0, p.z + (Math.random() - 0.5) * 30).setY(height(tmp.x, tmp.z) + 0.1 + Math.random() * 0.5), 1, 0.3, 0xdcc8a2, 2.4, { grav: -0.05, vx: 2.6, vz: -1.0, spread: 0.2, flat: 1 });
   };
   const w2 = (k) => { const [x, z, ry] = WAGONS[k]; return [WASH.x + x, WASH.z + z, ry]; };
-  return { group: g, obs, height, update, reset: () => before(false), before, banners: [], wagon: w2, Wc, sheet: hl.mesh, rims, hl };
+  return { group: g, obs, height, update, reset: () => before(false), before, banners: [], wagon: w2, Wc, sheet: hl.mesh, rims, hl, top };
 }

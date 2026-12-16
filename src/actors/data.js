@@ -145,6 +145,14 @@ export const TYPES = {
   // cut that runs on into the thrust more often.
   veiled: { name: 'VEILED', hp: 74, speed: 4.6, poise: 2, scale: 1.04, silent: true, fearless: true, lives: 1, again: 2.6, close: 0.3, press: 0.5, tele: 0xd8ccff, look: LOOKS.veiled,
     moves: [{ style: 'slash', wind: 0.5, rec: 0.6, dmg: 14, range: 2.45, lunge: 7.5, chain: 0.6, then: 1 }, { style: 'thrust', wind: 0.32, rec: 0.75, dmg: 12, range: 2.75, lunge: 10, follow: true }] },
+  // The one who stands alone in the caravan's narrows and is fought alone (owner, 16 Dec 2026: the duel needed to be much harder).
+  // The drover knew him as a dying old man; he fights like a boy of twenty. Quicker and closer than the rest, little wait between
+  // attacks, a cut that runs on into a thrust and the thrust into an overhead, a long lunge for anyone who stands off (`minD`), and
+  // more of him. Light blows don't stagger him (poise 4), and while the stage keeps his ward up (Enemy.ward) his blade turns a light
+  // strike aside whenever he is on his feet and not swinging, and he answers it.
+  lone: { name: 'VEILED', hp: 260, speed: 4.9, poise: 4, scale: 1.04, silent: true, fearless: true, lives: 1, again: 2.6, close: 0.45, press: 0.42, tele: 0xd8ccff, look: LOOKS.veiled,
+    moves: [{ style: 'slash', wind: 0.44, rec: 0.55, dmg: 16, range: 2.5, lunge: 8, chain: 0.7, then: 1 }, { style: 'thrust', wind: 0.3, rec: 0.7, dmg: 14, range: 2.8, lunge: 10.5, follow: true, chain: 0.4, then: 2 },
+      { style: 'over', wind: 0.62, rec: 1.0, dmg: 21, range: 2.9, lunge: 7, follow: true }, { style: 'thrust', wind: 0.4, rec: 0.85, dmg: 15, range: 2.9, lunge: 15, minD: 3.8 }] },
   // The last of the Veiled in the narrows (owner, 21 Nov 2026: the fight needed an end): taller, harder, and the same glass in his hand.
   paleblade: { name: 'THE PALE BLADE', hp: 170, speed: 4.4, poise: 4, scale: 1.2, heavy: true, silent: true, fearless: true, lives: 1, again: 3.2, close: 0.3, press: 0.45, tele: 0xd8ccff, trail: 0x8fd8cc, look: { ...LOOKS.veiled, blade: 1.2 },
     moves: [{ style: 'slash', wind: 0.48, rec: 0.6, dmg: 16, range: 2.8, lunge: 8, chain: 0.7, then: 1 }, { style: 'thrust', wind: 0.3, rec: 0.7, dmg: 14, range: 3.1, lunge: 10.5, follow: true, chain: 0.35, then: 2 }, { style: 'over', wind: 0.7, rec: 1.0, dmg: 20, range: 3.0, lunge: 6, follow: true }] },

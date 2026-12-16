@@ -289,7 +289,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(60, { until: dtxt("/That's enough/") }); await play(1.0); await shot('1j1-thats-enough'); await play(20, { until: dtxt('/slow on my feet/') }); await play(1.0); await shot('1j1b-slow');
   log('the way back', await play(60, { tap: true, until: obj('/back to the picket/') })); await play(1.0); await shot('1j2-the-way-back');
   if (await page.evaluate(() => G.player.pos.z > -120 + 18)) await walkW([[1.4, 23], [3.0, 17.5]], 'false'); // (the fight may end up the wash, behind the overturned wagon: the bot does not steer round things)
-  // the way back: one of them standing in the narrows; he goes out alone and cuts him down; the drover knows him; he gets up; and they are on the banks
+  // the way back: one of them standing in the narrows; he goes out alone and cuts him down; walking back, the drover knows him; the ground shakes, he springs up; and they are on the banks
   const one = "G.beat==='one'";
   await walkW([[3.4, 12.5], [8.6, 7.5]], one);
   for (let k = 0; k < 160 && !(await page.evaluate(one)); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `${one}||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: one }); }
@@ -300,18 +300,23 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1k4-go-on-alone');
   await walkW([[-1.0, -11], [-2.2, -15]], "G.enemies.some(e=>!e.hold&&!e.dead)"); await play(0.4); await shot('1l-he-comes');
   if (await page.evaluate(() => G.allies.some((a) => a.foe))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
-  log('the one is down', await play(200, { bot: true, god: true, heavy: true, until: "G.beat==='known'" })); await play(1.2); await shot('1l2-down');
+  log('the one is down', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='back'" })); await play(0.8); await shot('1l2-over-him');
   if (!(await page.evaluate(() => G.enemies.some((e) => e.downed && e.rig.blade && e.rig.blade.every((m) => m.visible !== false))))) errors.push('the first Veiled is not lying with his blade whole');
   await play(30, { until: dtxt('/I know him/') }); await play(0.8); await shot('1m-i-know-him');
   await play(30, { until: dtxt('/was dying/') }); await play(1.0); await shot('1m1-dying');
+  await play(30, { until: 'G.player.walk' }); await play(0.8); await shot('1m1a-starts-back');
+  await play(30, { until: "G.beat==='rumble'" }); await play(1.6); await shot('1m1b-the-ground-shakes');
   await play(30, { until: "G.beat==='hand'" }); await play(1.0); await shot('1m2-his-blade');
-  await play(30, { until: "G.beat==='rise'" }); await play(0.5); await shot('1m3-he-gets-up'); await play(0.7); await shot('1m4-up');
+  await play(30, { until: "G.beat==='rise'" }); await play(0.3); await shot('1m3-he-springs'); await play(0.9); await shot('1m4-up');
+  if (await page.evaluate(() => G.player.hp < 99)) errors.push('his health did not come back after the duel');
   await play(30, { until: "G.beat==='banks'" }); await play(0.8); await shot('1n-on-the-banks'); await play(1.5); await shot('1n1-the-other-bank');
   await play(1.9); await shot('1n2-they-jump'); await play(0.5); await shot('1n3-they-land');
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1n4-fight');
   if (!(await page.evaluate(() => { const v = G.extras[0]; return !!v.clip && !v.to; }))) errors.push('the drover is not sitting through the fight (narrows)'); // (owner, 22 Nov 2026: he used to walk aside and stand)
   if (await page.evaluate(() => G.enemies.some((e) => !e.dead && e.vault))) errors.push('a Veiled never came down off the bank');
-  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(2.6); await shot('1o-the-piece'); await play(3.2); await shot('1o2-he-looks');
+  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(10, { until: "G.beat==='sees'" }); await play(0.3); await shot('1o-she-sees');
+  await play(10, { until: "G.beat==='kneel'" }); await play(0.9); await shot('1o1-she-kneels'); await play(10, { until: "G.beat==='piece'" }); await play(1.0); await shot('1o2-the-piece');
+  await play(10, { until: "G.beat==='look'" }); await play(1.6); await shot('1o3-she-looks-up');
   log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
 }
 await stopAt('caravan');

@@ -82,6 +82,13 @@ PZ.ex=P({hips:[.16,.05,0],pos:[0,-.2,.04],spine:[.24,.2,0],chest:[.06,.1,0],neck
 PZ.rise1=P({hips:[-.4,0,0],pos:[0,-.36,0],spine:[-.45],chest:[-.32],neck:[-.75],thL:[.55,0,.1],knL:[1.0],anL:[.5],thR:[.4,0,-.1],knR:[1.25],anR:[.5],shL:[.55,0,.5],elL:[-.2],shR:[.55,0,-.5],elR:[-.2],haR:[1.2]});
 PZ.rise2=P({hips:[-.12,0,0],pos:[0,.06,0],spine:[-.26],chest:[-.2],neck:[-.55],thL:[.16,0,.06],knL:[.35],anL:[.55],thR:[.05,0,-.06],knR:[.5],anR:[.55],shL:[.22,0,.42],elL:[-.15],shR:[.22,0,-.42],elR:[-.15],haR:[1.2]});
 PZ.rise3=B({neck:[.42,.26,0],spine:[.2,.1,0]});
+// The lone Veiled in the caravan's narrows (owner, 16 Dec 2026): his blade whipped across his front to turn a light strike aside
+// (Enemy.ward; CL.ward), and springing back up off the sand, face down to his feet in under a second (CL.spring): up on his hands,
+// his legs snapped in under him while Enemy.upHop lifts him off the ground, a low crouch, his guard.
+PZ.ward=B({spine:[.05,.32,0],chest:[0,.22,0],neck:[0,-.5,0],shR:[-1.45,.35,.55],elR:[-1.35],haR:[1.25],shL:[-.4,0,.3],elL:[-1.1]});
+PZ.sp1=P({hips:[1.2,0,0],pos:[0,-.6,.15],spine:[-.35],chest:[-.2],neck:[-.45],shL:[-.25,0,.3],elL:[-.12],shR:[-.2,0,-.35],elR:[-.12],haR:[1.4],thL:[.05,0,.15],knL:[.3],thR:[.1,0,-.15],knR:[.25]},PZ.d2);
+PZ.sp2=P({hips:[.75,0,0],pos:[0,-.5,0],spine:[.35],chest:[.1],neck:[-.3],thL:[-2.1,.2,.15],knL:[2.3],anL:[.4],thR:[-1.9,-.1,-.15],knR:[2.2],anR:[.4],shL:[.3,0,.6],elL:[-.5],shR:[.4,0,-.6],elR:[-.4],haR:[1.2]},PZ.guard);
+PZ.sp3=B({hips:[.3,-.42,0],pos:[0,-.36,0],spine:[.32,.1,0],neck:[-.3,.26,0],thL:[-1.05,.3,.1],knL:[1.55],anL:[-.45],thR:[-.15,-.1,-.12],knR:[1.35],anR:[-.9],shL:[-.7,0,.4],elL:[-1.0]});
 // The kick that puts the Usurper through the Door (story/mission.js, the sealing; owner, 3 Dec 2026): a skip in off the front
 // foot, the rear (right) knee drawn up high with the toes pulled back, and the heel driven straight out at his middle, the
 // trunk leaning away from it and both arms out for balance; held while he goes, then the foot comes down in front. Keyed to
@@ -135,6 +142,8 @@ export const CL={
 const sideRoll=s=>C(.56,[.06,P({hips:[.35,0,s*.9],pos:[0,-.42,0]},PZ.r0)],[.24,P({hips:[.35,0,s*3.3],pos:[0,-.3,0]},PZ.r0),'l'],[.42,P({hips:[.35,0,s*5.6],pos:[0,-.45,0]},PZ.r0),'l'],
   [.56,B({hips:[0,-.42,s*6.283],pos:[0,-.3,0],thL:[-.9,.3,.1],knL:[1.4],thR:[-.2,-.1,-.1],knR:[1.5]}),'l']);
 CL.sideL=sideRoll(-1);CL.sideR=sideRoll(1);
+CL.ward=C(.34,[.06,PZ.ward,'o'],[.34,PZ.guard]);
+CL.spring=C(.85,[0,PZ.d2],[.16,PZ.sp1,'o'],[.34,PZ.sp2],[.52,PZ.sp3,'o'],[.85,PZ.guard]);
 export function eClip(style,w,rec){
   const W=style==='bash'?PZ.bw:style==='over'?PZ.hw:style==='thrust'?PZ.thw:PZ.l1w,Sx=style==='bash'?PZ.bs:style==='over'?PZ.hs:style==='thrust'?PZ.ths:PZ.l1s; // bash: the shield arm drives through (the captain's own bash poses)
   return C(w+.3+rec,[w*.5,W],[w,W],[w+.1,Sx,'i'],[w+.34,Sx],[w+.3+rec*.8,PZ.guard]);}

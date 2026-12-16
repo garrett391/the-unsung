@@ -132,6 +132,16 @@ export class Enemy extends Char {
       if (!a.heavy) { SFX.clang(); FX.sparks.emit(hp, 9, 4, 0xffe0a0, 0.25, { boost: 1.5 }); this.flashCol = WHITE; this.flash = 0.35; this.vel.addScaledVector(dir, 1.2); if (!a.quiet) { G.hitstop = Math.max(G.hitstop, 0.04); G.shake = Math.max(G.shake, 0.08); } return 'block'; }
       if (!this.spare) dmg = Math.max(dmg, this.hp);
     }
+    // ward (a stage sets it: the lone Veiled in the caravan's narrows, owner, 16 Dec 2026: the duel needed to be much harder): a
+    // swordsman on his feet and not swinging (closing or circling) turns a light strike from in front aside on his blade, and
+    // answers it at once. A strike into his swing or his recovery lands, and so does one from behind him; the shield bash, the
+    // rising cut, the running strike, the heavy blow and the riposte go through (poise 3 or more).
+    if (this.ward && facing && !a.crit && !a.missile && (a.poise || 1) < 3 && (this.state === 'circle' || this.state === 'chase') && !G.freezeAI && !this.hold) {
+      SFX.clang(); FX.sparks.emit(hp, 10, 4.5, 0xffe0a0, 0.25, { boost: 1.6 }); this.flashCol = WHITE; this.flash = 0.35; this.vel.addScaledVector(dir, 1.0); this.play(CL.ward, 0.05);
+      if (!a.quiet) { G.hitstop = Math.max(G.hitstop, 0.045); G.shake = Math.max(G.shake, 0.08); }
+      if (from === G.player) { this.mark = null; this.mineT = G.time + 6; this.cd = Math.min(this.cd, rnd(0.08, 0.28)); }
+      return 'block';
+    }
     if (this.type.shield && facing && !this.open && (this.state === 'chase' || this.state === 'circle' || this.state === 'wind') && !a.crit) {
       if (a.poise < 3) {
         // A type with `guard` has a guard that takes that many light blows (3 otherwise) and is whole again once it has been left
@@ -196,6 +206,7 @@ export class Enemy extends Char {
   }
   update(dt) {
     this.passing(); this.st += dt; const t = this.type, mk = this.marked(), P_ = mk || G.player, m = this.mv;
+    if (this.clip === CL.ward && this.ct >= CL.ward.dur && (this.state === 'circle' || this.state === 'chase')) this.stop(0.15); // (the ward's flick played out: back to his feet)
     const dx = P_.pos.x - this.pos.x, dz = P_.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 0.001, ang = Math.atan2(dx, dz), f = this.fwd(tmpA);
     const brake = (k) => this.vel.multiplyScalar(Math.exp(-k * dt)); let eye = 1;
     if (t.hurt && this.state !== 'down' && Math.random() < dt * 2.2) drip(tmpB.set(this.pos.x + rnd(-0.12, 0.12), this.pos.y + 1.1 * this.scale, this.pos.z + rnd(-0.12, 0.12)));
@@ -312,9 +323,11 @@ export class Enemy extends Char {
         if (this.st > 4) this.gone = true; break; }
       case 'felled': brake(5); eye = 0; this.yoff = 0; // lying as the dead lie; then the light comes back into his eyes, and he gets up
         // (stay: a stage keeps him lying there that long, e.g. until a cutscene gets him up)
-        if (this.st >= (this.stay || t.again)) { this.set('rising'); this.play(UP, 0.35); poof(this.pos, this.scale * 0.55); G.emit('rising', { enemy: this }); } break;
-      case 'rising': brake(8); eye = Math.min(3, this.st * 3.5);
-        if (this.st >= UP.dur) { this.dead = false; this.downed = false; this.risen = true; this.hp = this.maxHp * RISE[Math.min(this.rises++, RISE.length - 1)]; this.poise = t.poise; this.set('circle'); this.stop(0.2); this.cd = rnd(0.2, 0.7); } break;
+        // (upClip: a stage gets him up another way, e.g. CL.spring, a spring back up off his hands, with upHop metres of lift in the middle of it)
+        if (this.st >= (this.stay || t.again)) { this.set('rising'); this.play(this.upClip || UP, this.upClip ? 0.06 : 0.35); poof(this.pos, this.scale * 0.55); G.emit('rising', { enemy: this }); } break;
+      case 'rising': { brake(8); eye = Math.min(3, this.st * 3.5); const up = this.upClip || UP;
+        if (this.upHop) this.yoff = this.upHop * Math.sin(PI * clamp((this.st - 0.15) / 0.36, 0, 1));
+        if (this.st >= up.dur) { this.dead = false; this.downed = false; this.risen = true; this.yoff = 0; this.upClip = null; this.upHop = 0; this.hp = this.maxHp * RISE[Math.min(this.rises++, RISE.length - 1)]; this.poise = t.poise; this.set('circle'); this.stop(0.2); this.cd = rnd(0.2, 0.7); } break; }
       case 'dead':
         brake(5); eye = Math.max(0, 1 - this.st);
         if (this.yoff > 0 || this.yv > 0) { this.yv -= 20 * dt; this.yoff = Math.max(0, this.yoff + this.yv * dt); }
