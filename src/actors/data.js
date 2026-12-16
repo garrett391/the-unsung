@@ -71,7 +71,7 @@ export const LOOKS = {
   captain: { armor: 0xb3242a, trim: 0xdcae45, under: 0x40434f, dark: 0x25262e, steel: 0xe6e9ef, plume: 0xf1e7cf, cape: 0x27355e, shield: 0, rim: 0x2c3f86, legs: 1.22, pads: 0.88 },
   labourer: { ...HAND, weapon: 'none' }, drifter: { ...HAND, shield: 1 },
   // Polished steel over a navy gambeson, white tabard with the company badge, open-faced helm: the guard's line soldiers (Corin adds a crimson crest).
-  soldier: SOLDIER, officer: { ...SOLDIER, trim: 0xc9a24a, plume: 0xe9e2d0, cape: 0x7a2026, shield: undefined, hair: 0x0e0c0b, skin: 0x45291a, tache: 1 }, // the lieutenant: his own face, the same in the yard and at the muster (owner, 16 Dec 2026: a Black man; darker than Hale, black hair and moustache)
+  soldier: SOLDIER, officer: { ...SOLDIER, trim: 0xc9a24a, plume: 0xe9e2d0, cape: 0x7a2026, shield: undefined, hair: 0x0e0c0b, skin: 0x6b4229, tache: 1 }, // the lieutenant: his own face, the same in the yard and at the muster (owner, 16 Dec 2026: a Black man, medium-dark brown, a shade lighter than Hale; black hair and moustache)
   // The captain before he is one (owner, Nov 2026): a soldier of the Third Company's line, in the same steel and tabard as the rest. His helm is the closed one: nobody has seen his face yet.
   // (So that the player can find him among them, he has kept the yard hand's dark scarf, and wears a short brown mantle over his shoulders.)
   ranker: { ...SOLDIER, helm: undefined, eye: 0x08080c, legs: 1.18, pads: 0.95, scarf: 0x3c3028, mantle: 0x4a3a2e },
