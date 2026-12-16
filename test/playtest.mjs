@@ -281,20 +281,23 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   for (const [k, pts] of [[1, [[8.6, 7.5], [8.3, 10.4]]], [2, [[8.9, 13.4]]], [3, [[5.6, 18.6], [2.6, 21.5], [3.0, 27]]]]) { await walkW(pts, obj(`/${k}\\/3/`)); log(`found ${k}`, await play(20, { until: obj(`/\\(${k}\\/3/`) })); if (k === 2) { await play(10, { until: "G.cinematic" }); await play(1.2); await shot('1g-casks'); await play(2.2); await shot('1g2-he-looks'); await play(8, { until: "!G.cinematic" }); } }
   log('under the wagon', await walkW([[3.0, 27], [2.6, 21.5], [6.4, 19.2], [9.9, 15.0]], "G.cinematic")); await play(40, { until: dtxt('/nothing left/') }); await play(0.8); await shot('1h-under-the-wagon');
   await play(30, { tap: true, until: dtxt('/yard hand/') }); await play(0.8); await shot('1h2-yard-hand'); await play(10, { tap: true, until: dtxt('/^I was/') }); await play(0.8); await shot('1h2b-i-was');
-  await play(30, { tap: true, until: dtxt('/never said a word/') }); await play(0.8); await shot('1h3-never-a-word');
+  await play(30, { tap: true, until: dtxt('/never made a sound/') }); await play(0.8); await shot('1h3-never-a-sound');
+  await play(10, { until: dtxt('/Stay with him/') }); await play(0.9); await shot('1h4-stay-with-him');
   log('raiders', await play(60, { tap: true, god: true, until: "G.enemies.length>0&&G.cinematic" })); await play(1.6); await shot('1i-raiders'); // they were waiting at the caravan
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
   log('they break', await play(300, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.state==='flee')||/back to the picket/.test(document.getElementById('obj').textContent)" })); await play(3.5); await shot('1j-they-break'); // and go back under the sand
+  await play(60, { until: dtxt("/That's enough/") }); await play(1.0); await shot('1j1-thats-enough'); await play(20, { until: dtxt('/slow on my feet/') }); await play(1.0); await shot('1j1b-slow');
   log('the way back', await play(60, { tap: true, until: obj('/back to the picket/') })); await play(1.0); await shot('1j2-the-way-back');
   if (await page.evaluate(() => G.player.pos.z > -120 + 18)) await walkW([[1.4, 23], [3.0, 17.5]], 'false'); // (the fight may end up the wash, behind the overturned wagon: the bot does not steer round things)
   await walkW([[3.4, 12.5], [8.6, 7.5]], 'G.enemies.length>0');
   for (let k = 0; k < 160 && !(await page.evaluate("G.enemies.length>0")); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `G.enemies.length>0||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: "G.enemies.length>0" }); }
   await play(20, { until: "G.cinematic" }); await play(2.2); await shot('1k-the-veiled'); // in the narrows: they get up and stand there
   await play(20, { until: "G.beadOut" }); await play(1.2); await shot('1k2-the-bead-lit');
-  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1l-fight');
+  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true, until: "G.beat==='rise'" }); if (!(await page.evaluate("G.beat==='rise'"))) await shot('1l-fight'); // (unless the rule's cut has already come)
   if (!(await page.evaluate(() => { const v = G.extras[0]; return !!v.clip && !v.to; }))) errors.push('the drover is not sitting through the fight (narrows)'); // (owner, 22 Nov 2026: he used to walk aside and stand)
-  log('getting up', await play(200, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.state==='rising')" })); await play(0.9, { bot: true, god: true }); await shot('1m-getting-up');
-  log('counted', await play(200, { bot: true, god: true, heavy: true, until: dtxt('/Two\\./') + '||' + obj('/back to the picket/') })); await shot('1m2-two'); // Brann counts the one with glass to the elbow (lives in his blade)
+  log('the rule shown', await play(200, { bot: true, god: true, heavy: true, until: "G.beat==='rise'||" + obj('/back to the picket/') })); await play(0.5); await shot('1m-cut-down'); // the first one the corporal cuts down: the fight holds, low on the sand by him
+  await play(10, { until: "G.enemies.some(e=>e.state==='rising'&&e.st>0.6)||!G.cinematic" }); await shot('1m2-he-gets-up');
+  await play(10, { until: "!G.cinematic" }); await play(0.6, { bot: true, god: true }); await shot('1m3-back-to-it');
   log('narrows won', await play(400, { bot: true, god: true, heavy: true, tap: true, until: obj('/back to the picket/') })); await play(1.0); await shot('1n-on-again');
   for (let k = 0; k < 200 && !(await page.evaluate("G.cinematic")); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `G.cinematic||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: "G.cinematic" }); }
   await play(2.0); await shot('1n2-last-wave'); // out on the plain: both kinds, all round

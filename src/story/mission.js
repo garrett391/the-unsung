@@ -2491,7 +2491,7 @@ stage('caravan', {
       await settled(d, 1); take(); G.freezeAI = true; hush(); roam(); for (const [a] of ROUNDS) { a.postSp = null; a.post = null; }
       cam.shot(wa3(Bx + bx * 2.6 - bz * 0.4, 0.4, Bz + bz * 2.6 + bx * 0.4), wa3(Bx + bx * 0.3, 0.25, Bz + bz * 0.3)); cam.shot(wa3(Bx + bx * 2.4 - bz * 0.4, 0.38, Bz + bz * 2.4 + bx * 0.4), wa3(Bx + bx * 0.3, 0.25, Bz + bz * 0.3), 6); // low, under the bed
       await d.wait(0.6);
-      await passes(d, [['Drover', "Don't— I've nothing, there's nothing left—"], ['Hale', "Easy, now. We're the Watch."]]);
+      await passes(d, [['Drover', "Don't— there's nothing left—"]]); // (owner, 16 Dec 2026: the scene ran long. Hale's "Easy, now. We're the Watch." is cut)
       ui.fade(1, 0.5); await d.wait(0.6);
       G.seenCaravan = 1; // (a retry starts from here)
     } else if (lvl < 3) {
@@ -2513,17 +2513,21 @@ stage('caravan', {
     for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [S.corin, SIT[0] + bx * 0.9 + bz * 1.0, SIT[1] + bz * 0.9 - bx * 1.0]]) { a.rally(); a.post = null; a.postSp = null; a.place(...wa(x, z), 0); a.face = a.angleTo(drover); a.set('loco'); a.stop(0.1); }
     if (lvl < 2) {
       if (first) { // (owner, 21 Nov 2026: still too much talking. What he says is cut to what the chapter needs: he knows him, who took them, the pale veils, the glass.)
+        // (Owner, 16 Dec 2026: still too long, and all of it on one shot of him. Each speaker has his own angle now, on the one side
+        // of the line: the drover over the corporal's shoulder, the corporal from low beside the drover, and the drover's account on
+        // a closer single at his own eye level. Cut: "They took the drivers and the beasts, broke the water, and walked everyone off
+        // north" (the search has just shown all three) and the cartload of glass going over (the Veiled's blades, the shard lighting
+        // and the blades breaking in the narrows carry the glass now). From about 42 s to about 20.)
+        const p = [-bz, bx], gy = L.height(...wa(...SIT));
         cam.shot(over(), eye(drover, 0.85)); cam.shot(wa3(H[0] + bx * 0.85 - bz * 1.35, 1.95, H[1] + bz * 0.85 + bx * 1.35), eye(drover, 0.85), 9); ui.fade(0, 0.7); await d.wait(0.9);
-        await passes(d, [['Drover', "The Watch. ...Wait. I know you. You're the yard hand."]]);
-        cam.shot(wa3(SIT[0] - bz * 0.6 + bx * 0.25, 0.95, SIT[1] + bx * 0.6 + bz * 0.25), eye(P, 1.55)); cam.shot(wa3(SIT[0] - bz * 0.62 + bx * 0.3, 0.98, SIT[1] + bx * 0.62 + bz * 0.3), eye(P, 1.6), 6); // from beside him, up at the corporal
-        await d.wait(0.5); await passes(d, [[CPL, 'I was. What happened here?']]);
-        cam.shot(over(), eye(drover, 0.85)); cam.shot(wa3(H[0] + bx * 0.85 - bz * 1.35, 1.95, H[1] + bz * 0.85 + bx * 1.35), eye(drover, 0.85), 9);
-        await passes(d, [
-          ['Drover', "They took the drivers and the beasts, broke the water, and walked everyone off north."], // (when, the player has seen: the night at the caravan)
-          ['Drover', "There were raiders. And others with them, in pale veils. Those never said a word. Not one."],
-          ['Drover', "And after, from over the dunes, I heard it. Like a cartload of glass going over."],
-          [CPL, 'Corin. Stay with him. Whatever happens.'],
-        ]);
+        await passes(d, [['Drover', "...I know you. You're the yard hand."]]);
+        const up = () => { cam.shot(wa3(SIT[0] - bz * 0.6 + bx * 0.25, 0.95, SIT[1] + bx * 0.6 + bz * 0.25), eye(P, 1.55)); cam.shot(wa3(SIT[0] - bz * 0.62 + bx * 0.3, 0.98, SIT[1] + bx * 0.62 + bz * 0.3), eye(P, 1.6), 6); }; // from beside him, up at the corporal
+        up(); await d.wait(0.4); await passes(d, [[CPL, 'I was. Who did this?']]);
+        await passes(d, [['Drover', "Raiders. And others with them, in pale veils. ...Those never made a sound.", () => { // closer, at his eye level, from the same side
+          const at = wa(SIT[0] + bx * 1.25 + p[0] * 0.95, SIT[1] + bz * 1.25 + p[1] * 0.95), at2 = wa(SIT[0] + bx * 1.12 + p[0] * 0.88, SIT[1] + bz * 1.12 + p[1] * 0.88);
+          cam.shot([at[0], gy + 0.95, at[1]], eye(drover, 0.82), 0, { lens: 0.85 }); cam.shot([at2[0], gy + 0.94, at2[1]], eye(drover, 0.82), 6); }]]);
+        P.lookY = clamp(wrap(P.angleTo(S.corin) - P.face), -1.1, 1.1) * 0.8; // he turns his head to the boy (eased: Player.animate)
+        await passes(d, [[CPL, 'Corin. Stay with him.', up]]); P.lookY = 0;
       } else { cam.shot(over(), eye(drover, 0.85)); ui.fade(0, 0.8); await d.wait(1.0); await passes(d, [[CPL, 'Corin. Stay with him.']]); }
 
       // ---- the raiders, one wave (owner, 21 Nov 2026: the bend is crowded and the camera has a hard time there, so not wave after
@@ -2542,8 +2546,10 @@ stage('caravan', {
       await d.until(() => !G.enemies.some((e) => !e.dead) && G.time > quiet);
       rallyAll(); wash(true); ui.objective(''); await d.wait(0.6);
       // (owner, 21 Nov 2026: the drover just started walking.) The corporal says they go, before anyone moves.
-      await settled(d, 1); take(); G.freezeAI = true; cam.shot(over(), eye(drover, 0.85)); cam.shot(wa3(H[0] + bx * 0.85 - bz * 1.35, 1.95, H[1] + bz * 0.85 + bx * 1.35), eye(drover, 0.85), 7);
-      await passes(d, [[CPL, "That's enough. Corin, get him on his feet. We're taking him back to the picket."], ['Drover', "...I'm slow on my feet. Don't leave me out here."]]);
+      // (Owner, 16 Dec 2026: each on his own shot. The fight can end anywhere about the bend, so both are found where they are.)
+      await settled(d, 1); take(); G.freezeAI = true; P.face = P.angleTo(drover);
+      await passes(d, [[CPL, "That's enough. Corin, get him on his feet. We're taking him back to the picket.", () => closeOn(P, drover, { r: 2.8 })],
+        ['Drover', "...I'm slow on my feet. Don't leave me out here.", () => closeOn(drover, P, { r: 2.3, y: 0.8, h: 1.1 })]]);
       G.seenCaravan = 2; // (a retry starts on the way back)
     } else { cam.shot(over(), eye(drover, 0.85)); ui.fade(0, 0.8); await d.wait(1.0); await passes(d, [[CPL, 'On your feet. We go now.']]); }
 
@@ -2558,9 +2564,32 @@ stage('caravan', {
     // have none or one.
     sitDown(...POCKET, PI / 2); S.corin.post = [...wa(...CPOST), PI / 2]; // the boy takes him to the rocks off the west bank, and stands over him
     let mine = 0, theirs = 0; const veiled = surround(ring(-1.2, -13.5, 7, 12, 6), ['veiled'], 2, (k, b) => (b ? theirs++ % 2 : [3, 1][mine++] ?? 1)); for (const e of veiled) e.hold = true;
-    const glassy = veiled.find((e) => e.lives === 3), counts = ['...One.', 'Two.', '...Three.']; let counted = 0;
-    let wasR = false; const count = d.every(() => { const r = !!glassy && glassy.state === 'rising'; // (nobody explains: he counts)
-      if (r && !wasR && counted < counts.length && !S.brann.out) { const w = counts[counted++]; d.wait(0.5).then(() => ui.say('Brann', w, 1.6), () => {}); } wasR = r; });
+    // (Owner, 16 Dec 2026: Brann counting "...One." "Two." "...Three." from somewhere off in the fight made no sense: the player
+    // could not see what he was counting.) The rule is shown once instead, in a short cut: the first time the corporal cuts one of
+    // them down, the fight holds and the camera is low on the sand by him, the glass that broke off his arm lying round him and
+    // what is left on it in the frame; the light comes back into his eyes and he gets up through a knee, the camera tilting up
+    // with him, and the fight is given back as he finds his feet (about three seconds). Nothing is said. Not on a retry.
+    let ruled = !!G.seenRise; const offRule = G.on((k, e) => { if (k !== 'landed' || ruled || !veiled.includes(e.enemy) || !e.enemy.downed) return; ruled = true; riseCut(e.enemy).catch((err) => { if (err !== 'abort') console.error(err); }); });
+    const riseCut = async (V) => {
+      V.stay = 1.6; await d.until(() => V.state !== 'felled' || V.st > 0.22); if (V.state !== 'felled') return; // (the pieces still in the air)
+      const was = P.controlEnabled; P.controlEnabled = false; P.inv = Math.max(P.inv, 5); G.freezeAI = true; G.cinematic = true; ui.cinematic(true); G.beat = 'rise'; G.seenRise = true;
+      V.face = V.angleTo(P); V.root.rotation.y = V.face; // (on the cut: he lies with his feet toward the one who cut him down, so he gets up facing him)
+      V.root.updateMatrixWorld(true); const hd = V.rig.J.neck.getWorldPosition(new T.Vector3()), hn = V.rig.J.haR.getWorldPosition(new T.Vector3()), gy = L.height(V.pos.x, V.pos.z);
+      const mid = [(hd.x + hd.x + hn.x) / 3, gy + 0.3, (hd.z + hd.z + hn.z) / 3], tall = innerWidth < innerHeight, fx = Math.sin(V.face), fz = Math.cos(V.face), figs = [P, drover, ...G.allies, ...G.enemies.filter((o) => o !== V && !o.gone)];
+      // Three-quarters from behind him and to one side, so he gets up across the frame toward the one who cut him down, who is
+      // beyond him (he rises facing the way he fell from). Clear of the banks, of everyone, and of his own body (he falls back).
+      const seg = (x, z) => { const t = clamp(-((x - V.pos.x) * fx + (z - V.pos.z) * fz) / 1.9, 0, 1); return Math.hypot(x - V.pos.x + fx * 1.9 * t, z - V.pos.z + fz * 1.9 * t); };
+      const clear = (x, z) => WAREA.some((c) => Math.hypot(x - c.x, z - c.z) < c.r - 0.9) && !OBSTACLES.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.5) && seg(x, z) > 1.15 &&
+        figs.every((o) => { const wx = o.pos.x - x, wz = o.pos.z - z, vx = V.pos.x - x, vz = V.pos.z - z, l = Math.hypot(wx, wz), vl = Math.hypot(vx, vz); const cs = (wx * vx + wz * vz) / (l * vl); return l > 1.3 && !(cs > 0.9 && l < vl) && !(cs > 0.72 && l < 2.6); }); // (nobody between, and nobody's back filling the near frame: Corin's did)
+      let at = null; for (const R of tall ? [3.4, 2.9, 4.0] : [2.9, 2.5, 3.5]) { for (const th of [0.95, -0.95, 0.7, -0.7, 1.25, -1.25, 0.45, -0.45, 1.6, -1.6, 2.0, -2.0]) { const a = V.face + PI + th, x = V.pos.x + Math.sin(a) * R, z = V.pos.z + Math.cos(a) * R; if (clear(x, z)) { at = [x, z]; break; } } if (at) break; }
+      if (!at) at = [V.pos.x - Math.cos(V.face) * 3, V.pos.z + Math.sin(V.face) * 3];
+      const cy = Math.max(L.height(at[0], at[1]), gy) + 0.5, ax = at[0] - V.pos.x, az = at[1] - V.pos.z, al = Math.hypot(ax, az) || 1;
+      cam.shot([at[0], cy, at[1]], mid, 0, { lens: 0.85 }); cam.shot([at[0] - (ax / al) * 0.15, cy, at[1] - (az / al) * 0.15], mid, 3, { ease: 'out' }); // low on the sand: him lying there, the glass that broke off him round him
+      await d.until(() => V.state !== 'felled'); // the light in his eyes, and up
+      cam.shot([at[0] + (ax / al) * 0.45, cy + 0.4, at[1] + (az / al) * 0.45], [V.pos.x, gy + 1.05 * V.scale, V.pos.z], 1.3); // giving ground and rising with him
+      await d.until(() => V.state !== 'rising' || V.st > 1.05);
+      cam.release(); cam.behind(); G.cinematic = false; ui.cinematic(false); G.freezeAI = false; P.controlEnabled = was; P.buf.a = '';
+    };
     G.freezeAI = true; wash(true); await d.wait(1.0);
     { const v = veiled.reduce((a, b) => (b.pos.z < a.pos.z ? b : a)); await glance(d, v.pos.x, v.pos.z, { hold: 2.4, back: 7, h: 2.2, y: 1.5 }); } // they stand, and say nothing
     ui.say('Wren', "Corporal. In white, all around us. ...They're just standing there.", 3.4); quiet = G.time + 3.8;
@@ -2568,7 +2597,7 @@ stage('caravan', {
       const b = takeOut(P, 1, 0.4); beadShot(P, 4); await d.wait(2.0); putAway(P, b, 0.3); P.calm = false; cam.release(); cam.behind(); G.cinematic = false; ui.cinematic(false); P.controlEnabled = was; P.buf.a = ''; }
     G.freezeAI = false; G.maxAtk = 3; ui.objective('Stand with Corin');
     d.wait(1.6).then(() => { for (const e of veiled) { e.hold = false; e.cd = rnd(0.3, 1.0); } }, () => {});
-    await d.until(() => veiled.every((e) => e.dead && !e.downed)); count(); // (one lying still is not finished with)
+    await d.until(() => veiled.every((e) => e.dead && !e.downed)); offRule(); // (one lying still is not finished with)
     G.maxAtk = 2; await d.wait(1.2); rallyAll(); await settled(d); hush(); await d.wait(0.8);
     // (15 Dec 2026: the exchange after the fight is gone, "Then we put them down twice." with it: they don't all get up once, and
     // nobody explains. What they saw is Brann's count, and the blades that broke.)
