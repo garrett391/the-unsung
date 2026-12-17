@@ -83,6 +83,9 @@ await need('no glint', await play(10, { until: beat('glint') })); await play(1.0
 await play(10, { until: beat('sees') }); await play(0.3); await shot('she-sees'); await play(10, { until: beat('goes') }); await play(0.6); await shot('she-goes');
 await need('she never came to it', await play(10, { until: beat('kneel') })); await play(0.05); await shot('she-comes-in'); await play(0.85); await shot('she-kneels');
 await play(10, { until: beat('take') }); await play(0.4); await shot('she-takes-it'); await play(10, { until: beat('piece') }); await play(1.2); await shot('the-piece');
-await play(10, { until: beat('look') }); await play(0.3); await shot('he-looks'); await play(1.3); await shot('she-looks-up'); await play(10, { until: said('/picket/') }); await play(1.2); await shot('we-dont-stop');
+await play(10, { until: beat('look') }); await play(0.3); await shot('he-looks'); await play(1.3); await shot('she-looks-up');
+await play(10, { until: beat('lit') }); await play(1.6); await shot('it-lights'); await play(10, { until: beat('watch') }); await play(1.5); await shot('the-rims'); await play(2.6); await shot('the-other-bank'); await play(2.4); await shot('from-high');
+await play(10, { until: beat('turn') }); await play(2.2); await shot('they-turn'); await play(10, { until: beat('wind') }); await play(1.0); await shot('the-wind'); await play(10, { until: beat('empty') }); await play(1.5); await shot('empty');
+await play(20, { until: said('/picket/') }); await play(1.2); await shot('we-dont-stop');
 console.log(errors.length ? `${errors.length} problem(s):\n` + errors.join('\n') : 'ok');
 await browser.close(); server.close(); process.exit(errors.length ? 1 : 0);

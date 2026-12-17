@@ -214,7 +214,7 @@ export class Enemy extends Char {
     if (this.litK || this.wasLit) { // a blade with many lives in it is lit, and beats slowly; it dims when he carries fewer (spend)
       this.wasLit = this.litK > 0; this.bladeBase.copy(this.bladeCol).multiplyScalar(1 + this.litK * (1.1 + 0.45 * Math.sin(G.time * 2.6 + this.dir)));
       if (!this._wet) this.rig.bladeMat.color.copy(this.bladeBase); }
-    if ((G.freezeAI || this.hold) && ['chase', 'circle', 'wind', 'strike', 'recover'].includes(this.state)) // hold: a stage script keeps this one out of the fight for now
+    if ((G.freezeAI || this.hold || this.haul) && ['chase', 'circle', 'wind', 'strike', 'recover'].includes(this.state)) // hold: a stage script keeps this one out of the fight for now (haul: so does a script walking him, as hold does, but he is still in the fight for everything else: the lock, the bot)
       { brake(8); this.trailOn = false; this.setLoco(4, dt);
         // stepRound: a script turning him on the spot sets it, so his feet step round with him (as the player's and an Ally's; owner, 10 Dec 2026)
         this.stepK = damp(this.stepK || 0, this.stepRound ? 1 : 0, this.stepRound ? 10 : 6, dt);
@@ -258,7 +258,7 @@ export class Enemy extends Char {
         if (this.cd <= 0 && d >= r.min - 1.5 && d <= r.max + 2 && !P_.dead && throwing() < 2) { this.thrown = false; this.startMove(t.moves.find((x) => x.throw)); }
         break; }
       case 'spawn': if (this.vault) { // over a wall: a crouch on its top, a jump down into the yard, a landing in a puff of dust
-          const v = this.vault, u = this.st; this.face = Math.atan2(G.player.pos.x - this.pos.x, G.player.pos.z - this.pos.z);
+          const v = this.vault, u = this.st; this.face = this.standFace != null ? this.standFace : Math.atan2(G.player.pos.x - this.pos.x, G.player.pos.z - this.pos.z); // (standFace: a script turns him away)
           if (v.stand && this.hold) { this.st = 0; this.yoff = v.h; this.vel.set(0, 0, 0); this.setLoco(4, dt); break; } // standing up there, looking down at him
           if (!v.p) { v.p = 1; this.play(C(0.3, [0.3, PZ.kneel]), 0.2); }
           if (u < 0.6) { this.yoff = v.h; break; }

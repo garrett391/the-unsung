@@ -49,7 +49,8 @@ const play0 = (sec, o = {}) => page.evaluate(async ({ sec, o, THINK, CINE }) => 
     if (CINE && G.cinematic && (window.cineT = (window.cineT || 0) + 1 / 60) >= CINE) { window.cineT = 0; return { cine: true, t: i / 60, stage: G.STAGES[G.stage].name }; }
     if (THINK && G.thoughtAt !== th0) return { thought: true, t: i / 60, stage: G.STAGES[G.stage].name, text: document.getElementById('thought').textContent };
     if (o.bot && p.controlEnabled) {
-      const foes = G.targets().filter((e) => !e.dead && e.root.visible && (!o.home || Math.hypot(e.pos.x - o.home[0], e.pos.z - o.home[1]) < 8)); let e = null, bd = 1e9;
+      let foes = G.targets().filter((e) => !e.dead && e.root.visible && (!o.home || Math.hypot(e.pos.x - o.home[0], e.pos.z - o.home[1]) < 8)); let e = null, bd = 1e9;
+      if (foes.some((x) => x.haul)) foes = foes.filter((x) => x.haul); // (the caravan: two hauling the boy off on a rope come first)
       for (const x of foes) { const d = p.dist(x); if (d < bd) { bd = d; e = x; } }
       if (e && bd > 20) { p.lock = null; G.cam.yaw = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z) + Math.PI; G.cam.manualT = 1e9; G.keys.KeyW = true; } // too far to lock: run at it
       else if (e) { p.lock = e; G.keys.KeyW = bd > 2.3; if (bd < 2.9 && f++ % 14 === 0) G.press(o.heavy && f % 3 === 0 ? 'h' : 'l'); } else { G.keys.KeyW = false; }
@@ -282,8 +283,11 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(30, { tap: true, until: dtxt('/yard hand/') }); await play(0.8); await shot('1h2-yard-hand'); await play(10, { tap: true, until: dtxt('/^I was/') }); await play(0.8); await shot('1h2b-i-was');
   await play(30, { tap: true, until: dtxt('/never made a sound/') }); await play(0.8); await shot('1h3-never-a-sound');
   await play(10, { until: dtxt('/Stay with him/') }); await play(0.9); await shot('1h4-stay-with-him');
+  await play(20, { until: "G.beat==='still'" }); await play(1.8); await shot('1h5-the-wind-stops'); await play(1.0); await shot('1h6-the-javelin');
   log('raiders', await play(60, { tap: true, god: true, until: "G.enemies.length>0&&G.cinematic" })); await play(1.6); await shot('1i-raiders'); // they were waiting at the caravan
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
+  log('the boy roped', await play(120, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.haul&&e.state!=='spawn'&&e.layer)" })); await play(2.5, { bot: true, god: true }); await shot('1i3-hauled-off');
+  log('cut loose', await play(120, { bot: true, god: true, heavy: true, until: "G.beat==='loose'||G.beat==='taken'" })); await shot('1i4-loose');
   log('they break', await play(300, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.state==='flee')||/back to the picket/.test(document.getElementById('obj').textContent)" })); await play(3.5); await shot('1j-they-break'); // and go back under the sand
   await play(60, { until: dtxt("/That's enough/") }); await play(1.0); await shot('1j1-thats-enough'); await play(20, { until: dtxt('/slow on my feet/') }); await play(1.0); await shot('1j1b-slow');
   log('the way back', await play(60, { tap: true, until: obj('/back to the picket/') })); await play(1.0); await shot('1j2-the-way-back');
@@ -316,6 +320,11 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(10, { until: "G.beat==='sees'" }); await play(0.3); await shot('1o-she-sees');
   await play(10, { until: "G.beat==='kneel'" }); await play(0.9); await shot('1o1-she-kneels'); await play(10, { until: "G.beat==='piece'" }); await play(1.0); await shot('1o2-the-piece');
   await play(10, { until: "G.beat==='look'" }); await play(1.6); await shot('1o3-she-looks-up');
+  await play(20, { until: "G.beat==='lit'" }); await play(1.6); await shot('1o4-it-lights');
+  await play(20, { until: "G.beat==='watch'" }); await play(1.5); await shot('1o6-the-rims'); await play(2.6); await shot('1o7-the-other-bank'); await play(2.4); await shot('1o8-from-high');
+  await play(20, { until: "G.beat==='turn'" }); await play(2.2); await shot('1o9-they-turn');
+  await play(20, { until: "G.beat==='wind'" }); await play(1.0); await shot('1o10-the-wind');
+  await play(20, { until: "G.beat==='empty'" }); await play(1.5); await shot('1o11-empty');
   log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
 }
 await stopAt('caravan');

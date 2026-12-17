@@ -41,6 +41,7 @@ const make = () => {
   }
   const m = new T.Mesh(geo, mat); m.castShadow = true; G.scene.add(m); return m;
 };
+export const javelinMesh = () => make(); // (a stage's own: one stuck in a wagon's side; its point is +z)
 const tmp = new T.Vector3(), tmp2 = new T.Vector3(), tmp3 = new T.Vector3(), look = new T.Vector3();
 
 // The velocity that carries a javelin from o to the point `up` above pos (led by `lead` of where vel will take it), at speed sp.
