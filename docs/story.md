@@ -1,6 +1,6 @@
 # The Unsung: story outline
 
-Working draft, Nov 2026. Original setting only (see `CLAUDE.md`). This is a direction to build from, not a final script.
+Working draft, Nov 2026. Original setting only (see `docs/bible.md`, hard rules). This is a direction to build from, not a final script.
 
 **How firm this is (owner, 3 Dec 2026).** Everything up to the sergeant turned to glass in the tracks north is thought out and solid. What comes after it here (the camp scene, excursion 2, the midpoint, Acts II and III, the epilogue, who dies after him and when, and above all how the hero ends it and how it ends) is initial ideas and pointers: open to debate, and a new idea does not need to be bent to fit it. The first night at the ruins is built and stands until the owner changes it.
 
