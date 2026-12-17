@@ -199,13 +199,13 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 
 ## Agents
 
-Three agents in `.claude/agents/`. Use them at these points, as the owner has asked (16 Dec 2026). Their reports go to Claude, not to the owner: relay what matters and say what you did about it.
+Three agents in `.claude/agents/`. Use them at these points, as the owner has asked (16 Dec 2026). Their reports go to Claude, not to the owner: relay what matters and say what you did about it. They run on Sonnet (`model: sonnet` in each file; owner, 16 Dec 2026: two reviews on the session's model spent a large share of his credits). Keep it that way, and bound what each is given.
 
 - **`director`**: before building, when the owner says a chapter or scene isn't working, or a new scene or mission is about to be built.
   - Give it the stage, the owner's notes in his words, and the latest shots.
   - It pitches one version and decides; Claude builds it. Its lines are drafts.
 - **`shot-reviewer`**: after the build and the stage's shots, before committing, on any change to a cutscene, camera, staging or HUD.
-  - Give it the stage, the shot files (desktop and, for cutscenes, an upright phone), and what each beat is meant to show.
+  - Give it the stage, what each beat is meant to show, and at most about 15 stills a call (desktop and, for cutscenes, an upright phone), or a few contact sheets; run it in batches for more. Opened all at once, the images are dropped and it judges nothing.
   - Fix what it flags, or say why not.
 - **`rules-reviewer`**: after building, before committing, on any change to `src/`.
   - Give it the files and functions changed (it can't run git) and what the change was for.
