@@ -8,7 +8,7 @@ import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), shots = join(root, 'test/shots');
-const phone = process.argv[2] === 'phone', ORDER = ['forecourt', 'halls', 'door', 'ascent', 'road', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tracks'], only = process.env.FROM ? ORDER.indexOf(process.env.FROM) : 0, at = (n) => only <= ORDER.indexOf(n); // FROM=raid starts at that stage
+const phone = process.argv[2] === 'phone', ORDER = ['forecourt', 'halls', 'door', 'ascent', 'road', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tents', 'tracks'], only = process.env.FROM ? ORDER.indexOf(process.env.FROM) : 0, at = (n) => only <= ORDER.indexOf(n); // FROM=raid starts at that stage
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 const server = http.createServer(async (q, s) => {
   try { const f = join(dist, q.url === '/' ? 'index.html' : q.url.split('?')[0]), d = await readFile(f); s.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); s.end(d); }
@@ -50,7 +50,7 @@ const play0 = (sec, o = {}) => page.evaluate(async ({ sec, o, THINK, CINE }) => 
     if (THINK && G.thoughtAt !== th0) return { thought: true, t: i / 60, stage: G.STAGES[G.stage].name, text: document.getElementById('thought').textContent };
     if (o.bot && p.controlEnabled) {
       let foes = G.targets().filter((e) => !e.dead && e.root.visible && (!o.home || Math.hypot(e.pos.x - o.home[0], e.pos.z - o.home[1]) < 8)); let e = null, bd = 1e9;
-      if (foes.some((x) => x.haul)) foes = foes.filter((x) => x.haul); // (the caravan: two hauling the boy off on a rope come first)
+      if (foes.some((x) => !x.hold)) foes = foes.filter((x) => !x.hold); // (the ones in the fight first: one held back for a scene, up on the rocks or at a tent's mouth, after)
       for (const x of foes) { const d = p.dist(x); if (d < bd) { bd = d; e = x; } }
       if (e && bd > 20) { p.lock = null; G.cam.yaw = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z) + Math.PI; G.cam.manualT = 1e9; G.keys.KeyW = true; } // too far to lock: run at it
       else if (e) { p.lock = e; G.keys.KeyW = bd > 2.3; if (bd < 2.9 && f++ % 14 === 0) G.press(o.heavy && f % 3 === 0 ? 'h' : 'l'); } else { G.keys.KeyW = false; }
@@ -73,7 +73,7 @@ const stopAt = async (...names) => { if (names.includes(process.env.TO)) await f
 const stageIs = (n) => `G.STAGES[G.stage].name==='${n}'`;
 const log = (label, r) => console.log(label.padEnd(18), JSON.stringify(r));
 
-await page.evaluate(([from, real]) => { G.manual = true; /* the game's own frame loop stops stepping: only play() advances it, so nothing happens during a screenshot */ G.auto = !real; if (from) { document.getElementById('title').style.display = 'none'; document.getElementById('hud').style.visibility = 'visible'; G.running = true; G.player.setVisible(true); G.runFrom(from); } else G.begin(); }, [only, ['halls', 'door', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tracks'].includes(ORDER[only]) || !!process.env.REAL]); // REAL=1: real timing whatever the stage (to look at a cutscene the bot normally skips through)
+await page.evaluate(([from, real]) => { G.manual = true; /* the game's own frame loop stops stepping: only play() advances it, so nothing happens during a screenshot */ G.auto = !real; if (from) { document.getElementById('title').style.display = 'none'; document.getElementById('hud').style.visibility = 'visible'; G.running = true; G.player.setVisible(true); G.runFrom(from); } else G.begin(); }, [only, ['halls', 'door', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tents', 'tracks'].includes(ORDER[only]) || !!process.env.REAL]); // REAL=1: real timing whatever the stage (to look at a cutscene the bot normally skips through)
 if (!only) {
   await play(0.3); await page.evaluate(() => { G.auto = false; }); // past the opening cards, then real timing through the prologue so the shots catch it
   await play(40, { tap: true, until: "G.enemies.length>=3" }); await play(1.2); await page.waitForTimeout(1300); await shot('0000a-a-fight-going-on'); /* the fade is a CSS transition, on the real clock */ await play(10, { until: "G.hitstop>0" }); await shot('0000a2-first-blow'); // after the cards: a fight already going on inside the gate
@@ -186,8 +186,8 @@ const D = {
   side: "{const H=G.enemies[0]; p.lock=H; const j=G.missiles.find(m=>!m.spent&&m.at===p), w=(j&&Math.hypot(j.pos.x-p.pos.x,j.pos.z-p.pos.z)<7)||(H.state==='wind'&&H.st>0.5&&H.mv.throw); if(w&&p.state==='loco'){G.keys.KeyA=true;G.press('d');} else if(p.state!=='roll')G.keys.KeyA=false;}",
   parry: "{const H=G.enemies[0]; p.lock=H; const j=G.missiles.find(m=>!m.spent&&m.at===p); if(j){const d=Math.hypot(j.pos.x-p.pos.x,j.pos.z-p.pos.z),s=Math.hypot(j.vel.x,j.vel.z); G.keys.KeyL=d/s<0.13;} else G.keys.KeyL=false; if(window.PAR&&p.state==='loco'&&G.stuck.some(s=>Math.hypot(s.at.x-p.pos.x,s.at.z-p.pos.z)<2))G.press('t');}",
   leap: "{const H=G.enemies[0]; p.lock=null; G.cam.yaw=Math.atan2(H.pos.x-p.pos.x,H.pos.z-p.pos.z)+Math.PI; G.cam.manualT=1e9; const near=p.dist(H)<2.6; G.keys.KeyW=!near; G.keys.KeyS=near; if(p.runT>0.6&&p.dist(H)<4.8)G.press('l');}",
-  rip: "{const C=G.corin; p.lock=C; G.keys.KeyL=(C.state==='wind'&&C.st>0.44)||(C.state==='strike'&&C.st<0.2); if(p.state==='parry')G.press('l'); G.keys.KeyW=p.dist(C)>2.8&&!G.keys.KeyL;}",
-  roll: "{const C=G.corin; p.lock=C; G.cam.yaw=Math.atan2(C.pos.x-p.pos.x,C.pos.z-p.pos.z)+Math.PI; G.cam.manualT=1e9; const d=p.dist(C); if(p.state==='loco'){G.keys.KeyW=d>3.4; if(d<3.6&&f++%40===0){G.keys.KeyW=true;G.press('d');}} if(p.state==='roll'&&p.aT>0.3)G.press('l');}",
+  rip: "{const C=G.allies.find(a=>a.mode==='attack')||G.corin; p.lock=C; G.keys.KeyL=(C.state==='wind'&&C.st>0.44)||(C.state==='strike'&&C.st<0.2); if(p.state==='parry')G.press('l'); G.keys.KeyW=p.dist(C)>2.8&&!G.keys.KeyL;}",
+  roll: "{const C=G.allies.find(a=>a.mode==='guard')||G.corin; p.lock=C; G.cam.yaw=Math.atan2(C.pos.x-p.pos.x,C.pos.z-p.pos.z)+Math.PI; G.cam.manualT=1e9; const d=p.dist(C); if(p.state==='loco'){G.keys.KeyW=d>3.4; if(d<3.6&&f++%40===0){G.keys.KeyW=true;G.press('d');}} if(p.state==='roll'&&p.aT>0.3)G.press('l');}",
   bash: "{const B=G.enemies.find(e=>e.title==='BRANN'); p.lock=B; G.keys.KeyW=p.dist(B)>2.2; if(p.state==='loco'&&p.dist(B)<2.6&&f++%30===0)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l1'&&p.aT>0.24)G.press('h');}",
   lift: "{const H=G.enemies.find(e=>e.title==='HALE'); p.lock=H; G.keys.KeyW=p.dist(H)>2.2; if(p.state==='loco'&&p.dist(H)<2.6&&f++%30===0)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l1'&&p.aT>0.24)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l2'&&p.aT>0.24)G.press('h');}",
   wave: "{if(p.state==='loco'&&!G.keys.KeyK){G.keys.KeyK=true;G.press('h');} if(p.state==='wind'&&p.charge>=1)G.keys.KeyK=false; if(p.state==='atk')G.keys.KeyK=false;}",
@@ -281,16 +281,19 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   for (const [k, pts] of [[1, [[8.6, 7.5], [8.3, 10.4]]], [2, [[8.9, 13.4]]], [3, [[5.6, 18.6], [2.6, 21.5], [3.0, 27]]]]) { await walkW(pts, obj(`/${k}\\/3/`)); log(`found ${k}`, await play(20, { until: obj(`/\\(${k}\\/3/`) })); if (k === 2) { await play(10, { until: "G.cinematic" }); await play(1.2); await shot('1g-casks'); await play(2.2); await shot('1g2-he-looks'); await play(8, { until: "!G.cinematic" }); } }
   log('under the wagon', await walkW([[3.0, 27], [2.6, 21.5], [6.4, 19.2], [9.9, 15.0]], "G.cinematic")); await play(40, { until: dtxt('/nothing left/') }); await play(0.8); await shot('1h-under-the-wagon');
   await play(30, { tap: true, until: dtxt('/yard hand/') }); await play(0.8); await shot('1h2-yard-hand'); await play(10, { tap: true, until: dtxt('/^I was/') }); await play(0.8); await shot('1h2b-i-was');
-  await play(30, { until: "G.beat==='witness'" }); await play(5); await shot('1h3-one-i-knew'); await play(20, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');
-  await play(10, { until: "G.beat==='thrower'" }); await play(0.8); await shot('1h6-who-threw-it'); await play(10, { until: "G.beat==='walk'" }); await play(2); await shot('1i-they-walk-in'); await play(2.4); await shot('1i1-both-ends');
-  log('raiders', await play(20, { until: "G.player.controlEnabled" })); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
-  log('they break', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='kneels'" })); await play(1.8); await shot('1j-the-boy');
+  await play(30, { until: "G.beat==='witness'" }); await play(1.0); await shot('1h3-stay-with-him'); // (owner, 17 Dec 2026: no javelin yet; the raiders come, with rope)
+  await play(20, { until: "G.beat==='walk'" }); await play(2); await shot('1i-they-walk-in'); await play(2.4); await shot('1i1-both-ends');
+  await play(20, { until: "G.beat==='rope'" }); await play(1.4); await shot('1i1b-rope');
+  log('raiders', await play(30, { until: "G.player.controlEnabled" })); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
+  log('they break', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='quiet'" })); await play(3.2); await shot('1i3-get-you-up');
+  await play(30, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');
+  await play(10, { until: "G.beat==='thrower'" }); await play(0.8); await shot('1h6-who-threw-it');
+  await play(20, { until: "G.beat==='kneels'" }); await play(1.8); await shot('1j-the-boy');
+  await play(20, { until: "G.beat==='red'" }); await play(1.2); await shot('1j0-the-one-in-red');
   await play(20, { until: "G.beat==='runs'" }); await play(1.6); await shot('1j1-after-him'); await play(20, { until: "G.beat==='roped'" }); await play(1.0); await shot('1j2-roped');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.6); await shot('1j3-hauled-off');
-  log('cut loose', await play(60, { bot: true, god: true, heavy: true, until: "G.beat==='loose'||G.beat==='taken'" })); await shot('1j4-loose');
-  if (await page.evaluate(() => G.beat === 'taken')) errors.push('the bot did not reach the boy in time');
-  log('the thrower', await play(120, { bot: true, god: true, heavy: true, until: "G.beat==='cloth'" })); await play(3.4); await shot('1j5-the-canvas');
-  log('the way back', await play(30, { until: "G.beat==='home'" })); await play(1.4); await shot('1j6-the-way-back');
+  log('he is gone', await play(90, { bot: true, god: true, heavy: true, until: "!G.allies.some(a=>a.type.name==='CORIN')" })); await shot('1j4-gone');
+  log('the mouth', await play(120, { bot: true, god: true, heavy: true, until: "!G.enemies.some(e=>!e.dead&&!e.hold)" })); await play(1.0); await shot('1j5-the-mouth');
   const one = "G.beat==='one'";
   await walkW([[3.0, -4], [1.4, -8], [-0.5, -12]], one);
   await play(1.8); await shot('1k-one-of-them'); // a pale figure, a long way off up on the rocks
@@ -311,50 +314,67 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(1.9); await shot('1n2-they-jump'); await play(0.5); await shot('1n3-they-land');
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1n4-fight');
   if (await page.evaluate(() => G.enemies.some((e) => !e.dead && e.vault))) errors.push('a Veiled never came down off the bank');
-  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(10, { until: "G.beat==='after'" }); await play(2.2); await shot('1n5-after'); await play(10, { until: "G.beat==='done'" }); await play(3); await shot('1n6-its-done'); await play(10, { until: "G.beat==='sure'" }); await play(2.5); await shot('1n7-making-sure'); await play(10, { until: "G.beat==='sees'" }); await play(0.3); await shot('1o-she-sees');
+  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(10, { until: "G.beat==='after'" }); await play(2.2); await shot('1n5-after'); await play(10, { until: "G.beat==='sure'" }); await play(2.5); await shot('1n7-making-sure'); await play(10, { until: "G.beat==='sees'" }); await play(0.3); await shot('1o-she-sees');
   await play(10, { until: "G.beat==='kneel'" }); await play(0.9); await shot('1o1-she-kneels'); await play(10, { until: "G.beat==='piece'" }); await play(1.0); await shot('1o2-the-piece');
   await play(10, { until: "G.beat==='look'" }); await play(1.6); await shot('1o3-she-looks-up');
   await play(20, { until: "G.beat==='lit'" }); await play(1.6); await shot('1o4-it-lights');
   await play(20, { until: "G.beat==='watch'" }); await play(1.5); await shot('1o6-the-rims'); await play(2.6); await shot('1o7-the-other-bank'); await play(2.4); await shot('1o8-from-high');
-  await play(20, { until: "G.beat==='turn'" }); await play(2.2); await shot('1o9-they-turn');
-  await play(20, { until: "G.beat==='wind'" }); await play(1.0); await shot('1o10-the-wind');
-  await play(20, { until: "G.beat==='empty'" }); await play(1.5); await shot('1o11-empty');
-  await play(20, { until: "G.beat==='leave'" }); await play(3.6); await shot('1o12-they-go'); await play(20, { until: "G.beat==='bend-again'" }); await play(6); await shot('1o13-the-bend-again');
-  log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
+  await play(20, { until: "G.beat==='lip'" }); await play(1.6); await shot('1o9-the-lip');
+  await play(20, { until: "G.beat==='more'" }); await play(2.0); await shot('1o10-more'); await play(3.0); await shot('1o10b-more');
+  await play(20, { until: "G.beat==='fork'" }); await play(2.4); await shot('1o11-the-drag'); await play(3.0); await shot('1o11b-he-looks');
+  await play(20, { until: "G.beat==='held'" }); await play(1.4); await shot('1o12-held'); await play(4.0); await shot('1o12b-we-go-now');
+  await play(30, { until: "G.beat==='away'" }); await play(2.0); await shot('1o13-away');
+  await play(30, { until: "G.beat==='picket'" }); await play(3.6); await page.waitForTimeout(2400); await shot('1o14-the-sergeant-waits'); await play(30, { until: "G.beat==='counts'" }); await play(2.0); await shot('1o15-he-counts');
+  await play(30, { until: "G.beat==='five'" }); await play(2.0); await shot('1o16-the-fifth');
+  log('to the tents', await play(60, { tap: true, until: stageIs('tents') }));
 }
 await stopAt('caravan');
+// The black tents: the fire at the picket and the drill there (Hale and Brann), then the clan's camp at the mouth of the wash before light.
+const walkT = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-60 + x, 330 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-60 + x}),G.player.pos.z-(${330 + z}))<1.3` }); if (await page.evaluate(until)) break; } return r; };
+if (at('tents')) {
+  await play(60, { until: "G.beat==='fire'" }); await play(1.0); await page.waitForTimeout(1500); await shot('1p0-the-fire'); // finishing telling the sergeant
+  await play(30, { tap: true, until: dtxt('/right through/') }); await play(0.8); await shot('1p1-wren');
+  await play(30, { tap: true, until: dtxt('/Break it, Wren/') }); await play(0.8); await shot('1p2-break-it');
+  await play(30, { tap: true, until: "G.beat==='log'" }); await play(2.0); await shot('1p3-the-empty-log');
+  await play(30, { tap: true, until: dtxt('/For Corin/') }); await play(0.8); await shot('1p4-for-corin');
+  await play(30, { tap: true, until: dtxt('/Not on his own/') }); await play(0.8); await shot('1p5-not-on-his-own');
+  await play(30, { tap: true, until: dtxt('/my orders/') }); await play(0.8); await shot('1p6-my-orders');
+  await play(30, { tap: true, until: dtxt('/Help us/') }); await play(0.8); await shot('1p7-help-us');
+  // the drill at the last of the light (the bot does each move): Hale's cut turned, round Brann's shield; then the two of them as a crowd
+  log('the drill', await play(60, { tap: true, until: "G.player.controlEnabled&&G.allies.length>1" })); await play(0.5); await page.waitForTimeout(1200); await shot('1p8-drill');
+  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(1.0); await shot('1p9-he-turns-it');
+  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" });
+  log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
+  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic&&G.enemies.length>1" }); await shot('1q0-both');
+  log('bash', await play(60, { act: D.bash, until: "G.cinematic" })); await play(1.0); await shot('1q1-legs');
+  await play(30, { tap: true, until: "G.player.controlEnabled" });
+  log('lifted', await play(60, { act: D.lift, until: "G.enemies.some(e=>e.state==='air')" })); await play(0.2); await shot('1q2-lifted');
+  log('lift', await play(30, { act: D.lift, until: "G.cinematic" })); await play(1.0); await shot('1q3-volunteered');
+  await play(30, { tap: true, until: "G.player.controlEnabled" });
+  log('full blow', await play(60, { act: D.wave, until: "G.cinematic" }));
+  await play(30, { tap: true, until: "G.beat==='light'" }); await play(1.4); await shot('1q4-corin-should-have');
+  log('the mouth of the wash', await play(90, { tap: true, until: "G.level.site==='tents'" })); await play(2.6); await page.waitForTimeout(1500); await shot('1q5-the-rim');
+  await play(20, { until: "G.beat==='stake'" }); await play(1.2); await shot('1q6-the-stake');
+  await play(30, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('1q7-going-down');
+  log('the sleeper', await walkT([[0.3, -20], [1.3, -15], [1.6, -10], [3.6, -6.2], [5.0, -4.6]], "G.cinematic")); await play(20, { until: "G.beat==='sleeper'" }); await play(2.4); await shot('1q8-the-sleeper');
+  await play(20, { until: "G.beat==='wake'" }); await play(0.2); await shot('1q9-they-wake');
+  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1r0-fight');
+  log('the clan', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='chief'" })); await play(2); await shot('1r1-the-chief');
+  log('he yields', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='yield'" })); await play(2.4); await shot('1r2-he-yields');
+  await play(30, { until: dtxt('/came back/') }); await play(0.8); await shot('1r3-you-came-back');
+  await play(30, { tap: true, until: dtxt('/I can run/') }); await play(0.8); await shot('1r4-i-can-run');
+  await play(30, { tap: true, until: dtxt('/bought our salt/') }); await play(0.8); await shot('1r5-the-elder');
+  await play(30, { tap: true, until: dtxt('/walked north/') }); await play(0.8); await shot('1r6-walked-north');
+  await play(30, { tap: true, until: dtxt('/gone to glass/') }); await play(0.8); await shot('1r7-glass');
+  await play(30, { tap: true, until: dtxt('/front of the child/') }); await play(0.8); await shot('1r8-not-in-front');
+  await play(30, { tap: true, until: "G.beat==='climb'" }); await play(4.0); await shot('1r9-the-climb'); await play(4.2); await shot('1s0-he-looks-back');
+  log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
+}
+await stopAt('tents');
 // The hollow (the tracks north): the picket at night, the drivers turned to glass, the door, the Veiled, and the sergeant.
 const walkH = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [300 + x, 200 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${300 + x}),G.player.pos.z-(${200 + z}))<1.3` }); if (await page.evaluate(until)) break; } return r; };
 if (at('tracks')) {
-  await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('2a0-the-fire'); // the night they came in: the fire, and what they make of the caravan
-  log('to the fire', await walk([[3.4, -35.0], [4.4, -37.6]], "G.cinematic")); await play(30, { until: "G.talking" }); await play(0.8); await shot('2a1-at-the-fire');
-  await play(30, { tap: true, until: dtxt('/lift it/') }); await play(0.8); await shot('2a2-the-cup');
-  await play(30, { tap: true, until: dtxt('/Who/') }); await play(0.8); await shot('2a4-who');
-  await play(30, { tap: true, until: dtxt('/who got up/') }); await play(0.8); await shot('2a5-got-up');
-  await play(30, { tap: true, until: dtxt('/right through/') }); await play(0.8); await shot('2a6-wren');
-  await play(30, { tap: true, until: dtxt('/seen it before/') }); await play(0.8); await shot('2a7-seen-it');
-  await play(30, { tap: true, until: dtxt('/Break it, Wren/') }); await play(0.8); await shot('2a8-break-it');
-  await play(60, { tap: true, until: "G.beadOut" }); await play(3.2); await shot('2a14-the-bead-dark');
-  await play(60, { tap: true, until: dtxt('/been to bed/') }); await play(1.0); await page.waitForTimeout(2500); await shot('2a-night');
-  await play(30, { tap: true, until: dtxt('/what you told me/') }); await play(0.8); await shot('2b-told');
-  await play(30, { tap: true, until: dtxt('/my orders/') }); await play(0.8); await shot('2b2-my-orders');
-  // the drill at first light, as they arm (the bot does each move): the shield bash on Brann, the rising cut on Hale, the full blow on both
-  log('the drill', await play(60, { tap: true, until: "G.player.controlEnabled&&G.enemies.length>1" })); await play(0.5); await page.waitForTimeout(1200); await shot('2a9-drill');
-  // first the boy's sword (riposte, rolling cut: owner, 7 Dec 2026, moved here from the caravan's opening)
-  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(1.0); await shot('2a9b-he-turns-it');
-  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" });
-  log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
-  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" }); await shot('2a9c-you-too');
-  log('bash', await play(60, { act: D.bash, until: "G.cinematic" }));
-  await play(1.0); await shot('2a10-corins-go');
-  await play(30, { tap: true, until: "G.player.controlEnabled" });
-  log('lifted', await play(60, { act: D.lift, until: "G.enemies.some(e=>e.state==='air')" })); await play(0.2); await shot('2a11-lifted');
-  log('lift', await play(30, { act: D.lift, until: "G.cinematic" }));
-  await play(1.0); await shot('2a12-grow');
-  await play(30, { tap: true, until: "G.player.controlEnabled" });
-  log('full blow', await play(60, { act: D.wave, until: "G.cinematic" }));
-  await play(30, { tap: true, until: dtxt('/asked/') }); await play(0.3); await shot('2a13-asked');
-  log('the deep desert', await play(90, { tap: true, until: "G.level.site==='hollow'" })); await play(2.6); await page.waitForTimeout(1500); await shot('2c-the-tracks');
+  log('the tracks', await play(90, { tap: true, until: "G.level.site==='hollow'" })); await play(2.6); await page.waitForTimeout(1500); await shot('2c-the-tracks'); // (the fire and the drill are the black tents' now)
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('2c2-sets-out');
   log('the crest', await walkH([[-7.7, -82.2], [-13.4, -76.7], [-16.0, -70.2], [-16.4, -65.3], [-15.6, -60.3], [-14.0, -55.6], [-11.7, -51.2], [-9.0, -47.0], [-4.5, -41.6], [-2.5, -39.4]], "G.cinematic")); await play(20, { until: "G.cinematic" }); await play(1.8); await shot('2d-the-first'); // (the way in winds: west, north round a dune, then north-east up to the crest)
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5);

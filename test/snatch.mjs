@@ -1,8 +1,7 @@
-// Stills of the lost caravan's bend (the `caravan` stage in mission.js), at real timing: the drover talking and killed, who threw it,
-// the raiders walking in from both ends, the boy going after the thrower and roped, the haul, the canvas, and the walk back.
+// Stills of the lost caravan's bend (the `caravan` stage in mission.js), at real timing: the drover, the raiders walking in from both
+// ends with their rope, the fight, the quiet after it and the javelin, who threw it, the boy running south and roped, and the chase.
 //   npm run build && node test/snatch.mjs     (writes test/shots/snatch-*.png; W=390 H=780 for a phone held upright, snatchp-*)
-//   LVL=1 starts at the raiders closing, LVL=2 as the boy is taken (a retry's starts). LOSE=1 lets them take him, and fails unless it
-//   starts again as he runs. The fights are ended for him.
+//   LVL=1 starts at the raiders closing, LVL=2 as the boy runs (a retry's starts). The fights are ended for him.
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -42,19 +41,18 @@ if (!lvl) { // on to the drover: past the opening, and put down by each thing th
   await play(90, { until: beat('road') }); await play(20, { until: 'G.player.controlEnabled' }); await tp(6.5, 3); await play(1); await play(10, { until: 'G.player.controlEnabled' });
   for (const [x, z] of [[8.3, 10.4], [5.2, 13.2], [2.6, 25]]) { await tp(x, z); await play(1); await play(20, { until: 'G.player.controlEnabled' }); await play(3); }
   need('no drover', await play(60, { until: "/under the wagon/.test(document.getElementById('obj').textContent)" })); await play(1); await tp(9.4, 14.5);
-  await at('witness', [1, 5, 5.5], 60); await at('throw', [0.3, 0.2], 20); await at('hit', [0.03, 0.15, 0.5, 1.6], 5); await at('thrower', [0.15, 1.2, 1.2], 10);
+  await at('witness', [1], 60);
 }
 if (lvl < 2) {
-  await at('walk', [0.9, 1.8, 1.0, 1.4, 1.5], 30); await at('bend', [1.5, 4], 20); await at('kneels', [1.6, 1.9], 120, { kill: true });
+  await at('walk', [0.9, 1.8, 1.0, 1.4], 30); await at('rope', [0.5, 1.2], 10); await at('bend', [1.5, 4], 20);
+  await at('quiet', [0.4, 1.8, 3.0, 4.0, 4.5], 150, { kill: true }); await at('throw', [0.3, 0.2], 30); await at('hit', [0.03, 0.15, 0.5, 1.6], 5); await at('thrower', [0.15, 1.2, 1.2], 10);
+  await at('kneels', [1.0, 1.9], 20); await at('red', [0.4, 1.6, 1.4], 10);
 }
-await at('runs', [0.4, 0.7, 0.6, 0.6, 0.5], 20); await at('roped', [0.15, 0.4, 0.8], 10); await at('haul', [0.6, 2.5, 4], 10);
-if (process.env.LOSE) { need('the boy was never taken', await play(40, { until: beat('taken') })); await play(0.8); await shot('taken'); need('it did not start again as he runs', await play(20, { until: beat('runs') })); }
-else {
-  const red = await page.evaluate(() => G.enemies.filter((e) => e.kind === 'skirmisher' && !e.dead).length); need('the thrower is not there', red === 1);
-  await page.evaluate(() => { for (const e of G.enemies) if (e.haul) e.takeHit({ dmg: 20, poise: 1, stop: 0 }, G.player, 20); }); await at('loose', [0.6, 1.5], 10);
-  await at('cloth', [2.4, 2.5, 3.5], 60, { kill: true }); await at('home', [1.4], 20); await play(4, { go: [5, 0], sp: 2.2 }); await shot('walking'); await play(3, { go: [3, -6], sp: 2.2 }); await shot('walking');
+await at('runs', [0.4, 0.7, 0.6, 0.6, 0.5], 20); await at('roped', [0.15, 0.4, 0.8], 10); await at('haul', [0.6, 2.0, 3.0], 10);
+{ const red = await page.evaluate(() => G.enemies.filter((e) => e.kind === 'skirmisher' && !e.dead).length); need('the thrower is not there', red === 1);
+  need('the boy was never taken off', await play(40, { until: "!G.allies.some((a) => a.type.name === 'CORIN')" })); await shot('gone');
+  need('the three at the mouth were never down', await play(30, { kill: true, until: "!G.enemies.some((e) => !e.dead && !e.hold)" })); await play(0.5); await shot('after-them');
   console.log('with him:', JSON.stringify(await page.evaluate(() => G.allies.map((a) => [a.type.name, +a.dist(G.player).toFixed(1)]))));
-  const one = await page.evaluate(() => { const e = G.enemies.find((e) => e.kind === 'lone'); return e && [e.pos.x + 330, e.pos.z + 120, e.yoff, e.dist(G.player)].map((v) => +v.toFixed(1)); }); console.log('the one on the rocks', JSON.stringify(one));
   await at('one', [1, 2], 40, { go: [0, -14], sp: 2.4 }); await play(20, { until: "/Stay back/.test(G.ui._full||'')" }); await play(0.8); await shot('stay-back');
   await at('duel', [0.5], 10); need('he never jumped', await play(20, { go: [-4.5, -20], until: "G.enemies.some(e=>e.kind==='lone'&&!e.hold)" })); for (const t of [0.5, 0.45, 0.35, 0.5]) { await play(t); await shot('he-jumps'); }
 }

@@ -42,4 +42,7 @@ if (!ONLY || ONLY === 'wash') for (const at of [[0, -50], [-6.5, -14], [12, 17],
 // The hollow (the tracks north): from round the door and up the tracks.
 const HS = [[-9, -8], [10, 0], [0, -14], [-6, 9], [-11.7, -51.2], [-15.6, -71]].map(([x, z]) => [300 + x, 200 + z]);
 if (!ONLY || ONLY === 'hollow') for (const at of [[-15.6, -60.3], [-2.5, -39.4], [0, -25], [0, 2.9], [-8, 4]]) bad = bad.concat(await run(`hollow, captain at ${at}`, { site: 'hollow', player: [300, 140, 0], corin: null }, [300 + at[0], 200 + at[1]], [['veiled', HS], ['raider', HS], ['brute', HS]], 60));
+// The black tents: from the tents' mouths and about the bowl, to him anywhere in the bowl or up the gully.
+const TS = [[-6.6, 9.4], [-3.4, 13.2], [3.6, 13.4], [7.2, 9.2], [0, 4], [8.4, -1.4], [-8.4, -1]].map(([x, z]) => [-60 + x, 330 + z]);
+if (!ONLY || ONLY === 'tents') for (const at of [[0.6, -8], [4.4, -1], [0, 6], [-7, 2], [1.2, -18]]) bad = bad.concat(await run(`tents, captain at ${at}`, { site: 'tents', player: [-60, 290, 0], corin: null }, [-60 + at[0], 330 + at[1]], [['raider', TS], ['chief', TS]], 60));
 console.log(bad.length ? bad.join('\n') : 'every spawn reaches the captain'); await browser.close(); server.close(); process.exit(bad.length ? 1 : 0);

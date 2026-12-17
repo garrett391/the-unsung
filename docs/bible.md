@@ -30,7 +30,7 @@ The game's design rules as they stand now: story, telling, picture, sound, HUD, 
   - Prologue: forecourt, halls, the Glass Door, the walk back up (`ascent`).
   - The road (cards).
   - The years between: the waystation, the muster.
-  - The Western Watch: the patrol, the beacon, the picket, the first lesson, the lost caravan, the tracks north.
+  - The Western Watch: the patrol, the beacon, the picket, the first lesson, the lost caravan, the black tents, the tracks north.
   - The first night at the ruins (the proof of concept) is out of the campaign. Its code is kept for Book Two to draw on.
 
 ## 2. Hard rules
@@ -209,7 +209,8 @@ Dialogue scenes, glances and cards stay full-frame.
 | **Brann** | Fair, ruddy, red hair and moustache, kettle hat, mustard scarf | At the hero's shoulder from the riverbed on | Dies close to him in Act II |
 | **Wren** | A woman, medium brown, the line's helm with her hair under the brim, a long black braid, a climbing rope, no shield | Climbs the beacon; finds the piece of glass | Survives; teaches in the epilogue |
 | **The clerk** | Robe, mantle, felt cap, grey beard | "...Poor devil." | |
-| **Raiders** | Dark head-wraps, leather, bare forearms, rust cloth; throwers in red wraps with a case of javelins | Clans who bring the Witches strangers so they keep their own. They run when a fight turns: a raider has one life and someone to go home to | |
+| **Raiders** | Dark head-wraps, leather, bare forearms, rust cloth; throwers in red wraps with a case of javelins; the takers carry pale rope, coiled across the chest or as a noose in hand | Clans who bring the Witches strangers so they keep their own. They run when a fight turns: a raider has one life and someone to go home to | |
+| **The clan's elder** (the black tents) | Black head-cloth and robe, a grey beard, a brown mantle; a child at his side | Tells a little: what is owed, and where the drivers went. Won't speak of the Veiled "in front of the child" | |
 | **The Veiled** | Pale robe and mantle, a veil from under the eyes, painted eyes, glass up the sword arm a tier a life | People who chose more time. Silent, fearless; they get up once for each life in the blade | |
 | **Not yet built** | | The Glassblower (a trickster who never lies and never tells the whole truth), the Witches of the dunes, Vessa (a proof-of-concept holdover; the story need not keep her), the sand-caller | |
 
@@ -223,6 +224,7 @@ Dialogue scenes, glances and cards stay full-frame.
 | The waystation | `way` | Late afternoon to dusk, the gatehouse dark against a low sun, each corner somebody's |
 | The frontier and the well picket | `front` | Open ground with real height, not a walled box. The picket is a lived-in forward post for a dozen men |
 | The wash | `wash` | Gravel and wind, the caravan's bend, the narrows between rock banks |
+| The black tents | `tents` | Before light: a bowl among rocks at the wash's mouth, a gully down into it, low tents of black goat hair round a fire, the caravan's oxen, a stake by the guard's fire |
 | The hollow | `hollow` | A bowl in the dunes, the drivers turned to glass, a door of glass with no wall |
 
 ## 9. Working with the owner

@@ -92,6 +92,12 @@ export const LOOKS = {
     skin: 0x8a5a3c, hair: 0x1a1614, robe: 1, mantle: 0xc4baa4, sash: 0x2c2640, blade: 1.12, pads: 0.5, edge: 'glass' }, // (owner, 21 Nov 2026) their blades are glass: the first hint of whose they are
   // Corin a season after the beacon (the excursions): the same jack, hat and neckcloth, and now a short sword and a buckler
   lad: { ...WAYGUARD, armor: 0x2a3560, under: 0x26305a, scarf: 0xb0283c, beard: undefined, hair: 0x6a4a2a, skin: 0xc99872, shield: 1, blade: 0.8 },
+  // The black tents (Act I, chapter `tents`): the clan's own, who don't fight, in black goat hair like their tents. The old man of
+  // the clan (a black head-cloth, a grey beard, a brown mantle), a woman of the clan (a black robe and head-cloth, a madder sash; the
+  // stage gives two more their own faces), and a child, drawn small. None of them is seen again.
+  elder: { ...PLAIN, armor: 0x2e2824, trim: 0x6a5a40, under: 0x3a322a, helm: 'none', cloth: 0x2b2624, robe: 1, mantle: 0x5a4636, sash: 0x6a2c22, beard: 0x9a9690, hair: 0x8a8680, skin: 0x7a4a2e, weapon: 'none', pads: 0.4 },
+  clanwoman: { ...PLAIN, armor: 0x2a2220, trim: 0x6a2c22, under: 0x3a2e28, helm: 'none', cloth: 0x1e1a18, robe: 1, fem: 1, sash: 0x6a2c22, hair: 0x141010, skin: 0x8a5a3c, weapon: 'none', pads: 0.4 },
+  clanchild: { ...PLAIN, armor: 0x5a4636, trim: 0x6a2c22, under: 0x6a5a44, helm: 'none', robe: 1, hair: 0x1a1412, skin: 0x9a6440, weapon: 'none', pads: 0.4 },
   carter: { ...PLAIN, armor: 0x6f7446, under: 0xa89878, helm: 'none', hat: 0x6a5a3a, hair: 0x5a4028, skin: 0xb9855f, sash: 0x7a4a2a, weapon: 'none', pads: 0.45 }, // the restored forecourt's carter: not the drover (he recurs)
   keeper: { ...PLAIN, armor: 0x4f6a78, under: 0xa8a08a, helm: 'none', hair: 0x1e1a16, skin: 0xb07a52, sash: 0x3a2a20, scarf: 0xc9b98a, weapon: 'none', pads: 0.45 }, // the waystation's stable keeper, taken hostage in the raid: bare-headed, young, no beard, slate blue (owner, 5 Dec 2026: he read as the drover, who has the head-cloth and beard)
   scribe: { ...PLAIN, armor: 0x6a3a34, trim: 0x8a7a5c, under: 0x4a2a26, helm: 'none', hair: 0x2e2620, skin: 0xc99872, weapon: 'none', pads: 0.4, robe: 1, strap: 1 }, // the forecourt's clerk: not the muster's

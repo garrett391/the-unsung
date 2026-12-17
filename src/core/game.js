@@ -10,5 +10,11 @@ export const G = {
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); },
   emit(kind, data) { for (const fn of [...this.listeners]) fn(kind, data || {}); },
   // Everything the player's sword and lock-on can reach.
-  targets() { return this.spar && this.corin ? [this.corin, ...this.enemies] : this.enemies; },
+  // Under a spar, the partner too: Corin, or any soldier sparring with him (Hale and Brann at the fire, in 'attack' or 'guard').
+  targets() {
+    if (!this.spar) return this.enemies;
+    const s = this.corin && this.corin.root.visible ? [this.corin] : [];
+    for (const a of this.allies) if (a.root.visible && (a.mode === 'attack' || a.mode === 'guard')) s.push(a);
+    return s.length ? [...s, ...this.enemies] : this.enemies;
+  },
 };

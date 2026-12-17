@@ -26,7 +26,7 @@ function alive(o, { k = 1, seed = 0 }, talk) {
 // lays one over standing or walking; a change of kind crossfades. Kinds: crank (a windlass handle at shoulder height, the other
 // hand on the post), lift (bend and gather an armful up off the ground, once), carry (an armful held against the chest), toss
 // (heave it forward and let go, once), reach (lean over a table and set things straight, over and over), press (kneeling, both hands on a wound: see below), shake (kneeling, shoving at someone who has stopped, fading out), doze (on his feet: the head
-// sinks, and jerks up).
+// sinks, and jerks up), haul (a rope over his right shoulder, both hands on it, leaning into the pull, walking or standing).
 const bump = (s, a, b, c, e) => (s < a ? 0 : s < b ? Math.sin(((s - a) / (b - a)) * PI / 2) : s < c ? 1 : s < e ? Math.cos(((s - c) / (e - c)) * PI / 2) : 0), PI = Math.PI;
 function chore(o, kind, s, k, hy) {
   if (kind === 'crank') { const a = s * 4.4, c = Math.cos(a), n = Math.sin(a);
@@ -36,6 +36,9 @@ function chore(o, kind, s, k, hy) {
   else if (kind === 'lift') { const u = bump(s, 0, 0.6, 0.95, 1.5) * k, g = bump(s, 0.5, 0.95, 9, 9) * k; // down, gather, and come up holding it
     add(o, 'spine', 0.75 * u); add(o, 'chest', 0.2 * u); add(o, 'neck', -0.3 * u); add(o, 'thL', -0.6 * u); add(o, 'knL', 1.0 * u); add(o, 'anL', 0.2 * u); add(o, 'thR', -0.6 * u); add(o, 'knR', 1.0 * u); add(o, 'anR', 0.2 * u); o[hy] -= 0.22 * u;
     add(o, 'shL', -0.9 * u + 0.5 * g * (1 - u), 0, 0.15 * u); add(o, 'shR', -0.9 * u + 0.5 * g * (1 - u), 0, -0.15 * u); add(o, 'elL', -0.4 * u - 1.0 * g); add(o, 'elR', -0.4 * u - 1.0 * g); }
+  else if (kind === 'haul') { const h = (0.85 + 0.15 * Math.sin(s * 5.2)) * k; // (a heave in it, over and over)
+    add(o, 'spine', 0.36 * h); add(o, 'chest', 0.08 * h); add(o, 'neck', -0.34 * h); add(o, 'shR', -0.95 * k, 0, -0.1 * k); add(o, 'elR', -1.85 * k); add(o, 'haR', 0.3 * k);
+    add(o, 'shL', -1.1 * k, 0, 0.42 * k); add(o, 'elL', -1.55 * k); add(o, 'thL', -0.1 * h); add(o, 'knL', 0.2 * h); add(o, 'thR', -0.1 * h); add(o, 'knR', 0.2 * h); }
   else if (kind === 'carry') { add(o, 'shL', -0.5 * k, 0, 0.1 * k); add(o, 'shR', -0.5 * k, 0, -0.1 * k); add(o, 'elL', -1.0 * k); add(o, 'elR', -1.0 * k); /* forearms under it, at the belly */ add(o, 'spine', -0.1 * k); add(o, 'neck', 0.12 * k); }
   else if (kind === 'toss') { const c = Math.max(0, 1 - s / 0.3), h = bump(s, 0, 0.3, 0.4, 0.9); // the elbows straighten as it goes up and out, then the arms drop
     add(o, 'shL', (-0.5 * c - 1.6 * h) * k, 0, 0.1 * c * k); add(o, 'shR', (-0.5 * c - 1.6 * h) * k, 0, -0.1 * c * k); add(o, 'elL', (-1.0 * c - 0.2 * h) * k); add(o, 'elR', (-1.0 * c - 0.2 * h) * k);

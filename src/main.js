@@ -63,8 +63,8 @@ const loadReached = () => { const r = new Set([STAGES[0].name]); try { for (cons
 const reached = loadReached();
 const writeSave = (k) => { reached.add(STAGES[k].name); try { localStorage.setItem(SAVE, STAGES[k].name); localStorage.setItem(REACHED, JSON.stringify([...reached])); } catch (_) { /* storage blocked: play on without saving */ } if (G.drawChapters) G.drawChapters(); };
 G.finish = () => { if (G.auto) return; try { localStorage.removeItem(SAVE); } catch (_) { /* storage blocked */ } }; // chapters reached are kept
-const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'ascent', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'lesson', taughtSword: 'tracks', taughtCrowd: 'tracks' }; // which chapter teaches what (the last three by teaching Corin)
-const LABEL = { forecourt: 'the forecourt', halls: 'the halls', door: 'the Glass Door', waystation: 'the waystation', muster: 'the muster', patrol: 'the patrol', beacon: 'the beacon', picket: 'the well picket', lesson: 'the first lesson', caravan: 'the lost caravan', tracks: 'the tracks north', spar: 'the ruins', raid: 'the raid', hold: 'the Narrows', vessa: 'Vessa' };
+const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'ascent', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'lesson', taughtSword: 'tents', taughtCrowd: 'tents' }; // which chapter teaches what (the javelin by teaching Corin; the last two by teaching Hale and Brann)
+const LABEL = { forecourt: 'the forecourt', halls: 'the halls', door: 'the Glass Door', waystation: 'the waystation', muster: 'the muster', patrol: 'the patrol', beacon: 'the beacon', picket: 'the well picket', lesson: 'the first lesson', caravan: 'the lost caravan', tents: 'the black tents', tracks: 'the tracks north', spar: 'the ruins', raid: 'the raid', hold: 'the Narrows', vessa: 'Vessa' };
 
 // Play the stages in order starting at i. Retrying a checkpoint calls this again.
 G.runFrom = async (i) => {
@@ -166,10 +166,10 @@ function leave(from) {
 }
 // Replaying a chapter plays it as if for the first time: the cutscenes and lessons that a retry skips are shown again.
 // (Its own lessons, that is: runFrom marks the earlier chapters' as learned. Picking the Glass Door used to teach lock, strike and shield over again.)
-const fresh = () => { G.seenFore = G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenRise = G.seenTracks = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtSword = G.taughtCrowd = false; };
+const fresh = () => { G.seenFore = G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenRise = G.seenTents = G.seenTracks = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtSword = G.taughtCrowd = false; };
 // The list is grouped by act, numbered, and quiet: rows of text, not a column of boxed buttons. A chapter not yet reached
 // shows no name (some are spoilers); the one being played is marked (on the title, the one CONTINUE goes to).
-const ACTS = [['Prologue', ['forecourt', 'halls', 'door']], ['The years between', ['waystation', 'muster']], ['The Western Watch', ['patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tracks']]], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
+const ACTS = [['Prologue', ['forecourt', 'halls', 'door']], ['The years between', ['waystation', 'muster']], ['The Western Watch', ['patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tents', 'tracks']]], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
 const CHAPTERS = STAGES.map((s, k) => [s, k]).filter(([s]) => s.checkpoint);
 const chapName = (s) => { const l = LABEL[s.name] || s.name; return l[0].toUpperCase() + l.slice(1); };
 const actOf = (s) => (ACTS.find(([, names]) => names.includes(s.name)) || ['Later'])[0];

@@ -1,6 +1,6 @@
 ---
 name: shot-reviewer
-description: Reviews The Unsung's test screenshots after a change to a cutscene, camera, staging or HUD, before committing. Looks at each still cold and says whether it shows what the beat is meant to show (subject hidden by a prop or a back, faces unseen, camera inside geometry, people off their marks or in each other, the HUD up in a cutscene, an upright phone frame that loses the subject). Read-only. Give it the stage, at most about 15 stills (or a few contact sheets), and what each beat should show; for more, run it in batches.
+description: Reviews The Unsung's test screenshots after a change to a cutscene, camera, staging or HUD, before committing. Looks at each still cold and says whether it shows what the beat is meant to show (subject hidden by a prop or a back, faces unseen, camera inside geometry, people off their marks or in each other, the HUD up in a cutscene, an upright phone frame that loses the subject). Read-only. Give it the stage, at most about 25 stills (or a few contact sheets), and what each beat should show; for more, run it in batches.
 tools: Read, Glob, Grep
 model: sonnet
 ---

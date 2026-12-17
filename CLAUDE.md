@@ -20,9 +20,9 @@ A third-person sword-combat game for the browser, in three.js. It is a story cam
   - forecourt, halls, door, ascent: the prologue;
   - road: cards;
   - waystation, muster;
-  - patrol, beacon, picket, lesson, caravan, tracks.
+  - patrol, beacon, picket, lesson, caravan, tents, tracks.
 - The first night at the ruins (`intro` to `dawn`) is the proof of concept. It is in `LATER`, unreachable; old saves inside it map to `tracks`.
-- Latest work (Dec 2026): the lost caravan (`caravan`). The tail of `docs/notes-log.md` has the detail.
+- Latest work (Dec 2026): the lost caravan (`caravan`) and the black tents (`tents`, the rescue of Corin). The tail of `docs/notes-log.md` has the detail.
 - The owner hand-plays every build on desktop and phone. The headless bot is a regression check, not a judge of timing or feel.
 
 ## Decisions already made
@@ -63,7 +63,7 @@ It clears enemies, allies, extras, props, blood, beams, glass, the letterbox and
 
 **Places.**
 - `level.setSite(name)` switches walkable ground, obstacles, sky and light.
-- The sites, each with its own file in `src/world/`: `ruins` / vault (`level.js`), `halls`, `fore`, `way`, `front`, `wash`, `hollow`.
+- The sites, each with its own file in `src/world/`: `ruins` / vault (`level.js`), `halls`, `fore`, `way`, `front`, `wash`, `hollow`, `tents`.
 - **Ground height:** `G.level.height(x, z)`. `Char.animate` sets `pos.y` to it every frame, so anything placed relative to a figure adds `pos.y`; never assume the ground is at 0. `G.level.lay(mesh, x, z, ...)` lays a flat thing along the slope.
 - **Open sites** share `openArea` / `openSheet` / `rockSet` (`front.js`), and each needs the hooks the wash and the hollow have in `level.js`.
 
@@ -205,7 +205,7 @@ Three agents in `.claude/agents/`. Use them at these points, as the owner has as
   - Give it the stage, the owner's notes in his words, and the latest shots.
   - It pitches one version and decides; Claude builds it. Its lines are drafts.
 - **`shot-reviewer`**: after the build and the stage's shots, before committing, on any change to a cutscene, camera, staging or HUD.
-  - Give it the stage, what each beat is meant to show, and at most about 15 stills a call (desktop and, for cutscenes, an upright phone), or a few contact sheets; run it in batches for more. Opened all at once, the images are dropped and it judges nothing.
+  - Give it the stage, what each beat is meant to show, and at most about 25 stills a call (owner, 17 Dec 2026: raised from 15; desktop and, for cutscenes, an upright phone), or a few contact sheets; run it in batches for more. Opened all at once, too many images are dropped and it judges nothing: if a review says it could not see them, go back to 15.
   - Fix what it flags, or say why not.
 - **`rules-reviewer`**: after building, before committing, on any change to `src/`.
   - Give it the files and functions changed (it can't run git) and what the change was for.
