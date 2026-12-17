@@ -2610,6 +2610,11 @@ stage('caravan', {
       { const j = G.prop(javelinMesh()), end = chest(), pv = new T.Vector3(), nx = new T.Vector3(), at = (u, v) => v.lerpVectors(from, end, u).setY(lerp(from.y, end.y, u) + Math.sin(PI * u) * 0.4);
         at(0, j.position); G.beat = 'throw'; SFX.swing(1.15); await d.tween(from.distanceTo(end) / 19, (u) => { at(u, pv); at(u + 0.02, nx); j.position.copy(pv); j.lookAt(nx); });
         ui.hideDialogue(); G.beat = 'hit'; SFX.pierce(); G.shake = Math.max(G.shake, 0.12); const c = strike(j, from); blood(c, jDir, 3, true);
+        // (owner, 16 Dec 2026: blood spray on the hit) a spray back out of the wound toward the thrower, and then a few weakening spurts
+        // that follow his chest down as he slumps
+        if (opts.blood) { const out = jDir.clone().negate(); FX.blood.emit(c, 26, 2.6, 0x5e0a0e, 1.1, { vx: out.x * 2.2, vz: out.z * 2.2, up: 1.6, spread: 0.05 }); FX.gouts.emit(c, 6, 1.6, 0x5e0a0e, 1.1, { vx: out.x * 1.8, vz: out.z * 1.8, up: 1.5, spread: 0.04 });
+          let t = 0, n = 0; const wound = new T.Vector3(), spurt = d.every((dt) => { t += dt; if (t < 0.28 + n * 0.3) return; if (++n > 4) { spurt(); return; }
+            drover.rig.J.chest.getWorldPosition(wound); const k = 1 - n * 0.2; FX.blood.emit(wound, Math.round(10 * k), 1.0, 0x5e0a0e, 0.9, { vx: out.x * 1.6 * k, vz: out.z * 1.6 * k, up: 1.3 * k, spread: 0.03 }); FX.gouts.emit(wound, 2, 0.6, 0x5e0a0e, 0.9, { vx: out.x * 1.2 * k, vz: out.z * 1.2 * k, up: 1.0 * k, spread: 0.02 }); }); }
         drover.play(C(1.5, [0.07, pose({ spine: [-0.22], chest: [-0.14], neck: [-0.42], shL: [-0.5, 0, 0.5], shR: [-0.5, 0, -0.5] }, PZ.sitUp), 'o'], [0.3, pose({ spine: [-0.1], neck: [-0.15] }, PZ.sitUp)], [1.5, PZ.sitDead, 'i']), 0.04); }
       { const Co = S.corin; let k = 0; Co.layer = function (c) { const o = this._flinch || (this._flinch = new Float32Array(c.length)); o.set(c); o[JI.spine * 3] -= 0.16 * k; o[JI.neck * 3] -= 0.12 * k; o[JI.shL * 3] -= 0.5 * k; return o; };
         await d.tween(0.16, (u) => { k = u; }); await d.tween(0.9, (u) => { k = 1 - 0.6 * u * u * (3 - 2 * u); }); await d.wait(1.84); Co.layer = null; } // held: the boy starts back, and nobody else moves
