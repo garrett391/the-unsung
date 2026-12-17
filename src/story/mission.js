@@ -2469,9 +2469,9 @@ stage('caravan', {
       { const f = S.corin.face, cx = 3.7 + Math.sin(f) * 2.3 + Math.cos(f) * 0.9, cz = -42.9 + Math.cos(f) * 2.3 - Math.sin(f) * 0.9; cam.shot(fr3(cx, 1.25, cz), eye(S.corin, 1.0)); cam.shot(fr3(cx - Math.sin(f) * 0.2, 1.2, cz - Math.cos(f) * 0.2), eye(S.corin, 1.0), 6); } // the boy, by the trough, from in front of him
       { const Co = S.corin; let nk = 0; Co.layer = function (c) { if (!nk) return c; const o = this._nod || (this._nod = new Float32Array(c.length)); o.set(c); o[JI.neck * 3] += nk; return o; };
         await d.wait(0.9); await d.tween(0.5, (u) => { nk = 0.3 * Math.sin(PI * u); }); await d.wait(0.5); Co.layer = null; } // he looks at it a beat, then one nod, and nothing said (owner, 14 Dec 2026: quicker)
-      // (Owner, 14 Dec 2026: the camera stayed on a wide of the group through both lines. Each speaker has his shot now.)
+      // (Owner, 14 Dec 2026: the camera stayed on a wide of the group through both lines. Each speaker has his shot now.
+      // 16 Dec 2026: Hale's "Corporal. ...That'll take some getting used to." is cut; the nod goes straight to the orders.)
       await passes(d, [
-        ['Hale', "Corporal. ...That'll take some getting used to.", () => closeOn(S.hale, P, { r: 2.3, y: 1.55, dur: 5 })], // on Hale, from in front
         ['Sergeant', "Hale, Brann, Wren, the boy. Find the caravan and come back. Don't chase anything into the deep desert. ...And get them home.", () => { // on the sergeant, over the corporal's other shoulder: the opening's side had Hale's helm in the lens, and from in front of him the sergeant was in profile, looking off at him (draft: the order he dies repeating, planted as an ordinary one)
           cam.shot(fr3(2.2 - dir[0] * 1.6 - perp[0] * 0.9, 1.75, -36.0 - dir[1] * 1.6 - perp[1] * 0.9), eye(sgt, 1.5), 0, { lens: 0.8 }); cam.shot(fr3(2.2 - dir[0] * 1.45 - perp[0] * 0.85, 1.74, -36.0 - dir[1] * 1.45 - perp[1] * 0.85), eye(sgt, 1.5), 8); }],
       ]);
@@ -2511,7 +2511,7 @@ stage('caravan', {
         { at: [8.1, 10.4], r: 4.6, post: [8.6, 11.3], who: S.brann, lines: [['Brann', "Salt, cloth, oil, and not a sack opened. What kind of raider leaves the goods?", 4.4]] },
         { at: [3.0, 27.0], r: 6.5, post: [2.0, 27.9], who: S.hale, lines: [['Hale', 'All of them on foot, and the beasts led. North. Deeper in.', 3.8]] },
       ];
-      let found = 0, telling = 0, told = Promise.resolve(); ui.objective('Search the caravan (0/3)');
+      let found = 0, telling = 0, picking = 0, told = Promise.resolve(); ui.objective('Search the caravan (0/3)');
       // While he looks, so do they (owner, 19 Nov 2026: they trailed him round the wagons like dogs on a leash): each walks from
       // one thing to the next about the bend and stands looking at it, [x, z, what he looks at]. The one a find belongs to goes to it.
       const ROUNDS = [[S.hale, [[4.0, 6.6, 5.2, 6.1], [3.0, 12.6, 3.4, 15.2], [1.4, 22.5, -1, 30]]], [S.brann, [[9.8, 9.4, 6.2, 10.6], [14.8, 13.4, 12.4, 16.6], [10.2, 21.0, 7.5, 22.2]]],
@@ -2525,7 +2525,12 @@ stage('caravan', {
         if (!marked && found < 3 && G.time - seekT > 20) { marked = finds.filter((f) => !f.done).sort((a, b) => far(a) - far(b))[0]; L.marker(...wa(...marked.at)); }
         for (const f of finds) if (!f.done && far(f) < f.r) {
           f.done = true; found++; seekT = G.time; if (marked) { marked = null; L.marker(null); } ui.objective(`Search the caravan (${found}/3)`); busy.add(f.who); f.who.postSp = 3.5; f.who.post = [...wa(...f.post), Math.atan2(f.at[0] - f.post[0], f.at[1] - f.post[1])];
-          telling++; told = told.then(async () => { await d.until(() => G.time > quiet); if (f.pic) await f.pic(); await lines(f.lines); }).then(() => { telling--; busy.delete(f.who); f.who.postSp = 1.5; f.who.roamT = G.time + 2; }, () => {});
+          // (Owner, 16 Dec 2026: the kneel at the casks waited in the queue behind what was being said, so it came after he had
+          // walked on to the far wagon, and he knelt there, looking back at nothing.) A find with a picture plays it the moment he
+          // is there, cutting off any passing line; a line it cut is said again after it (`picking` holds the queue meanwhile).
+          const pic = f.pic ? (hush(), picking++, f.pic().finally(() => { picking--; })) : null; if (pic) pic.catch(() => {});
+          telling++; told = told.then(async () => { if (pic) await pic; for (;;) { await d.until(() => G.time > quiet && !picking); const g = gen; await lines(f.lines); if (g === gen) break; } })
+            .then(() => { telling--; busy.delete(f.who); f.who.postSp = 1.5; f.who.roamT = G.time + 2; }, () => {});
         }
       });
       await d.until(() => found === 3 && !telling); look();
@@ -2773,7 +2778,9 @@ stage('caravan', {
     // Where she will kneel (on the mark, facing a little off the corporal); where the piece lies (under her right hand as she reaches
     // for it: found by putting her in the reach for a moment); and where she stands first, back along the way she will face, so that
     // she walks in to it.
-    const W = S.wren; W.rally(); W.setMode('cine'); W.post = null; W.rig.wTip.parent.visible = false; // (her own sword put up)
+    // (her own sword put up, and her arms let down out of the guard a soldier carries it in: owner, 16 Dec 2026, her empty right
+    // hand was still held out as if round a hilt)
+    const W = S.wren; W.rally(); W.setMode('cine'); W.post = null; W.rig.wTip.parent.visible = false; W.guard = 0;
     const kf = Math.atan2(P.pos.x - kx, P.pos.z - kz) - 0.5, fs = Math.sin(kf), fc = Math.cos(kf), tall = innerWidth < innerHeight; // (her way: forward (fs, fc); her right (-fc, fs))
     const REACH = pose({ spine: [0.62], chest: [0.24], neck: [0.42], shR: [-0.7, 0, 0.18], elR: [-0.2], haR: [0.25], shL: [0.15, 0, 0.32], elL: [-0.7] }, PZ.kneelBy); // down on her knees, the right hand at the sand before her
     W.place(kx, kz, kf); W.play(C(0.1, [0, REACH]), 0.001); W.animate(0.05, G.time); W.root.updateMatrixWorld(true);
@@ -2805,7 +2812,7 @@ stage('caravan', {
     { const x0 = W.pos.x, z0 = W.pos.z; d.tween(0.45, (u) => { W.pos.x = lerp(x0, kx, u); W.pos.z = lerp(z0, kz, u); }).catch(() => {}); turnTo(d, W, kf, 0.45).catch(() => {}); } // (the last few centimetres, in her stride)
     W.play(C(1.4, [0.7, pose({ spine: [0.3], neck: [0.45] }, PZ.kneelBy)], [1.4, REACH]), 0.7); d.tween(0.6, (u) => { hp = 0.3 * (1 - u); }).catch(() => {}); await d.wait(1.5);
     G.beat = 'take'; { W.root.updateMatrixWorld(true); W.rig.J.haR.attach(piece); const p0 = piece.position.clone(), q0 = piece.quaternion.clone(), s0 = piece.scale.x, q1 = new T.Quaternion().setFromEuler(new T.Euler(1.57, 0, 0.5)), p1 = new T.Vector3(0, -0.05, 0.05); // it is in her hand
-      const K = (nk) => pose({ spine: [0.14], neck: [nk], shL: [-0.35, 0, -0.15], elL: [-0.85], shR: [-0.85, 0, 0.3], elR: [-1.4], haR: [0.4] }, PZ.kneelBy); // on her knees, the piece held up before her in her right hand, her head bent to it
+      const K = (nk) => pose({ spine: [0.14], neck: [nk], shR: [-0.85, 0, 0.3], elR: [-1.4], haR: [0.4] }, PZ.kneelBy); // on her knees, the piece held up before her in her right hand, her head bent to it, the left hand on her thigh (held out before her as well, it read as a grip on a sword that isn't there)
       W.play(C(60, [0, K(0.34)], [60, K(0.34)]), 0.8);
       await d.tween(0.8, (u) => { const k = u * u * (3 - 2 * u); piece.position.lerpVectors(p0, p1, k); piece.quaternion.slerpQuaternions(q0, q1, k); piece.scale.setScalar(lerp(s0, 3.0, k)); }); }
     G.beat = 'piece'; await d.wait(2.2);

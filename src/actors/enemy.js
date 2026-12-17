@@ -316,11 +316,22 @@ export class Enemy extends Char {
       case 'getup': brake(8); if (this.st >= 0.4) { this.set('circle'); this.cd = rnd(0.4, 1.2); } break;
       case 'flee': {
         if (this.under) { brake(8); this.yoff -= dt * 2.6; if (Math.random() < 0.6) FX.dust.emit(this.pos, 2, 1.4, 0xf0e2c4, 0.45, { flat: 1, spread: 0.4, grav: -1 }); if (this.yoff < -2.1 * this.scale || this.st > 1.6) this.gone = true; break; } // (back under the sand he was coming out of)
-        this.turnTo(steer(this.pos, this.radius, Math.atan2(-dx, -dz), 6, this), 8, dt);
-        this.vel.x = damp(this.vel.x, f.x * 5.5, 6, dt); this.vel.z = damp(this.vel.z, f.z * 5.5, 6, dt);
-        if (this.st > 3.3 && G.level.ground) { // in open country they go back under the sand they came out of, instead of vanishing on the run
-          if (!this.sank) { this.sank = true; poof(this.pos, this.scale * 0.8); } this.yoff -= dt * 3.2; brake(6); }
-        if (this.st > 4) this.gone = true; break; }
+        // (Owner, 16 Dec 2026: at the caravan's bend some ran into a rock or the bank and ran on the spot there until they went.)
+        // Every half second his ground made is measured: one who has made almost none is stuck. In open country he goes under
+        // the sand there and then; elsewhere he turns a quarter off the way he was running and tries that.
+        const open = G.level.ground;
+        if (this.sinkAt == null) {
+          const fp = this.fleeP || (this.fleeP = [this.pos.x, this.pos.z, this.st]);
+          if (this.st - fp[2] >= 0.5) { const made = Math.hypot(this.pos.x - fp[0], this.pos.z - fp[1]), stuck = this.st > 0.7 && made < 0.9;
+            fp[0] = this.pos.x; fp[1] = this.pos.z; fp[2] = this.st;
+            if (stuck && !open) this.fleeOff = (this.fleeOff || 0) + (this.dir || 1) * PI / 2;
+            if (stuck && open) this.sinkAt = this.st; }
+          if (this.sinkAt == null && open && this.st > 3.3) this.sinkAt = this.st; // in open country they go back under the sand they came out of, instead of vanishing on the run
+        }
+        if (this.sinkAt == null) { this.turnTo(steer(this.pos, this.radius, Math.atan2(-dx, -dz) + (this.fleeOff || 0), 6, this), 8, dt);
+          this.vel.x = damp(this.vel.x, f.x * 5.5, 6, dt); this.vel.z = damp(this.vel.z, f.z * 5.5, 6, dt); }
+        else { if (!this.sank) { this.sank = true; poof(this.pos, this.scale * 0.8); } this.yoff -= dt * 3.2; brake(6); }
+        if (this.st > (this.sinkAt != null ? this.sinkAt + 0.7 : 4)) this.gone = true; break; }
       case 'felled': brake(5); eye = 0; this.yoff = 0; // lying as the dead lie; then the light comes back into his eyes, and he gets up
         // (stay: a stage keeps him lying there that long, e.g. until a cutscene gets him up)
         // (upClip: a stage gets him up another way, e.g. CL.spring, a spring back up off his hands, with upHop metres of lift in the middle of it)

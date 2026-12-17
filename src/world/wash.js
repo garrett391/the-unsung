@@ -143,7 +143,8 @@ export function buildWash(scene, kit) {
   wagon(A[0], A[1], A[2], { tilt: 2.9, pole: -0.4 }); wagon(B[0], B[1], B[2], { tilt: 1.2, pole: 0.5 });
   into = partsA; const Wc = wagon(C[0], C[1], C[2], { side: true }); into = partsB; wagon(C[0], C[1], C[2], { tilt: 2.2, pole: -0.2 }); into = parts; // (on its side, or the night before on its wheels)
   for (const [x, z, ry] of WAGONS) { const s = Math.sin(ry), c = Math.cos(ry); for (const k of [-1.3, 0, 1.3]) block(x + s * k, z + c * k, 1.25); }
-  // On the beds, what they carried: nobody has touched it.
+  // On the beds, what they carried: nobody has touched it. (Bolts of cloth lie side by side, never end to end on one axis: two
+  // there shared a surface and flickered, owner, 16 Dec 2026.)
   { const onBed = (w, list) => { const [x, z, ry] = w, W = new T.Matrix4().compose(V(x, hl(x, z), z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), V(1, 1, 1));
       for (const [kind, px, pz, s, r2] of list) {
         if (kind === 'crate') at(new T.BoxGeometry(s, s, s), mCrate, px, 1.06 + s / 2, pz, 0, r2, 0, W);
@@ -152,8 +153,8 @@ export function buildWash(scene, kit) {
         else if (kind === 'bolt') at(new T.CylinderGeometry(0.15, 0.15, 1.3, 10), CLOTH[r2 | 0], px, 1.06 + 0.15 + s, pz, PI / 2, 0, 0, W);
       } };
     onBed(A, [['crate', -0.4, 0.9, 0.6, 0.1], ['crate', 0.35, 0.95, 0.5, -0.2], ['crate', -0.35, 0.95, 0.45, 0.3, 0.6], ['sack', 0.35, 0.1, 0.32, 0.4], ['sack', -0.35, 0.0, 0.3, 1.1], ['sack', 0, -0.6, 0.34, 2], ['bale', 0, -1.3, 0, 0.1]]);
-    onBed(B, [['bale', -0.36, 1.2, 0, 0], ['bale', 0.36, 1.2, 0, 0.06], ['bale', 0, 1.15, 0.44, -0.1], ['bolt', 0, 0.1, 0, 0], ['bolt', 0, -0.25, 0, 1], ['bolt', 0, 0.0, 0.28, 2], ['crate', 0.3, -1.1, 0.55, 0.2], ['sack', -0.4, -1.2, 0.3, 0]]);
-    into = partsB; onBed(C, [['crate', -0.4, 1.0, 0.55, 0.4], ['crate', 0.35, 0.9, 0.5, 1.1], ['sack', 0.35, 0.1, 0.3, 0.3], ['sack', -0.35, 0.0, 0.32, 2], ['bolt', 0, -0.55, 0, 1], ['bolt', 0, -0.85, 0, 3], ['sack', -0.3, -1.4, 0.28, 1], ['sack', 0.3, -1.35, 0.3, 0.6]]); into = parts; } // (what spills from it, the night before still on its bed)
+    onBed(B, [['bale', -0.36, 1.2, 0, 0], ['bale', 0.36, 1.2, 0, 0.06], ['bale', 0, 1.15, 0.44, -0.1], ['bolt', -0.17, -0.1, 0, 0], ['bolt', 0.17, -0.05, 0, 1], ['bolt', 0, -0.08, 0.26, 2], ['crate', 0.3, -1.1, 0.55, 0.2], ['sack', -0.4, -1.2, 0.3, 0]]);
+    into = partsB; onBed(C, [['crate', -0.4, 1.0, 0.55, 0.4], ['crate', 0.35, 0.9, 0.5, 1.1], ['sack', 0.35, 0.1, 0.3, 0.3], ['sack', -0.35, 0.0, 0.32, 2], ['bolt', -0.17, -0.62, 0, 1], ['bolt', 0.17, -0.66, 0, 3], ['sack', -0.3, -1.4, 0.28, 1], ['sack', 0.3, -1.35, 0.3, 0.6]]); into = parts; } // (what spills from it, the night before still on its bed)
   // the one on its side has spilled its load across the bed of the wash
   into = partsA;
   { const [x, z, ry] = C, s = Math.sin(ry), c = Math.cos(ry), ox = -c, oz = s; // out from its bed, which faces across the wash now that it lies on its side
