@@ -283,10 +283,11 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(30, { tap: true, until: dtxt('/yard hand/') }); await play(0.8); await shot('1h2-yard-hand'); await play(10, { tap: true, until: dtxt('/^I was/') }); await play(0.8); await shot('1h2b-i-was');
   await play(30, { tap: true, until: dtxt('/never made a sound/') }); await play(0.8); await shot('1h3-never-a-sound');
   await play(10, { until: dtxt('/Stay with him/') }); await play(0.9); await shot('1h4-stay-with-him');
-  await play(20, { until: "G.beat==='still'" }); await play(1.8); await shot('1h5-the-wind-stops'); await play(1.0); await shot('1h6-the-javelin');
+  await play(20, { until: "G.beat==='still'" }); await play(2.6); await shot('1h5-the-wind-stops'); await play(20, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h6-the-javelin');
   log('raiders', await play(60, { tap: true, god: true, until: "G.enemies.length>0&&G.cinematic" })); await play(1.6); await shot('1i-raiders'); // they were waiting at the caravan
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
-  log('the boy roped', await play(120, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.haul&&e.state!=='spawn'&&e.layer)" })); await play(2.5, { bot: true, god: true }); await shot('1i3-hauled-off');
+  log('the boy roped', await play(120, { bot: true, god: true, heavy: true, until: "G.beat==='behind'" })); await play(1.8); await shot('1i3-behind-him');
+  await play(20, { until: "G.player.controlEnabled" }); await play(1.5, { bot: true, god: true }); await shot('1i3b-hauled-off');
   log('cut loose', await play(120, { bot: true, god: true, heavy: true, until: "G.beat==='loose'||G.beat==='taken'" })); await shot('1i4-loose');
   log('they break', await play(300, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.state==='flee')||/back to the picket/.test(document.getElementById('obj').textContent)" })); await play(3.5); await shot('1j-they-break'); // and go back under the sand
   await play(60, { until: dtxt("/That's enough/") }); await play(1.0); await shot('1j1-thats-enough'); await play(20, { until: dtxt('/slow on my feet/') }); await play(1.0); await shot('1j1b-slow');

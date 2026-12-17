@@ -272,11 +272,12 @@ export function buildWash(scene, kit) {
   const before = (on) => { beforeG.visible = fireG.visible = !!on; afterG.visible = !on; };
 
   // sand on the wind, low, across wherever he is; and now and then a gust lifts it off the dune's crest
-  const tmp = V(0, 0, 0);
+  const tmp = V(0, 0, 0); let calm = false;
   const update = (t, dt) => {
     if (beforeG.visible) cfl.intensity = 15 * (0.84 + Math.sin(t * 9 + 1) * 0.09 + Math.sin(t * 23) * 0.07);
+    if (calm) return; // (the wind has dropped: the stage's `still`)
     const p = G.player.pos; if (Math.random() < dt * 11) FX.dust.emit(tmp.set(p.x + (Math.random() - 0.5) * 30, 0, p.z + (Math.random() - 0.5) * 30).setY(height(tmp.x, tmp.z) + 0.1 + Math.random() * 0.5), 1, 0.3, 0xdcc8a2, 2.4, { grav: -0.05, vx: 2.6, vz: -1.0, spread: 0.2, flat: 1 });
   };
   const w2 = (k) => { const [x, z, ry] = WAGONS[k]; return [WASH.x + x, WASH.z + z, ry]; };
-  return { group: g, obs, height, update, reset: () => before(false), before, banners: [], wagon: w2, Wc, sheet: hl.mesh, rims, hl, top };
+  return { group: g, obs, height, update, reset: () => { before(false); calm = false; }, before, still: (v) => { calm = !!v; }, banners: [], wagon: w2, Wc, sheet: hl.mesh, rims, hl, top };
 }
