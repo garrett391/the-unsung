@@ -43,8 +43,8 @@ const STAND = P({ neck: [0.3], spine: [0.1], shL: [0.05, 0, 0.1], shR: [0.05, 0,
 const UPTURN = P({ neck: [-0.55], spine: [-0.08], shL: [0.1, 0, 0.25], shR: [0.1, 0, -0.25] }, PZ.kneel); // on his knees, the face lifted to the door
 const BOW = P({ neck: [0.5], spine: [0.3] }, PZ.kneel);
 const DRIVERS = [
-  [1.3, -33.0, -2.56, BACK, 'drover', 1.15, 1.0], // on the crest, the first they come to: he had turned round, and looks back down the way they came
-  [-1.6, -22.5, 0.1, STRIDE, 'carter', 0.55, 0.97], [0.9, -18.0, -0.1, STRIDE, 'labourer', 0.95, 1.02], [-0.8, -13.6, 0.05, WARD, 'drover', 1.25, 0.95],
+  [1.3, -33.0, -2.56, BACK, 'carter', 1.15, 1.0], // (not the drover's look: he has just been laid under a canvas at the bend) on the crest, the first they come to: he had turned round, and looks back down the way they came
+  [-1.6, -22.5, 0.1, STRIDE, 'labourer', 0.55, 0.97], [0.9, -18.0, -0.1, STRIDE, 'carter', 0.95, 1.02], [-0.8, -13.6, 0.05, WARD, 'drover', 1.25, 0.95],
   [1.8, -10.0, -0.2, STRIDE, 'carter', 9, 1.0], [-2.1, -7.4, 0.15, STAND, 'drover', 9, 1.03], [0.4, -5.2, 0, STRIDE, 'labourer', 9, 0.96],
   [-3.6, 2.6, 0.75, UPTURN, 'carter', 9, 1.0], [-1.9, 1.2, 0.4, BOW, 'drover', 9, 0.98], [1.9, 1.2, -0.4, UPTURN, 'labourer', 9, 1.02], [3.6, 2.6, -0.75, BOW, 'drover', 9, 0.97],
   [5.8, -3.4, 2.2, PZ.crawl || PZ.prone, 'carter', 9, 1.0], // one who broke and went to the ground crawling away

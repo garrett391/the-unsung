@@ -281,33 +281,27 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   for (const [k, pts] of [[1, [[8.6, 7.5], [8.3, 10.4]]], [2, [[8.9, 13.4]]], [3, [[5.6, 18.6], [2.6, 21.5], [3.0, 27]]]]) { await walkW(pts, obj(`/${k}\\/3/`)); log(`found ${k}`, await play(20, { until: obj(`/\\(${k}\\/3/`) })); if (k === 2) { await play(10, { until: "G.cinematic" }); await play(1.2); await shot('1g-casks'); await play(2.2); await shot('1g2-he-looks'); await play(8, { until: "!G.cinematic" }); } }
   log('under the wagon', await walkW([[3.0, 27], [2.6, 21.5], [6.4, 19.2], [9.9, 15.0]], "G.cinematic")); await play(40, { until: dtxt('/nothing left/') }); await play(0.8); await shot('1h-under-the-wagon');
   await play(30, { tap: true, until: dtxt('/yard hand/') }); await play(0.8); await shot('1h2-yard-hand'); await play(10, { tap: true, until: dtxt('/^I was/') }); await play(0.8); await shot('1h2b-i-was');
-  await play(30, { tap: true, until: dtxt('/never made a sound/') }); await play(0.8); await shot('1h3-never-a-sound');
-  await play(10, { until: dtxt('/Stay with him/') }); await play(0.9); await shot('1h4-stay-with-him');
-  await play(20, { until: "G.beat==='still'" }); await play(2.6); await shot('1h5-the-wind-stops'); await play(20, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h6-the-javelin');
-  log('raiders', await play(60, { tap: true, god: true, until: "G.enemies.length>0&&G.cinematic" })); await play(1.6); await shot('1i-raiders'); // they were waiting at the caravan
-  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
-  log('the boy roped', await play(120, { bot: true, god: true, heavy: true, until: "G.beat==='behind'" })); await play(1.8); await shot('1i3-behind-him');
-  await play(20, { until: "G.player.controlEnabled" }); await play(1.5, { bot: true, god: true }); await shot('1i3b-hauled-off');
-  log('cut loose', await play(120, { bot: true, god: true, heavy: true, until: "G.beat==='loose'||G.beat==='taken'" })); await shot('1i4-loose');
-  log('they break', await play(300, { bot: true, god: true, heavy: true, until: "G.enemies.some(e=>e.state==='flee')||/back to the picket/.test(document.getElementById('obj').textContent)" })); await play(3.5); await shot('1j-they-break'); // and go back under the sand
-  await play(60, { until: dtxt("/That's enough/") }); await play(1.0); await shot('1j1-thats-enough'); await play(20, { until: dtxt('/slow on my feet/') }); await play(1.0); await shot('1j1b-slow');
-  log('the way back', await play(60, { tap: true, until: obj('/back to the picket/') })); await play(1.0); await shot('1j2-the-way-back');
-  if (await page.evaluate(() => G.player.pos.z > -120 + 18)) await walkW([[1.4, 23], [3.0, 17.5]], 'false'); // (the fight may end up the wash, behind the overturned wagon: the bot does not steer round things)
-  // the way back: one of them standing in the narrows; he goes out alone and cuts him down; walking back, the drover knows him; the ground shakes, he springs up; and they are on the banks
+  await play(30, { until: "G.beat==='witness'" }); await play(5); await shot('1h3-one-i-knew'); await play(20, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');
+  await play(10, { until: "G.beat==='thrower'" }); await play(0.8); await shot('1h6-who-threw-it'); await play(10, { until: "G.beat==='walk'" }); await play(2); await shot('1i-they-walk-in'); await play(2.4); await shot('1i1-both-ends');
+  log('raiders', await play(20, { until: "G.player.controlEnabled" })); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
+  log('they break', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='kneels'" })); await play(1.8); await shot('1j-the-boy');
+  await play(20, { until: "G.beat==='runs'" }); await play(1.6); await shot('1j1-after-him'); await play(20, { until: "G.beat==='roped'" }); await play(1.0); await shot('1j2-roped');
+  await play(20, { until: "G.player.controlEnabled" }); await play(0.6); await shot('1j3-hauled-off');
+  log('cut loose', await play(60, { bot: true, god: true, heavy: true, until: "G.beat==='loose'||G.beat==='taken'" })); await shot('1j4-loose');
+  if (await page.evaluate(() => G.beat === 'taken')) errors.push('the bot did not reach the boy in time');
+  log('the thrower', await play(120, { bot: true, god: true, heavy: true, until: "G.beat==='cloth'" })); await play(3.4); await shot('1j5-the-canvas');
+  log('the way back', await play(30, { until: "G.beat==='home'" })); await play(1.4); await shot('1j6-the-way-back');
   const one = "G.beat==='one'";
-  await walkW([[3.4, 12.5], [8.6, 7.5]], one);
-  for (let k = 0; k < 160 && !(await page.evaluate(one)); k++) { const p = await page.evaluate(() => [G.extras[0].pos.x, G.extras[0].pos.z]); await play(0.6, { bot: true, god: true, to: p, until: `${one}||Math.hypot(G.player.pos.x-(${p[0]}),G.player.pos.z-(${p[1]}))<3` }); await play(0.4, { until: one }); }
-  await play(1.8); await shot('1k-one-of-them'); // a pale figure, a long way down the wash
-  await play(20, { until: dtxt('/one of them/') }); await play(0.8); await shot('1k1-the-drover');
+  await walkW([[3.0, -4], [1.4, -8], [-0.5, -12]], one);
+  await play(1.8); await shot('1k-one-of-them'); // a pale figure, a long way off up on the rocks
   await play(20, { until: "G.beadOut" }); await play(1.2); await shot('1k2-the-bead-lit');
-  await play(20, { until: dtxt('/Stay with him/') }); await play(0.8); await shot('1k3-stay');
+  await play(20, { until: dtxt('/Stay back/') }); await play(0.8); await shot('1k3-stay');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1k4-go-on-alone');
-  await walkW([[-1.0, -11], [-2.2, -15]], "G.enemies.some(e=>!e.hold&&!e.dead)"); await play(0.4); await shot('1l-he-comes');
+  await walkW([[-1.0, -11], [-2.2, -15], [-3.0, -21]], "G.enemies.some(e=>!e.hold&&!e.dead)"); await play(0.9); await shot('1l-he-comes');
   if (await page.evaluate(() => G.allies.some((a) => a.foe))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
   log('the one is down', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='back'" })); await play(0.8); await shot('1l2-over-him');
   if (!(await page.evaluate(() => G.enemies.some((e) => e.downed && e.rig.blade && e.rig.blade.every((m) => m.visible !== false))))) errors.push('the first Veiled is not lying with his blade whole');
-  await play(30, { until: dtxt('/I know him/') }); await play(0.8); await shot('1m-i-know-him');
-  await play(30, { until: dtxt('/was dying/') }); await play(1.0); await shot('1m1-dying');
+  await play(30, { until: "G.beat==='cup'" }); await play(0.8); await shot('1m-the-cup');
   await play(30, { until: 'G.player.walk' }); await play(0.8); await shot('1m1a-starts-back');
   await play(30, { until: "G.beat==='rumble'" }); await play(1.6); await shot('1m1b-the-ground-shakes');
   await play(30, { until: "G.beat==='hand'" }); await play(1.0); await shot('1m2-his-blade');
@@ -316,9 +310,8 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(30, { until: "G.beat==='banks'" }); await play(0.8); await shot('1n-on-the-banks'); await play(1.5); await shot('1n1-the-other-bank');
   await play(1.9); await shot('1n2-they-jump'); await play(0.5); await shot('1n3-they-land');
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1n4-fight');
-  if (!(await page.evaluate(() => { const v = G.extras[0]; return !!v.clip && !v.to; }))) errors.push('the drover is not sitting through the fight (narrows)'); // (owner, 22 Nov 2026: he used to walk aside and stand)
   if (await page.evaluate(() => G.enemies.some((e) => !e.dead && e.vault))) errors.push('a Veiled never came down off the bank');
-  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(10, { until: "G.beat==='sees'" }); await play(0.3); await shot('1o-she-sees');
+  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(10, { until: "G.beat==='after'" }); await play(2.2); await shot('1n5-after'); await play(10, { until: "G.beat==='done'" }); await play(3); await shot('1n6-its-done'); await play(10, { until: "G.beat==='sure'" }); await play(2.5); await shot('1n7-making-sure'); await play(10, { until: "G.beat==='sees'" }); await play(0.3); await shot('1o-she-sees');
   await play(10, { until: "G.beat==='kneel'" }); await play(0.9); await shot('1o1-she-kneels'); await play(10, { until: "G.beat==='piece'" }); await play(1.0); await shot('1o2-the-piece');
   await play(10, { until: "G.beat==='look'" }); await play(1.6); await shot('1o3-she-looks-up');
   await play(20, { until: "G.beat==='lit'" }); await play(1.6); await shot('1o4-it-lights');
@@ -326,6 +319,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(20, { until: "G.beat==='turn'" }); await play(2.2); await shot('1o9-they-turn');
   await play(20, { until: "G.beat==='wind'" }); await play(1.0); await shot('1o10-the-wind');
   await play(20, { until: "G.beat==='empty'" }); await play(1.5); await shot('1o11-empty');
+  await play(20, { until: "G.beat==='leave'" }); await play(3.6); await shot('1o12-they-go'); await play(20, { until: "G.beat==='bend-again'" }); await play(6); await shot('1o13-the-bend-again');
   log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
 }
 await stopAt('caravan');
@@ -334,9 +328,9 @@ const walkH = async (pts, until) => { let r; for (const [x, z] of pts) { r = awa
 if (at('tracks')) {
   await play(60, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('2a0-the-fire'); // the night they came in: the fire, and what they make of the caravan
   log('to the fire', await walk([[3.4, -35.0], [4.4, -37.6]], "G.cinematic")); await play(30, { until: "G.talking" }); await play(0.8); await shot('2a1-at-the-fire');
-  await play(30, { tap: true, until: dtxt('/without a sound/') }); await play(0.8); await shot('2a2-drover');
-  await play(30, { tap: true, until: dtxt('/So I stayed/') }); await play(0.8); await shot('2a4-corin');
-  await play(30, { tap: true, until: dtxt('/^I saw/') }); await play(0.8); await shot('2a5-i-saw');
+  await play(30, { tap: true, until: dtxt('/lift it/') }); await play(0.8); await shot('2a2-the-cup');
+  await play(30, { tap: true, until: dtxt('/Who/') }); await play(0.8); await shot('2a4-who');
+  await play(30, { tap: true, until: dtxt('/who got up/') }); await play(0.8); await shot('2a5-got-up');
   await play(30, { tap: true, until: dtxt('/right through/') }); await play(0.8); await shot('2a6-wren');
   await play(30, { tap: true, until: dtxt('/seen it before/') }); await play(0.8); await shot('2a7-seen-it');
   await play(30, { tap: true, until: dtxt('/Break it, Wren/') }); await play(0.8); await shot('2a8-break-it');

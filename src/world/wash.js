@@ -189,7 +189,7 @@ export function buildWash(scene, kit) {
     const ash = new T.SphereGeometry(0.42, 10, 6); ash.scale(1, 0.12, 1); at(ash, mAsh, fx, fy + 0.02, fz);
     const pot = new T.LatheGeometry([[0.0, 0], [0.2, 0.02], [0.26, 0.16], [0.22, 0.3], [0.2, 0.34]].map(([a, b]) => new T.Vector2(a, b)), 12);
     into = partsA; at(pot, mIron, fx + 0.9, fy + 0.22, fz - 0.4, 0, 0.5, 1.5);
-    for (const [x, z, ry] of [[2.6, 12.4, 0.3], [2.2, 17.4, 2.0], [5.4, 18.2, 1.2]]) { at(new T.CylinderGeometry(0.17, 0.17, 0.8, 10), CLOTH[(q() * 4) | 0], x, hl(x, z) + 0.15, z, PI / 2, ry, 0); at(new T.BoxGeometry(0.75, 0.04, 1.7), mBale, x + Math.sin(ry) * 1.1, hl(x, z) + 0.03, z + Math.cos(ry) * 1.1, 0, ry, 0); } // bedrolls, one each, kicked open
+    for (const [x, z, ry] of [[6.1, 15.4, 0.3], [2.2, 17.4, 2.0], [5.4, 18.2, 1.2]]) { at(new T.CylinderGeometry(0.17, 0.17, 0.8, 10), CLOTH[(q() * 4) | 0], x, hl(x, z) + 0.15, z, PI / 2, ry, 0); at(new T.BoxGeometry(0.75, 0.04, 1.7), mBale, x + Math.sin(ry) * 1.1, hl(x, z) + 0.03, z + Math.cos(ry) * 1.1, 0, ry, 0); } // bedrolls, one each, kicked open
     // ---- the night before: the fire low on its coals with the pot over it on a tripod, the drivers asleep round it, and a bale
     // on its south side where the drover sits up keeping it in (SEAT in mission.js: hips at 0.53 m)
     into = partsB;
