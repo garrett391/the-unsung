@@ -2612,9 +2612,12 @@ stage('caravan', {
         ui.hideDialogue(); G.beat = 'hit'; SFX.pierce(); G.shake = Math.max(G.shake, 0.12); const c = strike(j, from); blood(c, jDir, 3, true);
         // (owner, 16 Dec 2026: blood spray on the hit) a spray back out of the wound toward the thrower, and then a few weakening spurts
         // that follow his chest down as he slumps
-        if (opts.blood) { const out = jDir.clone().negate(); FX.blood.emit(c, 26, 2.6, 0x5e0a0e, 1.1, { vx: out.x * 2.2, vz: out.z * 2.2, up: 1.6, spread: 0.05 }); FX.gouts.emit(c, 6, 1.6, 0x5e0a0e, 1.1, { vx: out.x * 1.8, vz: out.z * 1.8, up: 1.5, spread: 0.04 });
-          let t = 0, n = 0; const wound = new T.Vector3(), spurt = d.every((dt) => { t += dt; if (t < 0.28 + n * 0.3) return; if (++n > 4) { spurt(); return; }
-            drover.rig.J.chest.getWorldPosition(wound); const k = 1 - n * 0.2; FX.blood.emit(wound, Math.round(10 * k), 1.0, 0x5e0a0e, 0.9, { vx: out.x * 1.6 * k, vz: out.z * 1.6 * k, up: 1.3 * k, spread: 0.03 }); FX.gouts.emit(wound, 2, 0.6, 0x5e0a0e, 0.9, { vx: out.x * 1.2 * k, vz: out.z * 1.2 * k, up: 1.0 * k, spread: 0.02 }); }); }
+        // (more, 16 Dec 2026, owner: "more blood for that scene") a second burst out the back, longer spurts, and a pool spreading under him
+        if (opts.blood) { const out = jDir.clone().negate(); FX.blood.emit(c, 48, 3.0, 0x5e0a0e, 1.2, { vx: out.x * 2.4, vz: out.z * 2.4, up: 1.8, spread: 0.06 }); FX.gouts.emit(c, 12, 1.9, 0x5e0a0e, 1.2, { vx: out.x * 1.9, vz: out.z * 1.9, up: 1.6, spread: 0.05 });
+          FX.blood.emit(c, 30, 2.4, 0x5e0a0e, 1.0, { vx: jDir.x * 2.6, vz: jDir.z * 2.6, up: 1.2, spread: 0.05 }); FX.gouts.emit(c, 6, 1.6, 0x5e0a0e, 1.0, { vx: jDir.x * 2.0, vz: jDir.z * 2.0, up: 1.0, spread: 0.04 });
+          FX.stains.add(drover.pos.x + out.x * 0.35, drover.pos.z + out.z * 0.35, 0.62, 600, 6); FX.stains.add(drover.pos.x + out.x * 0.75 + out.z * 0.2, drover.pos.z + out.z * 0.75 - out.x * 0.2, 0.34, 600, 4.5);
+          let t = 0, n = 0; const wound = new T.Vector3(), spurt = d.every((dt) => { t += dt; if (t < 0.24 + n * 0.32) return; if (++n > 7) { spurt(); return; }
+            drover.rig.J.chest.getWorldPosition(wound); const k = 1 - n * 0.11; FX.blood.emit(wound, Math.round(16 * k), 1.2, 0x5e0a0e, 0.9, { vx: out.x * 1.8 * k, vz: out.z * 1.8 * k, up: 1.4 * k, spread: 0.03 }); FX.gouts.emit(wound, 3, 0.7, 0x5e0a0e, 0.9, { vx: out.x * 1.3 * k, vz: out.z * 1.3 * k, up: 1.1 * k, spread: 0.02 }); }); }
         drover.play(C(1.5, [0.07, pose({ spine: [-0.22], chest: [-0.14], neck: [-0.42], shL: [-0.5, 0, 0.5], shR: [-0.5, 0, -0.5] }, PZ.sitUp), 'o'], [0.3, pose({ spine: [-0.1], neck: [-0.15] }, PZ.sitUp)], [1.5, PZ.sitDead, 'i']), 0.04); }
       { const Co = S.corin; let k = 0; Co.layer = function (c) { const o = this._flinch || (this._flinch = new Float32Array(c.length)); o.set(c); o[JI.spine * 3] -= 0.16 * k; o[JI.neck * 3] -= 0.12 * k; o[JI.shL * 3] -= 0.5 * k; return o; };
         await d.tween(0.16, (u) => { k = u; }); await d.tween(0.9, (u) => { k = 1 - 0.6 * u * u * (3 - 2 * u); }); await d.wait(1.84); Co.layer = null; } // held: the boy starts back, and nobody else moves
@@ -2662,14 +2665,20 @@ stage('caravan', {
     // was told to stay with; he looks up, and the one in red is walking away up the tracks; and he goes after him. One held shot, over
     // the corporal's shoulder straight up the wash: the thrower far off, the boy running into it and getting smaller, two men stepping
     // out on either side of him, the rope. It is given back down the same line.
-    { const Co = S.corin; G.beat = 'kneels'; clearBlood(); for (const e of G.enemies) if (e.dead) e.setVisible(false);
+    { const Co = S.corin; G.beat = 'kneels'; clearBlood(); if (opts.blood && drover) { FX.stains.add(drover.pos.x, drover.pos.z, 0.7, 600); FX.stains.add(drover.pos.x + bx * 0.5, drover.pos.z + bz * 0.5, 0.36, 600); } // (his own pool stays) for (const e of G.enemies) if (e.dead) e.setVisible(false);
       Co.rally(); Co.post = null; Co.setMode('cine'); Co.vel.set(0, 0, 0); Co.guard = 0; Co.place(...wa(SIT[0] + bx * 1.0, SIT[1] + bz * 1.0), sitF + PI); Co.play(C(0.1, [0, PZ.kneelBy]), 0.01);
       let hy = 0, hp = 0.25; Co.layer = function (c) { const o = this._hl || (this._hl = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; o[JI.neck * 3] += hp; return o; };
       P.place(...wa(...AFTER), 0); P.face = Math.atan2(1.2 - AFTER[0], 30 - AFTER[1]); P.state = 'loco'; P.stop(0.05); P.lookY = P.lookP = 0;
       for (const [a, x, z, f] of [[S.hale, 8.2, 12.4, 0.6], [S.brann, 4.0, 8.6, -0.4], [S.wren, 9.6, 19.4, -2.4]]) { a.rally(); a.post = [...wa(x, z), f]; a.place(...wa(x, z), f); a.standBy = true; a.stop(0.05); }
-      const red = G.spawn('skirmisher', ...wa(0.9, 27.6)); red.hold = true; red.guard = 0; red.gait = 1.9;
+      // The one in red (owner, 16 Dec 2026: he wandered, slid along a rock and was "like 15 feet away from them"): far up the bed now,
+      // walking away from them in a straight line at an unhurried pace, past the rock in the bed at (-0.5, 31.5) on the far side, where the
+      // shot over the corporal's shoulder can see him (the near side is behind the overturned wagon); unbound for the
+      // walk so nothing shoulders him off it. When he gets there he turns round to watch the boy come.
+      const RA = [-1.8, 29.4], RB = [-2.5, 35.4], red = G.spawn('skirmisher', ...wa(...RA)); red.hold = true; red.guard = 0; red.gait = 1.9; red.unbound = true; red.face = Math.atan2(RB[0] - RA[0], RB[1] - RA[1]);
       const tk = [[5.5, 26.4], [-3.4, 25.0]].map(([x, z]) => { const e = G.spawn('raider', ...wa(x, z)); e.haul = true; e.unbound = true; e.cd = 9; e.guard = 0; e.face = Math.atan2(1.4 - x, 22.6 - z); e.setVisible(false); return e; }); // one behind the overturned wagon, one in the rocks across from it
-      const off = d.every(() => { if (red.dead || !red.hold) return; const dx = WASH.x - 2.0 - red.pos.x, dz = WASH.z + 35.2 - red.pos.z, l = Math.hypot(dx, dz); if (l < 0.4) { red.face = red.angleTo(Co); return; } red.face = Math.atan2(dx, dz); red.vel.set((dx / l) * 1.6, 0, (dz / l) * 1.6); });
+      const off = d.every((dt) => { if (red.dead || !red.hold) return; const dx = WASH.x + RB[0] - red.pos.x, dz = WASH.z + RB[1] - red.pos.z, l = Math.hypot(dx, dz);
+        if (l < 0.15) { red.vel.set(0, 0, 0); red.stepRound = Math.abs(red.turnTo(red.angleTo(Co), 2.2, dt)) > 0.05; return; }
+        const sp = Math.min(1.2, l * 2.5) * 1.14; red.vel.set((dx / l) * sp, 0, (dz / l) * sp); }); // (1.14: the hold's brake, as march)
       if (lvl < 2) {
         cam.hold(wa3(SIT[0] + p[0] * 1.8 + bx * 0.55, 0.95, SIT[1] + p[1] * 1.8 + bz * 0.55), wa3(SIT[0] + bx * 0.75, 0.8, SIT[1] + bz * 0.75), { lens: tall ? 1.3 : 0.85 }); ui.fade(0, 0.5); SFX.amb('wind', 0.4, 2); stopMusic(3); await d.wait(2.0);
         const y1 = clamp(wrap(Co.angleTo(red) - Co.face), -1.1, 1.1); await d.tween(0.6, (u) => { const k = u * u * (3 - 2 * u); hy = y1 * k; hp = lerp(0.25, -0.15, k); }); await d.wait(0.9); // his head comes up, and round to the north
@@ -2721,18 +2730,20 @@ stage('caravan', {
         await d.wait(1.8); tick(); ui.fade(1, 1.0); await d.wait(1.3); G.runFrom(G.checkpoint); await d.until(() => false); }
       tick(); off(); for (const r of rope) r.visible = false;
       Co.layer = null; Co.guard = 1; Co.rig.wTip.parent.visible = true; Co.vel.set(0, 0, 0); Co.setMode('battle'); G.beat = 'loose';
-      red.hold = false; red.guard = 1; red.gait = 1; red.cd = 1.0; red.mineT = 1e9; ui.objective('Finish it');
+      red.hold = false; red.unbound = false; red.stepRound = false; red.guard = 1; red.gait = 1; red.cd = 1.0; red.mineT = 1e9; ui.objective('Finish it');
       await d.until(() => !G.enemies.some((e) => !e.dead)); stopMusic(2.5); ui.objective(''); rallyAll(); await d.wait(1.4); await settled(d, 1); take(); G.freezeAI = true; hush(); }
 
     // ---- the cloth. He was cold by his own fire the night they came; they lay him back beside it, under a wagon's canvas, and leave
     // him there. The boy on his knees, the corporal standing behind. Two lines.
     ui.fade(1, 0.8); await d.wait(1.0); G.beat = 'cloth'; clearBlood(); for (const e of G.enemies) e.setVisible(false);
     { const x = G.extras.indexOf(drover); if (x >= 0) G.extras.splice(x, 1); drover.dispose(); drover = null; } sheet = shroud(); sheet.wind = 0.5;
-    { const Co = S.corin; Co.rally(); Co.setMode('cine'); Co.vel.set(0, 0, 0); Co.guard = 0; Co.place(...wa(LIE[0] + 0.95, LIE[1] - 0.15), -PI / 2 + 0.1); Co.play(C(0.1, [0, pose({ neck: [0.36], spine: [0.2] }, PZ.kneelBy)]), 0.01); Co.rig.wTip.parent.visible = false;
+    { const Co = S.corin; Co.rally(); Co.setMode('cine'); Co.vel.set(0, 0, 0); Co.guard = 0; Co.place(...wa(LIE[0] + 0.95, LIE[1] - 0.15), -PI / 2 + 0.1); Co.play(C(0.1, [0, pose({ neck: [0.36], spine: [0.2] }, PZ.kneelBy)]), 0.01); Co.rig.wTip.parent.visible = false; snapped(...wa(LIE[0] + 0.62, LIE[1] - 0.72), 2.2, true);
       P.place(...wa(5.15, 14.5), 0); P.face = Math.atan2(LIE[0] - 5.15, LIE[1] - 14.5); P.state = 'loco'; P.stop(0.05); P.lookP = 0.3; P.lookY = 0;
       for (const [a, x, z] of [[S.hale, 6.0, 17.8], [S.brann, 4.4, 18.6], [S.wren, 2.4, 18.4]]) { a.rally(); a.place(...wa(x, z), Math.atan2(LIE[0] - x, LIE[1] - z)); a.post = [...wa(x, z), a.face]; a.standBy = false; a.stop(0.05); }
       SFX.amb('wind', 0.5, 2); cam.hold(wa3(2.1, 1.15, 10.3), wa3(tall ? 3.95 : 3.65, 0.78, 13.6), { lens: tall ? 1.05 : 0.8 }); cam.shot(wa3(2.2, 1.1, 10.55), wa3(tall ? 3.95 : 3.65, 0.8, 13.6), 12); ui.fade(0, 1.2); await d.wait(2.6);
-      await passes(d, [['Corin', 'I stayed with him.']]); await d.wait(1.0); await passes(d, [[CPL, '...I saw.']]); await d.wait(2.6);
+      // (owner, 16 Dec 2026: "I stayed with him." / "...I saw." cut: "the silence speaks volumes".) Nothing is said. What lies by the
+      // boy's knee is what killed his brother: the javelin they pulled out of the old man, broken, as the one under the beacon rock was.
+      await d.wait(4.2); Co.play(C(0.6, [0.6, pose({ neck: [0.52], spine: [0.26] }, PZ.kneelBy)]), 0.6); await d.wait(3.4);
       ui.fade(1, 0.9); await d.wait(1.1); Co.stop(0.01); Co.guard = 1; Co.rig.wTip.parent.visible = true; Co.setMode('battle'); }
 
       // ---- the way back (owner, 16 Dec 2026: with the old man gone there is nobody to walk at the pace of, and "the group walking ahead
