@@ -2676,15 +2676,31 @@ stage('caravan', {
       // The fight has two ends as well. The north comes at the line at once. The south stands, then comes on at a walk, and runs when it
       // is close: the two with nooses go for the boy (their `mark`), and if the corporal is up at the north line then, the boy shouts for
       // him and the objective sends him back. Nobody is roped. The boy's health stops at a floor here: he has to be on his feet after.
-      G.beat = 'walk'; const NORTH = [[0.4, 35.5], [-1.6, 36.3], [1.6, 37.0], [-0.4, 38.0], [-2.6, 38.6], [0.6, 39.6], [-1.8, 40.6], [-3.6, 41.6]], SOUTH = [[2.0, -8.0], [0.2, -8.8], [2.2, -10.4], [-0.2, -11.2], [1.2, -12.8], [-1.2, -13.6], [0.0, -15.2]];
-      const NGO = [1.85, -7.0], SGO = [2.0, 7.0], MARK = { p: [4.0, 20.5], hale: [6.4, 20.0], wren: [1.8, 21.5], brann: [4.3, 6.4] }, es = (u) => u * u * (3 - 2 * u); // (NGO, SGO: how far each end walks before it stops)
-      const NAT = [NORTH[0][0] + NGO[0], NORTH[0][1] + NGO[1]], SAT = [SOUTH[0][0] + SGO[0], SOUTH[0][1] + SGO[1]], fN = Math.atan2(NAT[0] - MARK.p[0], NAT[1] - MARK.p[1]), cAt = [SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25];
-      const w1 = [], gang = (list, [sx, sz], south) => list.map(([x, z], i) => { const e = G.spawn(i % 3 === 2 ? 'runner' : 'raider', ...wa(x, z)); e.guard = 0; e.gait = 2.1; e.to = [x + sx, z + sz]; e.face = Math.atan2(sx, sz); e.pace = rnd(0.93, 1.07);
-        if (south && i < 2) noose(e); else if (i % 5 !== 4) sling(e); w1.push(e); return e; });
-      const north = gang(NORTH, NGO), south = gang(SOUTH, SGO, true), going = new Set();
+      // (Owner, 18 Dec 2026, on that: the horde "walking up like zombies feels kinda odd", and the shot from above "is cool but it feels
+      // kinda quickly and out of no where".) They were fifteen men in two clumps at one pace, arms down, looking at nothing, all stopping
+      // at once. Now each end has a man in front: it comes in at a trot behind him, strung out, drops to a walk as it nears, and fans out
+      // across the bed, every man looking about him; where he stops he puts a hand up and they stop on it, one after another. The north
+      // halts well short, in the first shot, and comes in the last few metres when the south has shut the other end. And the high shot is
+      // come to: a cut on the boy's look to the backs of the south end, low, still walking in, and the camera goes up over their heads as
+      // they spread and stop, the leader's blade up, the north closing beyond; held there until the blades come up.
+      G.beat = 'walk'; const NORTH = [[-0.4, 37.0], [-2.4, 37.8], [0.8, 38.5], [-1.2, 39.5], [-3.4, 40.1], [-0.2, 41.1], [-2.6, 42.1], [-4.4, 43.1]], SOUTH = [[1.4, -12.5], [-0.2, -13.2], [2.4, -13.8], [-1.2, -14.4], [1.0, -15.0], [2.8, -15.6], [-0.4, -16.4]];
+      const N2 = [[2.2, 28.4], [-0.4, 29.2], [4.6, 29.0], [1.0, 30.2], [-2.6, 30.2], [3.2, 30.8], [5.4, 30.2], [-1.2, 31.6]], N1 = N2.map(([x, z]) => [1.5 + (x - 1.5) * 0.75 - 0.5, z + 3.4]), S1 = [[4.2, -0.6], [2.6, -1.6], [6.2, -1.2], [0.8, -2.4], [4.8, -2.8], [7.6, -2.6], [3.0, -3.8]]; // (where each stops: the north twice, N1 and then N2; the first of each list is the man in front)
+      const MARK = { p: [4.0, 20.5], hale: [6.4, 20.0], wren: [1.8, 21.5], brann: [4.3, 6.4] }, es = (u) => u * u * (3 - 2 * u);
+      const NAT = N2[0], SAT = S1[0], fN = Math.atan2(NAT[0] - MARK.p[0], NAT[1] - MARK.p[1]), cAt = [SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25];
+      const w1 = [], gang = (list, to, south) => list.map(([x, z], i) => { const e = G.spawn(i % 3 === 2 ? 'runner' : 'raider', ...wa(x, z)); e.guard = 0; e.gait = 1; e.to = [...to[i]]; e.face = Math.atan2(to[i][0] - x, to[i][1] - z); e.pace = i ? rnd(0.95, 1.1) : 1; e.inAt = 1e9; e.trotT = 0; e.hailK = 0;
+        if (south && i < 2) noose(e); else if (i % 5 !== 4) sling(e); w1.push(e);
+        // he looks about him as he comes, one side and then the other, each in his own time; and the hand that goes up to stop them (the sword arm: `hailK`)
+        const w = rnd(0.45, 0.8), ph = rnd(0, 6.28), s = JI.shR * 3, l = JI.elR * 3;
+        e.layer = function (c) { const o = this._cl || (this._cl = new Float32Array(c.length)), k = this.hailK; o.set(c); o[JI.neck * 3 + 1] += 0.5 * (1 - k) * Math.tanh(2 * Math.sin(G.time * w + ph)); if (k) { o[s] = lerp(o[s], -2.7, k); o[s + 2] = lerp(o[s + 2], -0.25, k); o[l] = lerp(o[l], -0.25, k); } return o; };
+        return e; });
+      const north = gang(NORTH, N1), south = gang(SOUTH, S1, true), going = new Set();
       // each walks to his own place in the line his end stops in, and stands there
       const tread = (e, sp) => { const x = e.to[0] - (e.pos.x - WASH.x), z = e.to[1] - (e.pos.z - WASH.z), l = Math.hypot(x, z); if (l < 0.25) { e.vel.set(0, 0, 0); return; } const v = Math.min(sp * e.pace, l * 3); e.face = Math.atan2(x, z); e.vel.set((x / l) * v, 0, (z / l) * v); };
-      const walk = d.every(() => { for (const e of going) tread(e, 1.2); });
+      // An end sets out behind its first man, each a little after the one before: at a trot for `trot` seconds, and then at a walk.
+      const off = (e) => Math.hypot(e.to[0] - (e.pos.x - WASH.x), e.to[1] - (e.pos.z - WASH.z)), setOut = (list, trot) => list.forEach((e, i) => { e.inAt = G.time + (i ? 0.25 + i * 0.22 + rnd(0, 0.2) : 0); e.trotT = trot; going.add(e); });
+      const hail = (e, hold) => d.tween(0.35, (u) => { e.hailK = es(u); }).then(() => d.wait(hold)).then(() => d.tween(0.45, (u) => { e.hailK = 1 - es(u); })).catch(() => {});
+      const walk = d.every(() => { for (const e of going) { const t = G.time - e.inAt; if (t < 0) { e.vel.set(0, 0, 0); continue; } tread(e, t < e.trotT ? 2.5 : lerp(2.5, 1.15, clamp((t - e.trotT) / 0.8, 0, 1))); e.gait = Math.hypot(e.vel.x, e.vel.z) > 1.8 ? 1 : 2.1;
+        if (e.hails && off(e) < 0.7) { hail(e, e.hails); e.hails = 0; } } });
       P.place(...wa(H[0] + bx * 0.7, H[1] + bz * 0.7), 0); P.face = P.angleTo(drover); P.state = 'loco'; P.stop(0.05); P.lookY = 0; drover.lookY = 0;
       for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [Co, ...cAt]]) { a.place(...wa(x, z), 0); a.face = a.angleTo(drover); a.post = null; a.setMode('cine'); a.vel.set(0, 0, 0); a.stop(0.05); } Co.guard = 0; // (his sword down by the old man: up, it was at his face)
       // 1. the frame the scene before ends in: the old man's head comes round to the north, and the boy looks where he looks
@@ -2693,28 +2709,34 @@ stage('caravan', {
       witness(); drover.live = { k: 0.8, seed: 2 }; if (!first) ui.fade(0, 0.7); stopMusic(2.5); SFX.amb('wind', 0.32, 2); await d.wait(first ? 0.4 : 1.1);
       await heed(NORTH[0], 0.6); { const y1 = clamp(wrap(Math.atan2(WASH.x + NORTH[0][0] - Co.pos.x, WASH.z + NORTH[0][1] - Co.pos.z) - Co.face), -1.1, 1.1); await d.tween(0.5, (u) => { hy = y1 * es(u); }); } await d.wait(0.7);
       // 2. north, from behind the line on a long lens: the three walk out to their marks across the bed, and beyond them the eight come down it
-      Co.layer = null; for (const e of north) going.add(e);
+      Co.layer = null; north[0].hails = 1.3; setOut(north, 1.2);
       const form = (a, from, to, f) => { a.place(...wa(...from), f); a.stop(0.05); return runTo(d, a, ...wa(...to), 2.0, 5).then(() => { a.vel.set(0, 0, 0); return turnTo(d, a, f, 0.3); }).catch(() => {}); };
       P.place(...wa(4.6, 16.6), fN); P.stop(0.05); stroll(d, ...wa(...MARK.p), 1.7, 6).then(() => turnTo(d, P, fN, 0.3)).catch(() => {});
       form(S.hale, [6.6, 17.2], MARK.hale, fN); form(S.wren, [2.6, 17.6], MARK.wren, fN); form(S.brann, [4.9, 8.4], MARK.brann, 0.5);
       cam.hold(wa3(3.6, 2.3, 11.5), wa3(2.4, 1.2, 30), { lens: tall ? 0.55 : 0.45, hand: 0.003 }); await d.wait(4.5); // (longer on a wide screen: the eight were a thin strip beyond them)
       // 3. south: Brann, who was looking after them, turns; down the bed beyond him the seven come up it, the first two with nooses (draft)
-      G.beat = 'south'; for (const e of south) going.add(e);
-      cam.hold(wa3(tall ? 3.9 : 3.4, 1.65, 11.6), wa3(tall ? 3.4 : 3.9, 1.0, -3), { lens: tall ? 0.65 : 0.55, hand: 0.003 }); await d.wait(0.5); // (upright, Brann was half out of the frame's edge: the line is brought over toward him)
+      G.beat = 'south'; south[0].hails = 2.6; setOut(south, 2.2);
+      cam.hold(wa3(tall ? 3.9 : 3.4, 1.65, 11.6), wa3(tall ? 3.4 : 3.9, 1.0, -3), { lens: tall ? 0.6 : 0.45, hand: 0.003 }); await d.wait(0.5); // (upright, Brann was half out of the frame's edge: the line is brought over toward him)
       S.brann.stepRound = true; turnTo(d, S.brann, Math.atan2(SAT[0] - MARK.brann[0], SAT[1] - MARK.brann[1]), 0.5).then(() => { S.brann.stepRound = false; }, () => {}); await d.wait(0.4);
       ui.say('Brann', 'Behind us too, Corporal.', 2.0); await d.wait(2.1);
       // 4. the noose in the first one's hand, swinging as he walks: low, ahead of him on his left, locked; he comes toward it and it cuts before he is there
       G.beat = 'rope'; { const e = south[0], f = e.face, dx = Math.sin(f), dz = Math.cos(f), lx = Math.cos(f), lz = -Math.sin(f), sw = d.every(() => { if (e.loop) e.loop.rotation.x = 0.3 * Math.sin(G.time * 3.3); });
-        const c = [e.pos.x + dx * 6.0 + lx * 1.5, e.pos.z + dz * 6.0 + lz * 1.5], gy = L.height(e.pos.x + dx * 1.6, e.pos.z + dz * 1.6);
+        const c = [e.pos.x + dx * 7.2 + lx * 1.5, e.pos.z + dz * 7.2 + lz * 1.5], gy = L.height(e.pos.x + dx * 1.6, e.pos.z + dz * 1.6);
         cam.hold([c[0], L.height(...c) + 0.7, c[1]], [e.pos.x + dx * 1.6 + lx * 0.3, gy + 0.85, e.pos.z + dz * 1.6 + lz * 0.3], { lens: tall ? 0.6 : 0.5, hand: 0.003 }); await d.wait(2.2); sw(); }
       // 5. the old man, from where he sits, looking the other way now; and the boy turns to the south end and his buckler comes up (draft)
       G.beat = 'calls'; witness(); heed(SAT, 0.5).catch(() => {}); ui.say('Drover', "Rope. ...That's how they took my drivers.", 3.2); await d.wait(1.0);
-      Co.stepRound = true; Co.guard = 1; Co.cineBlock = true; await turnTo(d, Co, Math.atan2(WASH.x + SAT[0] - Co.pos.x, WASH.z + SAT[1] - Co.pos.z), 0.5); Co.stepRound = false; await d.wait(2.4);
-      // 6. all of it, from over the heads of the south end, up the bed: their backs near, Brann alone in front of them, the wagons, and the
-      // line and the north end beyond. Both ends have stopped, and nobody moves. (The picture from high over the bend showed ants.)
-      G.beat = 'closed'; heed(null, 0.5).catch(() => {}); cam.hold(wa3(0.8, 4.6, -12.5), wa3(4.3, 0.9, 10), { lens: tall ? 0.8 : 0.7, hand: 0.003 }); await d.wait(3.4);
+      Co.stepRound = true; Co.guard = 1; Co.cineBlock = true; await turnTo(d, Co, Math.atan2(WASH.x + SAT[0] - Co.pos.x, WASH.z + SAT[1] - Co.pos.z), 0.5); Co.stepRound = false; await d.wait(1.8);
+      // 6. what the boy is looking at, from behind it: low at the backs of the south end, still walking in, and the camera goes up over
+      // their heads as they spread across the bed and stop on the first one's raised blade: Brann alone in front of them, the wagons,
+      // the line, and beyond it the north end coming in its last few metres. Held at the top until the blades come up. (The picture
+      // from high over the bend showed ants; and cut to cold and held 3.4 s, this one came "out of no where".)
+      G.beat = 'closed'; heed(null, 0.5).catch(() => {});
+      cam.hold(wa3(tall ? 2.6 : 2.2, 1.5, -9.8), wa3(4.3, 1.1, 10), { lens: tall ? 0.75 : 0.6, hand: 0.003 }); cam.shot(wa3(tall ? 1.8 : 0.8, 6.6, -12.0), wa3(4.3, 0.9, 9), 5.4, { lens: tall ? 0.9 : 0.75 }); // (higher than first built: at 4.8 m Brann was lost between their shoulders)
+      await d.wait(1.6); north.forEach((e, i) => { e.to = [...N2[i]]; e.inAt = G.time + i * 0.18 + rnd(0, 0.2); e.trotT = 0; }); await d.wait(3.8);
+      { const t = G.time + 2.5; await d.until(() => G.time > t || south.every((e) => off(e) < 0.6)); } for (const e of w1) d.wait(rnd(0, 0.8)).then(() => { e.guard = 1; }, () => {}); await d.wait(1.7);
+      for (const e of w1) { e.layer = null; e.hailK = 0; e.hails = 0; }
       walk(); going.clear(); north.forEach((e, i) => { e.gait = 1; e.guard = 1; e.cd = rnd(0.8, 2.5); if (i % 4 === 1) e.mark = S.hale; else if (i % 4 === 3) e.mark = S.wren; }); // (the rest are the corporal's, or whoever they pick: Enemy.share)
-      south.forEach((e, i) => { e.hold = true; e.vel.set(0, 0, 0); e.mark = i < 2 ? Co : i < 4 ? S.brann : null; }); // (the two with the nooses are the boy's, two are Brann's, and three come on past him)
+      south.forEach((e, i) => { e.hold = true; e.gait = 2.1; e.vel.set(0, 0, 0); e.mark = i < 2 ? Co : i < 4 ? S.brann : null; }); // (the two with the nooses are the boy's, two are Brann's, and three come on past him)
       for (const a of [S.hale, S.wren, S.brann, Co]) { a.vel.set(0, 0, 0); a.cineBlock = false; a.stepRound = false; a.setMode('battle'); }
       Co.post = [...wa(...cAt), sitF]; Co.postR = 4.5; S.brann.post = [...wa(...MARK.brann), PI]; S.brann.standBy = true; // (the boy over the old man, as he was told; Brann holds the south end, and picks no fight until it comes)
       // What one of them carried goes down with him: a coil, or the noose, lying on the sand by him.
