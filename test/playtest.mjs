@@ -287,8 +287,8 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   log('under the wagon', await walkW([[3.0, 27], [2.6, 21.5], [6.4, 19.2], [9.9, 15.0]], "G.cinematic")); await play(40, { until: dtxt('/nothing left/') }); await play(0.8); await shot('1h-under-the-wagon');
   await play(30, { tap: true, until: dtxt('/yard hand/') }); await play(0.8); await shot('1h2-yard-hand'); await play(10, { tap: true, until: dtxt('/^I was/') }); await play(0.8); await shot('1h2b-i-was');
   await play(30, { until: "G.beat==='witness'" }); await play(1.0); await shot('1h3-stay-with-him'); // (owner, 17 Dec 2026: no javelin yet; the raiders come, with rope)
-  await play(20, { until: "G.beat==='walk'" }); await play(2); await shot('1i-they-walk-in'); await play(2.4); await shot('1i1-both-ends');
-  await play(20, { until: "G.beat==='rope'" }); await play(1.4); await shot('1i1b-rope');
+  await play(20, { until: "G.beat==='walk'" }); await play(2); await shot('1i-they-walk-in'); await play(20, { until: "G.beat==='south'" }); await play(1.2); await shot('1i1-both-ends'); // (owner, 18 Dec 2026: the old man hears them, the line forms to the north, Brann turns to the south)
+  await play(20, { until: "G.beat==='rope'" }); await play(1.4); await shot('1i1b-rope'); await play(20, { until: "G.beat==='closed'" }); await play(1.5); await shot('1i1c-closed');
   log('raiders', await play(30, { until: "G.player.controlEnabled" })); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
   log('they break', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='quiet'" })); await play(3.2); await shot('1i3-get-you-up');
   await play(30, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');

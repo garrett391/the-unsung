@@ -79,7 +79,7 @@ export class Ally extends Char {
     let foe = null, bs = 16;
     for (const e of G.enemies) {
       if (e.dead || e.state === 'spawn' || e.hold || e.haul) continue; // (haul: a script's, walking someone off; the caravan's boy is the corporal's to cut loose)
-      if (this.post && Math.hypot(e.pos.x - this.post[0], e.pos.z - this.post[1]) > 9) continue;
+      if (this.post && Math.hypot(e.pos.x - this.post[0], e.pos.z - this.post[1]) > (this.postR || 9)) continue; // (postR: a stage keeps him closer to it than that, the boy over the drover)
       let s = this.dist(e); if (e.mark === this) s -= 5; for (const a of G.allies) if (a !== this && a.foe === e && !a.out) s += 4;
       if (s < bs) { bs = s; foe = e; }
     }

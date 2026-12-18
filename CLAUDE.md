@@ -89,7 +89,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - script hooks: `haul`, `standFace`, `keep`, `title`, `litK`;
   - `flee()`; `startMove(i)`; `layer` (a pose laid over everything).
 - **`Ally`** (`G.enlist({ soldier, name, look, scale, slot, at })`; `G.corin`):
-  - placing: `slot`, `post` / `postSp`, `fallIn(h, lag)`;
+  - placing: `slot`, `post` / `postSp` / `postR`, `fallIn(h, lag)`;
   - modes: `setMode('cine')` (nothing brakes it), `standBy`, `rally()`;
   - `wear(look, scale)`; `layer`; `guard`.
 - **`Extra`** (`src/actors/extra.js`, a scripted bystander):
@@ -178,7 +178,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 - `W=390 H=780` gives most shot scripts a phone screen.
 
 **Test scripts.**
-- Most areas have their own scripts in `test/` (`snatch.mjs`, `narrows.mjs`, `column.mjs`, `paths.mjs`, `cast.mjs`, `shot.mjs`, ...). Each one's header says what it shoots.
+- Most areas have their own scripts in `test/` (`snatch.mjs`, `bend.mjs`, `narrows.mjs`, `column.mjs`, `paths.mjs`, `cast.mjs`, `shot.mjs`, ...). Each one's header says what it shoots.
 - `G.auto` shrinks waits, so the playtest can't judge timing. Scripts that play at real timing (`column.mjs`, `kick.mjs`, `opening.mjs`, ...) can.
 
 **The playtest.**
