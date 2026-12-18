@@ -309,3 +309,8 @@ How to use it:
   - "That's enough for the day. Go fetch the water." is on a close shot of the yard hand (`G.beat` 'enough'); then the boy for his nod ('nod').
 - Playtest: stills '0z11h-from-the-sand', '0z12-enough' (the yard hand), '0z12a-nod'.
 - Checked: `npm run build`; `FROM=lesson TO=lesson` on desktop and upright phone, no page errors, stills looked at; rules-reviewer (no bugs) and shot-reviewer on Sonnet. Not acted on: on the phone Hale's head is at the frame's edge in the shot from above; the shot review took the yard hand's closed helm for his back. The hidden-player fix was not reproduced by hand (caravan, then the chapter list): it is by reading the code. Timing and sound unjudged.
+
+### 18 Dec 2026: the shot-reviewer
+
+- Owner asked how the sub-agents did. The rules-reviewer caught two real logic bugs in the lesson and stays as it is. About half the shot-reviewer's flags were misreadings: the yard hand taken for Brann, his closed helm taken for his back, play frames judged as cutscenes, the bot's lock taken for the game's.
+- `.claude/agents/shot-reviewer.md`: a "Who is who" section (the marks that tell the hero, the squad and Corin apart) and a section on play stills. `CLAUDE.md`, Agents: send it cutscene stills; it stays on Sonnet for now, and the owner has allowed a stronger model if the misreadings go on. Not yet tried on a review.

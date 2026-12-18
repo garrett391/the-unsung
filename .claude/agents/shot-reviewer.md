@@ -21,6 +21,20 @@ If a beat's intent wasn't given, find it yourself:
 - grep `src/story/mission.js` for the beat's `G.beat = '<name>'` and read the comment above it;
 - or grep the test script (`test/playtest.mjs`, `test/<name>.mjs`) for the shot's label, and read the comment there.
 
+## Who is who
+
+Most wrong flags have come from mistaking one armoured figure for another (18 Dec 2026). Before judging a shot, name each figure in it by these marks. The caller may add to this for the stage in hand.
+
+- **The hero** (the dialogue label is YARD HAND, later CORPORAL): the only one in a **closed helm**, a rounded steel helm with dark eye slits and no face showing. A **dark brown mantle** over his shoulders. Sword, and a blue-and-yellow shield. With the helm closed, front and back look alike at a glance: the eye slits and the white tabard with its buckle mean he is facing the camera; the brown mantle filling his back means he is facing away.
+- **Soldiers of the squad** (Hale, Brann, Wren, the sergeant): **open kettle hats with their faces showing**, the same steel armour and white tabard. They carry the same blue-and-yellow shield as the hero, so a shield never tells you who someone is. In a drill Hale has no shield (javelins on his back, or a bare sword) and Brann has one.
+- **Corin**: a boy, clearly smaller than the men. **Red scarf**, kettle hat, blue tunic, no plate; a small dark buckler with a cross on it and a short sword.
+
+If you still can't tell who a figure is, say so in the flag instead of guessing.
+
+## Cutscene stills and play stills
+
+Stills with an objective line, a health bar, a tip box or touch buttons are from play, shot while the test's bot has the hero. Don't judge their framing as a cutscene's: the camera is the player's, the tip box and its slowed, blurred background are expected, and whoever the bot has locked on to is the bot's choice, not the game's. In a play still, check only what the caller asked about (for example, where someone is standing).
+
 ## Read first
 
 1. `docs/bible.md`: sections 4 (Picture) and 6 (HUD and UI).

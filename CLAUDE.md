@@ -206,6 +206,8 @@ Three agents in `.claude/agents/`. Use them at these points, as the owner has as
   - It pitches one version and decides; Claude builds it. Its lines are drafts.
 - **`shot-reviewer`**: after the build and the stage's shots, before committing, on any change to a cutscene, camera, staging or HUD.
   - Give it the stage, what each beat is meant to show, and at most about 25 stills a call (owner, 17 Dec 2026: raised from 15; desktop and, for cutscenes, an upright phone), or a few contact sheets; run it in batches for more. Opened all at once, too many images are dropped and it judges nothing: if a review says it could not see them, go back to 15.
+  - Send it cutscene stills; a play still only with one plain question about it (where someone stands). For a stage with look-alike figures, say who is who beyond the cast marks in its file (owner, 18 Dec 2026: about half its flags were misreadings of who a figure was, or of play frames).
+  - It stays on Sonnet while the cast marks are tried; the owner has allowed a stronger model for it if the misreadings go on (18 Dec 2026).
   - Fix what it flags, or say why not.
 - **`rules-reviewer`**: after building, before committing, on any change to `src/`.
   - Give it the files and functions changed (it can't run git) and what the change was for.
