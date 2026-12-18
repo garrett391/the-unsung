@@ -199,7 +199,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 
 ## Agents
 
-Three agents in `.claude/agents/`. Use them at these points, as the owner has asked (16 Dec 2026). Their reports go to Claude, not to the owner: relay what matters and say what you did about it. They run on Sonnet (`model: sonnet` in each file; owner, 16 Dec 2026: two reviews on the session's model spent a large share of his credits). Keep it that way, and bound what each is given.
+Three agents in `.claude/agents/`. Use them at these points, as the owner has asked (16 Dec 2026). Their reports go to Claude, not to the owner: relay what matters and say what you did about it. They run on Sonnet (`model: sonnet` in each file; owner, 16 Dec 2026: two reviews on the session's model spent a large share of his credits). Keep it that way, and bound what each is given. On Sonnet their cost is not a reason to skip a review (owner, 18 Dec 2026).
 
 - **`director`**: before building, when the owner says a chapter or scene isn't working, or a new scene or mission is about to be built.
   - Give it the stage, the owner's notes in his words, and the latest shots.
