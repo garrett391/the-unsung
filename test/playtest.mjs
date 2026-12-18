@@ -258,9 +258,9 @@ if (at('lesson')) { // the first lesson
   await play(30, { until: "G.player.controlEnabled" }); await play(0.6); await shot('0z11a-hale-comes-on');
   log('riposte', await play(90, { act: D.rip, until: obj('/raised shield/') })); await shot('0z11b-shield-up');
   log('rolling cut', await play(90, { act: D.roll, until: "G.beat==='crowd'" })); await page.evaluate(() => { G.keys.KeyW = false; }); await play(1.2); await page.waitForTimeout(1000); await shot('0z11c-the-two'); await play(30, { until: "G.player.controlEnabled" });
-  log('bash', await play(60, { act: D.bash, until: obj('/lift one out/') })); await shot('0z11d-hale');
+  log('bash', await play(60, { act: D.bash, until: obj('/lift one out/') })); await play(3.2); await shot('0z11d-both-come');
   log('lifted', await play(60, { act: D.lift, until: "G.enemies.some(e=>e.state==='air')||G.cinematic" })); await play(0.2); await shot('0z11e-lifted');
-  log('rising cut', await play(30, { act: D.lift, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyW = false; }); await play(0.7); await shot('0z11f-hale-down'); await play(2.2); await shot('0z11g-brann-laughs');
+  log('rising cut', await play(30, { act: D.lift, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyW = false; }); await play(0.7); await shot('0z11f-one-down'); await play(30, { until: "G.beat==='laugh'" }); await play(0.5); await page.waitForTimeout(600); await shot('0z11g-corin-laughs');
   await play(60, { until: "G.beat==='nod'" }); await play(1.2); await shot('0z12-enough'); await play(60, { until: "G.beat==='down'" }); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
