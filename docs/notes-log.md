@@ -314,3 +314,14 @@ How to use it:
 
 - Owner asked how the sub-agents did. The rules-reviewer caught two real logic bugs in the lesson and stays as it is. About half the shot-reviewer's flags were misreadings: the yard hand taken for Brann, his closed helm taken for his back, play frames judged as cutscenes, the bot's lock taken for the game's.
 - `.claude/agents/shot-reviewer.md`: a "Who is who" section (the marks that tell the hero, the squad and Corin apart) and a section on play stills. `CLAUDE.md`, Agents: send it cutscene stills; it stays on Sonnet for now, and the owner has allowed a stronger model if the misreadings go on. Not yet tried on a review.
+
+### 18 Dec 2026: testing aids (`?dev`)
+
+- Owner: to test the later chapters on GitHub Pages he has to sit through the cinematics; asked for a way to jump to a specific scene in a chapter.
+- Built (`src/main.js`, `DEV`; off unless the address has `?dev`, remembered in `localStorage` as `the-unsung.dev`, `?dev=0` turns it off; a small DEV mark at the top says it is on):
+  - **Chapter lists** (title and pause): every chapter open, and under a chapter the starts it already has inside it for a retry (`SCENES`: the stage's `seen*` level and a label). Caravan: the raiders close, the boy runs, the duel, the banks. Tents: the rim over the camp. Tracks: before the door. `pick(k, lvl)` sets the level after `fresh()`. A start inside a cards chapter stops the title's music (`begin(from, cut)`). A new start inside a stage needs only a new `seen*` level in the stage and its label in `SCENES`.
+  - **SKIP** (`N`, or the button; `G.skip`): the playtest's way through a scene, in the page. `G.auto` and `G.manual` are set and the game is stepped without drawing, as many frames as fit in 12 ms, until the hero has had control for 12 frames, he dies, the game is paused or SKIP is pressed again. The script runs in full, so the world is as it would have been played. Sound is muted meanwhile (`muteAll` in `audio.js`). Saves are still written during a skip (`runFrom` and `G.finish` used to leave them out under `G.auto`).
+  - **END FIGHT** (`X`, or the button; `G.endFight`): strikes down every foe who is not held, and goes on for three seconds (one in the air or getting up is missed by the first blow). A lesson's steps still have to be done by hand.
+- Not built: a jump to any beat of a scene. A scene depends on everything its script set up before it, so the only safe starts are the ones a stage builds for itself; SKIP gets to the rest quickly.
+- Known: skipping the ascent's first scene leaves the camera lesson untaught (`G.auto` there); a skip is drawn five times a second (drawing every frame starved it on a slow device), so the picture jumps.
+- Checked: `npm run build`; `node test/dev.mjs` (new: the title's list, the duel picked from it, SKIP, END FIGHT, SKIP through the rising, the black tents picked from the pause menu and skipped from its card).

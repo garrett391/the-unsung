@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G } from './core/game.js';
 import { PI, $ } from './core/util.js';
-import { initAudio, playMusic, stopMusic, SFX } from './core/audio.js';
+import { initAudio, playMusic, stopMusic, muteAll, SFX } from './core/audio.js';
 import { I, keys, press, initInput, pollInput, coarse, showTouch, opts, setSens, setBlood, setModel, releaseAll } from './core/input.js';
 import { initRenderer } from './gfx/renderer.js';
 import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
@@ -53,6 +53,15 @@ G.resetWorld = (o) => {
 // name, so adding or reordering stages never moves a save. (Saves from before the prologue
 // existed were stage numbers: OLD maps them.) The first checkpoint is where a new game starts.
 // (Dec 2026: the first night at the ruins is out of the campaign, which ends at the tracks north. A save from inside it continues at 'tracks'.)
+// Testing aids (owner, 18 Dec 2026: to test the later chapters on the hosted build he had to sit through their scenes). They are
+// off unless the page's address has `?dev` (remembered in this browser; `?dev=0` turns them off again). With them on: every
+// chapter is open in the lists, the starts a retry already has inside a chapter (SCENES) are listed under it, SKIP (N) runs
+// whatever is playing fast until he has control again, and END FIGHT (X) strikes down everyone he is fighting. See G.skip below.
+const DEVKEY = 'the-unsung.dev';
+const DEV = (() => { let q = null; try { q = new URLSearchParams(location.search).get('dev'); if (q !== null) localStorage.setItem(DEVKEY, q === '0' ? '' : '1'); return !!localStorage.getItem(DEVKEY); } catch (_) { return q !== null && q !== '0'; } })();
+// The starts inside a chapter: the stage's own `seen*` level (what a retry there begins from), and what each is called in the list.
+const SCENES = { caravan: ['seenCaravan', ['The raiders close', 'The boy runs', 'The duel', 'The banks']], tents: ['seenTents', ['The rim over the camp']], tracks: ['seenTracks', ['Before the door']] };
+let skipping = false;
 const SAVE = 'the-unsung.checkpoint', OLD = { 2: 'raid', 4: 'hold', 5: 'vessa' };
 const savedAt = (v) => { const n = OLD[v] || v; return STAGES.findIndex((s) => s.name === (LATER.some((s) => s.name === n) ? 'tracks' : n)); };
 const loadSave = () => { try { const k = savedAt(localStorage.getItem(SAVE)); return k > 0 && STAGES[k].checkpoint ? k : 0; } catch (_) { return 0; } };
@@ -62,16 +71,16 @@ const REACHED = 'the-unsung.reached';
 const loadReached = () => { const r = new Set([STAGES[0].name]); try { for (const n of JSON.parse(localStorage.getItem(REACHED) || '[]')) r.add(n); const k = savedAt(localStorage.getItem(SAVE)); for (let i = 0; i <= k; i++) if (STAGES[i].checkpoint) r.add(STAGES[i].name); } catch (_) { /* storage blocked */ } return r; };
 const reached = loadReached();
 const writeSave = (k) => { reached.add(STAGES[k].name); try { localStorage.setItem(SAVE, STAGES[k].name); localStorage.setItem(REACHED, JSON.stringify([...reached])); } catch (_) { /* storage blocked: play on without saving */ } if (G.drawChapters) G.drawChapters(); };
-G.finish = () => { if (G.auto) return; try { localStorage.removeItem(SAVE); } catch (_) { /* storage blocked */ } }; // chapters reached are kept
+G.finish = () => { if (G.auto && !skipping) return; try { localStorage.removeItem(SAVE); } catch (_) { /* storage blocked */ } }; // chapters reached are kept
 const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'ascent', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'lesson', taughtSword: 'lesson', taughtCrowd: 'lesson' }; // which chapter teaches what (the javelin, the sword and the crowd all by teaching Corin, in the one lesson: owner, 18 Dec 2026)
 const LABEL = { forecourt: 'the forecourt', halls: 'the halls', door: 'the Glass Door', waystation: 'the waystation', muster: 'the muster', patrol: 'the patrol', beacon: 'the beacon', picket: 'the well picket', lesson: 'the first lesson', caravan: 'the lost caravan', tents: 'the black tents', tracks: 'the tracks north', spar: 'the ruins', raid: 'the raid', hold: 'the Narrows', vessa: 'Vessa' };
 
 // Play the stages in order starting at i. Retrying a checkpoint calls this again.
 G.runFrom = async (i) => {
-  director.abort(); const id = ++G.runId;
+  director.abort(); const id = ++G.runId; ending = 0;
   for (const f in LESSONS) if (i > STAGES.findIndex((s) => s.name === LESSONS[f])) G[f] = true; // what an earlier chapter taught has been learned, wherever this run starts (a chapter picked from the list, or CONTINUE after a reload)
   for (let k = i; k < STAGES.length; k++) {
-    const s = STAGES[k]; G.stage = k; if (s.checkpoint) { G.checkpoint = k; if (k > 0 && !G.auto) writeSave(k); }
+    const s = STAGES[k]; G.stage = k; if (s.checkpoint) { G.checkpoint = k; if (k > 0 && (!G.auto || skipping)) writeSave(k); }
     if (k === i && s.setup) s.setup();
     if (s.checkpoint) G.drawChapters();
     try { await s.run(director); } catch (e) { if (e === 'abort') return; throw e; }
@@ -149,8 +158,8 @@ const rows = coarse
 const help = rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('') + (coarse ? '' : '<dt>Esc / P</dt><dd>Pause</dd>');
 $('phelp').innerHTML = help;
 $('dmore').textContent = coarse ? 'TAP \u25B8' : 'SPACE / CLICK \u25B8';
-function begin(from = 0) {
-  if (G.running) return; initAudio(); if (from && !STAGES[from].cards) stopMusic(4); // a new game keeps the title theme through the opening cards, and so does a chapter that opens on cards (owner, Nov 2026: no silence under them); the chapter's own music takes over from it
+function begin(from = 0, cut = false) { // (cut: it starts inside the chapter, past its cards)
+  if (G.running) return; initAudio(); if (from && (cut || !STAGES[from].cards)) stopMusic(4); // a new game keeps the title theme through the opening cards, and so does a chapter that opens on cards (owner, Nov 2026: no silence under them); the chapter's own music takes over from it
   $('title').style.display = 'none'; menus(false); $('hud').style.visibility = 'visible'; if (coarse) showTouch();
   player.setVisible(true); G.running = true; G.confirm = false; G.runFrom(from);
   if (!coarse) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* refused */ } }
@@ -158,11 +167,11 @@ function begin(from = 0) {
 // NEW GAME and CONTINUE fade the title out to black before the game starts, so the first
 // card (or the checkpoint) comes up out of the dark instead of cutting in.
 let leaving = false;
-function leave(from) {
+function leave(from, cut) {
   if (leaving || G.running) return; leaving = true; initAudio();
   const t = $('title'); t.style.transition = 'opacity .9s'; t.style.opacity = 0; t.style.pointerEvents = 'none'; ui.fade(1, 0.9);
   if (!coarse) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* refused */ } } // asked for now, while the click still counts
-  setTimeout(() => begin(from), 1000);
+  setTimeout(() => begin(from, cut), 1000);
 }
 // Replaying a chapter plays it as if for the first time: the cutscenes and lessons that a retry skips are shown again.
 // (Its own lessons, that is: runFrom marks the earlier chapters' as learned. Picking the Glass Door used to teach lock, strike and shield over again.)
@@ -176,19 +185,22 @@ const actOf = (s) => (ACTS.find(([, names]) => names.includes(s.name)) || ['Late
 const saved = loadSave();
 // From the title a picked chapter fades in like NEW GAME; from the pause menu it cuts in under a short fade.
 // (A chapter that opens on cards keeps whatever is playing under them: STAGES[k].cards.)
-const pick = (k) => {
-  fresh(); if (!G.running) { leave(k); return; }
-  G.pause(false); ui.fade(1, 0.3); if (k === 0) playMusic('title', { cross: 1 }); else if (!STAGES[k].cards) stopMusic(1.5); setTimeout(() => G.runFrom(k), 350);
+// (lvl, the testing aids: a start inside the chapter, SCENES.)
+const pick = (k, lvl = 0) => {
+  fresh(); if (lvl) G[SCENES[STAGES[k].name][0]] = lvl;
+  if (!G.running) { leave(k, !!lvl); return; }
+  G.pause(false); ui.fade(1, 0.3); if (k === 0) playMusic('title', { cross: 1 }); else if (lvl || !STAGES[k].cards) stopMusic(1.5); setTimeout(() => G.runFrom(k), 350);
 };
 G.drawChapters = () => { // the pause menu's list, and the title's under CONTINUE
   const here = G.running ? G.checkpoint : saved || -1;
   for (const id of ['pchap', 'tchap']) {
     const box = $(id); box.innerHTML = ''; let act = null;
     CHAPTERS.forEach(([s, k], n) => {
-      const a = actOf(s), open = reached.has(s.name);
+      const a = actOf(s), open = DEV || reached.has(s.name);
       if (a !== act) { act = a; const h = document.createElement('div'); h.className = 'act'; h.textContent = a; box.appendChild(h); }
       const b = document.createElement('button'), num = document.createElement('i'); b.className = 'chap' + (open && here === k ? ' now' : ''); num.textContent = ROMAN[n] || n + 1;
       b.append(num, open ? chapName(s) : '\u00B7 \u00B7 \u00B7'); b.disabled = !open; b.addEventListener('click', () => pick(k)); box.appendChild(b);
+      if (DEV && SCENES[s.name]) SCENES[s.name][1].forEach((label, j) => { const c = document.createElement('button'); c.className = 'chap scene'; c.textContent = label; c.addEventListener('click', () => pick(k, j + 1)); box.appendChild(c); });
     });
   }
 };
@@ -209,7 +221,7 @@ if (saved) {
   $('tcname').textContent = chapName(STAGES[saved]);
   $('tcont').style.display = ''; $('tcont').addEventListener('click', () => panel('tconf')); $('tgo').addEventListener('click', () => leave(saved));
   $('tplay').className = 'btn';
-} else if (reached.size > 1) { $('tchaps').style.display = ''; $('tchapg').querySelector('summary').textContent = 'Chapters'; } // the game finished (G.finish), or the save was lost
+} else if (DEV || reached.size > 1) { $('tchaps').style.display = ''; $('tchapg').querySelector('summary').textContent = 'Chapters'; } // the game finished (G.finish), or the save was lost
 $('tchaps').addEventListener('click', () => panel('tconf', true));
 $('tplay').textContent = saved || reached.size > 1 ? 'NEW GAME' : 'PLAY'; $('tplay').addEventListener('click', () => leave(0));
 $('tmore').addEventListener('click', () => panel('tmorep'));
@@ -258,11 +270,40 @@ for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener
 
 // rdt is clamped at zero: the first frame can carry a timestamp earlier than this one.
 last = performance.now();
+let drawn = 0; // (a skip, G.skip, is drawn five times a second: drawing every frame left a slow device little time to run it)
 const watched = !navigator.webdriver; // (a browser driven by a test is no measure of a player's device)
-function frame(now) { const rdt = Math.max(0, Math.min(0.05, (now - last) / 1000)); if (watched && G.running && !G.paused && !G.manual && !G.auto && document.visibilityState === 'visible') watchGfx((now - last) / 1000); last = now; if (G.manual) G.composer.render(); else step(rdt); requestAnimationFrame(frame); } // G.manual: the playtest steps the game itself, and this loop only draws
+function frame(now) { const rdt = Math.max(0, Math.min(0.05, (now - last) / 1000)); if (watched && G.running && !G.paused && !G.manual && !G.auto && document.visibilityState === 'visible') watchGfx((now - last) / 1000); last = now; if (G.manual) { if (!skipping || now - drawn > 200) { drawn = now; G.composer.render(); } } else step(rdt); requestAnimationFrame(frame); } // G.manual: the playtest steps the game itself, and this loop only draws
 requestAnimationFrame(frame);
 // The title's buttons come up once the first frame is drawn and the title's typeface is in (or after 1.5 s without it).
 Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 1500))]).then(() => $('title').classList.remove('loading'));
+
+// The testing aids' two buttons (DEV, above). SKIP is the playtest's way through a scene: waits, lines and cards go by at once
+// (G.auto) and the game is stepped without drawing as fast as the device allows, until he has had control for a moment, or SKIP
+// is pressed again. The scene's script still runs, so the world is as it would have been. Sound is off while it runs.
+const inPlay = () => player.controlEnabled && !G.cinematic && !G.talking;
+G.skip = async () => {
+  if (skipping) { skipping = false; return; }
+  if (!DEV || !G.running || G.paused || G.auto || G.manual || inPlay() || player.dead) return;
+  skipping = true; G.auto = G.manual = true; muteAll(true);
+  let t = performance.now(), free = 0;
+  try {
+    for (let n = 0; skipping && !G.paused && !player.dead && n < 60 * 1200; n++) {
+      step(1 / 60, true); for (let k = 0; k < 12; k++) await null; // (the awaits: what the director resolved goes on before the next frame, as it does in play)
+      free = inPlay() ? free + 1 : 0; if (free > 12) break;
+      if (performance.now() - t > 12) { await new Promise((r) => requestAnimationFrame(r)); t = performance.now(); }
+    }
+  } finally { skipping = false; G.auto = G.manual = false; muteAll(false); stale = true; last = performance.now(); }
+};
+// END FIGHT strikes down everyone he is fighting, and goes on doing it for three seconds of the game's time: one in the air or getting up is missed by the first blow.
+let ending = 0;
+const strike = () => { if (!G.running || G.paused || !inPlay()) return; for (const e of G.enemies) if (!e.dead && !e.hold && !e.puppet && e.state !== 'spawn' && e.state !== 'rising') e.takeHit({ dmg: 999, heavy: true, poise: 9, stop: 0 }, player, 999); }; // (poise: through a ward)
+G.endFight = () => { if (!DEV || !G.running || G.paused || !inPlay()) return; ending = G.time + 3; strike(); };
+if (DEV) {
+  const bar = $('dev'), bs = $('dskip'), bf = $('dfight'); bar.style.display = 'flex';
+  bs.addEventListener('click', () => { bs.blur(); G.skip(); }); bf.addEventListener('click', () => { bf.blur(); G.endFight(); });
+  addEventListener('keydown', (e) => { if (e.repeat || !G.running || G.paused) return; if (e.code === 'KeyN') G.skip(); else if (e.code === 'KeyX') G.endFight(); });
+  setInterval(() => { if (G.time < ending) strike(); const on = G.running && !G.paused, play = on && inPlay(); bs.hidden = !on || (play && !skipping); bs.textContent = skipping ? 'STOP' : coarse ? 'SKIP \u25B8\u25B8' : 'SKIP \u25B8\u25B8 (N)'; bf.hidden = !play || skipping || !G.enemies.some((e) => !e.dead && !e.hold); bf.textContent = coarse ? 'END FIGHT' : 'END FIGHT (X)'; }, 150);
+}
 
 // handles for the headless playtest and for poking at things in the console
 Object.assign(G, { step, begin, I, keys, press, cam, CL, PZ, C, director, STAGES, opts, Extra, LOOKS, FACES, SQUAD, throwJavelin });

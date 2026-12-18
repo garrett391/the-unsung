@@ -48,6 +48,14 @@ npm run build      # static build in dist/, runs from any host or folder
 
 Every push to `main` builds the game and publishes it to GitHub Pages (`.github/workflows/pages.yml`). One-time setup: Settings → Pages → Source: GitHub Actions.
 
+## Testing aids
+
+Add `?dev` to the game's address (it is remembered in that browser; `?dev=0` turns it off). With it on:
+
+- every chapter is open in the chapter lists (title and pause menu), and the starts inside a chapter are listed under it (the lost caravan, the black tents, the tracks north);
+- **SKIP** (`N`, or the button at the top) runs whatever scene is playing fast, until you have control again. Press it again to stop;
+- **END FIGHT** (`X`, or the button) strikes down everyone you are fighting.
+
 ## Test
 
 A bot plays every stage in headless Chrome and saves screenshots to `test/shots/`.

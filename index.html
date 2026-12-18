@@ -182,6 +182,10 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
 .chap:hover,.chap:focus-visible{background:rgba(217,178,74,.16);outline:none}.chap.now{color:#e9c15a}.chap.now::after{content:'\25C2';margin-left:auto;font-size:11px}
 .chap:disabled{opacity:.3;cursor:default;background:none}
 @media (pointer:coarse){.chap{padding:10px 4px}}
+/* the testing aids (main.js, DEV): a chapter's inner starts in the lists, and the two buttons over the game */
+.chap.scene{font-size:14px;padding:3px 4px 3px calc(2.4em + 28px);opacity:.75}@media (pointer:coarse){.chap.scene{padding-top:8px;padding-bottom:8px}}
+#dev{position:fixed;z-index:6;top:12px;left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;font:600 11px system-ui,sans-serif;letter-spacing:.12em;color:#e9c15a}
+#dev button{font:inherit;letter-spacing:inherit;color:#efe6d2;background:rgba(5,6,12,.6);border:1px solid rgba(217,178,74,.55);border-radius:4px;padding:8px 12px;cursor:pointer;white-space:nowrap}#dev span{opacity:.7;text-shadow:0 1px 3px #000}
 
 /* When the graphics are lost or refused (renderer.js, notice): over everything, in place of a white canvas or a title stuck on LOADING. */
 #gpu{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 24px;background:#05060c}
@@ -228,6 +232,7 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
   <button id="bP" data-a="p" aria-label="Pause">II</button>
 </div>
 <div id="fade"></div>
+<div id="dev"><span>DEV</span><button id="dskip" hidden>SKIP</button><button id="dfight" hidden>END FIGHT</button></div>
 <div id="chron"><div class="page"><h2 id="chead"></h2><div id="clines"></div><div class="tap" id="ctap"></div></div></div>
 <div id="title" class="loading">
   <h1>THE UNSUNG</h1>

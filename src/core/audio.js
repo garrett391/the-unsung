@@ -96,6 +96,8 @@ export function musicVol(vol, dur = 2, soft = false) {
   } catch (e) { /* ignore */ }
 }
 export function preloadMusic(...names) { makeContext(); if (AC) for (const n of names) loadTrack(n); }
+// Everything silent, or back (the testing aids' fast-forward, main.js: a scene run through in a second would play all its sounds at once).
+export function muteAll(on) { if (AC && master) try { master.gain.setTargetAtTime(on ? 0 : 0.45, AC.currentTime, 0.03); } catch (_) { /* ignore */ } }
 export function stopMusic(fade = 2.5) { want = null; fadeOut(fade); }
 // Drop decoded tracks that are not playing (a few minutes of stereo is tens of megabytes).
 export function forgetMusic() { for (const k of [...bufs.keys()]) if (!(mus && mus.name === k) && !(want && want.name === k)) bufs.delete(k); }

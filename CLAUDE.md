@@ -186,6 +186,8 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 - A lesson step that times out only logs and goes on. Read the shots, not only the log.
 - The waystation lesson fails about one run in five (the bot misses the heavy blow): rerun before suspecting a change.
 
+**Testing aids in the page.** `?dev` in the address (`DEV` in `src/main.js`): all chapters open, the starts inside a chapter listed (`SCENES`: add a label there when a stage gains a `seen*` level), SKIP (`G.skip`, N) and END FIGHT (`G.endFight`, X). `node test/dev.mjs` checks them.
+
 **Recording a video.** Use `G.manual` and step frames by hand (the notes log has the recipe).
 
 **After each batch of work:**
