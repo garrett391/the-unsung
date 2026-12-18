@@ -261,7 +261,7 @@ if (at('lesson')) { // the first lesson
   log('bash', await play(60, { act: D.bash, until: obj('/lift one out/') })); await play(3.2); await shot('0z11d-both-come');
   log('lifted', await play(60, { act: D.lift, until: "G.enemies.some(e=>e.state==='air')||G.cinematic" })); await play(0.2); await shot('0z11e-lifted');
   log('rising cut', await play(30, { act: D.lift, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyW = false; }); await play(0.7); await shot('0z11f-one-down'); await play(30, { until: "G.beat==='laugh'" }); await play(0.5); await page.waitForTimeout(600); await shot('0z11g-corin-laughs');
-  await play(60, { until: "G.beat==='nod'" }); await play(1.2); await shot('0z12-enough'); await play(60, { until: "G.beat==='down'" }); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
+  await play(30, { until: "(G.ui._full||'').includes('ask for this')" }); await play(0.4); await shot('0z11h-from-the-sand'); await play(60, { until: "G.beat==='enough'" }); await play(0.5); await page.waitForTimeout(600); await shot('0z12-enough'); await play(60, { until: "G.beat==='nod'" }); await play(0.4); await shot('0z12a-nod'); await play(60, { until: "G.beat==='down'" }); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
 await stopAt('lesson');

@@ -2259,8 +2259,8 @@ stage('lesson', {
     { const said = pass(d, ME, 'Brann. Shield up, and keep me off you.'); Ha.setMode('cine'); Ba.setMode('cine');
       const t0 = G.time, r = 2.4; let there = false; // (toward him as he is now, not as he was when the line began: the player has him all through it)
       const up = d.every(() => { const dx = P.pos.x - Ba.pos.x, dz = P.pos.z - Ba.pos.z, l = Math.hypot(dx, dz) || 1; Ba.face = Math.atan2(dx, dz); if (l < r + 0.2 || G.time - t0 > 4) { there = true; Ba.vel.set(0, 0, 0); } else Ba.vel.set((dx / l) * 2.4, 0, (dz / l) * 2.4); });
-      await Promise.all([said, runTo(d, Ha, ...onPan(6.2, -2.2), 2.4, 4), d.until(() => there)]); up();
-      Ha.vel.set(0, 0, 0); Ba.vel.set(0, 0, 0); Ha.face = Ha.angleTo(P); Ha.setMode('idle'); }
+      await Promise.all([said, runTo(d, Ha, ...onPan(6.2, -2.2), 2.4, 4).then(() => { Ha.vel.set(0, 0, 0); Ha.setMode('idle'); }), d.until(() => there)]); up(); // (Hale comes round to them as soon as he is there: 'idle' turns him. Owner, 18 Dec 2026: he stood with his back to them until the bout)
+      Ba.vel.set(0, 0, 0); }
     Ba.setMode('guard', 'rollcut'); P.lock = Ba;
     let rc = false; const offC = G.on((k, e) => { if (k === 'spar' && e.kind === 'rollcut') rc = true; });
     await teach(d, 'ROLLING CUT', 'Show Corin: get round a raised shield', 'Roll ({d}) past his shield, and strike ({l}) as you come up', () => rc);
@@ -2276,43 +2276,51 @@ stage('lesson', {
     G.beat = 'crowd'; both(); ui.fade(0, 0.45); await d.wait(0.5);
     let bashed = false, launched = null;
     const offD = G.on((k, e) => { if (k !== 'landed') return; if (e.enemy === Bp && e.atk.bash && e.result !== 'block') bashed = true; if ((e.enemy === Hm || e.enemy === Bp) && e.atk.launch && e.enemy.state === 'air') launched = e.enemy; });
-    // 6. the shield bash, on Brann (owner, 18 Dec 2026: "Now there are more of them." wanted a better way in)
-    await pass(d, ME, "A fight is never one man at a time. ...Brann. I'm coming through that shield.");
+    let lie = false; d.every(() => { if (lie && launched && launched.state === 'down') launched.st = Math.min(launched.st, 0.5); }); // (the man thrown lies where he fell until his line is said: owner, 18 Dec 2026)
+    // 6. the shield bash, on Brann (owner, 18 Dec 2026: "Now there are more of them." wanted a better way in, and "A fight is never one man at a time." had nothing to do with a shield)
+    await pass(d, ME, "A shield will stop your sword. ...So don't use your sword. Brann. I'm coming through it.");
     Bp.hold = false; giveS(); P.lock = Bp;
     await teach(d, 'SHIELD BASH', 'Show Corin: go through a shield', 'Strike ({l}), then heavy ({h}) straight after', () => bashed);
     await settled(d, 1.2); { const t1 = G.time; await d.until(() => Bp.state === 'chase' || Bp.state === 'circle' || G.time - t1 > 3); }
     // 7. the rising cut: the two of them come at him together, and one is thrown off his feet. (Owner, 18 Dec 2026: have them both
     // come after the yard hand, and when he does it the boy laughs.) A puppet keeps to its `home`: theirs are two places a step
     // apart in front of him, wherever he goes, and they cut at him in turn.
-    P.lock = null; launched = null; Bp.hold = false; Hm.hold = false; // (they close on him while it is said)
-    { const sd = Math.sign(wrap(P.angleTo(Bp) - P.angleTo(Hm))) || 1; let turn = 0, nextS = G.time + 1.8;
+    P.lock = null; launched = null; lie = true; Bp.hold = false; Hm.hold = false; // (they close on him while it is said)
+    { const sd = Math.sign(wrap(P.angleTo(Bp) - P.angleTo(Hm))) || 1; let turn = 0, nextS = G.time + 1.8, said = false; // (said: nobody cuts at him until the line is over)
       const press = d.every(() => {
         const base = Math.atan2((Bp.pos.x + Hm.pos.x) / 2 - P.pos.x, (Bp.pos.z + Hm.pos.z) / 2 - P.pos.z);
         Bp.home = [P.pos.x + Math.sin(base + sd * 0.6) * 2.0, P.pos.z + Math.cos(base + sd * 0.6) * 2.0]; Hm.home = [P.pos.x + Math.sin(base - sd * 0.6) * 2.0, P.pos.z + Math.cos(base - sd * 0.6) * 2.0];
-        if (G.time < nextS || G.talking || !P.controlEnabled) return;
+        if (!said || G.time < nextS || G.talking || !P.controlEnabled) return;
         const e = turn % 2 ? Bp : Hm; if ((e.state === 'chase' || e.state === 'circle') && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 3.0) { e.startMove(e.type.moves[0]); turn++; nextS = G.time + 2.4; } else if (G.time > nextS + 1.5) { turn++; nextS = G.time; }
       });
-      await pass(d, ME, 'Both of you, now. ...Watch, Corin. When they crowd you, put one on his back.'); P.lock = Hm; nextS = G.time + 1.2;
+      await pass(d, ME, 'Both of you, now. ...Watch, Corin. When they crowd you, put one on his back.'); P.lock = Hm; nextS = G.time + 1.2; said = true;
       await teach(d, 'RISING CUT', 'Show Corin: lift one out of the crowd', 'Strike twice ({l}), then heavy ({h}), to throw him off his feet', () => !!launched);
       press(); for (const e of [Bp, Hm]) { e.hold = true; e.home = [e.pos.x, e.pos.z]; } }
     offD(); G.taughtCrowd = true; await settled(d, 1.2);
     // One of them on his back, and the one laugh of the morning: the boy's. (Until 18 Dec 2026 it was Brann's, at Hale.)
     const down = launched, other = down === Hm ? Bp : Hm;
     take(); ui.letterbox(false); P.inv = 30; Co.setMode('cine'); Co.face = Co.angleTo(down);
+    // (Thrown against a rock he lay half under it: the rocks out on the pan are drawn but are not obstacles.) On the cut, if
+    // anything stands over where he lies, he lies instead on the clear sand between the two marks they started from.
+    { const ray = new T.Raycaster(), dn = new T.Vector3(0, -1, 0), set = []; G.scene.traverse((o) => { if (o.isInstancedMesh) set.push(o); });
+      const under = (x, z) => { const gy = L.height(x, z); ray.set(new T.Vector3(x, gy + 8, z), dn); ray.far = 7.5; return ray.intersectObjects(set, false).some((h) => h.point.y > gy + 0.4); };
+      const f = down.face, fx = Math.sin(f), fz = Math.cos(f);
+      if ([-1.2, -0.6, 0, 0.6, 1.2].some((k) => under(down.pos.x + fx * k, down.pos.z + fz * k))) { const [x, z] = onPan(3.6, 0); down.pos.x = x; down.pos.z = z; down.vel.set(0, 0, 0); down.home = [x, z]; } }
     // (Shot review, 18 Dec 2026: from the master's side of the pan neither the fall nor the laugh read, on either screen.) On the
-    // man down, low, from the corporal's side, as he gets up; then on the boy, laughing; and back on the man for his answer.
-    closeOn(down, P, { r: 3.4, y: 0.8, h: 1.2, dur: 4 }); pivot(P.angleTo(Co), 0.5).then(() => look(Co), () => {}); // (his eyes go to the boy, and stay on him)
+    // man down, lying where he fell, looked down on from the corporal's side (from low, a rock or the other man's legs were in the way); then on the boy, laughing; and back on the man for his answer.
+    closeOn(down, P, { r: 2.8, y: 0.3, h: 2.5, dur: 4 }); pivot(P.angleTo(Co), 0.5).then(() => look(Co), () => {}); // (his eyes go to the boy, and stay on him)
     await d.wait(0.9); musicVol(1, 5, true); // the music comes up with it
     { let k = 0, ph = 0; Co.layer = function (c) { if (!k) return c; const o = this._nod || (this._nod = new Float32Array(c.length)); o.set(c); o[JI.chest * 3] += k * 0.07 * Math.sin(ph); o[JI.neck * 3] -= k * 0.2; return o; }; // his head back and his shoulders going
       G.beat = 'laugh'; const shake = d.tween(1.6, (u) => { k = Math.sin(PI * u); ph = u * 50; });
       await pass(d, 'Corin', 'Ha!', () => closeOn(Co, down, { r: 2.6, y: 1.2, h: 1.35 })); await shake; Co.layer = null; }
-    await pass(d, down === Hm ? 'Hale' : 'Brann', "...I didn't ask for this.", () => closeOn(down, other, { r: 3.0, y: 1.4 }));
+    await pass(d, down === Hm ? 'Hale' : 'Brann', "...I didn't ask for this.", () => closeOn(down, P, { r: 2.4, y: 0.3, h: 2.3 })); lie = false; // (said from the sand; then he gets up)
     // ---- and the day's end. (Owner, 18 Dec 2026: the boy no longer turns to look back at his brother's grave; he is told, and
-    // nods.) On the boy, from the corporal's side, as he comes round to him.
+    // nods.)
     hold = true;
     Co.stepRound = true; await turnTo(d, Co, Co.angleTo(P), 0.5); Co.stepRound = false; Co.vel.set(0, 0, 0);
-    G.beat = 'nod'; closeOn(Co, P, { r: 2.6, y: 1.2, h: 1.35, dur: 6 }); await d.wait(0.6);
-    await pass(d, ME, "That's enough for the day. Go fetch the water."); // (his eyes have been on the boy since the laugh)
+    // (Owner, 18 Dec 2026: the line is said with the camera on the yard hand; then the boy, for his nod.)
+    G.beat = 'enough'; await pass(d, ME, "That's enough for the day. Go fetch the water.", () => closeOn(P, Co, { r: 2.8, y: 1.5, dur: 5 })); // (his eyes have been on the boy since the laugh)
+    G.beat = 'nod'; closeOn(Co, P, { r: 2.6, y: 1.2, h: 1.35, dur: 6 }); await d.wait(0.5);
     { let nk = 0; Co.layer = function (c) { if (!nk) return c; const o = this._nod || (this._nod = new Float32Array(c.length)); o.set(c); o[JI.neck * 3] += nk; return o; };
       await d.tween(0.5, (u) => { nk = 0.3 * Math.sin(PI * u); }); await d.wait(0.4); Co.layer = null; } // one nod
     G.beat = 'down'; ui.fade(1, 1.8); await d.wait(2.2);
