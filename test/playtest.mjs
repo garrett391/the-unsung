@@ -284,11 +284,15 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   log('the wash', await walkW([[0.5, -52], [0.3, -40], [-2.5, -26], [-1.2, -14], [3.5, -4], [6.5, 3]], "G.cinematic")); await play(20, { until: "G.cinematic" }); await play(1.6); await shot('1f-the-caravan');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1f2-the-caravan');
   for (const [k, pts] of [[1, [[8.6, 7.5], [8.3, 10.4]]], [2, [[8.9, 13.4]]], [3, [[5.6, 18.6], [2.6, 21.5], [3.0, 27]]]]) { await walkW(pts, obj(`/${k}\\/3/`)); log(`found ${k}`, await play(20, { until: obj(`/\\(${k}\\/3/`) })); if (k === 2) { await play(10, { until: "G.cinematic" }); await play(1.2); await shot('1g-casks'); await play(2.2); await shot('1g2-he-looks'); await play(8, { until: "!G.cinematic" }); } }
-  log('under the wagon', await walkW([[3.0, 27], [2.6, 21.5], [6.4, 19.2], [9.9, 15.0]], "G.cinematic")); await play(40, { until: dtxt('/nothing left/') }); await play(0.8); await shot('1h-under-the-wagon');
+  log('under the wagon', await walkW([[3.0, 27], [2.6, 21.5], [6.4, 19.2], [9.9, 15.0]], "G.cinematic")); await play(40, { bot: true, god: true, home: [-330 + 9.6, -120 + 15.6], until: dtxt('/nothing left/') }); // (he goes back to the wagon if one of the squad, walking by, has moved him off it: the scene waits for him there) await play(0.8); await shot('1h-under-the-wagon');
   await play(30, { tap: true, until: dtxt('/yard hand/') }); await play(0.8); await shot('1h2-yard-hand'); await play(10, { tap: true, until: dtxt('/^I was/') }); await play(0.8); await shot('1h2b-i-was');
   await play(30, { until: "G.beat==='witness'" }); await play(1.0); await shot('1h3-stay-with-him'); // (owner, 17 Dec 2026: no javelin yet; the raiders come, with rope)
-  await play(20, { until: "G.beat==='walk'" }); await play(2); await shot('1i-they-walk-in'); await play(20, { until: "G.beat==='south'" }); await play(1.2); await shot('1i1-both-ends'); // (owner, 18 Dec 2026: the old man hears them, the line forms to the north, Brann turns to the south)
-  await play(20, { until: "G.beat==='rope'" }); await play(1.4); await shot('1i1b-rope'); await play(20, { until: "G.beat==='closed'" }); await play(1.5); await shot('1i1c-closed');
+  // (Owner, 18 Dec 2026: the old man hears them, the line forms to the north, Brann turns to the south; then the terms.) Under G.auto
+  // most of these beats are a few frames long: a wait for one is followed by its still at once, and every wait also ends when control
+  // comes back, or one missed beat leaves the bot standing idle through the fight and everything after it out of step.
+  const beatOr = (b) => ({ until: `G.beat==='${b}'||G.player.controlEnabled` });
+  await play(20, { until: "G.beat==='walk'" }); await play(0.1); await shot('1i-they-walk-in'); await play(20, beatOr('south')); await shot('1i1-both-ends');
+  await play(20, beatOr('closed')); await play(0.4); await shot('1i1c-closed'); await play(20, beatOr('knows')); await shot('1i1d-knows'); await play(20, beatOr('answer')); await shot('1i1f-answer');
   log('raiders', await play(30, { until: "G.player.controlEnabled" })); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
   log('they break', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='quiet'" })); await play(3.2); await shot('1i3-get-you-up');
   await play(30, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');

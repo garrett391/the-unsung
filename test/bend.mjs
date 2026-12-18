@@ -38,7 +38,7 @@ const at = async (b, times, max = 60, o = {}) => { need(`never came to '${b}'`, 
 const tp = (x, z) => page.evaluate(([x, z]) => G.player.place(-330 + x, -120 + z, 0), [x, z]);
 const tick = async (name) => { const b = await page.evaluate(() => G.beat); await shot(`${name}-${b}`); };
 need('never opened', await play(20, { until: "G.beat==='walk'" }));
-for (let i = 0; i < 40 && !(await page.evaluate(() => G.player.controlEnabled)); i++) { await play(+process.env.EVERY || 0.6, { until: 'G.player.controlEnabled' }); await tick('in'); }
+for (let i = 0; i < 90 && !(await page.evaluate(() => G.player.controlEnabled)); i++) { await play(+process.env.EVERY || 0.6, { until: 'G.player.controlEnabled' }); await tick('in'); }
 const obj = () => page.evaluate(() => [document.getElementById('obj').textContent, +(G.time).toFixed(1), G.enemies.filter((e) => !e.dead).length, G.allies.map((a) => a.type.name + ':' + Math.round(a.hp) + (a.out ? '(out)' : '')).join(' '), 'P-Corin ' + G.player.dist(G.allies.find((a) => a.type.name === 'CORIN')).toFixed(1), 'noose ' + G.enemies.filter((e) => e.loop || e.dead && 0).map((e) => (e.dead ? 'dead' : e.dist(G.allies.find((a) => a.type.name === 'CORIN')).toFixed(1)) + (e.hold ? 'h' : '') + (e.mark ? '>' + e.mark.type.name : '')).join(',')].join(' | '));
 for (const t of [0.5, 1.5, 2, 3, 3, 3, 3, 4]) { await play(t, process.env.BACK ? { go: [9, 15] } : {}); await tick('fight'); console.log(await obj()); } // (BACK=1: he goes back to the boy; else he stands at the north line)
 need('the fight never ended', await play(150, { kill: true, until: "G.beat==='quiet'" })); await play(0.6); await tick('after');
