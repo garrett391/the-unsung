@@ -2091,9 +2091,10 @@ stage('lesson', {
     // water and found them, and they walked out past the stakes in play (owner: from the corporal's death it was minutes before
     // anything happened). Now the crest ends on "Follow me.", and this opens on the two of them coming out to Hale and Brann, the boy
     // with his brother's buckler and sword from the grave (the fade covers where he got them). He tells them what the boy wants; they
-    // look at each other, and nod. Three lessons, all javelins. Every shot of the boy's tries is from one side of the line, and
-    // whenever the two of them are in a scene the man's eyes are on the boy. It ends on the boy's laugh, his look back at the grave,
-    // and "Go fetch the water." All lines are drafts.
+    // look at each other, and nod. Then every lesson there is, one after another (owner, 18 Dec 2026): three with javelins, on Hale;
+    // two with the sword, on Hale's cut and round Brann's shield; two for a crowd, through that shield and Hale off his feet. The player does each; the boy looks
+    // on, and has no go of his own. Whenever the two of them are in a scene the man's eyes are on the boy. It ends on the one
+    // laugh of the morning, the boy's look back at the grave, and "Go fetch the water." All lines are drafts.
     G.resetWorld({ site: 'front', sky: 'morning', look: 'ranker', player: [...fr(4.6, -29.4), -0.55], corin: null, quiet: true }); G.freezeAI = true; take();
     L.front.light(true, 0.16); // (the beacon burnt low on its rock, still smoking, as from the crest)
     L.front.camp({ grave: true }); camp(d, 'day'); // the camp about its morning behind them
@@ -2150,16 +2151,9 @@ stage('lesson', {
     const Co = G.corin; Co.setVisible(true); Co.wear('lad', BOY_SCALE); Co.place(lad.pos.x, lad.pos.z, lad.face); Co.setMode('cine'); Co.animate(0, G.time); G.spar = true; lad.dispose(); G.extras.splice(G.extras.indexOf(lad), 1);
     bn.watch = P; bn.live = { k: 0.6, seed: 2.2 }; G.blunt = true;
     const MSH = beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 9.5, 2.4), MS = MSH.s; // the master: side on to the boy's mark and Hale's, and every shot of the boy's tries on that side
-    // Two spots, the same for every lesson (owner, 7 Dec 2026: keep it contained): MK, on the line to Hale, for whoever is showing
-    // the move; WAIT, a little back from it on the far side of the line from the camera, for whoever is watching. On the boy's go
-    // the two of them change places, and change back after it.
+    // Two spots, the same for every lesson (owner, 7 Dec 2026: keep it contained): MK, on the line to Hale, for the corporal, showing
+    // the move; WAIT, a little back from it on the far side of the line from the camera, for the boy, watching.
     const WAIT = (() => { const lx = HM[0] - MK[0], lz = HM[1] - MK[1], l = Math.hypot(lx, lz), ux = lx / l, uz = lz / l; return [MK[0] - uz * MS * 2.6 - ux * 0.6, MK[1] + ux * MS * 2.6 - uz * 0.6]; })();
-    const swap = async (boy) => { // boy: the boy to the mark and the corporal to watch; else back again. They pass each other on either side.
-      const [mx, mz] = [(MK[0] + WAIT[0]) / 2, (MK[1] + WAIT[1]) / 2], qx = WAIT[1] - MK[1], qz = MK[0] - WAIT[0], ql = Math.hypot(qx, qz), ox = (qx / ql) * 0.75, oz = (qz / ql) * 0.75;
-      const [pd, cd] = boy ? [WAIT, MK] : [MK, WAIT];
-      await Promise.all([strollPath(d, [[P.pos.x, P.pos.z], [mx + ox, mz + oz], pd], 2.0, 6), runTo(d, Co, mx - ox, mz - oz, 2.2, 3).then(() => runTo(d, Co, ...cd, 2.2, 3))]);
-      Co.face = Co.angleTo(H); await pivot(boy ? P.angleTo(Co) : P.angleTo(H), 0.4); look(boy ? Co : null); // (watching the boy's go, he keeps his eyes on him)
-    };
     // Cut on it: Hale walks out to his mark toward the lens, and turns round on it; the camera is over his shoulder there, at the
     // man taking his mark and the boy taking his, both of them coming round to face him. (Owner, 10 Dec 2026: from behind the two of
     // them, Hale walked away from the lens all through the line, his back to us until he got there.) The camera is on the boy's side
@@ -2187,15 +2181,13 @@ stage('lesson', {
     let hold = true, gap = 3.0, next = 0, wait = () => false;
     // Hale throws at him every few seconds while a lesson wants it (not while anyone is talking, and not, when `wait` says so)
     d.every(() => { if (hold || G.talking || G.cinematic || !P.controlEnabled || wait()) { next = Math.max(next, G.time + 1.0); return; } if (G.time > next && (H.state === 'chase' || H.state === 'circle')) { H.startMove(THROW); next = G.time + gap; } });
-    const javAt = (c) => G.missiles.find((j) => !j.spent && j.at === c), ready = () => d.until(() => H.state === 'chase' || H.state === 'circle'); // (ready: a throw asked for while he recovers from the last is lost)
-    // The boy's go: he takes the corporal's spot on the mark and the corporal his, and the camera eases to the master's side.
-    // After it they change back, and the corporal is handed back on the mark.
-    const goes = async (line) => { // (line: said as they change places, not after)
-      await d.wait(1.2); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine'); // (the wait: the move's banner has faded first)
-      cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, H, 7.5, 2.2, MS), 0.9); await Promise.all([swap(true), line && d.wait(0.3).then(() => pass(d, ME, line))]);
-    };
+    const javAt = (c) => G.missiles.find((j) => !j.spent && j.at === c);
     const sweep = () => { for (const s of G.stuck) s.t = 0; }; // javelins left lying from the lesson before are gone before the next (owner, 7 Dec 2026: one was still there to throw)
-    const back = async (line) => { look(null); sweep(); Co.setMode('cine'); await Promise.all([swap(false), line && d.wait(0.3).then(() => pass(d, ME, line))]); Co.setMode('idle'); P.inv = 0; giveS(); }; // (line: what the next move is for, said on the way back to the mark)
+    // (Owner, 18 Dec 2026: the boy's own go after each move is cut, and the sword lessons that for a day were Hale's and Brann's at
+    // the black tents are here, shown to the boy: every move, one after another, done by the player with the boy looking on. What
+    // a move is for is one line going by, with the corporal still in the player's hands; nobody changes places. The full heavy
+    // blow is not taught: the waystation taught the heavy blow.)
+    const tell = async (line) => { hold = true; sweep(); await pass(d, ME, line); }; // (Hale throws nothing while it is said)
 
     // 1. the side roll: out of a javelin's way, keeping the thrower in front of him
     G.freezeAI = false; giveS(); P.lock = H; hold = false; next = G.time + 1.4;
@@ -2204,18 +2196,10 @@ stage('lesson', {
       if (G.time - P.sideT < 0.1) { if (live) rolled = true; } else if (!plain) { plain = true; ui.hint('Stay locked on and roll sideways: hold left or right, then {d}'); } });
     await teach(d, 'SIDE ROLL', "Show Corin: roll out of a javelin's way", 'As his arm goes back, hold left or right and press {d}', () => rolled && (hold = true));
     rollWatch(); hold = true; await d.until(() => !javAt(P) && H.state !== 'wind' && H.state !== 'strike'); await settled(d, 1.2);
-    // Corin's go: told to watch the arm, and gone from under it. (Owner, 12 Dec 2026: his first go, too late and knocked flat, read
-    // as comic and cost time; it was cut, and the drill's one light moment is the laugh at the end.)
-    await goes('Your turn. Watch his arm, not the point.');
-    H.mark = Co; await ready(); H.startMove(THROW); let t0 = G.time;
-    await d.until(() => (H.state === 'strike' && H.st > 0.12) || G.time - t0 > 4); // as it leaves his hand
-    { const f = Co.face + PI / 2, sx = Math.sin(f), sz = Math.cos(f); Co.play(CL.sideL, 0.06); SFX.roll(); await d.tween(0.56, (u) => { const sp = u < 0.64 ? 7 : lerp(7, 1.5, (u - 0.64) / 0.36); Co.vel.set(sx * sp, 0, sz * sp); }); Co.vel.set(0, 0, 0); Co.stop(0.12); }
-    await d.wait(0.9); await banter(d, [['Hale', "That's the one."]]);
-    H.mark = null; // (left on the boy, every javelin of the next lesson went at him and the corporal never had one to parry)
 
     // 2. the parry: knocked down at his feet, and thrown back
-    await back("Sometimes there's nowhere to go. ...Then knock it down, and it's yours."); P.lock = H; gap = 3.4; await d.wait(0.4);
-    hold = false; next = G.time + 1.4;
+    await tell("Sometimes there's nowhere to go. ...Then knock it down, and it's yours."); P.lock = H; gap = 3.4;
+    hold = false; next = G.time + 1.0;
     let parried = false, thrown = false, laidT = 0;
     wait = () => { const s = G.stuck.some((x) => Math.hypot(x.at.x - P.pos.x, x.at.z - P.pos.z) < 2.4); if (!s) laidT = 0; else if (!laidT) laidT = G.time; return thrown || P.state === 'jav' || (s && G.time - laidT < 7); }; // (he waits while a javelin lies at the corporal's feet, so there is time to pick it up, and while it is being picked up and thrown: owner, 7 Dec 2026, he wound up one more as it came back at him)
     const offP = G.on((k, e) => { if (k === 'javParried') parried = true; else if (k === 'throwback' && parried) thrown = true; });
@@ -2226,49 +2210,70 @@ stage('lesson', {
     await teach(d, 'PARRY', 'Show Corin: knock a javelin down', 'When it is a step away, press and hold {b} to knock it down at your feet', () => parried);
     ui.objective('Show Corin: throw it back'); await d.until(() => thrown); hold = true; learned(d, 'THROW BACK'); await d.wait(1.0); ui.objective('');
     pHint(); hold = true; wait = () => false; await d.until(() => !G.missiles.some((j) => j.friendly && !j.spent)); offP(); await settled(d, 1.2);
-    // Corin's go (owner, 28 Nov 2026: he used to pass on this one, which read as the lesson being skipped): he knocks one down, and that is all he is asked
-    // (owner, 7 Dec 2026: no talk on this one; he steps up and knocks it down)
-    await goes(); await ready(); H.mark = Co; H.startMove(THROW); t0 = G.time;
-    const off = (j) => Math.hypot(j.pos.x - Co.pos.x, j.pos.z - Co.pos.z);
-    await d.until(() => { const j = javAt(Co); return (j && off(j) < 2.6) || G.time - t0 > 4; }); Co.play(CL.par, 0.05);
-    await d.until(() => { const j = javAt(Co); return !j || off(j) < 0.9 || G.time - t0 > 4; });
-    { const j = javAt(Co); if (j) { // down at his feet, point first, as the corporal's was
-      const f = Co.fwd(new T.Vector3()), tx = Co.pos.x + f.x * 1.0 + f.z * 0.35, tz = Co.pos.z + f.z * 1.0 - f.x * 0.35, t = 0.5;
-      j.spent = true; j.up = true; j.vel.set((tx - j.pos.x) / t, (L.height(tx, tz) - j.pos.y + 0.5 * 13 * t * t) / t, (tz - j.pos.z) / t);
-      SFX.parry(); G.hitstop = 0.08; FX.sparks.emit(new T.Vector3(Co.pos.x + f.x * 0.5, Co.pos.y + 1.1, Co.pos.z + f.z * 0.5), 18, 5, 0xfff0b0, 0.4, { up: 1, boost: 2 }); } }
-    await d.wait(0.7); Co.stop(0.3); H.mark = null; await d.wait(0.5); P.lookP = 0.3; await d.wait(0.5); P.lookP = 0; await d.wait(0.5); // (he looks at the javelin at his feet, and up; a nod)
 
     // 3. the leaping cut: running a thrower down, who gives ground (he backs off within his ring as the corporal comes)
     let leapt = false; const offL = G.on((k, e) => { if (k === 'landed' && e.enemy === H && e.atk.key === 'sa') leapt = true; });
-    await back('A thrower wants distance. Never give him any.'); P.lock = null; H.puppet = 'back'; H.home = [...HM];
+    await tell('A thrower wants distance. Never give him any.'); P.lock = null; H.puppet = 'back'; H.home = [...HM];
     await teach(d, 'LEAPING CUT', "Show Corin: run a thrower down before he's ready", 'Without locking on, run straight at him and strike ({l}) on the run', () => leapt);
     offL(); H.puppet = 'stand'; G.taughtJav = true; await settled(d, 1.2);
-    // Corin's go: he lands it, and Hale goes down. (Owner, 7 Dec 2026: there was dull time here, the player stood about while Hale got up
-    // and walked back to his mark, and then the banner's wait and the swap came on top.) Now the two change places while Hale is still
-    // getting up, the corporal tells the boy what to do on the way, and the boy goes as soon as Hale is on his mark. Nobody is moved behind a cut.
-    { await d.wait(0.6); take(); ui.letterbox(false); P.lock = null; P.inv = 30; Co.setMode('cine');
-      cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 7.5, 2.2, MS), 0.9);
-      const t1 = G.time, onMark = () => Math.hypot(H.pos.x - HM[0], H.pos.z - HM[1]) < 0.4 && (H.state === 'chase' || H.state === 'circle');
-      // (owner, 12 Dec 2026: the walk all the way back to his spot after the run was long) he steps off the line where he is, on
-      // the far side from the camera, as WAIT is, and the boy runs out to the mark
-      const l = Math.hypot(HM[0] - MK[0], HM[1] - MK[1]), ux = (HM[0] - MK[0]) / l, uz = (HM[1] - MK[1]) / l, t = clamp((P.pos.x - MK[0]) * ux + (P.pos.z - MK[1]) * uz, l * 0.35, l * 0.7);
-      const AS = [MK[0] + ux * t - uz * MS * 2.6, MK[1] + uz * t + ux * MS * 2.6];
-      await Promise.all([strollPath(d, [[P.pos.x, P.pos.z], AS], 2.0, 5).then(() => pivot(P.angleTo(Co), 0.4)).then(() => look(Co)), runTo(d, Co, ...MK, 2.4, 4),
-        pass(d, ME, "Your turn. Don't stop to think."), d.until(() => onMark() || G.time - t1 > 6)]);
-      Co.face = Co.angleTo(H); }
-    { const dx = H.pos.x - Co.pos.x, dz = H.pos.z - Co.pos.z, l = Math.hypot(dx, dz) || 1; await runTo(d, Co, H.pos.x - (dx / l) * 3.6, H.pos.z - (dz / l) * 3.6, 6.2, 3);
-      Co.face = Co.angleTo(H); Co.play(CL.sa, 0.06); SFX.swing(0.7); await d.tween(0.34, (u) => { const sp = u < 0.9 ? 8 : 2; Co.vel.set((dx / l) * sp, 0, (dz / l) * sp); }); Co.vel.set(0, 0, 0); Co.cineTrail = true; }
-    SFX.big(); G.shake = 0.2; H.set('air'); H.yv = 5; H.yoff = 0.02; H.play(CL.air, 0.08); { const f = Co.fwd(new T.Vector3()); H.vel.set(f.x * 3, 0, f.z * 3); }
-    await d.wait(0.5); Co.cineTrail = false; Co.stop(0.25); await d.wait(1.0);
-    musicVol(1, 5, true); // the music comes up with the one laugh of the morning
-    await banter(d, [['Brann', "Ha! He's got you, Hale."], ['Hale', '...Lucky.', 1.6]]);
+
+    // ---- the sword. One cut: the corporal back on his mark, Hale in front of him with his javelins put down, Brann beside Hale
+    // with a shield. The boy stays where he has watched from all along (owner, 18 Dec 2026: he only watches; every move is shown
+    // on Hale or Brann). First the two of them as themselves (Ally sparring): Hale's cut turned, and round Brann's shield.
+    await d.wait(1.4); take(); ui.letterbox(false); sweep(); hold = true; // (the wait: the move's banner has faded first)
+    const LN = Math.hypot(HM[0] - MK[0], HM[1] - MK[1]), UX = (HM[0] - MK[0]) / LN, UZ = (HM[1] - MK[1]) / LN, NX = -UZ * MS, NZ = UX * MS; // (U: up the line to Hale's old mark; N: across it, away from the master's side)
+    const onPan = (u, n) => [MK[0] + UX * u + NX * n, MK[1] + UZ * u + NZ * n];
+    P.place(...MK, Math.atan2(UX, UZ)); P.state = 'loco'; P.stop(0.1); P.lookY = P.lookP = 0; P.vel.set(0, 0, 0); P.pos.y = L.height(P.pos.x, P.pos.z);
+    H.hold = true; H.setVisible(false); H.gone = true; bn.dispose(); G.extras.splice(G.extras.indexOf(bn), 1);
+    const back = Math.atan2(-UX, -UZ);
+    const Ha = G.enlist({ soldier: true, name: 'HALE', look: SQ('hale', TYPES.drillman.look), scale: SC('hale'), slot: [0, 0], at: [...onPan(3.2, -0.5), back] });
+    const Ba = G.enlist({ soldier: true, name: 'BRANN', look: SQ('brann', TYPES.drillshield.look), scale: SC('brann'), slot: [0, 0], at: [...onPan(4.4, 2.1), back] }); // (on the far side of the line from the master: on the near side he filled the edge of the cut)
+    for (const a of [Ha, Ba]) { a.setMode('idle'); a.face = a.angleTo(P); a.animate(0, G.time); }
+    G.beat = 'sword'; cam.shot(...beside(P, Ha, 4.8, 1.7, MS)); await d.wait(0.4);
+    await pass(d, ME, "That's javelins. Now the sword. ...Hale. Come at me, like you mean it.");
+    // 4. the riposte, on Hale: he cuts, and it is turned
+    Ha.setMode('attack'); giveS(); P.lock = Ha;
+    let rip = false; const offR = G.on((k, e) => { if (k === 'spar' && e.kind === 'riposte') rip = true; });
+    await teach(d, 'RIPOSTE', 'Show Corin: turn a cut, and strike back', 'Press and hold {b} as his sword comes down, then strike ({l}) while he reels', () => rip);
+    offR(); Ha.setMode('idle'); await settled(d, 1.2);
+    // 5. the rolling cut, on Brann behind his shield
+    P.lock = null; await pass(d, ME, 'Brann. Shield up, and keep me off you.');
+    Ba.setMode('guard', 'rollcut'); P.lock = Ba;
+    let rc = false; const offC = G.on((k, e) => { if (k === 'spar' && e.kind === 'rollcut') rc = true; });
+    await teach(d, 'ROLLING CUT', 'Show Corin: get round a raised shield', 'Roll ({d}) past his shield, and strike ({l}) as you come up', () => rc);
+    offC(); G.taughtSword = true; Ba.setMode('idle'); await settled(d, 1.2);
+    // Then the two of them as a crowd. Behind a cut they are the drill's figures (TYPES.drillman, TYPES.drillshield), the same men
+    // where they stood: these can be shoved through a shield and thrown off their feet.
+    await d.wait(0.6); take(); ui.letterbox(false);
+    cam.shot(...beside(Ha, Ba, 5.6, 1.8)); await d.wait(0.1);
+    const Hm = drillWith('drillman', 'HALE', SQ('hale', TYPES.drillman.look), SC('hale'), [Ha.pos.x, Ha.pos.z], 0), Bp = drillWith('drillshield', 'BRANN', SQ('brann', TYPES.drillshield.look), SC('brann'), [Ba.pos.x, Ba.pos.z], 0);
+    for (const a of [Ha, Ba]) { const k = G.allies.indexOf(a); if (k >= 0) G.allies.splice(k, 1); a.dispose(); }
+    for (const e of [Hm, Bp]) { e.face = e.angleTo(P); e.hold = true; e.animate(0, G.time); }
+    let bashed = false, launched = false;
+    const offD = G.on((k, e) => { if (k !== 'landed') return; if (e.enemy === Bp && e.atk.bash && e.result !== 'block') bashed = true; if (e.enemy === Hm && e.atk.launch) launched = true; });
+    // 6. the shield bash, on Brann
+    await pass(d, ME, 'Now there are more of them. Brann first.');
+    Bp.hold = false; giveS(); P.lock = Bp;
+    await teach(d, 'SHIELD BASH', 'Show Corin: go through a shield', 'Strike ({l}), then heavy ({h}) straight after', () => bashed);
+    await settled(d, 1.2); { const t1 = G.time; await d.until(() => Bp.state === 'chase' || Bp.state === 'circle' || G.time - t1 > 3); }
+    // 7. the rising cut, on Hale: off his feet
+    Bp.hold = true; P.lock = null; await pass(d, ME, 'And when they crowd you, put one of them on his back. ...Hale.'); // (said to the boy)
+    Hm.hold = false; P.lock = Hm;
+    await teach(d, 'RISING CUT', 'Show Corin: lift one out of the crowd', 'Strike twice ({l}), then heavy ({h}), to throw him off his feet', () => launched);
+    offD(); G.taughtCrowd = true; await settled(d, 1.2);
+    // Hale on his back, and the one laugh of the morning. (Until 18 Dec 2026 it was the boy who put him there, with the leaping cut.)
+    take(); ui.letterbox(false); P.inv = 30; Hm.hold = true; Co.setMode('cine'); Co.face = Co.angleTo(Hm);
+    if (tall) { const f = P.angleTo(Hm), cx = P.pos.x - Math.sin(f) * 3.4 + Math.cos(f) * 1.1, cz = P.pos.z - Math.cos(f) * 3.4 - Math.sin(f) * 1.1; cam.shot([cx, Math.max(L.height(cx, cz), P.pos.y) + 2.5, cz], [Hm.pos.x, Hm.pos.y + 0.7, Hm.pos.z], 0.8, { lens: 1.1 }); } // (upright: past the corporal's shoulder at Hale; the master lost Hale off the side)
+    else cam.shot(...beside({ pos: { x: MK[0], z: MK[1] } }, { pos: { x: HM[0], z: HM[1] } }, 7.5, 2.2, MS), 0.8); /* (the master's side of the pan: a two-shot of him and Hale, wherever the blow left them, found a dune) */ pivot(P.angleTo(Co), 0.5).then(() => look(Co), () => {}); // (his eyes go to the boy, and stay on him)
+    await d.wait(0.9); musicVol(1, 5, true); // the music comes up with it
+    await banter(d, [['Brann', 'Ha! Stay down, Hale.'], ['Hale', "...I didn't ask for this.", 1.8]]);
     // ---- and it stops being funny: he turns, still grinning, and is looking back at the palms where his brother is. Nobody says anything.
     hold = true;
     { const GRV = fr(-4.6, -52.4), to = Math.atan2(GRV[0] - Co.pos.x, GRV[1] - Co.pos.z), f0 = Co.face, df = wrap(to - f0), ox = Math.sin(to), oz = Math.cos(to);
       cam.hold([Co.pos.x + ox * 3.0 - oz * 1.1, Co.pos.y + 1.05, Co.pos.z + oz * 3.0 + ox * 1.1], [Co.pos.x, Co.pos.y + 0.85, Co.pos.z], { lens: 0.8 }); // in front of him as he comes round: his face
       await d.wait(0.3); Co.stepRound = true; await d.tween(1.3, (u) => { Co.face = wrap(f0 + df * u * u * (3 - 2 * u)); }); Co.stepRound = false; }
     G.beat = 'grave'; await d.wait(1.3); // (owner, 7 Dec 2026: there was a lot of dead time between the laugh and the line) // (G.beat: for the playtest's shots)
-    { const sh = [1, -1].map((k) => ots(Co, P, 1.3, 1.55, k)), far = (c) => Math.hypot(c[0][0] - H.pos.x, c[0][2] - H.pos.z) + Math.hypot((c[0][0] + Co.pos.x) / 2 - H.pos.x, (c[0][2] + Co.pos.z) / 2 - H.pos.z);
+    { const sh = [1, -1].map((k) => ots(Co, P, 1.3, 1.55, k)), far = (c) => Math.hypot(c[0][0] - Hm.pos.x, c[0][2] - Hm.pos.z) + Math.hypot((c[0][0] + Co.pos.x) / 2 - Hm.pos.x, (c[0][2] + Co.pos.z) / 2 - Hm.pos.z);
       cam.hold(...sh.sort((p, q) => far(q) - far(p))[0], { lens: 0.85 }); } // (over whichever of the boy's shoulders Hale isn't standing at)
     // the corporal has seen it, and gives him something to do (owner, 7 Dec 2026: the lesson ends the day; the sword lessons are after the caravan, at first light before the tracks north)
     // (owner, 8 Dec 2026: he looks at the boy as he says it, and it fades right after; the boy going down for his bucket is cut)
@@ -3135,10 +3140,10 @@ stage('caravan', {
 });
 
 // The black tents (owner, 17 Dec 2026: a chapter before the last. Back at the picket the corporal says he is going back out for
-// Corin; Hale and Brann go with him, and ask him first to teach them ("You're the only one who held your own out there. Help us."),
-// and he does, there and then; then they fall on a raiders' camp and get the boy back, and an old man of the clan tells them a little
-// of the taking and the glass, and not much). It opens at the picket's fire as they finish telling the sergeant. The drill that was the
-// tracks north's is here now, and taught to the two of them. A new site, 'tents' (world/tents.js). All lines are drafts.
+// Corin; Hale and Brann go with him; then they fall on a raiders' camp and get the boy back, and an old man of the clan tells them a
+// little of the taking and the glass, and not much). It opens at the picket's fire as they finish telling the sergeant. For a day
+// the two of them asked him to teach them first, and a drill followed the fire (owner, 18 Dec 2026: cut; every move is taught to
+// Corin at the first lesson). A new site, 'tents' (world/tents.js). All lines are drafts.
 const te = (x, z) => [TENTS.x + x, TENTS.z + z], te3 = (x, y, z) => [TENTS.x + x, y + G.level.height(TENTS.x + x, TENTS.z + z), TENTS.z + z];
 stage('tents', {
   checkpoint: true, cards: true,
@@ -3209,76 +3214,9 @@ stage('tents', {
         ['Sergeant', "...They won't hurt him. They don't spoil what they mean to sell. And I know whose fire to look for: I've bought salt off them for twenty years."],
         ['Sergeant', "So it isn't your errand. It's mine. And out there you take my orders."],
       ]);
-      // 8. Brann, to him
-      G.beat = 'help'; brann.watch = P; brann.faceTo = brann.angleTo(P); await turnTo(d, P, P.angleTo(brann), 0.5); await d.wait(0.3);
-      cam.shot(ots(P, brann), eye(brann, 1.5)); await d.wait(0.4); // (over the corporal's shoulder, on Brann's face)
-      await d.talk([['Brann', "You're the only one who held your own out there. Help us."]]);
-      cam.shot(ots(P, sgt), eye(sgt, 1.55)); await d.talk([['Sergeant', 'Dark in an hour. Whatever you can teach them, teach it now.']]);
-      cam.shot(fr3(5.55, 1.05, -37.5), eye(P, 1.6)); await d.talk([[CPL, 'Swords, then.']]);
-      await d.wait(0.6); ui.fade(1, 1.2); await d.wait(1.4); ui.hideDialogue();
-      for (const e of [hale, brann, sgt]) { e.dispose(); G.extras.splice(G.extras.indexOf(e), 1); }
-
-      // ---- the last of the light, by the stakes: the drill (owner, 28 Nov 2026, when it was Corin's: the player learns a move by
-      // showing it). Hale and Brann, for their own sakes this time. First what the Veiled will ask of them, one at a time with the
-      // two of them as themselves (Ally sparring): turn Hale's cut and strike back; get round Brann's shield. Then the two of them as
-      // a crowd (drill puppets, put in their places behind a cut): through Brann's shield, Hale off his feet, and both at once.
-      // The sergeant and Wren look on. Lines are drafts.
-      G.beat = 'drill'; G.spar = true; G.blunt = true; G.freezeAI = true;
-      const sg = new Extra(SGT, ...fr(7.4, -33.6), 0, { scale: SSC }); sg.watch = P; sg.live = { k: 0.35, seed: 3.1 };
-      wren.watch = null; wren.lookY = 0; wren.lookP = 0;
-      P.place(...fr(3.9, -37.6), -PI / 2); P.state = 'loco'; P.stop(0.1); P.lookY = P.lookP = 0;
-      const H = G.enlist({ soldier: true, name: 'HALE', look: SQ('hale', TYPES.drillman.look), scale: SC('hale'), slot: [0, 0], at: [...fr(1.7, -37.9), PI / 2] });
-      const B = G.enlist({ soldier: true, name: 'BRANN', look: SQ('brann', TYPES.drillshield.look), scale: SC('brann'), slot: [0, 0], at: [...fr(1.6, -35.4), PI / 2 + 0.4] });
-      for (const a of [H, B]) { a.setMode('idle'); a.face = a.angleTo(P); }
-      cam.shot(fr3(6.2, 1.8, -36.0), fr3(1.6, 1.0, -37.6)); ui.fade(0, 1.4); await d.wait(1.5);
-      // 1. the riposte, on Hale: he cuts, and it is turned
-      await banter(d, [[CPL, 'Hale. Come at me. Like you mean it.']]);
-      H.setMode('attack'); give(); P.lock = H;
-      let rip = false; const offR = G.on((k, e) => { if (k === 'spar' && e.kind === 'riposte') rip = true; });
-      await teach(d, 'RIPOSTE', 'Show Hale: turn his cut, and strike back', 'Press and hold {b} as his sword comes down, then strike ({l}) while he reels', () => rip);
-      offR(); await settled(d, 1.2); await d.wait(1.2);
-      take(); H.setMode('idle'); P.lock = null; P.face = P.angleTo(H);
-      { const s = beside(P, H, 4.4, 1.7); cam.shot(s[0], s[1], 0.6); } await banter(d, [['Hale', '...I meant it.', 1.8]]);
-      // 2. the rolling cut, on Brann behind his shield
-      P.face = P.angleTo(B); cam.shot(...beside(P, B, 4.6, 1.7)); await banter(d, [[CPL, 'Brann. Shield up. Keep me off you.']]);
-      B.setMode('guard', 'rollcut'); give(); P.lock = B;
-      let rc = false; const offC = G.on((k, e) => { if (k === 'spar' && e.kind === 'rollcut') rc = true; });
-      await teach(d, 'ROLLING CUT', 'Show Brann: get round a raised shield', 'Roll ({d}) past his shield, and strike ({l}) as you come up', () => rc);
-      offC(); await settled(d, 1.2); G.taughtSword = true; await d.wait(0.8);
-      take(); B.setMode('idle'); P.lock = null;
-      await banter(d, [['Brann', '...Where did you go?', 1.8]]);
-      // 3. the two of them together: behind a cut, puppets in their places, the same men
-      const posOf = (a) => [a.pos.x, a.pos.z, a.face];
-      const [hx, hz] = posOf(H), [bx, bz] = posOf(B);
-      cam.shot(...beside(H, B, 5.6, 1.8)); await d.wait(0.1);
-      for (const a of [H, B]) { const k = G.allies.indexOf(a); if (k >= 0) G.allies.splice(k, 1); a.dispose(); }
-      const Bp = drillWith('drillshield', 'BRANN', SQ('brann', TYPES.drillshield.look), SC('brann'), [bx, bz], 0), Hm = drillWith('drillman', 'HALE', SQ('hale', TYPES.drillman.look), SC('hale'), [hx, hz], 0);
-      Bp.face = Bp.angleTo(P); Hm.face = Hm.angleTo(P); Hm.hold = true; Bp.hold = true; P.face = P.angleTo(Bp);
-      let bashed = false, launched = false; const waved = new Set();
-      const offD = G.on((k, e) => { if (k !== 'landed') return; if (e.enemy === Bp && e.atk.bash && e.result !== 'block') bashed = true; if (e.enemy === Hm && e.atk.launch) launched = true; if (e.wave) waved.add(e.enemy); });
-      await banter(d, [[CPL, 'Now there are more of them. Brann first.']]);
-      // the shield bash
-      Bp.hold = false; give(); P.lock = Bp;
-      await teach(d, 'SHIELD BASH', 'Show Brann: go through a shield', 'Strike ({l}), then heavy ({h}) straight after', () => bashed);
-      await settled(d, 1.2); { const t1 = G.time; await d.until(() => Bp.state === 'chase' || Bp.state === 'circle' || G.time - t1 > 3); }
-      take(); P.lock = null; cam.shot(...beside(P, Bp, 4.6, 1.7)); await banter(d, [['Brann', '...Legs. Not arm.', 1.8]]);
-      // the rising cut
-      Bp.hold = true; Hm.hold = false; give(); P.lock = Hm;
-      await teach(d, 'RISING CUT', 'Show Hale: lift one out of the crowd', 'Strike twice ({l}), then heavy ({h}), to throw him off his feet', () => launched);
-      { const t1 = G.time; await d.until(() => Hm.state === 'chase' || Hm.state === 'circle' || G.time - t1 > 4); } await settled(d, 1.2);
-      take(); P.lock = null; cam.shot(...beside(P, Hm, 4.6, 1.7)); await banter(d, [['Hale', '...I volunteered for this.', 2.0]]);
-      // the full heavy blow: the two of them close round him, and he clears them both
-      Bp.hold = false; Hm.hold = false;
-      { const f = P.face, a = [P.pos.x + Math.sin(f - 0.7) * 2.0, P.pos.z + Math.cos(f - 0.7) * 2.0], b = [P.pos.x + Math.sin(f + 0.7) * 2.0, P.pos.z + Math.cos(f + 0.7) * 2.0]; Bp.home = a; Hm.home = b; /* (a puppet goes back to its mark: these are their marks now) */ await Promise.all([runTo(d, Bp, ...a, 2.2, 3), runTo(d, Hm, ...b, 2.2, 3)]); Bp.face = Bp.angleTo(P); Hm.face = Hm.angleTo(P); }
-      give(); P.lock = null;
-      await teach(d, 'FULL BLOW', 'Show them: clear them both off you', 'Hold {h} until the blade flares, then let go', () => waved.size > 0);
-      await d.wait(0.9); await settled(d, 1.2); offD(); G.taughtCrowd = true;
-      take(); G.freezeAI = true; cam.shot(...beside(Bp, Hm, 5.2, 1.8)); await d.wait(0.8);
-      // what it is for: the one who isn't here
-      G.beat = 'light'; await d.talk([['Hale', '...Corin should have seen that.']]); await d.wait(1.2);
-      cam.shot(fr3(4.6, 1.7, -36.6), eye(sg, 1.55)); await d.talk([['Sergeant', "That's the light."]]);
+      // (Owner, 18 Dec 2026: Brann's "Help us." and the drill at the last of the light that followed it are cut. Everything it
+      // taught is taught to Corin now, at the first lesson, before the caravan.) It ends on the sergeant, held, and goes out.
       await d.wait(0.8); ui.fade(1, 1.4); stopMusic(3); await d.wait(1.6); ui.hideDialogue();
-      for (const e of [Bp, Hm]) e.gone = true; G.spar = false; G.blunt = false;
       await d.chronicle('The mouth of the wash', ['<em>Before light.</em>']); ui.chronClose(); // (a place and a time: it goes by itself)
     }
 

@@ -189,7 +189,7 @@ const D = {
   rip: "{const C=G.allies.find(a=>a.mode==='attack')||G.corin; p.lock=C; G.keys.KeyL=(C.state==='wind'&&C.st>0.44)||(C.state==='strike'&&C.st<0.2); if(p.state==='parry')G.press('l'); G.keys.KeyW=p.dist(C)>2.8&&!G.keys.KeyL;}",
   roll: "{const C=G.allies.find(a=>a.mode==='guard')||G.corin; p.lock=C; G.cam.yaw=Math.atan2(C.pos.x-p.pos.x,C.pos.z-p.pos.z)+Math.PI; G.cam.manualT=1e9; const d=p.dist(C); if(p.state==='loco'){G.keys.KeyW=d>3.4; if(d<3.6&&f++%40===0){G.keys.KeyW=true;G.press('d');}} if(p.state==='roll'&&p.aT>0.3)G.press('l');}",
   bash: "{const B=G.enemies.find(e=>e.title==='BRANN'); p.lock=B; G.keys.KeyW=p.dist(B)>2.2; if(p.state==='loco'&&p.dist(B)<2.6&&f++%30===0)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l1'&&p.aT>0.24)G.press('h');}",
-  lift: "{const H=G.enemies.find(e=>e.title==='HALE'); p.lock=H; G.keys.KeyW=p.dist(H)>2.2; if(p.state==='loco'&&p.dist(H)<2.6&&f++%30===0)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l1'&&p.aT>0.24)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l2'&&p.aT>0.24)G.press('h');}",
+  lift: "{const H=G.enemies.find(e=>e.title==='HALE'&&!e.gone&&e.type.name&&!e.type.ranged); p.lock=H; G.keys.KeyW=p.dist(H)>2.2; if(p.state==='loco'&&p.dist(H)<2.6&&f++%30===0)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l1'&&p.aT>0.24)G.press('l'); if(p.state==='atk'&&p.at&&p.at.key==='l2'&&p.aT>0.24)G.press('h');}",
   wave: "{if(p.state==='loco'&&!G.keys.KeyK){G.keys.KeyK=true;G.press('h');} if(p.state==='wind'&&p.charge>=1)G.keys.KeyK=false; if(p.state==='atk')G.keys.KeyK=false;}",
 };
 const dtxt = (re) => `${re}.test(document.getElementById('dtxt').textContent)`, obj = (re) => `${re}.test(document.getElementById('obj').textContent)`;
@@ -249,13 +249,18 @@ if (at('lesson')) { // the first lesson
   await play(60, { until: "(G.ui._full||'').includes('wants to learn')" }); await play(0.8); await shot('0z7e-he-wants'); await play(3.6); await shot('0z7f-they-look');
   await play(60, { until: "G.beat==='why'" }); await play(1.5); await shot('0z7g-why');
   await play(60, { until: "G.player.controlEnabled&&G.enemies.length>0" }); await play(0.6); await page.waitForTimeout(1500); await shot('0z8-the-pan');
-  const free = "G.player.controlEnabled&&!G.cinematic"; // (the banter of the drill goes by itself: the bot waits for each of Corin's goes to end)
-  log('side roll', await play(60, { act: D.side, until: "G.cinematic" })); await play(1.6); await shot('0z9-corins-go');
-  await play(60, { tap: true, until: free }); await page.evaluate(() => { window.PAR = 0; G.on((k) => { if (k === 'javParried') window.PAR++; }); });
+  // (owner, 18 Dec 2026: every lesson in the one run, the boy looking on; the only cut is to the two of them before the sword)
+  await page.evaluate(() => { window.PAR = 0; G.on((k) => { if (k === 'javParried') window.PAR++; }); });
+  log('side roll', await play(60, { act: D.side, until: obj('/knock a javelin/') }));
   log('parried', await play(60, { act: D.parry, until: "window.PAR>0" })); await play(0.7, { act: "{G.keys.KeyL=false;}" }); await shot('0z10-at-his-feet'); // (the prompt over it, R THROW)
-  log('thrown back', await play(60, { act: D.parry, until: "G.cinematic" })); await play(60, { until: "G.stuck.length>0||" + free }); await play(0.3); await shot('0z10b-corin-knocks-it-down');
-  await play(60, { tap: true, until: free });
-  log('leaping cut', await play(60, { act: D.leap, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyS = false; }); await play(60, { until: "G.enemies[0].state==='air'||G.talking" }); await play(0.3); await shot('0z11-hale-down');
+  log('thrown back', await play(60, { act: D.parry, until: obj('/run a thrower down/') }));
+  log('leaping cut', await play(60, { act: D.leap, until: "G.beat==='sword'" })); await page.evaluate(() => { G.keys.KeyS = false; G.keys.KeyW = false; }); await play(0.8); await shot('0z11-the-sword');
+  await play(30, { until: "G.player.controlEnabled" }); await play(0.6); await shot('0z11a-hale-comes-on');
+  log('riposte', await play(90, { act: D.rip, until: obj('/raised shield/') })); await shot('0z11b-shield-up');
+  log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyW = false; }); await play(0.6); await shot('0z11c-the-two'); await play(30, { until: "G.player.controlEnabled" });
+  log('bash', await play(60, { act: D.bash, until: obj('/lift one out/') })); await shot('0z11d-hale');
+  log('lifted', await play(60, { act: D.lift, until: "G.enemies.some(e=>e.state==='air')||G.cinematic" })); await play(0.2); await shot('0z11e-lifted');
+  log('rising cut', await play(30, { act: D.lift, until: "G.cinematic" })); await page.evaluate(() => { G.keys.KeyW = false; }); await play(2.0); await shot('0z11f-hale-down');
   await play(60, { until: "G.beat==='grave'" }); await shot('0z12-he-remembers'); await play(60, { until: "G.beat==='nod'" }); await play(1.2); await shot('0z12b-enough'); await play(60, { until: "G.beat==='down'" }); // (G.beat marks them: passing lines type out in real time, so neither their text nor a game-time count finds them)
   log('to the caravan', await play(60, { tap: true, until: stageIs('caravan') }));
 }
@@ -329,7 +334,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   log('to the tents', await play(60, { tap: true, until: stageIs('tents') }));
 }
 await stopAt('caravan');
-// The black tents: the fire at the picket and the drill there (Hale and Brann), then the clan's camp at the mouth of the wash before light.
+// The black tents: the fire at the picket (the drill that followed it is cut: owner, 18 Dec 2026), then the clan's camp at the mouth of the wash before light.
 const walkT = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-60 + x, 330 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-60 + x}),G.player.pos.z-(${330 + z}))<1.3` }); if (await page.evaluate(until)) break; } return r; };
 if (at('tents')) {
   await play(60, { until: "G.beat==='fire'" }); await play(1.0); await page.waitForTimeout(1500); await shot('1p0-the-fire'); // finishing telling the sergeant
@@ -339,20 +344,6 @@ if (at('tents')) {
   await play(30, { tap: true, until: dtxt('/For Corin/') }); await play(0.8); await shot('1p4-for-corin');
   await play(30, { tap: true, until: dtxt('/Not on his own/') }); await play(0.8); await shot('1p5-not-on-his-own');
   await play(30, { tap: true, until: dtxt('/my orders/') }); await play(0.8); await shot('1p6-my-orders');
-  await play(30, { tap: true, until: dtxt('/Help us/') }); await play(0.8); await shot('1p7-help-us');
-  // the drill at the last of the light (the bot does each move): Hale's cut turned, round Brann's shield; then the two of them as a crowd
-  log('the drill', await play(60, { tap: true, until: "G.player.controlEnabled&&G.allies.length>1" })); await play(0.5); await page.waitForTimeout(1200); await shot('1p8-drill');
-  log('riposte', await play(90, { act: D.rip, until: "G.cinematic" })); await play(1.0); await shot('1p9-he-turns-it');
-  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic" });
-  log('rolling cut', await play(90, { act: D.roll, until: "G.cinematic" }));
-  await play(60, { tap: true, until: "G.player.controlEnabled&&!G.cinematic&&G.enemies.length>1" }); await shot('1q0-both');
-  log('bash', await play(60, { act: D.bash, until: "G.cinematic" })); await play(1.0); await shot('1q1-legs');
-  await play(30, { tap: true, until: "G.player.controlEnabled" });
-  log('lifted', await play(60, { act: D.lift, until: "G.enemies.some(e=>e.state==='air')" })); await play(0.2); await shot('1q2-lifted');
-  log('lift', await play(30, { act: D.lift, until: "G.cinematic" })); await play(1.0); await shot('1q3-volunteered');
-  await play(30, { tap: true, until: "G.player.controlEnabled" });
-  log('full blow', await play(60, { act: D.wave, until: "G.cinematic" }));
-  await play(30, { tap: true, until: "G.beat==='light'" }); await play(1.4); await shot('1q4-corin-should-have');
   log('the mouth of the wash', await play(90, { tap: true, until: "G.level.site==='tents'" })); await play(2.6); await page.waitForTimeout(1500); await shot('1q5-the-rim');
   await play(20, { until: "G.beat==='stake'" }); await play(1.2); await shot('1q6-the-stake');
   await play(30, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('1q7-going-down');
@@ -374,7 +365,7 @@ await stopAt('tents');
 // The hollow (the tracks north): the picket at night, the drivers turned to glass, the door, the Veiled, and the sergeant.
 const walkH = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [300 + x, 200 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${300 + x}),G.player.pos.z-(${200 + z}))<1.3` }); if (await page.evaluate(until)) break; } return r; };
 if (at('tracks')) {
-  log('the tracks', await play(90, { tap: true, until: "G.level.site==='hollow'" })); await play(2.6); await page.waitForTimeout(1500); await shot('2c-the-tracks'); // (the fire and the drill are the black tents' now)
+  log('the tracks', await play(90, { tap: true, until: "G.level.site==='hollow'" })); await play(2.6); await page.waitForTimeout(1500); await shot('2c-the-tracks'); // (the fire is the black tents' now; the drill is the first lesson's)
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('2c2-sets-out');
   log('the crest', await walkH([[-7.7, -82.2], [-13.4, -76.7], [-16.0, -70.2], [-16.4, -65.3], [-15.6, -60.3], [-14.0, -55.6], [-11.7, -51.2], [-9.0, -47.0], [-4.5, -41.6], [-2.5, -39.4]], "G.cinematic")); await play(20, { until: "G.cinematic" }); await play(1.8); await shot('2d-the-first'); // (the way in winds: west, north round a dune, then north-east up to the crest)
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5);

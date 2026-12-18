@@ -63,7 +63,7 @@ const loadReached = () => { const r = new Set([STAGES[0].name]); try { for (cons
 const reached = loadReached();
 const writeSave = (k) => { reached.add(STAGES[k].name); try { localStorage.setItem(SAVE, STAGES[k].name); localStorage.setItem(REACHED, JSON.stringify([...reached])); } catch (_) { /* storage blocked: play on without saving */ } if (G.drawChapters) G.drawChapters(); };
 G.finish = () => { if (G.auto) return; try { localStorage.removeItem(SAVE); } catch (_) { /* storage blocked */ } }; // chapters reached are kept
-const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'ascent', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'lesson', taughtSword: 'tents', taughtCrowd: 'tents' }; // which chapter teaches what (the javelin by teaching Corin; the last two by teaching Hale and Brann)
+const LESSONS = { taughtStrike: 'forecourt', taughtCam: 'ascent', taughtDoor: 'halls', taughtWay: 'waystation', taughtJav: 'lesson', taughtSword: 'lesson', taughtCrowd: 'lesson' }; // which chapter teaches what (the javelin, the sword and the crowd all by teaching Corin, in the one lesson: owner, 18 Dec 2026)
 const LABEL = { forecourt: 'the forecourt', halls: 'the halls', door: 'the Glass Door', waystation: 'the waystation', muster: 'the muster', patrol: 'the patrol', beacon: 'the beacon', picket: 'the well picket', lesson: 'the first lesson', caravan: 'the lost caravan', tents: 'the black tents', tracks: 'the tracks north', spar: 'the ruins', raid: 'the raid', hold: 'the Narrows', vessa: 'Vessa' };
 
 // Play the stages in order starting at i. Retrying a checkpoint calls this again.
