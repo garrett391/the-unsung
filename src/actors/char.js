@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, clamp, lerp, sstep, wrap, damp } from '../core/util.js';
-import { buildHumanoid, JN, NJ, PL, HIP } from './rig.js';
+import { buildHumanoid, JN, NJ, PL, HIP, JI as PIN } from './rig.js';
 import { buildModel, MODELS } from './model.js';
 import { sample, locoPose } from './anim.js';
 import { TEX } from '../gfx/materials.js';
@@ -93,7 +93,7 @@ export class Char {
     }
     this.ct += dt;
     if (this.trail) this.trail.update(dt);
-    this.recoil = damp(this.recoil, 0, 9, dt);
+    this.recoil = damp(this.recoil, 0, 9, dt); this.pinK = damp(this.pinK || 0, this.snared ? 1 : 0, 12, dt); this.strainK = Math.max(0, (this.strainK || 0) - dt * 4.5); // (pinK: held on a tallyman's line, his arms pinned; strainK: a heave against it)
     if (this.flash > 0 || this._fl) {
       this.flash = Math.max(0, this.flash - dt * 7); this._fl = this.flash > 0; const f = this.flash * 1.4;
       for (const m of this.rig.mats) m.emissive.setRGB(f * this.flashCol[0], f * this.flashCol[1], f * this.flashCol[2]);
@@ -110,7 +110,12 @@ export class Char {
     this.shadow.scale.setScalar(ss); this.shadow.visible = this.yoff > -0.5 && this.root.visible;
   }
   apply(time) {
-    const J = this.rig.J, c = this.layer ? this.layer(this.cur) : this.cur;
+    const J = this.rig.J; let c = this.layer ? this.layer(this.cur) : this.cur;
+    if (this.pinK > 0.004) { // held on a line (actors/snare.js): the upper arms clamped to his sides under the loop, the forearms across him, leaning back against it; a heave twists him
+      const o = this._pin || (this._pin = new Float32Array(PL)), k = this.pinK, s = this.strainK || 0, w = Math.sin(time * 26) * s; o.set(c); c = o;
+      const st = (n, x, y, z) => { const i = PIN[n] * 3; o[i] = lerp(o[i], x, k); o[i + 1] = lerp(o[i + 1], y, k); o[i + 2] = lerp(o[i + 2], z, k); };
+      st('shR', -0.3, 0, 0.3); st('elR', -0.55, 0, 0); st('shL', -0.3, 0, -0.3); st('elL', -0.55, 0, 0);
+      o[PIN.spine * 3] -= (0.14 + 0.16 * s) * k; o[PIN.spine * 3 + 1] += 0.22 * w * k; o[PIN.chest * 3 + 1] += 0.3 * w * k; o[PIN.neck * 3] += 0.1 * k; }
     for (let i = 0; i < NJ; i++) J[JN[i]].rotation.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
     J.hips.position.set(c[NJ * 3], HIP + c[NJ * 3 + 1], c[NJ * 3 + 2]);
     if (this.rig.update) this.rig.update(); // an authored model's parts that follow a joint only in part

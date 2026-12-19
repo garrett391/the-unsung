@@ -1,7 +1,7 @@
 // Stills of the lost caravan's bend (the `caravan` stage in mission.js), at real timing: the drover, the raiders walking in from both
-// ends with their rope, the fight, the quiet after it and the javelin, who threw it, the boy running south and roped, and the chase.
+// ends with their rope, the fight, the quiet after it and the javelin, who threw it, the boy roped where he kneels, the haul down the narrows, and the one in white coming down.
 //   npm run build && node test/snatch.mjs     (writes test/shots/snatch-*.png; W=390 H=780 for a phone held upright, snatchp-*)
-//   LVL=1 starts at the raiders closing, LVL=2 as the boy runs (a retry's starts). The fights are ended for him.
+//   LVL=1 starts at the raiders closing, LVL=2 as the whirring starts (a retry's starts). The fights are ended for him.
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -44,16 +44,13 @@ if (!lvl) { // on to the drover: past the opening, and put down by each thing th
   await at('witness', [1], 60);
 }
 if (lvl < 2) {
-  await at('walk', [0.9, 1.8, 1.0, 1.4], 30); await at('rope', [0.5, 1.2], 10); await at('bend', [1.5, 4], 20);
+  await at('walk', [0.9, 1.8, 1.0, 1.4], 30); await at('rope', [0.5, 1.2], 60); await at('bend', [1.5, 4], 60);
   await at('quiet', [0.4, 1.8, 3.0, 4.0, 4.5], 150, { kill: true }); await at('throw', [0.3, 0.2], 30); await at('hit', [0.03, 0.15, 0.5, 1.6], 5); await at('thrower', [0.15, 1.2, 1.2], 10);
-  await at('kneels', [1.0, 1.9], 20); await at('red', [0.4, 1.6, 1.4], 10);
 }
-await at('runs', [0.4, 0.7, 0.6, 0.6, 0.5], 20); await at('roped', [0.15, 0.4, 0.8], 10); await at('haul', [0.6, 2.0, 3.0], 10);
-{ const red = await page.evaluate(() => G.enemies.filter((e) => e.kind === 'skirmisher' && !e.dead).length); need('the thrower is not there', red === 1);
-  need('the boy was never taken off', await play(40, { until: "!G.allies.some((a) => a.type.name === 'CORIN')" })); await shot('gone');
-  need('the three at the mouth were never down', await play(30, { kill: true, until: "!G.enemies.some((e) => !e.dead && !e.hold)" })); await play(0.5); await shot('after-them');
-  console.log('with him:', JSON.stringify(await page.evaluate(() => G.allies.map((a) => [a.type.name, +a.dist(G.player).toFixed(1)]))));
-  await at('one', [1, 2], 40, { go: [0, -14], sp: 2.4 }); await play(20, { until: "/Stay back/.test(G.ui._full||'')" }); await play(0.8); await shot('stay-back');
-  await at('duel', [0.5], 10); need('he never jumped', await play(20, { go: [-4.5, -20], until: "G.enemies.some(e=>e.kind==='lone'&&!e.hold)" })); for (const t of [0.5, 0.45, 0.35, 0.5]) { await play(t); await shot('he-jumps'); }
-}
+await at('kneels', lvl < 2 ? [1.0, 2.4, 3.3] : [0.4, 1.2, 2.0], 20); await at('whirl', [0.3, 1.0, 1.7], 20); await at('roped', [0.1, 0.3, 0.5, 0.8, 1.2, 1.5], 10);
+need('play never came back', await play(10, { until: beat('haul') }));
+for (const t of [0.3, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2]) { await play(t, { go: [1.5, -6], sp: 5.5, until: beat('duel') }); await shot('haul'); }
+need('the one in white never came down', await play(60, { go: [-1.2, -27], sp: 5.5, until: beat('duel') })); for (const t of [0.05, 0.3, 0.3, 0.4, 0.8]) { await play(t); await shot('he-drops'); }
+need('the boy was never taken off', await play(40, { until: "!G.allies.some((a) => a.type.name === 'CORIN')" })); await shot('gone');
+console.log('with him:', JSON.stringify(await page.evaluate(() => G.allies.map((a) => [a.type.name, +a.dist(G.player).toFixed(1)]))), 'foes:', JSON.stringify(await page.evaluate(() => G.enemies.filter((e) => !e.dead).map((e) => e.kind))));
 console.log(errors.length ? 'FAILED: ' + errors.join('; ') : 'ok'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0);

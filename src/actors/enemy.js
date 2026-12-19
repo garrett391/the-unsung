@@ -11,6 +11,7 @@ import { FX, Trail, shock, blood, poof, breakGlass, glassPiece } from '../gfx/fx
 import { pickLock } from './player.js';
 import { steer, route } from '../world/level.js';
 import { throwJavelin } from './missile.js';
+import { castLine, tally, clearWay, loopOf, lying } from './snare.js';
 
 const tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpR = new T.Vector3();
 // A die-hard getting up off the ground (`again`): the fall run backwards, through a knee, to his guard.
@@ -41,6 +42,7 @@ export class Enemy extends Char {
     this.trail = new Trail(t.trail ? t.trail : t.boss ? 0xb48cff : t.heavy ? 0xff6a40 : 0xffb070); this.trail.life = 0.12;
     this.face = Math.atan2(G.player.pos.x - x, G.player.pos.z - z); this.eyeBase = new T.Color((o.look || t.look).eye);
     if (t.hurt) this.layer = this.hurtLayer;
+    if (t.snare) { tally(this); this.whirl = loopOf(0.52); this.whirl.position.set(0.12, 2.28, 0.05); this.whirl.visible = false; this.root.add(this.whirl); } // a tallyman: his cord on him, and the loop he whirls over his head before he throws
     this.animate(0, G.time); // place the figure now: it is created after this frame's animation pass, and would be drawn once at the world origin
   }
   // afraid: he has broken (flee) but was down, in the air or on a wall top; when he would come back into the fight he runs instead
@@ -85,6 +87,7 @@ export class Enemy extends Char {
     this.dead = true; this.open = false; this.set('dead'); this.play(CL.death, 0.08); this.trailOn = false; G.kills++; if (!this.type.silent) SFX.die(); // (silent: the Veiled make no sound, falling or striking; only their steel is heard)
     const lk = this.type.look; if (lk && (lk.glass || lk.edge === 'glass')) this.breakBlade(from); // a glass blade with nothing left in it breaks as its man falls for good: the Usurper's soldiers (theirs never held anything) and a Veiled on his last life
     if (G.player.lock === this) G.player.lock = pickLock(true);
+    if (this.type.snare && this.hank && this.hank.visible) { this.hank.visible = false; lying(this); } // a tallyman's cord lies on the sand by him
     G.emit('kill', { enemy: this });
   }
   // Breaking off and running (fearless: never; the Veiled). (Owner, 16 Dec 2026: as the beacon burned some of the raiders slid
@@ -171,6 +174,7 @@ export class Enemy extends Char {
     if (this.state === 'down') return 'hit';
     if (this.state === 'flee') return 'hit'; // one who has broken keeps running, cut or not
     if (this.firm && this.state !== 'parried' && !a.crit) return 'hit'; // a lesson's foe (`firm`): strikes cut him but don't stop him, so his swing still comes (the waystation, owner, 6 Dec 2026)
+    if (this.state === 'tow') this.poise = 0; // (any blow that lands on a man holding a line breaks his hold)
     this.poise -= a.poise || 1;
     // A boss that was just staggered can't be chained into another one.
     if (this.type.boss && G.time < (this.armorT || 0) && this.state !== 'parried') { this.poise = Math.max(this.poise, 1); return 'hit'; }
@@ -214,6 +218,7 @@ export class Enemy extends Char {
     if (this.litK || this.wasLit) { // a blade with many lives in it is lit, and beats slowly; it dims when he carries fewer (spend)
       this.wasLit = this.litK > 0; this.bladeBase.copy(this.bladeCol).multiplyScalar(1 + this.litK * (1.1 + 0.45 * Math.sin(G.time * 2.6 + this.dir)));
       if (!this._wet) this.rig.bladeMat.color.copy(this.bladeBase); }
+    if (this.whirl && (this.dead || G.freezeAI || this.hold)) { this.whirl.visible = false; if (this.dead) this.hank.visible = false; } /* (a loop left up over a man frozen in his wind; the hank back on a dead man whose cord lies by him) */
     if ((G.freezeAI || this.hold || this.haul) && ['chase', 'circle', 'wind', 'strike', 'recover'].includes(this.state)) // hold: a stage script keeps this one out of the fight for now (haul: so does a script walking him, as hold does, but he is still in the fight for everything else: the lock, the bot)
       { brake(8); this.trailOn = false; this.setLoco(4, dt);
         // stepRound: a script turning him on the spot sets it, so his feet step round with him (as the player's and an Ally's; owner, 10 Dec 2026)
@@ -227,6 +232,8 @@ export class Enemy extends Char {
       this.setLoco(4, dt); return;
     }
     if ((this.state === 'chase' || this.state === 'circle') && G.time > (this.shareT || 0)) { this.shareT = G.time + rnd(1.6, 3); this.share(); }
+    if (this.whirl) { const on = this.state === 'wind' && !!m.snare; this.whirl.visible = on; this.hank.visible = !on && !this.dead && this.state !== 'strike' && this.state !== 'tow';
+      if (on) { this.whirl.rotation.y += dt * (9 + 16 * Math.min(1, this.st / 0.5)); this.whirl.rotation.x = 0.16 * Math.sin(G.time * 7); if (G.time > (this.whirT || 0)) { this.whirT = G.time + 0.24; SFX.swing(0.42); } } }
     if (t.ranged && !this.dead) this.rig.wTip.parent.visible = !(this.thrown && (this.state === 'strike' || this.state === 'recover')); // the javelin leaves his hand; he draws another from his back
     // A puppet (a soldier of the line standing in for a foe in a drill: Corin's lessons) moves and strikes only as the stage
     // script says: he stands facing whoever he is set on ('stand'), or gives ground as that one comes at him ('back', staying
@@ -255,7 +262,7 @@ export class Enemy extends Char {
         }
         if (this.backT > 2.2 || d < 2.8) { this.standT = G.time + rnd(3.5, 5); this.backT = 0; this.set('circle'); this.cd = Math.min(this.cd, 0.6); break; }
         this.cd -= dt;
-        if (this.cd <= 0 && d >= r.min - 1.5 && d <= r.max + 2 && !P_.dead && throwing() < 2) { this.thrown = false; this.startMove(t.moves.find((x) => x.throw)); }
+        if (this.cd <= 0 && d >= r.min - 1.5 && d <= r.max + 2 && !P_.dead && throwing() < 2 && (!t.snare || (!P_.snared && !P_.out && (P_ !== G.player || P_.controlEnabled) && G.snares.length < (G.snareMax ?? 2) && clearWay(this, P_)))) { /* (a tallyman throws only at someone free, with nothing standing between, and no more than two are held at once: G.snareMax) */ this.thrown = false; this.startMove(t.moves.find((x) => x.throw)); }
         break; }
       case 'spawn': if (this.vault) { // over a wall: a crouch on its top, a jump down into the yard, a landing in a puff of dust
           const v = this.vault, u = this.st; this.face = this.standFace != null ? this.standFace : Math.atan2(G.player.pos.x - this.pos.x, G.player.pos.z - this.pos.z); // (standFace: a script turns him away)
@@ -293,7 +300,7 @@ export class Enemy extends Char {
       case 'strike': {
         const sp = this.st < 0.15 ? m.lunge : 0; this.vel.x = damp(this.vel.x, f.x * sp, 25, dt); this.vel.z = damp(this.vel.z, f.z * sp, 25, dt); this.trailOn = this.st < 0.2 && !m.throw; eye = 2.6;
         if (m.leap) this.yoff = Math.sin(PI * clamp((0.2 + this.st) / 0.42, 0, 1)) * 1.5;
-        if (m.throw) { if (!this.hitDone && this.st > 0.05) { this.hitDone = true; this.thrown = true; this.trailOn = false; if (!P_.dead) throwJavelin(this, P_, t.ranged.dmg, this.jSp); } } // (jSp: a softer throw, in a drill)
+        if (m.throw) { if (!this.hitDone && this.st > 0.05) { this.hitDone = true; this.thrown = true; this.trailOn = false; if (!P_.dead) { if (m.snare) castLine(this, P_); else throwJavelin(this, P_, t.ranged.dmg, this.jSp); } } } // (jSp: a softer throw, in a drill)
         else if (!this.hitDone && this.st > 0.04 && this.st < 0.17 && d < m.range && Math.abs(wrap(ang - this.face)) < 0.95) { this.hitDone = true; G.emit('struck', { enemy: this, result: P_.receive(this, m.dmg * (this.dmgK == null ? 1 : this.dmgK), m.rush) }); } // dmgK: a stage script can pull his blows (a lesson)
         if (m.slam && !this.slam && this.st > 0.1) {
           this.slam = true; const c = tmpB.copy(this.pos).addScaledVector(f, 1.6 * this.scale); shock(c, m.slam, t.boss ? 0xc79bff : 0xe6d6b4); /* (audit 13) a slam's ring is dust, not gold: gold is the hero's alone */ SFX.boom(); G.shake = Math.max(G.shake, 0.3);
@@ -304,6 +311,7 @@ export class Enemy extends Char {
           if (m.chain && Math.random() < m.chain + (this.phase2 ? 0.2 : 0) && !P_.dead) this.startMove(t.moves[m.then], 0.1);
           else this.set('recover');
         } break; }
+      case 'tow': { brake(8); const s = this.tow; if (s) this.turnTo(this.angleTo(s.victim), 8, dt); eye = 1.8; break; } // holding someone on his line (actors/snare.js lets go of it when he is struck, falls or is thrown off balance)
       case 'recover': brake(8); if (this.st >= m.rec) { this.set('circle'); this.stop(0.2); this.cd = m.throw ? rnd(2.4, 4.2) : rnd(0.9, 2.3) * (this.phase2 ? 0.45 : t.boss ? 0.7 : 1) * (t.press || 1); } break; // press: a foe who gives less time between attacks
       case 'stagger': brake(6); if (this.st >= this.stagDur) { this.open = false; this.set('circle'); this.stop(0.2); this.cd = rnd(0.5, 1.4); } break;
       case 'parried':

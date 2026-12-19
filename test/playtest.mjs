@@ -298,19 +298,14 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(30, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');
   await play(10, { until: "G.beat==='thrower'" }); await play(0.8); await shot('1h6-who-threw-it');
   await play(20, { until: "G.beat==='kneels'" }); await play(1.8); await shot('1j-the-boy');
-  await play(20, { until: "G.beat==='red'" }); await play(1.2); await shot('1j0-the-one-in-red');
-  await play(20, { until: "G.beat==='runs'" }); await play(1.6); await shot('1j1-after-him'); await play(20, { until: "G.beat==='roped'" }); await play(1.0); await shot('1j2-roped');
+  await play(20, { until: "G.beat==='whirl'" }); await play(1.0); await shot('1j0-the-loops'); // (19 Dec 2026: he is roped where he kneels, and hauled off in play)
+  await play(20, { until: "G.beat==='roped'" }); await play(0.7); await shot('1j2-roped');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.6); await shot('1j3-hauled-off');
-  log('he is gone', await play(90, { bot: true, god: true, heavy: true, until: "!G.allies.some(a=>a.type.name==='CORIN')" })); await shot('1j4-gone');
-  log('the mouth', await play(120, { bot: true, god: true, heavy: true, until: "!G.enemies.some(e=>!e.dead&&!e.hold)" })); await play(1.0); await shot('1j5-the-mouth');
-  const one = "G.beat==='one'";
-  await walkW([[3.0, -4], [1.4, -8], [-0.5, -12]], one);
-  await play(1.8); await shot('1k-one-of-them'); // a pale figure, a long way off up on the rocks
-  await play(20, { until: "G.beadOut" }); await play(1.2); await shot('1k2-the-bead-lit');
-  await play(20, { until: dtxt('/Stay back/') }); await play(0.8); await shot('1k3-stay');
-  await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1k4-go-on-alone');
-  await walkW([[-1.0, -11], [-2.2, -15], [-3.0, -21]], "G.enemies.some(e=>!e.hold&&!e.dead)"); await play(0.9); await shot('1l-he-comes');
-  if (await page.evaluate(() => G.allies.some((a) => a.foe))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
+  // after him down the narrows, through whoever comes at him, until the one in white is down in the bed between them
+  const duel = "G.beat==='duel'";
+  for (let i = 0; i < 4 && !(await page.evaluate(duel)); i++) { await walkW([[3.0, -4], [1.4, -8], [-0.5, -12], [-2.2, -18], [-2.4, -26]], duel); if (!(await page.evaluate(duel))) await play(25, { bot: true, god: true, heavy: true, until: duel }); }
+  log('the one in white', await page.evaluate(duel)); await play(0.9); await shot('1l-he-comes');
+  if (await page.evaluate(() => G.allies.some((a) => a.foe && a.foe.kind === 'lone'))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
   log('the one is down', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='back'" })); await play(0.8); await shot('1l2-over-him');
   if (!(await page.evaluate(() => G.enemies.some((e) => e.downed && e.rig.blade && e.rig.blade.every((m) => m.visible !== false))))) errors.push('the first Veiled is not lying with his blade whole');
   await play(30, { until: "G.beat==='cup'" }); await play(0.8); await shot('1m-the-cup');

@@ -10,6 +10,7 @@ import { ATK, LOOKS } from './data.js';
 import { FX, Trail, shock, blood } from '../gfx/fx.js';
 import { cam } from '../world/camera.js';
 import { nearJavelin, takeJavelin, loose, drop } from './missile.js';
+import { holdOn, strain } from './snare.js';
 
 const tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpC = new T.Vector3(), aimer = new T.Object3D();
 // Picking up a javelin and throwing it (CL.jt): his hand closes on it at GRAB, and it leaves his hand at LOOSE.
@@ -154,8 +155,8 @@ export class Player extends Char {
     if (this.dead || this.inv > 0 || G.talking) return 'miss'; // nothing lands while a line of dialogue holds him still
     const dir = tmpA.subVectors(this.pos, e.pos).setY(0).normalize(), ang = Math.abs(wrap(Math.atan2(-dir.x, -dir.z) - this.face));
     const hp = tmpB.copy(this.pos).addScaledVector(dir, -0.5).setY(this.pos.y + 1.15);
-    if (this.state === 'loco' && I.block && this.controlEnabled && ang >= 1.7 && !this.lock && !e.missile) G.emit('flanked', { enemy: e }); // a blow came round a raised shield: he wasn't facing it (the lock would have kept him square). Not a javelin: its thrower stands off while others close, and the javelin tip covers it
-    if (this.state === 'loco' && I.block && this.controlEnabled && ang < 1.7) {
+    if (this.state === 'loco' && I.block && !this.snared && this.controlEnabled && ang >= 1.7 && !this.lock && !e.missile) G.emit('flanked', { enemy: e }); // a blow came round a raised shield: he wasn't facing it (the lock would have kept him square). Not a javelin: its thrower stands off while others close, and the javelin tip covers it
+    if (this.state === 'loco' && I.block && !this.snared && this.controlEnabled && ang < 1.7) {
       if (G.time - this.blockT < 0.24) {
         SFX.parry(); FX.sparks.emit(hp, 26, 6, 0xfff0b0, 0.4, { up: 1, boost: 2 }); G.hitstop = 0.13; G.slow = 0.28; G.shake = 0.25;
         this.parryAt = G.time; this.shPop = 1.6; e.parried(); this.state = 'parry'; this.aT = 0; this.play(CL.par, 0.04); this.inv = 0.5; this.st = Math.min(100, this.st + 25); return 'parry';
@@ -183,7 +184,7 @@ export class Player extends Char {
   }
   update(dt) {
     const now = G.time; this.inv -= dt; this.aT += dt; this.gait = this.walk && this.walk.sp < RUN * 0.75 ? 2.9 : 1; // a walked-to-a-point pace takes real steps: about 0.65 m each (a scripted run keeps the running stride)
-    const blockHeld = I.block && this.controlEnabled;
+    const blockHeld = I.block && this.controlEnabled && !this.snared; // (snared: held on a tallyman's line, actors/snare.js: no guard, no strike, no roll, a slow step, and Strike heaves against it)
     // The shield's glow (Char.animate draws it): a flash as it comes up, a faint light while it is up, a flare when it stops a blow. `guarding` is what the HUD's ring shows.
     this.guarding = blockHeld && this.state === 'loco' && !this.dead; if (this.guarding && !this.wasGuard) this.shPop = Math.max(this.shPop || 0, 0.75); this.wasGuard = this.guarding;
     this.shPop = Math.max(0, (this.shPop || 0) - dt * 3.2); this.shGlow = this.shPop + (this.guarding ? 0.07 + Math.sin(now * 5) * 0.02 : 0);
@@ -198,10 +199,12 @@ export class Player extends Char {
     this.leadW = damp(this.leadW, !this.noLayer && (S_ === 'atk' || S_ === 'wind' || S_ === 'parry' || S_ === 'jav' || (S_ === 'cine' && this.clip)) ? 1 : 0, 10, dt); // noLayer: a script's clip drawn as it is keyed (the kick at the Door: the wide base would bend the kicking knee)
     if (S_ === 'loco') {
       if (blockHeld && !this.wasBlock) this.blockT = now; this.wasBlock = blockHeld;
-      const maxSp = blockHeld ? 2.4 : this.lock ? 4.7 : RUN;
+      const maxSp = this.snared ? 1.3 : blockHeld ? 2.4 : this.lock ? 4.7 : RUN;
       const k = 1 - Math.exp(-(mag > 0 ? 11 : 14) * dt); this.vel.x = lerp(this.vel.x, sd.x * maxSp, k); this.vel.z = lerp(this.vel.z, sd.z * maxSp, k);
       let d = 0;
-      if (this.lock) d = this.turnTo(this.angleTo(this.lock), 11, dt);
+      const held = this.snared ? holdOn(this) : null;
+      if (held) d = this.turnTo(this.angleTo(held.holder), 8, dt);
+      else if (this.lock) d = this.turnTo(this.angleTo(this.lock), 11, dt);
       else if (blockHeld && near) { const e = nearest(); if (e) d = this.turnTo(this.angleTo(e), 9, dt); }
       else if (mag > 0.05) d = this.turnTo(Math.atan2(sd.x, sd.z), 13, dt);
       this.turnLean = damp(this.turnLean, this.lock ? 0 : clamp(-d * 0.45, -0.3, 0.3) * Math.min(1, this.speedN), 9, dt);
@@ -211,7 +214,8 @@ export class Player extends Char {
       this.runT = this.speedN > 0.9 && !this.lock && !blockHeld ? this.runT + dt : 0;
       this.guard = damp(this.guard, this.lock || blockHeld || near ? 1 : 0, 7, dt); this.blockW = damp(this.blockW, blockHeld ? 1 : 0, 24, dt);
       if (this.speedN > 0.75 && Math.sin(this.phase) * Math.sin(this.phase - dt * 11) < 0) FX.dust.emit(this.pos, 1, 0.5, 0xb8a37c, 0.35, { flat: 1, grav: -1.2, up: 0.3 });
-      if (this.take('d')) { if (this.st >= 12) this.startDodge(); else G.emit('tired'); }
+      if (this.snared) { if (this.take('l', 0.5)) strain(this); else if (this.buf.a !== 'l') this.buf.a = ''; }
+      else if (this.take('d')) { if (this.st >= 12) this.startDodge(); else G.emit('tired'); }
       else if (this.take('l')) { const r = this.ripTarget(); if (r) this.riposte(r); else this.startAtk(this.runT > 0.5 && this.st >= 10 ? 'sa' : 'l1'); }
       else if (this.take('h') || (G.wantHeavy && I.heavy && this.controlEnabled)) { if (this.st < 8) G.emit('tired'); else { this.state = 'wind'; this.aT = 0; this.charge = 0; this.fullCue = false; this.aim(); this.play(CL.hw, 0.22); } }
       else if (this.buf.a === 't' && now - this.buf.t < 0.7) { const s = nearJavelin(this.pos); if (s) { this.buf.a = ''; this.startJav(s); } } // (kept a moment: pressed as a parried javelin is still falling, it is taken as it lands)

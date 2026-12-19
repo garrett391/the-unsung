@@ -8,6 +8,7 @@ import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
 import { initFx, updateFx, clearBlood, clearBeams, clearGlass, FX } from './gfx/fx.js';
 import { buildLevel, confine } from './world/level.js';
 import { updateMissiles, clearMissiles, throwJavelin } from './actors/missile.js';
+import { updateSnares, clearSnares } from './actors/snare.js';
 import { cam, updateCamera } from './world/camera.js';
 import { Player } from './actors/player.js';
 import { Enemy } from './actors/enemy.js';
@@ -37,7 +38,7 @@ for (const m of [lockRing, lockRing2]) { m.rotation.x = -PI / 2; m.visible = fal
 let lockSpin = 0;
 
 G.spawn = (kind, x, z, o) => { const e = new Enemy(kind, x, z, o); G.enemies.push(e); return e; };
-G.clearEnemies = () => { clearMissiles(); for (const e of G.enemies) e.dispose(); G.enemies.length = 0; for (const e of G.extras) e.dispose(); G.extras.length = 0; for (const e of G.allies) e.dispose(); G.allies.length = 0; };
+G.clearEnemies = () => { clearMissiles(); clearSnares(); for (const e of G.enemies) e.dispose(); G.enemies.length = 0; for (const e of G.extras) e.dispose(); G.extras.length = 0; for (const e of G.allies) e.dispose(); G.allies.length = 0; };
 // A thing a stage puts in the world for a scene (a shield on a grave, a broken javelin): removed by the next resetWorld.
 G.props = []; G.prop = (obj) => { G.scene.add(obj); G.props.push(obj); return obj; };
 G.enlist = (o) => { const a = new Ally(o); G.allies.push(a); return a; }; // a soldier who fights beside him (actors/ally.js)
@@ -60,7 +61,7 @@ G.resetWorld = (o) => {
 const DEVKEY = 'the-unsung.dev';
 const DEV = (() => { let q = null; try { q = new URLSearchParams(location.search).get('dev'); if (q !== null) localStorage.setItem(DEVKEY, q === '0' ? '' : '1'); return !!localStorage.getItem(DEVKEY); } catch (_) { return q !== null && q !== '0'; } })();
 // The starts inside a chapter: the stage's own `seen*` level (what a retry there begins from), and what each is called in the list.
-const SCENES = { caravan: ['seenCaravan', ['The raiders close', 'The boy runs', 'The duel', 'The banks']], tents: ['seenTents', ['The rim over the camp']], tracks: ['seenTracks', ['Before the door']] };
+const SCENES = { caravan: ['seenCaravan', ['The raiders close', 'The boy is taken', 'The duel', 'The banks']], tents: ['seenTents', ['The rim over the camp']], tracks: ['seenTracks', ['Before the door']] };
 let skipping = false;
 const SAVE = 'the-unsung.checkpoint', OLD = { 2: 'raid', 4: 'hold', 5: 'vessa' };
 const savedAt = (v) => { const n = OLD[v] || v; return STAGES.findIndex((s) => s.name === (LATER.some((s) => s.name === n) ? 'tracks' : n)); };
@@ -113,7 +114,7 @@ function step(rdt, noRender) {
       for (const a of G.allies) a.update(dt);
       for (const e of G.enemies) e.update(dt);
       for (const e of G.extras) e.update(dt);
-      updateMissiles(dt);
+      updateMissiles(dt); updateSnares(dt);
       const all = [player, ...(corin.root.visible ? [corin] : []), ...G.allies, ...G.enemies, ...G.extras];
       for (const c of all) c.pos.addScaledVector(c.vel, dt);
       // bodies push each other apart; a rolling player slips through
@@ -175,7 +176,7 @@ function leave(from, cut) {
 }
 // Replaying a chapter plays it as if for the first time: the cutscenes and lessons that a retry skips are shown again.
 // (Its own lessons, that is: runFrom marks the earlier chapters' as learned. Picking the Glass Door used to teach lock, strike and shield over again.)
-const fresh = () => { G.seenFore = G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenRise = G.seenTents = G.seenTracks = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtSword = G.taughtCrowd = false; };
+const fresh = () => { G.seenFore = G.seenHalls = G.seenWay = G.seenFront = G.seenJav = G.seenCaravan = G.seenRise = G.seenTents = G.seenTracks = G.seenSnare = G.taughtStrike = G.taughtCam = G.taughtDoor = G.taughtWay = G.taughtJav = G.taughtSword = G.taughtCrowd = false; };
 // The list is grouped by act, numbered, and quiet: rows of text, not a column of boxed buttons. A chapter not yet reached
 // shows no name (some are spoilers); the one being played is marked (on the title, the one CONTINUE goes to).
 const ACTS = [['Prologue', ['forecourt', 'halls', 'door']], ['The years between', ['waystation', 'muster']], ['The Western Watch', ['patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tents', 'tracks']]], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];

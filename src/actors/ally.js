@@ -7,6 +7,7 @@ import { CL, eClip } from './anim.js';
 import { LOOKS } from './data.js';
 import { FX, Trail, blood } from '../gfx/fx.js';
 import { steer, route } from '../world/level.js';
+import { holdOn } from './snare.js';
 
 const tmpA = new T.Vector3();
 const SWING = eClip('slash', 0.55, 0.6);
@@ -43,7 +44,7 @@ export class Ally extends Char {
   receive(e, dmg) {
     if (this.out || G.talking) return 'miss';
     const dir = tmpA.subVectors(this.pos, e.pos).setY(0).normalize(), hp = new T.Vector3().copy(this.pos).addScaledVector(dir, -0.4).setY(this.pos.y + 1.1);
-    if (this.state === 'loco' && Math.random() < 0.65) { SFX.clang(); FX.sparks.emit(hp, 9, 4, 0xffe0a0, 0.25, { boost: 1.5 }); this.vel.addScaledVector(dir, 3); this.recoil = 1; this.blockT = G.time + 0.5; return 'block'; }
+    if (this.state === 'loco' && !this.snared && Math.random() < 0.65) { SFX.clang(); FX.sparks.emit(hp, 9, 4, 0xffe0a0, 0.25, { boost: 1.5 }); this.vel.addScaledVector(dir, 3); this.recoil = 1; this.blockT = G.time + 0.5; return 'block'; }
     (e.missile ? SFX.pierce : SFX.hit)(); this.flash = 0.8; FX.sparks.emit(hp, 8, 4, 0xff5040, 0.3); if (!G.blunt) blood(hp, dir, 1, false, e); this.hp -= dmg; this.vel.copy(dir).multiplyScalar(4); this.trailOn = false;
     if (this.hp <= 0) { this.hp = 0; this.out = true; this.set('out'); this.play(CL.kneel, 0.25); G.emit('allyDown', { ally: this }); } // to one knee, out of it until someone gets him up
     else { this.set('reel'); this.play(CL.hit, 0.05); }
@@ -78,9 +79,9 @@ export class Ally extends Char {
     if (this.standBy) return null; // (a stage keeps him out of it: the corporal's own fight)
     let foe = null, bs = 16;
     for (const e of G.enemies) {
-      if (e.dead || e.state === 'spawn' || e.hold || e.haul) continue; // (haul: a script's, walking someone off; the caravan's boy is the corporal's to cut loose)
+      if (e.dead || e.state === 'spawn' || e.hold || e.haul || e.duel) continue; // (haul: a script's, walking someone off; the caravan's boy is the corporal's to cut loose)
       if (this.post && Math.hypot(e.pos.x - this.post[0], e.pos.z - this.post[1]) > (this.postR || 9)) continue; // (postR: a stage keeps him closer to it than that, the boy over the drover)
-      let s = this.dist(e); if (e.mark === this) s -= 5; for (const a of G.allies) if (a !== this && a.foe === e && !a.out) s += 4;
+      let s = this.dist(e); if (e.mark === this) s -= 5; if (e.tow) s -= 3; /* (a man holding someone on a line: get him off it) */ for (const a of G.allies) if (a !== this && a.foe === e && !a.out) s += 4;
       if (s < bs) { bs = s; foe = e; }
     }
     return foe;
@@ -97,6 +98,9 @@ export class Ally extends Char {
       this.stepK = damp(this.stepK || 0, this.stepRound ? 1 : 0, this.stepRound ? 10 : 6, dt);
       if (this.stepK > 0.02) { this.speedN = Math.max(this.speedN, 0.13 * this.stepK); this.phase += dt * 9.5 * this.stepK; }
       return; } // a stage script moves him and plays his clips (his own tries in a lesson)
+    if (this.snared) { // held on a tallyman's line (actors/snare.js): he stands straining at it and can do nothing until it is off him
+      brake(8); this.trailOn = false; this.blockW = damp(this.blockW, 0, 14, dt); if (this.state !== 'loco' && this.state !== 'out') { this.set('loco'); this.stop(0.2); }
+      const s = holdOn(this); if (s) this.turnTo(this.angleTo(s.holder), 6, dt); if (Math.random() < dt * 1.4) this.strainK = 1; this.cd = Math.max(this.cd, 0.6); this.setLoco(4.6, dt); return; }
     this.blockW = damp(this.blockW, (this.mode === 'guard' && this.state === 'loco') || this.blockT > G.time ? 1 : 0, 14, dt);
     if (this.state === 'out') { brake(8); this.trailOn = false; // a soldier who has been down a while gets up again on his own once nobody is standing over him (there are more of them on the field than there were)
       if (this.soldier && this.st > 14 && !G.enemies.some((e) => !e.dead && e.state !== 'spawn' && this.dist(e) < 4)) this.rally(); }

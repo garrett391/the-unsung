@@ -1,5 +1,6 @@
 // Stills of the raiders closing on the lost caravan's bend (the `caravan` stage, G.seenCaravan 1), at real timing: the walk-in shot
 // every 0.6 s, then the fight with the corporal standing (unhurt), every few seconds, and its end.
+//   ROPE=1: he can be hit and roped (else nothing touches him, and a cast at him misses).
 //   npm run build && node test/bend.mjs     (writes test/shots/bend-*.png; W=390 H=780 for a phone held upright, bendp-*)
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -23,7 +24,7 @@ await page.evaluate((lvl) => {
 // step the game `sec` seconds (or until `until`), the corporal unhurt; `go`: walk him toward that point (local to the wash)
 const play = (sec, o = {}) => page.evaluate(async ([sec, o]) => {
   for (let i = 0; i < sec * 60; i++) {
-    const P = G.player; P.inv = 9; if (o.until && (0, eval)(o.until)) return true;
+    const P = G.player; if (o.rope) P.hp = 100; else P.inv = 9; if (o.until && (0, eval)(o.until)) return true;
     if (!P.controlEnabled && o.go) P.walk = null; // (left set, he walked on through the scene after)
     if (o.go && P.controlEnabled) { const dx = -330 + o.go[0] - P.pos.x, dz = -120 + o.go[1] - P.pos.z, l = Math.hypot(dx, dz) || 1; P.walk = l > 0.5 ? { x: -330 + o.go[0], z: -120 + o.go[1], sp: o.sp || 4.5 } : null; }
     if (o.kill) for (const e of G.enemies) if (!e.dead && !e.hold && e.state !== 'spawn' && e.state !== 'rising') e.takeHit({ dmg: 999, heavy: true, poise: 9, stop: 0 }, P, 999); // (poise: through a ward)
@@ -39,7 +40,7 @@ const tp = (x, z) => page.evaluate(([x, z]) => G.player.place(-330 + x, -120 + z
 const tick = async (name) => { const b = await page.evaluate(() => G.beat); await shot(`${name}-${b}`); };
 need('never opened', await play(20, { until: "G.beat==='walk'" }));
 for (let i = 0; i < 90 && !(await page.evaluate(() => G.player.controlEnabled)); i++) { await play(+process.env.EVERY || 0.6, { until: 'G.player.controlEnabled' }); await tick('in'); }
-const obj = () => page.evaluate(() => [document.getElementById('obj').textContent, +(G.time).toFixed(1), G.enemies.filter((e) => !e.dead).length, G.allies.map((a) => a.type.name + ':' + Math.round(a.hp) + (a.out ? '(out)' : '')).join(' '), 'P-Corin ' + G.player.dist(G.allies.find((a) => a.type.name === 'CORIN')).toFixed(1), 'noose ' + G.enemies.filter((e) => e.loop || e.dead && 0).map((e) => (e.dead ? 'dead' : e.dist(G.allies.find((a) => a.type.name === 'CORIN')).toFixed(1)) + (e.hold ? 'h' : '') + (e.mark ? '>' + e.mark.type.name : '')).join(',')].join(' | '));
-for (const t of [0.5, 1.5, 2, 3, 3, 3, 3, 4]) { await play(t, process.env.BACK ? { go: [9, 15] } : {}); await tick('fight'); console.log(await obj()); } // (BACK=1: he goes back to the boy; else he stands at the north line)
+const obj = () => page.evaluate(() => [document.getElementById('obj').textContent, +(G.time).toFixed(1), G.enemies.filter((e) => !e.dead).length, G.allies.map((a) => a.type.name + ':' + Math.round(a.hp) + (a.out ? '(out)' : '')).join(' '), 'P-Corin ' + G.player.dist(G.allies.find((a) => a.type.name === 'CORIN')).toFixed(1), 'tallymen ' + G.enemies.filter((e) => e.kind === 'tallyman').map((e) => (e.dead ? 'dead' : e.state)).join(',') + ' | lines ' + G.snares.length + ' | roped ' + [G.player, ...G.allies].filter((c) => c.snared).map((c) => c.type ? c.type.name : 'corporal').join(',') + ' | the one ' + G.enemies.filter((e) => e.kind === 'lone').map((e) => e.root.visible + ' ' + e.dist(G.player).toFixed(0) + 'm').join(',')].join(' | '));
+for (const t of [0.5, 1.5, 2, 3, 3, 3, 3, 4]) { await play(t, { ...(process.env.BACK ? { go: [9, 15] } : {}), rope: !!process.env.ROPE }); await tick('fight'); console.log(await obj()); } // (BACK=1: he goes back to the boy; else he stands at the north line)
 need('the fight never ended', await play(150, { kill: true, until: "G.beat==='quiet'" })); await play(0.6); await tick('after');
 console.log(errors.length ? 'FAILED: ' + errors.join('; ') : 'ok'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0);

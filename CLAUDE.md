@@ -22,7 +22,7 @@ A third-person sword-combat game for the browser, in three.js. It is a story cam
   - waystation, muster;
   - patrol, beacon, picket, lesson, caravan, tents, tracks.
 - The first night at the ruins (`intro` to `dawn`) is the proof of concept. It is in `LATER`, unreachable; old saves inside it map to `tracks`.
-- Latest work (Dec 2026): the lost caravan (`caravan`) and the black tents (`tents`, the rescue of Corin); every move is taught in the one `lesson` chapter, to Corin, who only looks on. The tail of `docs/notes-log.md` has the detail.
+- Latest work (Dec 2026): the Tallymen and their rope (19 Dec), the lost caravan (`caravan`) and the black tents (`tents`, the rescue of Corin); every move is taught in the one `lesson` chapter, to Corin, who only looks on. The tail of `docs/notes-log.md` has the detail.
 - The owner hand-plays every build on desktop and phone. The headless bot is a regression check, not a judge of timing or feel.
 
 ## Decisions already made
@@ -87,7 +87,12 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - getting up: `lives`, `stay`, `upClip`;
   - defence: `ward`, `turns`, `firm`, `dmgK`;
   - script hooks: `haul`, `standFace`, `keep`, `title`, `litK`;
-  - `flee()`; `startMove(i)`; `layer` (a pose laid over everything).
+  - `flee()`; `startMove(i)`; `layer` (a pose laid over everything);
+  - `duel` (the squad leaves this one to the hero).
+- **The rope** (`src/actors/snare.js`; `TYPES.tallyman` casts it):
+  - `c.snared` is set on whoever is held (the player or an Ally): arms pinned, no guard, slowed. The player breaks it with `NEED` strike presses; a blow on the holder cuts it; any cutscene lets go.
+  - `G.snareMax` (lines out at once, 2 by default); events `cast`, `snared`, `loosed`; `cord()`, `loopOf()`, `tally()` build the rope for a scene.
+  - `test/snare.mjs` plays it. `P.inv` makes every cast miss, so a shot script that keeps the hero unhurt never sees him roped (`ROPE=1` in `bend.mjs`).
 - **`Ally`** (`G.enlist({ soldier, name, look, scale, slot, at })`; `G.corin`):
   - placing: `slot`, `post` / `postSp` / `postR`, `fallIn(h, lag)`;
   - modes: `setMode('cine')` (nothing brakes it), `standBy`, `rally()`;

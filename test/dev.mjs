@@ -30,9 +30,9 @@ await page.goto(url + '?dev'); await page.waitForTimeout(1500);
 await page.click('#tchaps'); await page.waitForTimeout(400); await shot('title-list');
 need('chapters are closed', await page.evaluate(() => [...document.querySelectorAll('#tchap .chap')].every((b) => !b.disabled)));
 // the duel, picked from the title
-await page.locator('#tchap .scene', { hasText: 'The duel' }).click(); await page.waitForTimeout(2600); await shot('duel-opens');
-need('the duel did not open on its scene', await page.evaluate(() => G.STAGES[G.stage].name === 'caravan' && G.beat === 'one'));
-await skip('the look at him'); await shot('duel-play');
+await page.locator('#tchap .scene', { hasText: 'The duel' }).click(); await page.waitForFunction(() => G.beat === 'duel', null, { timeout: 15000 }).catch(() => {}); await shot('duel-opens');
+need('the duel did not open on its scene', await page.evaluate(() => G.STAGES[G.stage].name === 'caravan' && G.beat === 'duel')); // (19 Dec 2026: it opens in play, with him down in the bed and coming; there is no look at him now)
+await shot('duel-play');
 need('not at the duel', await page.evaluate(() => G.beat === 'duel'));
 // walk him in until the Veiled comes, then end it. (The play is stepped here as well as by the page: drawn in software it crawls.)
 const run = (until, go) => page.evaluate(async ([until, go]) => { for (let i = 0; i < 60 * 120; i++) { if ((0, eval)(until)) return true; if (go) G.player.walk = { x: go[0], z: go[1], sp: 4.5 }; G.step(1 / 60, true); for (let k = 0; k < 12; k++) await null; if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)); } return false; }, [until, go]);

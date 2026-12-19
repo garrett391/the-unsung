@@ -5,6 +5,7 @@ import { label, coarse, I } from '../core/input.js';
 import { route } from '../world/level.js';
 import { SFX } from '../core/audio.js';
 import { nearJavelin } from '../actors/missile.js';
+import { holdOn, NEED } from '../actors/snare.js';
 
 // DOM overlay: bars, objective, hints, dialogue, the chronicle screens, fades.
 let lastHp = -1, lastT = null, lastThp = -1, lastL = null, lastLhp = -1, typing = null;
@@ -142,6 +143,18 @@ function grab() {
   el.style.transform = `translate(${((cv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - cv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
 }
 
+// Held on a tallyman's line (actors/snare.js; owner, 19 Dec 2026: "spamming strike or something to break loose"): a prompt and a
+// meter stand over him until it parts, and on a touch screen STRIKE pulses.
+const sn = { on: null, k: -1 };
+function snare() {
+  const P = G.player, s = live() ? holdOn(P) : null, on = !!s;
+  if (on !== sn.on) { sn.on = on; $('snare').style.opacity = on ? 1 : 0; $('bL').classList.toggle('cue', on); sn.k = -1; if (on) $('snaret').innerHTML = I.touch || coarse ? 'BREAK LOOSE' : `<b>${label('l')}</b>BREAK LOOSE`; }
+  if (!on) return;
+  if (s.got !== sn.k) { sn.k = s.got; $('snarep').style.width = Math.round(100 * s.got / NEED) + '%'; }
+  cv.set(P.pos.x, P.pos.y + 2.25, P.pos.z).project(G.camera);
+  $('snare').style.transform = `translate(${((cv.x + 1) / 2 * innerWidth).toFixed(1)}px,${Math.max(70, (1 - cv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+}
+
 // Where a thought is drawn: over his head, followed each frame (owner's pick, 29 Nov 2026). Kept on the screen, below the objective
 // and above a phone's buttons. If his head is just out of the top of the shot but his body is in it, it sits at the top over him.
 // (Owner, 29 Nov 2026, from a phone: in a cutscene shot without him it floated in the middle of the room, over nothing.) With him
@@ -180,7 +193,7 @@ export const ui = {
     if (l !== lastL) { lastL = l; $('lk').style.opacity = l ? 1 : 0; if (l) $('lname').textContent = l.title || l.type.name; lastLhp = -1; }
     if (l) { const h = frac(l); if (h !== lastLhp) { lastLhp = h; bar('lhp', h); } }
     if (G.hold) bar('holdp', G.hold.progress);
-    plates(); wayPoint(); ring(); threats(); grab(); focus(); thoughtAt();
+    plates(); wayPoint(); ring(); threats(); grab(); snare(); focus(); thoughtAt();
     { const off = !(G.running && p.controlEnabled && !G.cinematic && !G.talking && !p.dead); if (off !== touchOff) { touchOff = off; $('touch').classList.toggle('off', off); } } // the touch buttons, only while he is the player's
   },
   // A new objective or hint arrives with a short gold flash and a soft cue, so it is seen (a count ticking up inside one is not new).

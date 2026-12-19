@@ -142,6 +142,15 @@ export const TYPES = {
   skirmisher: { name: 'JAVELIN THROWER', hp: 44, speed: 3.9, poise: 1, scale: 0.96, ranged: { min: 6.5, max: 14, dmg: 12 }, tele: 0xffc070,
     look: { ...RAIDER, armor: 0x7a6248, trim: 0x8a3226, under: 0xb8a37c, wrap: 0x6a2a20, skirt: undefined, weapon: 'javelin', blade: 1.05, quiver: 1 },
     moves: [{ style: 'thrust', wind: 0.5, rec: 0.8, dmg: 10, range: 2.6, lunge: 7 }, { style: 'over', wind: 0.85, rec: 0.75, dmg: 12, range: 0, lunge: 0, throw: true, follow: true }] },
+  // The tallyman (owner, 19 Dec 2026: "a new unit type with a cool name for that sort of roping"; the director's name: a clan's
+  // tallyman counts what is owed "to the ones who ask", and collects it). He alone carries rope (actors/snare.js: black cord, a
+  // hank at his hip, a string of pale knots across his chest). He keeps his distance as a thrower does (`ranged`), whirls the
+  // weighted end over his head (a long wind-up: the tell) and lets it go at the corporal or one of the squad (`snare`): whoever it
+  // takes is held, arms pinned, and drawn in to him until it is broken. He has no blade: close in he shoves and gives ground.
+  // Indigo from head to knee, so he is picked out among the brown of the rest.
+  tallyman: { name: 'TALLYMAN', hp: 52, speed: 3.8, poise: 1, scale: 1.0, ranged: { min: 5, max: 8.5, dmg: 0 }, snare: true, tele: 0xd9cfb4,
+    look: { ...RAIDER, armor: 0x262c4a, trim: 0x6a5a40, under: 0x343a56, wrap: 0x161a30, skirt: 0x1c2240, weapon: 'none' },
+    moves: [{ style: 'bash', wind: 0.55, rec: 0.9, dmg: 6, range: 1.9, lunge: 5 }, { style: 'over', wind: 1.0, rec: 1.1, dmg: 0, range: 0, lunge: 0, throw: true, snare: true, follow: true }] },
   // The Veiled (data above, LOOKS.veiled). `silent`: no breath as they wind up, no cry as they fall; `fearless`: flee() does
   // nothing, so where raiders break and run, these fight until they drop; `lives`: how many lives are in his blade, so how many
   // times he gets up (a stage gives each his own with G.spawn's `lives`; this is the default), shown by the glass on his sword arm

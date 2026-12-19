@@ -111,6 +111,7 @@ export const EASE={o:u=>1-Math.pow(1-u,3),i:u=>u*u,l:u=>u};
 export function C(dur,...keys){return{dur,keys:keys.map(k=>({t:k[0],p:k[1],e:EASE[k[2]]||sstep}))};}
 export function sample(c,t,out){const K=c.keys;if(t<=K[0].t){out.set(K[0].p);return;}const n=K.length;if(t>=K[n-1].t){out.set(K[n-1].p);return;}
   let i=0;while(t>=K[i+1].t)i++;const a=K[i],b=K[i+1],u=b.e((t-a.t)/(b.t-a.t));for(let k=0;k<PL;k++)out[k]=a.p[k]+(b.p[k]-a.p[k])*u;}
+PZ.tow=P({spine:[-.26],chest:[-.06],neck:[.18],shR:[-1,0,-.08],elR:[-.45],shL:[-.95,0,.1],elL:[-.55],thL:[-.4],knL:[.5],anL:[-.1],thR:[.2],knR:[.15],pos:[0,-.04,0]}); // a man leaning back on a line, both hands on it, a foot braced (the tallyman holding someone: actors/snare.js)
 export const CL={
   l1:C(.48,[.09,PZ.l1w],[.19,PZ.l1s,'o'],[.3,PZ.l1f,'l'],[.48,PZ.guard]),
   l2:C(.5,[.09,PZ.l2w],[.19,PZ.l2s,'o'],[.3,PZ.l2f,'l'],[.5,PZ.guard]),
@@ -127,6 +128,7 @@ export const CL={
   hit:C(.4,[.06,PZ.hit,'o'],[.4,PZ.guard]),
   par:C(.34,[.07,PZ.par,'o'],[.34,PZ.guard]),
   stun:C(.3,[.14,PZ.stun,'o']),
+  tow:C(.3,[.3,PZ.tow]),
   death:C(1.1,[.3,PZ.d1],[.75,PZ.d2,'i']),
   air:C(.2,[.12,PZ.air,'o']),
   down:C(.2,[.14,PZ.down,'i']),
