@@ -29,19 +29,18 @@ need('the bar shows without ?dev', await page.evaluate(() => getComputedStyle(do
 await page.goto(url + '?dev'); await page.waitForTimeout(1500);
 await page.click('#tchaps'); await page.waitForTimeout(400); await shot('title-list');
 need('chapters are closed', await page.evaluate(() => [...document.querySelectorAll('#tchap .chap')].every((b) => !b.disabled)));
-// the duel, picked from the title
-await page.locator('#tchap .scene', { hasText: 'The duel' }).click(); await page.waitForFunction(() => G.beat === 'duel', null, { timeout: 15000 }).catch(() => {}); await shot('duel-opens');
-need('the duel did not open on its scene', await page.evaluate(() => G.STAGES[G.stage].name === 'caravan' && G.beat === 'duel')); // (19 Dec 2026: it opens in play, with him down in the bed and coming; there is no look at him now)
+// the duel, picked from the title: it opens in play, as the squad stops in its line and he goes on alone
+await page.locator('#tchap .scene', { hasText: 'The duel' }).click(); await page.waitForFunction(() => G.beat === 'out' && G.player.controlEnabled, null, { timeout: 15000 }).catch(() => {}); await shot('duel-opens');
+need('the duel did not open on its scene', await page.evaluate(() => G.STAGES[G.stage].name === 'caravan' && G.seenCaravan === 3 && G.beat === 'out'));
 await shot('duel-play');
-need('not at the duel', await page.evaluate(() => G.beat === 'duel'));
-// walk him in until the Veiled comes, then end it. (The play is stepped here as well as by the page: drawn in software it crawls.)
-const run = (until, go) => page.evaluate(async ([until, go]) => { for (let i = 0; i < 60 * 120; i++) { if ((0, eval)(until)) return true; if (go) G.player.walk = { x: go[0], z: go[1], sp: 4.5 }; G.step(1 / 60, true); for (let k = 0; k < 12; k++) await null; if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)); } return false; }, [until, go]);
-need('he never came', await run('G.enemies.some((e) => !e.hold && !e.dead)', [-330 - 2.4, -120 - 15])); await page.evaluate(() => { G.player.walk = null; }); await run('false || G.time > ' + (await page.evaluate(() => G.time + 0.5))); await page.waitForTimeout(400); await shot('fight-button');
+// walk him in until the Veiled fights, then end it. (The play is stepped here as well as by the page: drawn in software it crawls.)
+const run = (until, go) => page.evaluate(async ([until, go]) => { for (let i = 0; i < 60 * 120; i++) { if ((0, eval)(until)) return true; if (go) { const V = G.enemies.find((e) => e.kind === 'lone'); if (V) G.player.walk = { x: V.pos.x, z: V.pos.z, sp: 4.5 }; } G.step(1 / 60, true); for (let k = 0; k < 12; k++) await null; if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)); } return false; }, [until, go]);
+need('he never came', await run("G.beat === 'duel'", true)); await page.evaluate(() => { G.player.walk = null; }); await run('false || G.time > ' + (await page.evaluate(() => G.time + 0.5))); await page.waitForTimeout(400); await shot('fight-button');
 need('END FIGHT is not offered', await page.evaluate(() => !document.getElementById('dfight').hidden));
 await page.evaluate(() => G.endFight()); need('the fight did not end', await run("G.beat === 'back'")); await page.waitForTimeout(500); await shot('scene-button');
 need('SKIP is not offered in the scene', await page.evaluate(() => !document.getElementById('dskip').hidden));
-await skip('the cup and the rising'); await shot('banks-play');
-need('not on the banks', await page.evaluate(() => ['banks', 'rise', 'hand'].includes(G.beat) || G.seenCaravan === 4));
+await skip('the walk back and the taking'); await shot('wall-play');
+need('not at the wall', await page.evaluate(() => G.seenCaravan === 4));
 // a chapter that opens on cards, picked from the pause menu, and skipped from its card
 await page.evaluate(() => { G.pause(true); [...document.querySelectorAll('#pchap .chap')].find((b) => /black tents/i.test(b.textContent)).click(); }); await page.waitForTimeout(1500); await page.evaluate(() => G.pause(false)); /* (with no pointer lock to be had here, the page pauses again) */ await page.waitForTimeout(300); await shot('tents-card');
 await skip('the fire at the picket'); await shot('tents-play');

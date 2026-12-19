@@ -1,11 +1,12 @@
-// Stills of the end of the lost caravan (the `caravan` stage in mission.js): the duel with the first Veiled, the cup by his body, the
-// corporal's fight with him, the corporal walking back to the others, the rumble and the blade lighting,
-// him springing up, the others on the banks, Wren taking up the piece of glass as they go on, the drag at the fork, the piece lighting
-// and the rims lined with them, where they pull him away, and home to the sergeant at the picket.
+// Stills of the end of the lost caravan (the `caravan` stage in mission.js), in the order of 19 Dec 2026: the squad stopping in its
+// line and the duel with the one in white, the cup by his body, the corporal walking back north through the line; then (briefly: test/snatch.mjs
+// shoots them closely) the old man's last words, the javelin and the boy taken; the rumble, the blade lighting, him springing up; the
+// rest coming down across the narrows' mouth; Wren taking up the piece of glass as they go on; and at the bend the drag, the buckler,
+// the piece lighting, the crest lined with them, Hale's hand, and home to the sergeant at the picket.
 //   npm run build && node test/narrows.mjs          (writes test/shots/narrows-*.png; W=390 H=780 for a phone held upright)
-//   LVL=3 starts at the duel, LVL=4 at the banks (a retry's starts); the fights are ended for him (every foe struck down), so it
-//   shoots the scenes. It fails if the body is turned where it lies, if the corporal comes within a metre of it before it gets
-//   up, or if his health is not back by the banks.
+//   LVL=3 starts as the squad stops for the duel, LVL=4 at the wall (a retry's starts); the fights are ended for him (every foe
+//   struck down), so it shoots the scenes. It fails if the body is turned where it lies, if the corporal comes within a metre of
+//   it before it gets up, if his health is not back by the wall, or if the old man is not as the retry should have him.
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -43,40 +44,45 @@ const beat = (b) => `G.beat==='${b}'`, said = (re) => `${re}.test(G.ui._full||''
 const need = async (what, ok) => { if (!ok) { errors.push(what); console.log('FAILED:', what); } };
 // how near the corporal is to the body lying on the sand (its feet to its head), the least since `G._gap` was cleared
 const GAP = "{ const V=G.enemies.find(e=>e.kind==='lone'); if(V&&V.state==='felled'){ V.root.updateMatrixWorld(true); const j=(n)=>V.rig.J[n].getWorldPosition(new V.pos.constructor()), h=j('neck'), f=j('anL').add(j('anR')).multiplyScalar(0.5), P=G.player, vx=h.x-f.x, vz=h.z-f.z, t=Math.max(0,Math.min(1,((P.pos.x-f.x)*vx+(P.pos.z-f.z)*vz)/(vx*vx+vz*vz||1))); G._gap=Math.min(G._gap??9, Math.hypot(P.pos.x-f.x-vx*t,P.pos.z-f.z-vz*t)); } }";
+const toOne = "{ const P=G.player, V=G.enemies.find(e=>e.kind==='lone'); if (P.controlEnabled&&V&&!V.dead) P.walk={x:V.pos.x,z:V.pos.z,sp:4.5}; else if (!P.controlEnabled&&P.walk&&P.walk.sp===4.5) P.walk=null; }";
 if (lvl < 4) {
-  await need('no duel', await play(20, { until: beat('duel') })); await play(0.5); await shot('the-duel');
-  await play(30, { go: [-2.4, -15], until: "G.enemies.some(e=>!e.hold&&!e.dead)" }); await play(0.8); await shot('he-comes');
+  await need('no duel', await play(20, { until: 'G.seenCaravan === 3 && G.player.controlEnabled' })); await play(0.5); await shot('the-line');
+  await need('the squad is not standing by', await page.evaluate(() => G.allies.filter((a) => a.soldier && a.standBy).length === 3));
+  await need('never the duel', await play(40, { track: toOne, until: beat('duel') })); await play(0.8); await shot('the-duel');
   await play(2.5); await need('a soldier joined his fight', !(await page.evaluate(() => G.allies.some((a) => a.foe))));
   await page.evaluate(() => { G.player.hp = 40; }); // (to see it come back)
   await play(10, { kill: true, until: beat('back') }); const face0 = await page.evaluate(() => G.enemies.find((e) => e.kind === 'lone').face);
-  const at0 = await page.evaluate(() => [G.player.pos.x, G.player.pos.z]);
   await page.evaluate(() => { G._gap = 9; }); await play(0.4, { track: GAP }); await shot('over-him'); await play(1.4, { track: GAP }); await shot('getting-his-breath');
   await need('no cup', await play(30, { track: GAP, until: beat('cup') })); await play(0.8, { track: GAP }); await shot('the-cup');
-  await need('he never started back', await play(30, { track: GAP, until: 'G.player.walk' })); await play(0.2, { track: GAP }); await shot('he-turns-away'); await play(0.9, { track: GAP }); await shot('starts-back');
+  await need('he never started back', await play(30, { track: GAP, until: beat('walks') })); for (const t of [0.6, 1.2, 1.2]) { await play(t, { track: GAP }); await shot('walks-north'); }
+  await need('he never passed them', await play(30, { track: GAP, until: beat('passes') })); for (const t of [0.5, 1.4, 1.4]) { await play(t, { track: GAP }); await shot('through-the-line'); }
+  await need('never the wagons', await play(30, { track: GAP, until: beat('walkback') })); await play(1.6); await shot('walkback'); await play(4.5); await shot('walkback');
+  await need('no javelin', await play(30, { until: beat('hit') })); await play(0.3); await shot('hit');
+  await need('the boy never roped', await play(30, { until: beat('roped') })); await play(0.8); await shot('roped');
+  await need('never dragged', await play(30, { until: beat('dragged') })); await play(1.2); await shot('dragged');
   await need('the ground never shook', await play(30, { track: GAP, until: beat('rumble') })); await play(0.7, { track: GAP }); await shot('rumble'); await play(1.0, { track: GAP }); await shot('he-stops'); await play(1.0, { track: GAP }); await shot('he-turns');
-  const walked = await page.evaluate((a) => Math.hypot(G.player.pos.x - a[0], G.player.pos.z - a[1]), at0); console.log('he walked back', walked.toFixed(2), 'm before the ground shook');
   await play(30, { track: GAP, until: beat('hand') }); await play(0.9); await shot('his-blade'); await play(0.6); await shot('his-blade-lit');
   await need('his blade broke', await page.evaluate(() => G.enemies.find((e) => e.kind === 'lone').rig.blade.every((m) => m.visible !== false)));
   await need('he was turned where he lay', Math.abs((await page.evaluate(() => G.enemies.find((e) => e.kind === 'lone').face)) - face0) < 1e-6);
   const gap = await page.evaluate(() => G._gap); console.log('nearest the corporal came to the body:', gap.toFixed(2), 'm'); await need('the corporal stood in the body', gap > 1.0);
-  await play(30, { until: beat('rise') }); await play(0.12); await shot('he-springs'); await play(0.16); await shot('off-his-hands'); await play(0.16); await shot('in-the-air'); await play(0.2); await shot('landing'); await play(0.4); await shot('up'); await play(0.6); await shot('facing-him'); await play(0.6); await shot('the-squad-comes-up');
+  await play(30, { until: beat('rise') }); await play(0.12); await shot('he-springs'); await play(0.16); await shot('off-his-hands'); await play(0.16); await shot('in-the-air'); await play(0.2); await shot('landing'); await play(0.4); await shot('up'); await play(0.6); await shot('facing-him');
 }
-await need('they never stood on the banks', await play(60, { until: beat('banks') }));
-if (lvl < 4) { const hp = await page.evaluate(() => G.player.hp); console.log('his health at the banks:', hp.toFixed(1)); await need('his health did not come back', hp > 99); }
-await play(0.8); await shot('on-the-banks'); await play(1.5); await shot('the-other-bank'); await play(1.6); await shot('they-jump'); await play(0.45); await shot('in-the-air'); await play(0.5); await shot('landed');
-await play(20, { until: 'G.player.controlEnabled' }); await play(1.5); await shot('the-fight');
+await need('the wall never came', await play(60, { until: beat('wall') }));
+if (lvl < 4) { const hp = await page.evaluate(() => G.player.hp); console.log('his health at the wall:', hp.toFixed(1)); await need('his health did not come back', hp > 99); }
+await play(0.7); await shot('on-the-bank'); await play(1.4); await shot('from-high'); await play(0.7); await shot('they-jump'); await play(0.5); await shot('they-land'); await play(0.7); await shot('the-wall');
+await play(20, { until: 'G.player.controlEnabled' }); await play(0.4); await shot('the-fight'); await play(1.5); await shot('the-fight');
+await need('fewer than six across the mouth', await page.evaluate(() => G.enemies.filter((e) => e.kind === 'veiled' && !e.dead).length === 6));
 await need('one never came down off the bank', !(await page.evaluate(() => G.enemies.some((e) => !e.dead && e.vault))));
 await need('the fight never ended', await play(120, { kill: true, until: beat('glass') }));
 await play(1.3); await shot('they-go-on'); await play(0.6); await shot('a-glint'); await play(0.7); await shot('she-comes');
 await need('she never came to it', await play(10, { until: beat('kneel') })); await play(0.5); await shot('she-kneels'); await play(0.5); await shot('she-reaches');
 await play(10, { until: beat('take') }); await play(0.5); await shot('she-takes-it'); await play(1.2); await shot('the-piece'); await play(0.9); await shot('her-head-up');
-await need('no fork', await play(20, { until: beat('fork') })); await play(0.8); await shot('fork'); await play(1.8); await shot('fork-he-stops'); await play(0.9); await shot('fork-he-looks');
-await need('it never lit', await play(20, { until: beat('lit') })); await play(0.9); await shot('it-lights'); await play(1.5); await shot('lit');
-await need('nobody on the rims', await play(10, { until: beat('watch') })); await play(0.4); await shot('the-rims'); await play(2.2); await shot('the-rims');
-await need('they never came to the lip', await play(10, { until: beat('lip') })); await play(0.4); await shot('the-lip'); await play(1.3); await shot('the-lip');
-await need('nobody held him', await play(20, { until: beat('held') })); await play(1.4); await shot('held'); await play(20, { until: "/none of us/.test(G.ui._full||'')" }); await play(0.6); await shot('we-go-now');
-await need('they never came down', await play(20, { until: "G.enemies.some((e) => e.kind === 'veiled' && !e.dead && !e.hold && e.root.visible)" })); for (const t of [0.5, 0.9, 0.9]) { await play(t); await shot('they-come-down'); }
-await need('they never went', await play(20, { until: beat('away') })); await play(1.6); await shot('goes'); await play(2.4); await shot('goes-head-back'); await play(2.4); await shot('the-drag'); await play(1.2); await shot('the-drag');
+await need('no drag at the bend', await play(20, { until: beat('drag') })); for (const [t, nm] of [[0.8, 'drag'], [1.8, 'drag'], [1.5, 'drag'], [1.5, 'drag']]) { await play(t, { until: beat('lit') }); await shot(nm); }
+await need('it never lit', await play(20, { until: beat('lit') })); await play(1.2); await shot('it-lights'); await play(1.4, { until: beat('watch') }); await shot('it-lights');
+await need('nobody on the crest', await play(10, { until: beat('watch') })); await play(0.4); await shot('the-crest'); await play(1.6); await shot('the-crest'); await play(1.6, { until: beat('come') }); await shot('the-crest');
+await need('they never came on', await play(10, { until: beat('come') })); await play(0.5); await shot('they-come'); await play(1.2, { until: beat('held') }); await shot('they-come');
+await need('nobody held him', await play(20, { until: beat('held') })); await play(1.0); await shot('held'); await play(20, { until: "/none of us/.test(G.ui._full||'')" }); await play(0.6); await shot('we-go-now');
+await need('they never went', await play(20, { until: beat('away') })); await play(1.6); await shot('goes'); await play(2.4); await shot('goes-head-back'); await play(2.4); await shot('goes');
 await need('never home', await play(30, { until: beat('picket') })); await play(2.5); await shot('picket'); await play(3.0); await shot('picket'); await play(10, { until: beat('counts') }); await play(1.6); await shot('counts'); await play(3.0); await shot('past-them');
 await play(10, { until: beat('five') }); await play(2.4); await shot('five');
 console.log(errors.length ? `${errors.length} problem(s):\n` + errors.join('\n') : 'ok');

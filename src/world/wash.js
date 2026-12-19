@@ -102,7 +102,15 @@ export function buildWash(scene, kit) {
           if (flat > 0.22 || drop < 2.2 || drop > 6.5) continue; let ok = true;
           for (let k = 0.1; k < 0.95; k += 0.1) { const px = lerp(x, land[0], k), pz = lerp(z, land[1], k); if (hl(px, pz) + h * (1 - k * k) + Math.sin(PI * k) * JUMP < top(px, pz) + 0.15) ok = false; }
           if (ok && (!best || drop > best.drop)) best = { at: [x, z], h, to: land, drop, side: nx * side < 0 ? -1 : 1 }; }
-        if (best && !rims.some((r) => Math.hypot(r.at[0] - best.at[0], r.at[1] - best.at[1]) < 2.6)) rims.push(best); } } }
+        if (best && !rims.some((r) => Math.hypot(r.at[0] - best.at[0], r.at[1] - best.at[1]) < 2.6)) rims.push(best); } }
+    // The east bank at the narrows' north mouth is one steep face, and the search above finds nothing on it: every place it has is
+    // on the west. (19 Dec 2026: the Veiled come down across the mouth from both banks.) Here a place is a rock's top on that
+    // face, level enough to stand on; the landing is the nearest of the bed below. `east`: found this way.
+    for (let z = -3; z >= -9.5; z -= 0.5) for (let x = 7; x <= 11; x += 0.5) { const y = top(x, z), h = y - hl(x, z);
+      if (Math.max(...[[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].map(([u, v]) => Math.abs(top(x + u, z + v) - y))) > 0.3 || rims.some((r) => Math.hypot(r.at[0] - x, r.at[1] - z) < 2.0)) continue;
+      const land = [3.5 + (z + 7) * 0.5, z + 0.5], drop = y - hl(...land); if (drop < 2.2 || drop > 6.5) continue; let ok = true;
+      for (let k = 0.1; k < 0.95; k += 0.1) { const px = lerp(x, land[0], k), pz = lerp(z, land[1], k); if (hl(px, pz) + h * (1 - k * k) + Math.sin(PI * k) * JUMP < top(px, pz) + 0.15) ok = false; }
+      if (ok) rims.push({ at: [x, z], h, to: land, drop, side: 1, east: true }); } }
 
   // ---- mesas on the skyline, and the far butte the tracks are heading for
   kit.into(g, () => {

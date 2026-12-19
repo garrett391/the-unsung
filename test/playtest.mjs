@@ -295,36 +295,36 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(20, beatOr('closed')); await play(0.4); await shot('1i1c-closed'); await play(20, beatOr('knows')); await shot('1i1d-knows'); await play(20, beatOr('answer')); await shot('1i1f-answer');
   log('raiders', await play(30, { until: "G.player.controlEnabled" })); await play(6, { bot: true, god: true }); await shot('1i2-raiders-fight');
   log('they break', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='quiet'" })); await play(3.2); await shot('1i3-get-you-up');
-  await play(30, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');
-  await play(10, { until: "G.beat==='thrower'" }); await play(0.8); await shot('1h6-who-threw-it');
-  await play(20, { until: "G.beat==='kneels'" }); await play(1.8); await shot('1j-the-boy');
-  await play(20, { until: "G.beat==='whirl'" }); await play(1.0); await shot('1j0-the-loops'); // (19 Dec 2026: he is roped where he kneels, and hauled off in play)
-  await play(20, { until: "G.beat==='roped'" }); await play(0.7); await shot('1j2-roped');
-  await play(20, { until: "G.beat==='under'" }); await play(1.0); await shot('1j3-under-him'); // (third batch: all of it a scene, to the one in white landing between them)
-  await play(20, { until: "G.beat==='between'" }); await play(0.8); await shot('1j4-between');
-  const duel = "G.beat==='duel'"; await play(20, { until: "G.player.controlEnabled" });
-  log('the one in white', await page.evaluate(duel)); await play(0.9); await shot('1l-he-comes');
+  // (19 Dec 2026, the director's order: the quiet, the one on the rocks, "Stay with him", the walk out and the duel; then the walk
+  // back, the javelin and the boy taken; the ground, the one who gets up, and the rest across the narrows' mouth.)
+  await play(20, beatOr('far')); await play(0.5); await shot('1j-the-one-on-the-rocks'); await play(20, beatOr('stay')); await play(0.6); await shot('1j1-stay-with-him'); await play(20, beatOr('with')); await play(0.6); await shot('1j2-not-alone');
+  await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1k-out');
+  const duel = "G.beat==='duel'"; log('to the one in white', await walkW([[6.5, 3], [3.5, -4], [-1.2, -12], [-2.2, -17], [-2.6, -20]], duel)); await play(30, { bot: true, god: true, until: duel }); await play(0.9); await shot('1l-the-duel');
   if (await page.evaluate(() => G.allies.some((a) => a.foe && a.foe.kind === 'lone'))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
   log('the one is down', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='back'" })); await play(0.8); await shot('1l2-over-him');
   if (!(await page.evaluate(() => G.enemies.some((e) => e.downed && e.rig.blade && e.rig.blade.every((m) => m.visible !== false))))) errors.push('the first Veiled is not lying with his blade whole');
   await play(30, { until: "G.beat==='cup'" }); await play(0.8); await shot('1m-the-cup');
-  await play(30, { until: 'G.player.walk' }); await play(0.8); await shot('1m1a-starts-back');
+  await play(30, { until: "G.beat==='walks'" }); await play(0.8); await shot('1m1a-walks-back'); await play(30, { until: "G.beat==='passes'" }); await play(0.6); await shot('1m1b-through-the-line');
+  await play(30, { until: "G.beat==='walkback'" }); await play(0.8); await shot('1m1c-he-knew-him');
+  await play(30, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');
+  await play(10, { until: "G.beat==='thrower'" }); await play(0.8); await shot('1h6-who-threw-it');
+  await play(20, { until: "G.beat==='kneels'" }); await play(1.8); await shot('1j-the-boy');
+  await play(20, { until: "G.beat==='whirl'" }); await play(1.0); await shot('1j0-the-loops');
+  await play(20, { until: "G.beat==='roped'" }); await play(0.7); await shot('1j2-roped');
+  await play(20, { until: "G.beat==='dragged'" }); await play(0.5); await shot('1j3-dragged');
   await play(30, { until: "G.beat==='rumble'" }); await play(1.6); await shot('1m1b-the-ground-shakes');
   await play(30, { until: "G.beat==='hand'" }); await play(1.0); await shot('1m2-his-blade');
   await play(30, { until: "G.beat==='rise'" }); await play(0.3); await shot('1m3-he-springs'); await play(0.9); await shot('1m4-up');
   if (await page.evaluate(() => G.player.hp < 99)) errors.push('his health did not come back after the duel');
-  await play(30, { until: "G.beat==='banks'" }); await play(0.8); await shot('1n-on-the-banks'); await play(1.5); await shot('1n1-the-other-bank');
-  await play(1.9); await shot('1n2-they-jump'); await play(0.5); await shot('1n3-they-land');
+  await play(30, { until: "G.beat==='wall'" }); await play(0.5); await shot('1n-on-the-bank'); await play(1.2); await shot('1n1-across-the-mouth');
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1n4-fight');
   if (await page.evaluate(() => G.enemies.some((e) => !e.dead && e.vault))) errors.push('a Veiled never came down off the bank');
-  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" })); await play(10, { until: "G.beat==='after'" }); await play(2.2); await shot('1n5-after'); await play(10, { until: "G.beat==='sure'" }); await play(2.5); await shot('1n7-making-sure'); await play(10, { until: "G.beat==='sees'" }); await play(0.3); await shot('1o-she-sees');
-  await play(10, { until: "G.beat==='kneel'" }); await play(0.9); await shot('1o1-she-kneels'); await play(10, { until: "G.beat==='piece'" }); await play(1.0); await shot('1o2-the-piece');
-  await play(10, { until: "G.beat==='look'" }); await play(1.6); await shot('1o3-she-looks-up');
-  await play(20, { until: "G.beat==='lit'" }); await play(1.6); await shot('1o4-it-lights');
-  await play(20, { until: "G.beat==='watch'" }); await play(1.5); await shot('1o6-the-rims'); await play(2.6); await shot('1o7-the-other-bank'); await play(2.4); await shot('1o8-from-high');
-  await play(20, { until: "G.beat==='lip'" }); await play(1.6); await shot('1o9-the-lip');
-  await play(20, { until: "G.beat==='more'" }); await play(2.0); await shot('1o10-more'); await play(3.0); await shot('1o10b-more');
-  await play(20, { until: "G.beat==='fork'" }); await play(2.4); await shot('1o11-the-drag'); await play(3.0); await shot('1o11b-he-looks');
+  log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" }));
+  await play(10, { until: "G.beat==='kneel'" }); await play(0.9); await shot('1o1-she-kneels'); await play(10, { until: "G.beat==='take'" }); await play(1.0); await shot('1o2-the-piece');
+  await play(20, { until: "G.beat==='drag'" }); await play(1.0); await shot('1o3-the-drag');
+  await play(20, { until: "G.beat==='lit'" }); await play(0.5); await shot('1o4-it-lights');
+  await play(20, { until: "G.beat==='watch'" }); await play(1.5); await shot('1o6-the-crest');
+  await play(20, { until: "G.beat==='come'" }); await play(0.6); await shot('1o9-they-come');
   await play(20, { until: "G.beat==='held'" }); await play(1.4); await shot('1o12-held'); await play(4.0); await shot('1o12b-we-go-now');
   await play(30, { until: "G.beat==='away'" }); await play(2.0); await shot('1o13-away');
   await play(30, { until: "G.beat==='picket'" }); await play(3.6); await page.waitForTimeout(2400); await shot('1o14-the-sergeant-waits'); await play(30, { until: "G.beat==='counts'" }); await play(2.0); await shot('1o15-he-counts');

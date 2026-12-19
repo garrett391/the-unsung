@@ -61,7 +61,7 @@ G.resetWorld = (o) => {
 const DEVKEY = 'the-unsung.dev';
 const DEV = (() => { let q = null; try { q = new URLSearchParams(location.search).get('dev'); if (q !== null) localStorage.setItem(DEVKEY, q === '0' ? '' : '1'); return !!localStorage.getItem(DEVKEY); } catch (_) { return q !== null && q !== '0'; } })();
 // The starts inside a chapter: the stage's own `seen*` level (what a retry there begins from), and what each is called in the list.
-const SCENES = { caravan: ['seenCaravan', ['The raiders close', 'The boy is taken', 'The duel', 'The banks']], tents: ['seenTents', ['The rim over the camp']], tracks: ['seenTracks', ['Before the door']] };
+const SCENES = { caravan: ['seenCaravan', ['The raiders close', 'The one on the rocks', 'The duel', 'The boy is taken']], tents: ['seenTents', ['The rim over the camp']], tracks: ['seenTracks', ['Before the door']] };
 let skipping = false;
 const SAVE = 'the-unsung.checkpoint', OLD = { 2: 'raid', 4: 'hold', 5: 'vessa' };
 const savedAt = (v) => { const n = OLD[v] || v; return STAGES.findIndex((s) => s.name === (LATER.some((s) => s.name === n) ? 'tracks' : n)); };
