@@ -534,3 +534,7 @@ How to use it:
 **Checks.** `npm run build`; the probe; stills of the walk-in (`LVL=1 STOP=duel test/snatch.mjs`) and the retry at the wall (`LVL=4 test/narrows.mjs`); `FROM=caravan TO=caravan npm test` no page errors; `test/dev.mjs` ok. No shot review: no camera or framing changed, and a walk in place does not show in stills (the probe is the check).
 
 - `rules-reviewer`: no problems; it could not tell from the code whether the new mark is clear of the rock (the probe after the move says it is).
+
+### 19 Dec 2026 (tenth batch): the drover's cup line
+
+**The owner:** "remove the drover's cup line too". The drover's last line, cut off by the javelin, is now "In the spring he was dying. Now he—" (draft); the wait under it is 3.0 s (was 4.3), so the javelin comes about a second sooner. Checked: `npm run build`, `FROM=caravan TO=caravan npm test`.

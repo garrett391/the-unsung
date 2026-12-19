@@ -3079,7 +3079,7 @@ stage('caravan', {
       SFX.amb('wind', 0.1, 2.5); L.wash.still(true); // the wind drops, and nobody remarks on it (owner, 19 Dec 2026: with it out altogether "it feels like something's broken". Down to a third, over a couple of seconds, and never to nothing)
       witness(); P.walk = null; P.place(...wa(...MK), Math.atan2(...bedT(MK[1]))); P.stop(0.05); behind().forEach(([x, z], i) => { const a = three()[i]; a.place(x, z, P.face); a.stop(0.05); }); // (behind the cut: on their marks, out of this frame)
       dlk = false; { const y0 = drover.lookY; d.tween(0.5, (u) => { drover.lookY = y0 * (1 - sm(u)); }).catch(() => {}); }
-      ui.say('Drover', "In the spring he was dying. He couldn't lift his own cup. Now he—", 9); await d.wait(4.3);
+      ui.say('Drover', "In the spring he was dying. Now he—", 9); await d.wait(3.0); // (owner, 19 Dec 2026: "He couldn't lift his own cup." cut with the cup; draft)
       { const j = G.prop(javelinMesh()), end = chest(), pv = new T.Vector3(), nx = new T.Vector3(), at = (u, v) => v.lerpVectors(from, end, u).setY(lerp(from.y, end.y, u) + Math.sin(PI * u) * 0.4);
         at(0, j.position); G.beat = 'throw'; SFX.swing(1.15); await d.tween(from.distanceTo(end) / 19, (u) => { at(u, pv); at(u + 0.02, nx); j.position.copy(pv); j.lookAt(nx); });
         ui.hideDialogue(); G.beat = 'hit'; SFX.pierce(); G.shake = Math.max(G.shake, 0.12); const c = strike(j, from); blood(c, jDir, 3, true);
