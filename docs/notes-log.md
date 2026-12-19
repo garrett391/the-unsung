@@ -498,3 +498,15 @@ How to use it:
 - `rules-reviewer`: no rule broken.
 - `shot-reviewer` (three contact sheets): the blade's change did not read between its two stills (the first was taken with the light already half up; at full size it is plain), Hale's shield arm reads less as a bar than his sword arm (left), and the south end's line is loose in the rising shot (as it was; not changed here).
 
+### 19 Dec 2026 (seventh batch): two cuts of awkwardness in the caravan
+
+**The owner:** "These latest edits were really strong." After the raiders run, the shot of Corin walking back to the drover: "a long walk and he's just sliding over... drastically shorten that or cut it and just move to him being by the driver. That shot doesn't add anything and it adds more watching time." And after Hale's "Not alone" gives control back, Hale and Brann "are in a weird position around the barrels and the carts... they instantly start wavering and moving around all awkwardly".
+
+**Built** (`caravan`, `src/story/mission.js`):
+- **'spent'**: the boy no longer walks over. He is on his knee by the old man from the first frame (out of the wide shot of the squad heaving), the shot is held 2.8 s, and 'quiet' opens with him already there; his hand to the old man's arm (the KNEEL clip) as before. About 4 s shorter.
+- **'with' and the hand-back.** Measured: with him facing down the wash, the squad's formation places (`slotAt`) lay behind him in the wagons and casks, and Hale circled after his; Wren's run-in point was against the casks and she ran on into them after control came back. Now each runs in to a clear place toward his own side of him (Hale at his shoulder outside Brann, Brann nearer, Wren behind), the scene waits for them, and on the hand-back each holds where he stands (a `post` marked `wait`) until the corporal has gone 2.4 m; then they fall in after him as ever. A probe shows no movement while he stands, and no one crossing another as they set off.
+
+**Checks.** `npm run build`; stills on desktop and an upright phone (`LVL=2 STOP=duel test/snatch.mjs`); a probe of the three's positions for 5 s after the hand-back; `FROM=caravan TO=caravan npm test` no page errors, through to the tents; `test/dev.mjs` ok. Nothing hand-played; sound unheard.
+- `rules-reviewer`: no problems; two nits (a dead `hd = PI`, a stale comment), both fixed.
+- `shot-reviewer`: the wide 'spent' frame did not read (its one still was taken in the fade; at full size Brann bent double, Hale against the wheel and Wren read); the 'with' frames are crowded at the hero's left (as before); in play the three stand close together, clear of the barrels.
+

@@ -2885,13 +2885,13 @@ stage('caravan', {
 
     if (lvl < 3) {
       // ---- 'spent': it is over, and nobody says so. Low in the bed south of the old man's wagon, held: Brann near, bent over with
-      // his hands on his knees; Hale back against a wheel; Wren; the corporal furthest off; all of them heaving. The boy walks
-      // through the middle of it to the old man. The music goes out under it, slowly, and there is the wind. (A retry starts here.)
+      // his hands on his knees; Hale back against a wheel; Wren; the corporal furthest off; all of them heaving. The boy is down
+      // by the old man already, out of this frame (he walked over to him here until 19 Dec 2026). The music goes out under it, slowly, and there is the wind. (A retry starts here.)
       G.beat = 'spent'; G.seenCaravan = 2; standing(); one.guard = 0;
       for (const e of G.enemies) if (e.dead && Math.hypot(e.pos.x - WASH.x - SIT[0], e.pos.z - WASH.z - SIT[1]) < 7) e.setVisible(false); // (none lying where they stand)
-      const HA = [SIT[0] - bx * 0.2 + p[0] * 2.25, SIT[1] - bz * 0.2 + p[1] * 2.25], CO0 = [8.3, 11.4], CO1 = [KN[0] + bx * 1.2 - p[0] * 0.9, KN[1] + bz * 1.2 - p[1] * 0.9];
+      const HA = [SIT[0] - bx * 0.2 + p[0] * 2.25, SIT[1] - bz * 0.2 + p[1] * 2.25];
       Co.rally(); Co.post = null; Co.postR = null; Co.setMode('cine'); Co.vel.set(0, 0, 0); Co.guard = 0; Co.cineBlock = false; Co.layer = null; Co.rig.wTip.parent.visible = false; // (his sword put up: he has the old man to lift)
-      Co.place(...wa(...CO0), Math.atan2(CO1[0] - CO0[0], CO1[1] - CO0[1])); Co.stop(0.05);
+      Co.place(...wa(...KN), 0); Co.face = Co.pface = Co.angleTo(drover); Co.play(C(0.1, [0, PZ.kneelBy]), 0.01); // (owner, 19 Dec 2026, seventh batch: his walk over to the old man was long, and he slid: "just move to him being by the driver". He is down by him from the first frame)
       P.place(...wa(...Q0), PI - 0.3); P.state = 'loco'; P.stop(0.05); P.lock = null; P.walk = null; P.lookY = 0; P.lookP = 0.3; winded();
       for (const [a, x, z, f] of [[S.hale, ...HA, sitF], [S.brann, 10.6, 11.2, 2.3], [S.wren, 6.2, 15.4, 2.6]]) { a.rally(); a.setMode('cine'); a.post = null; a.postSp = null; a.postR = null; a.standBy = false; a.guard = 0; a.cineBlock = false; a.place(...wa(x, z), f); a.stop(0.05); }
       S.hale.unbound = true; // (against the wheel: inside the wagon's own obstacle)
@@ -2901,13 +2901,12 @@ stage('caravan', {
         for (const n of ['shL', 'shR']) { const i = JI[n] * 3; o[i] = -0.62; o[i + 1] = 0; o[i + 2] = 0; } o[JI.elL * 3] = -0.12; o[JI.elR * 3] = -0.12; o[JN.length * 3 + 1] -= 0.06; return o; };
       S.wren.layer = function (c) { const o = panting.call(this, c); o[JI.neck * 3] += 0.22; return o; };
       cam.hold(wa3(tall ? 9.5 : 10.4, 0.8, tall ? 6.4 : 6.8), wa3(10.0, 1.0, 16.0), { lens: tall ? 1.4 : 1, hand: 0.003 });
-      SFX.amb('wind', 0.3, 2.5); L.wash.still(false); stopMusic(8); drover.live = { k: 0.8, seed: 2 }; ui.fade(0, 0.9); await d.wait(1.9);
-      await runTo(d, Co, ...wa(...CO1), 1.35, 5); Co.vel.set(0, 0, 0); await d.wait(0.5);
+      SFX.amb('wind', 0.3, 2.5); L.wash.still(false); stopMusic(8); drover.live = { k: 0.8, seed: 2 }; ui.fade(0, 0.9); await d.wait(2.8);
 
       // ---- 'quiet' (owner, 17 Dec 2026): on the held shot along the wagon's side. The boy gets down by the old man and means to get
       // him up, and is thanked. The old man does not go on. The boy's head comes up, and round to the south.
       G.beat = 'quiet'; witness();
-      await runTo(d, Co, ...wa(...KN), 1.3, 3); Co.vel.set(0, 0, 0); Co.face = Co.angleTo(drover); Co.play(C(0.8, [0.8, KNEEL]), 0.45); await d.wait(0.9);
+      Co.play(C(0.8, [0.8, KNEEL]), 0.45); await d.wait(0.9);
       await passes(d, [['Corin', "Come on. Let's get you up."]]);
       drover.play(C(0.7, [0, PZ.sitUp], [0.7, HAND]), 0.2); { const y1 = clamp(wrap(drover.angleTo(Co) - drover.face), -0.9, 0.9); await d.tween(0.6, (u) => { drover.lookY = y1 * sm(u); }); }
       await passes(d, [['Drover', 'Thank you, boy. You stood over me the whole time.']]);
@@ -2943,13 +2942,22 @@ stage('caravan', {
       // ---- 'with': from ahead of him: Hale steps in at his shoulder. "Not alone, you don't." Brann straightens and comes; Wren comes.
       // And it is the player's.
       G.beat = 'with'; { const c = wa(8.3, 9.8); cam.hold([c[0], L.height(...c) + 1.5, c[1]], [P.pos.x + 0.35, L.height(P.pos.x, P.pos.z) + 1.5, P.pos.z], { lens: tall ? 0.95 : 0.8, hand: 0.003 }); }
-      S.hale.layer = null; S.hale.stop(0.3); runTo(d, S.hale, P.pos.x + 1.0, P.pos.z + 0.35, 1.9, 4).then(() => { S.hale.vel.set(0, 0, 0); S.hale.unbound = false; return turnTo(d, S.hale, PI, 0.3); }).catch(() => {});
+      S.hale.layer = null; S.hale.stop(0.3); const HS = (() => { const [sx, sz] = S.hale.slotAt(P.angleTo(one)), k = 1.9 / (Math.hypot(sx - P.pos.x, sz - P.pos.z) || 1); return [[k, 1], [k * 0.75, 1], [0, 0]].map(([m]) => [P.pos.x + (sx - P.pos.x) * m, P.pos.z + (sz - P.pos.z) * m]).find(([x, z]) => freeAt(x, z, 0.9)) || [P.pos.x + 1.0, P.pos.z + 0.35]; })(); // (at his shoulder, on the side his own place is, and outside Brann's: they crossed as he set off)
+      runTo(d, S.hale, HS[0], HS[1], 1.9, 4).then(() => { S.hale.vel.set(0, 0, 0); S.hale.unbound = false; return turnTo(d, S.hale, PI, 0.3); }).catch(() => {});
       await d.wait(1.5); await passes(d, [['Hale', "Not alone, you don't."]]);
       S.brann.layer = null; S.brann.rig.wTip.parent.visible = true; S.wren.layer = null;
-      runTo(d, S.brann, P.pos.x + 2.1, P.pos.z + 1.0, 1.9, 4).then(() => { S.brann.vel.set(0, 0, 0); return turnTo(d, S.brann, PI, 0.3); }).catch(() => {});
-      runTo(d, S.wren, P.pos.x - 1.2, P.pos.z + 0.5, 2.2, 4).then(() => { S.wren.vel.set(0, 0, 0); return turnTo(d, S.wren, PI, 0.3); }).catch(() => {});
-      await d.wait(1.8); ui.hideDialogue();
-      for (const a of three()) { a.vel.set(0, 0, 0); a.layer = null; a.unbound = false; a.stepRound = false; a.setMode('battle'); a.hd = PI; }
+      // (each to the first clear place of his own beside him: Wren's first one was against the casks, and she ran on into them after it was given back)
+      const spot = (list) => list.map(([x, z]) => [P.pos.x + x, P.pos.z + z]).find(([x, z]) => freeAt(x, z, 0.9) && Math.hypot(x - HS[0], z - HS[1]) > 1.1) || [P.pos.x + list[0][0], P.pos.z + list[0][1]];
+      // (and on the side of him his own place is, nearer in: Wren beside him on the other side crossed behind him to it as he set off)
+      const toward = (a, ks) => { const [sx, sz] = a.slotAt(P.angleTo(one)); return ks.map((k) => [(sx - P.pos.x) * k, (sz - P.pos.z) * k]); };
+      const ran = [[S.brann, spot([...toward(S.brann, [0.7, 0.5, 0.9]), [2.1, 1.0], [2.0, -0.2]]), 1.9], [S.wren, spot([...toward(S.wren, [0.45, 0.3, 0.6]), [-1.2, 0.5], [-1.3, -0.3]]), 2.2]].map(([a, [x, z], sp]) => runTo(d, a, x, z, sp, 2.6).then(() => { a.vel.set(0, 0, 0); return turnTo(d, a, PI, 0.3); }).catch(() => {}));
+      await d.wait(1.8); await Promise.race([Promise.all(ran), d.wait(1.2)]); ui.hideDialogue();
+      for (const a of three()) { a.vel.set(0, 0, 0); a.layer = null; a.unbound = false; a.stepRound = false; a.setMode('battle'); }
+      // (Owner, 19 Dec 2026, seventh batch: given back here, Hale and Brann "instantly start wavering and moving around all awkwardly".
+      // Their places at his back, with him facing down the wash, are in the wagons and the casks behind him, and they went round and
+      // round after them.) They stand where they are until he has gone a couple of steps; then they come after him as ever.
+      const q0 = [P.pos.x, P.pos.z]; for (const a of three()) { a.post = [a.pos.x, a.pos.z, a.face]; a.post.wait = true; a.postSp = null; a.hd = P.angleTo(one); a.tailing = false; }
+      const go = d.every(() => { if (Math.hypot(P.pos.x - q0[0], P.pos.z - q0[1]) < 2.4 && G.beat === 'out') return; for (const a of three()) if (a.post && a.post.wait) a.post = null; go(); });
       SFX.amb('wind', 0.45, 2.5); give(); cam.behind(P.angleTo(one) + PI, 0); G.beat = 'out'; L.goal(one.pos.x, one.pos.z); // (no objective: the pointer finds him, after its twenty seconds, for whoever has not)
     }
 
