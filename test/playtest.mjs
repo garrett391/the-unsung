@@ -300,10 +300,9 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(20, { until: "G.beat==='kneels'" }); await play(1.8); await shot('1j-the-boy');
   await play(20, { until: "G.beat==='whirl'" }); await play(1.0); await shot('1j0-the-loops'); // (19 Dec 2026: he is roped where he kneels, and hauled off in play)
   await play(20, { until: "G.beat==='roped'" }); await play(0.7); await shot('1j2-roped');
-  await play(20, { until: "G.player.controlEnabled" }); await play(0.6); await shot('1j3-hauled-off');
-  // after him down the narrows, through whoever comes at him, until the one in white is down in the bed between them
-  const duel = "G.beat==='duel'";
-  for (let i = 0; i < 4 && !(await page.evaluate(duel)); i++) { await walkW([[3.0, -4], [1.4, -8], [-0.5, -12], [-2.2, -18], [-2.4, -26]], duel); if (!(await page.evaluate(duel))) await play(25, { bot: true, god: true, heavy: true, until: duel }); }
+  await play(20, { until: "G.beat==='under'" }); await play(1.0); await shot('1j3-under-him'); // (third batch: all of it a scene, to the one in white landing between them)
+  await play(20, { until: "G.beat==='between'" }); await play(0.8); await shot('1j4-between');
+  const duel = "G.beat==='duel'"; await play(20, { until: "G.player.controlEnabled" });
   log('the one in white', await page.evaluate(duel)); await play(0.9); await shot('1l-he-comes');
   if (await page.evaluate(() => G.allies.some((a) => a.foe && a.foe.kind === 'lone'))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
   log('the one is down', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='back'" })); await play(0.8); await shot('1l2-over-him');

@@ -218,7 +218,7 @@ export class Enemy extends Char {
     if (this.litK || this.wasLit) { // a blade with many lives in it is lit, and beats slowly; it dims when he carries fewer (spend)
       this.wasLit = this.litK > 0; this.bladeBase.copy(this.bladeCol).multiplyScalar(1 + this.litK * (1.1 + 0.45 * Math.sin(G.time * 2.6 + this.dir)));
       if (!this._wet) this.rig.bladeMat.color.copy(this.bladeBase); }
-    if (this.whirl && (this.dead || G.freezeAI || this.hold)) { this.whirl.visible = false; if (this.dead) this.hank.visible = false; } /* (a loop left up over a man frozen in his wind; the hank back on a dead man whose cord lies by him) */
+    if (this.whirl && !this.keepWhirl && (this.dead || G.freezeAI || this.hold)) { this.whirl.visible = false; if (this.dead) this.hank.visible = false; } /* (a loop left up over a man frozen in his wind; the hank back on a dead man whose cord lies by him) */
     if ((G.freezeAI || this.hold || this.haul) && ['chase', 'circle', 'wind', 'strike', 'recover'].includes(this.state)) // hold: a stage script keeps this one out of the fight for now (haul: so does a script walking him, as hold does, but he is still in the fight for everything else: the lock, the bot)
       { brake(8); this.trailOn = false; this.setLoco(4, dt);
         // stepRound: a script turning him on the spot sets it, so his feet step round with him (as the player's and an Ally's; owner, 10 Dec 2026)

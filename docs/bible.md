@@ -171,6 +171,7 @@ Dialogue scenes, glances and cards stay full-frame.
 - Melancholy over adventurous, no vocals. The owner makes the tracks; prompts and sources are in `docs/music.md`.
 - Music comes in on the event, never before it.
 - Score less: silence is a sound. Music is left out for the first glass driver, the sergeant's death and the door in the sand breaking.
+- But never no sound at all (owner, 19 Dec 2026: with the wind cut out in the drover's scene "it feels like something's broken"). Where the wind dies it drops low and stays; music goes out over many seconds, not two.
 - Each chapter's tracks are set in `music.md` and the stage code. Don't reuse a chapter's theme elsewhere without a reason.
 
 **Beds.** Each place has a bed of sound under it (wind, fire, the halls' room tone, birds in the restored court), and the owner likes them. Keep the room tone low: it competed with the music.
