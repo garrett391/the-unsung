@@ -523,3 +523,14 @@ How to use it:
 **Checks.** `npm run build`; stills on desktop and an upright phone (`LVL=2 STOP=duel test/snatch.mjs`); `FROM=caravan TO=caravan npm test` no page errors, through to the tents; `test/dev.mjs` ok. Nothing hand-played; sound unheard.- `rules-reviewer`: no rule broken; one risk taken up (the three's runs in were waited on for 1.5 s only, and one still running could be driving a soldier after he went to 'battle': now each is awaited, bounded by its own timeout).
 - `shot-reviewer`: the shard is small in his fist but reads lit; his head turn to the three was slight (now turned the full way); in the last frames the third soldier is mostly behind him (left); its 'stay' HUD flags were play stills the test took after the hand-back.
 
+### 19 Dec 2026 (ninth batch): a raider walking in place; the cup gone
+
+**The owner:** "in the group of raiders following the javelin thrower, one of them is stuck on a rock and walking in place." And: "remove the cup graphics all together. It's just corny."
+
+**Built** (`caravan`, `src/story/mission.js`):
+- **The stuck raider.** A probe of the walk-in (every raider's speed against how far he has moved) found him: the last of the north end, behind the man in red, whose second mark (`N2[7]`, [-1.2, 31.6]) was inside a rock; he pressed against it at a walk through the terms and on. His mark is [-2.0, 31.8] now, and the probe finds nobody walking in place.
+- **The cup is gone:** off the pale one's belt, off the sand in the retry at the wall, and its model (`copperCup`) with it. The drover's line "He couldn't lift his own cup." is kept: it is said, not shown.
+
+**Checks.** `npm run build`; the probe; stills of the walk-in (`LVL=1 STOP=duel test/snatch.mjs`) and the retry at the wall (`LVL=4 test/narrows.mjs`); `FROM=caravan TO=caravan npm test` no page errors; `test/dev.mjs` ok. No shot review: no camera or framing changed, and a walk in place does not show in stills (the probe is the check).
+
+- `rules-reviewer`: no problems; it could not tell from the code whether the new mark is clear of the rock (the probe after the move says it is).

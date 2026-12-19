@@ -2340,11 +2340,6 @@ stage('lesson', {
 const CPL = 'Corporal'; // his speaker label from here on, until he is made captain
 const wa = (x, z) => [WASH.x + x, WASH.z + z], wa3 = (x, y, z) => [WASH.x + x, y + G.level.height(WASH.x + x, WASH.z + z), WASH.z + z]; // (wa3: y is above the ground there)
 const WREN = SQ('wren');
-// The water-seller's cup: a small dented copper beaker with a rolled lip. The drover speaks of it, it hangs at the first Veiled's
-// belt, and it lies by him when he falls; it is left there (owner, 17 Dec 2026: the fire it was carried to is cut).
-let CUP_G = null, CUP_M = null;
-const copperCup = () => { CUP_G ||= new T.LatheGeometry([[0, 0.004], [0.042, 0], [0.05, 0.012], [0.054, 0.06], [0.062, 0.125], [0.067, 0.13], [0.062, 0.134], [0.055, 0.125], [0.047, 0.02], [0, 0.014]].map(([a, b]) => new T.Vector2(a, b)), 18); CUP_M ||= toon(0x84502e, { side: T.DoubleSide });
-  const g = new T.Group(), m = new T.Mesh(CUP_G, CUP_M); m.position.y = -0.065; m.castShadow = true; g.add(m); g.scale.set(1, 1, 0.92); return g; };
 // the four who go with him: each with his own place behind the corporal's shoulder. Corin a few weeks on: a short sword and a buckler now, and still small for the line.
 // With no `at`, each is put in his place for the way the corporal faces (Ally.fallIn), ready to march.
 const squad = (at) => {
@@ -2395,8 +2390,7 @@ stage('caravan', {
         const sc = n * 4 + seen + Math.min(r.drop, 5) - Math.abs(r.at[1] + 25) * 0.3 - Math.max(0, Math.abs(r.to[1] + 22) - 4); if (sc > bs) { bs = sc; b = r; } }
       return b || L.wash.rims[0]; };
     const standing = (down) => { if (one) return; const r = perch(); one = G.spawn('lone', ...wa(...(down ? r.to : r.at)), down ? { lives: 1 } : { lives: 1, vault: { to: wa(...r.to), h: r.h, dur: 0.85, arc: JUMP, stand: true } }); // (down: already in the bed where he lands, a retry of the duel)
-      one.hold = true; one.stay = 1e9; one.mineT = 1e9; one.ward = true; one.duel = true; // (duel: the squad leaves him to the corporal, Ally.pickFoe)
-      const c = copperCup(); c.position.set(-0.2, -0.16, 0.06); one.rig.J.hips.add(c); one.cup = c; }; // (the cup the drover spoke of, on his belt)
+      one.hold = true; one.stay = 1e9; one.mineT = 1e9; one.ward = true; one.duel = true; }; // (duel: the squad leaves him to the corporal, Ally.pickFoe. The copper cup on his belt is gone: owner, 19 Dec 2026, "just corny")
     const oneAt = (h) => [one.pos.x, L.height(one.pos.x, one.pos.z) + one.yoff + h, one.pos.z];
     // A camera low on the sand by one of them lying felled: three-quarters from behind the way he will face as he gets up (f; by
     // default the way he fell) and to one side, so he comes up across the frame toward whoever is beyond him. Clear of the banks, of
@@ -2712,7 +2706,7 @@ stage('caravan', {
       // come to: a cut on the boy's look to the backs of the south end, low, still walking in, and the camera goes up over their heads as
       // they spread and stop, the leader's blade up, the north closing beyond; held there until the blades come up.
       G.beat = 'walk'; const NORTH = [[-0.4, 37.0], [-2.4, 37.8], [0.8, 38.5], [-1.2, 39.5], [-3.4, 40.1], [-0.2, 41.1], [-2.6, 42.1], [-4.4, 43.1]], SOUTH = [[1.4, -12.5], [-0.2, -13.2], [2.4, -13.8], [-1.2, -14.4], [1.0, -15.0], [2.8, -15.6], [-0.4, -16.4]];
-      const N2 = [[2.2, 28.4], [0.4, 29.1], [4.6, 29.0], [1.0, 30.2], [-2.6, 30.2], [3.2, 30.8], [5.4, 30.2], [-1.2, 31.6]], N1 = N2.map(([x, z]) => [1.5 + (x - 1.5) * 0.75 - 0.5, z + 3.4]), S1 = [[4.2, -0.6], [2.6, -1.6], [6.2, -1.2], [0.8, -2.4], [4.8, -2.8], [7.6, -2.6], [3.0, -3.8]]; // (where each stops: the north twice, N1 and then N2; the first of each list is the man in front)
+      const N2 = [[2.2, 28.4], [0.4, 29.1], [4.6, 29.0], [1.0, 30.2], [-2.6, 30.2], [3.2, 30.8], [5.4, 30.2], [-2.0, 31.8]], N1 = N2.map(([x, z]) => [1.5 + (x - 1.5) * 0.75 - 0.5, z + 3.4]), S1 = [[4.2, -0.6], [2.6, -1.6], [6.2, -1.2], [0.8, -2.4], [4.8, -2.8], [7.6, -2.6], [3.0, -3.8]]; // (where each stops: the north twice, N1 and then N2; the first of each list is the man in front. Owner, 19 Dec 2026: the last of the north end walked in place against a rock: his N2 was [-1.2, 31.6], inside it)
       const MARK = { p: [4.0, 20.5], hale: [6.4, 20.0], wren: [1.8, 21.5], brann: [4.3, 6.4] }, es = (u) => u * u * (3 - 2 * u);
       const NAT = N2[0], SAT = S1[0], fN = Math.atan2(NAT[0] - MARK.p[0], NAT[1] - MARK.p[1]), cAt = [SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25];
       const w1 = [], gang = (list, to, south) => list.map(([x, z], i) => { const e = G.spawn((south ? i === 0 || i === 3 : i === 4 || i === 6) ? 'tallyman' : i % 3 === 2 ? 'runner' : 'raider', ...wa(x, z), i ? undefined : south ? { scale: 1.08 } : { look: TYPES.skirmisher.look, scale: 0.96 }); e.guard = 0; e.gait = 1; e.to = [...to[i]]; e.face = Math.atan2(to[i][0] - x, to[i][1] - z); e.pace = i ? rnd(0.95, 1.1) : 1; e.inAt = 1e9; e.trotT = 0; e.hailK = 0; e.fixK = 0; e.aimK = 0;
@@ -3010,7 +3004,7 @@ stage('caravan', {
 
       // ---- 'back'. (Owner, 16 Dec 2026: he used to be turned where he lay to face the corporal, which jumped, and the corporal stood
       // in him.) Nothing turns the body. The corporal stands over it getting his breath (his health comes back with it: the rest
-      // is next); a copper cup off the dead man's belt lies by him; the corporal turns from him and walks back north, slowly, toward
+      // is next); the corporal turns from him and walks back north, slowly, toward
       // the wagons; the three have not moved, and he goes through their line; their heads go with him, and they turn and come after.
       // This is his breath alone: the first was everyone's.
       d.tween(1.1, (u) => { one.litK = 1 - sm(u); }).catch(() => {}); // (his blade's light goes out as he falls)
@@ -3049,7 +3043,7 @@ stage('caravan', {
         cam.shot([c[0], cy, c[1]], look, 0, { lens }); cam.shot([c[0] + (cx - c[0]) * 0.07, cy - 0.03, c[1] + (cz - c[1]) * 0.07], look, 6, { lens }); }
       await d.wait(2.8);
       // 2. (Owner, 19 Dec 2026, sixth batch: the close shot of a copper cup on the sand by the blade stood here; "just cheesy, cut that".
-      // It is gone, and the cup with it; the one on his belt stays, unremarked.) The blade lies whole by him.
+      // It is gone, and the cup with it; then the one on his belt too, 19 Dec 2026, "just corny".) The blade lies whole by him.
       const lb = layBlade(V, [P, ...G.allies]); await d.wait(0.6);
       // 3. From ahead of him, on his way back: he turns from the body and walks, slowly, the camera going before him and the body on
       // the sand behind him. (The camera keeps its place from him in the world, not from his facing, so it stands still while he turns.)
@@ -3221,7 +3215,7 @@ stage('caravan', {
       strike(G.prop(javelinMesh()), from); drover.play(C(0.1, [0, PZ.sitDead]), 0.01); if (opts.blood) { FX.stains.add(drover.pos.x, drover.pos.z, 0.7, 600); FX.stains.add(drover.pos.x + bx * 0.5, drover.pos.z + bz * 0.5, 0.36, 600); }
       dropBuckler(); lose(); G.quiet = true; SFX.amb('wind', 0.5, 0.5); L.wash.still(false);
       const tR = bedT(MK[1]); P.place(...wa(MK[0] + tR[0] * RUN, MK[1] + tR[1] * RUN), Math.atan2(tR[0], tR[1])); P.state = 'loco'; P.stop(0.05);
-      one = G.spawn('lone', ...wa(bedX(-21.5), -21.5), { lives: 0 }); one.maxHp = TYPES.veiled.hp * 1.2; one.hp = one.maxHp * 0.62; one.hold = true; one.mineT = 1e9; one.face = one.angleTo(P); one.root.rotation.y = one.face; { const c = G.prop(copperCup()), q = wa(bedX(-21.0) + 0.6, -20.6); c.rotation.set(0, 0.9, 1.45, 'YXZ'); c.position.set(q[0], L.height(...q) + 0.035, q[1]); } /* (the cup, where it fell) */
+      one = G.spawn('lone', ...wa(bedX(-21.5), -21.5), { lives: 0 }); one.maxHp = TYPES.veiled.hp * 1.2; one.hp = one.maxHp * 0.62; one.hold = true; one.mineT = 1e9; one.face = one.angleTo(P); one.root.rotation.y = one.face;
       behind().forEach(([x, z], i) => { const a = three()[i]; a.rally(); a.setMode('cine'); a.post = null; a.place(x + tR[0] * RUN, z + tR[1] * RUN, 0); a.face = a.pface = a.angleTo(one); a.stop(0.05); });
       { const t = wa(MK[0] + tR[0] * (RUN + 3.4) + tR[1] * 1.0, MK[1] + tR[1] * (RUN + 3.4) - tR[0] * 1.0); cam.shot([t[0], L.height(...t) + 1.5, t[1]], eye(one, 1.2), 0, { lens: 0.8 }); } // (from ahead of them, back down the narrows: the corporal near, the three, and him beyond)
       ui.fade(0, 0.7); await d.wait(1.2);
