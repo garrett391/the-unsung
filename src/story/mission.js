@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { cord, loopOf, tally } from '../actors/snare.js';
+import { cord, loopOf, tally, whirlOf } from '../actors/snare.js';
 import { G } from '../core/game.js';
 import { SFX, stopMusic, playMusic, preloadMusic, forgetMusic, musicVol } from '../core/audio.js';
 import { PI, rnd, lerp, clamp, wrap } from '../core/util.js';
@@ -2643,7 +2643,7 @@ stage('caravan', {
     const H = [SIT[0] + bx * 1.9, SIT[1] + bz * 1.9], over = () => wa3(H[0] + bx * 0.9 - bz * 1.45, 2.0, H[1] + bz * 0.9 + bx * 1.45), p = [-bz, bx], tall = innerWidth < innerHeight; // (p: along the wagon's side, toward its front: the side every shot of him is from)
     drover.unbound = true; drover.place(...wa(...SIT), sitF); drover.play(C(0.1, [0, PZ.sitUp]), 0.01); drover.voice = 'Drover';
     P.place(...wa(...H), 0); P.face = P.angleTo(drover); P.state = 'loco'; P.stop(0.1);
-    for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [S.corin, SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25]]) { a.rally(); a.post = null; a.postSp = null; a.place(...wa(x, z), 0); a.face = a.angleTo(drover); a.set('loco'); a.stop(0.1); }
+    for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [S.corin, SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25]]) { a.rally(); a.post = null; a.postSp = null; a.place(...wa(x, z), 0); a.face = a.angleTo(drover); a.set('loco'); a.stop(0.1); } S.corin.guard = 0; /* (his sword down from here on, set behind this cut: owner, 19 Dec 2026, it dropped in view as the raiders were heard, and he "jerkily changes body positions") */
     // Where the boy kneels to him after the fight: at his left shoulder, by the wagon, on the far side of him from the shot along the
     // wagon's side, and a little off the javelin's line (it goes by in front of his face). That shot: the old man near, the boy beyond him
     // (in depth: an upright phone has them both). It is the frame the drover's last lines and the javelin are held in.
@@ -2753,7 +2753,11 @@ stage('caravan', {
       // (the close shot of the noose that stood here, and the old man's "Rope. ...That's how they took my drivers.", are gone: the
       // front man says what the rope is for now, and the noose is cut to on his word)
       G.beat = 'calls'; witness(); heed(SAT, 0.5).catch(() => {}); await d.wait(0.8);
-      Co.stepRound = true; Co.guard = 1; Co.cineBlock = true; await turnTo(d, Co, Math.atan2(WASH.x + SAT[0] - Co.pos.x, WASH.z + SAT[1] - Co.pos.z), 0.5); Co.stepRound = false; await d.wait(1.3);
+      { const f0 = Co.face, df = wrap(Math.atan2(WASH.x + SAT[0] - Co.pos.x, WASH.z + SAT[1] - Co.pos.z) - f0), y1 = clamp(df, -1, 1); let hy = 0; // (owner, 19 Dec 2026: he snapped round into his guard in half a second. His head goes first; then he steps round after it, and the sword and the buckler come up as he turns)
+        Co.layer = function (c) { const o = this._hw || (this._hw = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; o[JI.chest * 3 + 1] += hy * 0.25; return o; };
+        await d.tween(0.45, (u) => { hy = y1 * es(u); }); await d.wait(0.3); Co.stepRound = true; Co.blockRate = 3.5;
+        await d.tween(1.1, (u) => { const k = es(u); Co.face = wrap(f0 + df * k); hy = y1 * (1 - k); Co.guard = es(clamp((u - 0.25) / 0.75, 0, 1)); if (u > 0.5) Co.cineBlock = true; });
+        Co.stepRound = false; Co.layer = null; Co.guard = 1; await d.wait(0.9); Co.blockRate = 0; }
       // 6. what the boy is looking at, from behind it: low at the backs of the south end, still walking in, and the camera goes up over
       // their heads as they spread across the bed and stop on the first one's raised blade: Brann alone in front of them, the wagons,
       // the line, and beyond it the north end coming in its last few metres. Held at the top until the blades come up. (The picture
@@ -2804,9 +2808,9 @@ stage('caravan', {
       // on the word: the first one at the south end, close: the loop comes up off his fist and goes round over his head
       G.beat = 'rope'; { const e = south[0], f = e.face, dx = Math.sin(f), dz = Math.cos(f), lx = Math.cos(f), lz = -Math.sin(f); let n = 0;
         const c = [e.pos.x + dx * 3.3 + lx * 1.3, e.pos.z + dz * 3.3 + lz * 1.3], gy = L.height(e.pos.x, e.pos.z);
-        cam.hold([c[0], L.height(...c) + 0.8, c[1]], [e.pos.x + lx * 0.1, gy + 1.5, e.pos.z + lz * 0.1], { lens: tall ? 0.85 : 0.68, hand: 0.003 }); await d.wait(0.5);
+        cam.hold([c[0], L.height(...c) + 0.8, c[1]], [e.pos.x + lx * 0.1, gy + 1.78, e.pos.z + lz * 0.1], { lens: tall ? 0.85 : 0.72, hand: 0.003 }); await d.wait(0.5);
         if (e.loop) { e.loop.removeFromParent(); e.loop = null; } e.keepWhirl = true; e.whirl.visible = true; e.hank.visible = false; d.tween(0.3, (u) => { e.hailK = es(u); }).catch(() => {});
-        const sw = d.every((dt) => { e.whirl.rotation.y += dt * 22; e.whirl.rotation.x = 0.16 * Math.sin(G.time * 7); if (G.time > n) { n = G.time + 0.22; SFX.swing(0.42); } });
+        const sw = d.every((dt) => { e.whirl.spin(dt, 22); if (G.time > n) { n = G.time + 0.22; SFX.swing(0.42); } });
         await d.wait(1.7); sw(); e.keepWhirl = false; e.whirl.visible = false; }
       cam.hold(wa3(tall ? 1.8 : 0.8, 6.6, -12.0), wa3(4.3, 0.9, 9), { lens: tall ? 0.9 : 0.75 }); // back over the south end's heads, for the blades
       for (const e of w1) d.wait(rnd(0, 0.6)).then(() => { e.guard = 1; }, () => {}); await d.wait(1.4); ui.hideDialogue();
@@ -2895,9 +2899,9 @@ stage('caravan', {
     const FROM = [[4.6, 2.4], [7.6, 3.6]], AT = [5.6, 12.2];
     { G.beat = 'kneels'; standing();
       tk = FROM.map(([x, z]) => { const e = tally(new Extra(TYPES.tallyman.look, ...wa(x, z), 0, { scale: 1 })); e.unbound = true; e.face = Math.atan2(KN[0] - x, KN[1] - z); e.watch = null; e.lookY = 0;
-        e.whirl = loopOf(0.52); e.whirl.position.set(0.12, 2.28, 0.05); e.root.add(e.whirl); e.hank.visible = false; e.play(C(0.1, [0, PZ.hw]), 0.01); e.setVisible(false); return e; });
+        e.whirl = whirlOf(e); e.whirl.visible = true; e.hank.visible = false; e.play(C(0.1, [0, PZ.hw]), 0.01); e.setVisible(false); return e; });
       bar = [['tallyman', 2.2, -4.6], ['raider', 5.4, -3.2], ['tallyman', 7.2, -1.4], ['runner', 3.6, -1.8], ['raider', 0.8, -7.4]].map(([k, x, z]) => { const e = G.spawn(k, ...wa(x, z)); e.hold = true; e.face = 0.2; e.guard = 1; e.setVisible(false); return e; });
-      const whirl = d.every((dt) => { for (const e of tk) if (e.whirl.visible) { e.whirl.rotation.y += dt * 24; e.whirl.rotation.x = 0.16 * Math.sin(G.time * 7); } });
+      const whirl = d.every((dt) => { for (const e of tk) if (e.whirl.visible) e.whirl.spin(dt, 24); });
       Co.rally(); Co.post = null; Co.setMode('cine'); Co.vel.set(0, 0, 0); Co.guard = 0; Co.rig.wTip.parent.visible = true; Co.place(...wa(...KN), 0); Co.face = Co.angleTo(drover); Co.play(C(0.1, [0, KNEEL]), 0.01);
       let hy = 0, hp = 0.25, lean = 0; Co.layer = function (c) { const o = this._hl || (this._hl = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; o[JI.neck * 3] += hp; o[JI.spine * 3] += lean; return o; };
       P.place(...wa(...AT), 0); P.face = Math.atan2(FROM[0][0] - AT[0], FROM[0][1] - AT[1]); P.state = 'loco'; P.stop(0.05); P.lookY = P.lookP = 0;

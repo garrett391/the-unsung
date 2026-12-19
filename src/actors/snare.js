@@ -44,6 +44,19 @@ export function loopOf(R = 0.3, r = 0.026) {
   const g = new T.Group(), m = new T.Mesh(gLoop, mCord); m.scale.setScalar(R); m.castShadow = true; g.add(m);
   const w = new T.Mesh(gKnot, mKnot); w.scale.setScalar(r * 2.6); w.position.set(R, 0, 0); g.add(w); return g;
 }
+// The loop going round over a man's head (owner, 19 Dec 2026: it was "just a spinning circle above their head with no rope"): the
+// ring, the cord from it down to the hand that swings it, and the rest of the cord from that hand to the hank at his hip.
+// `spin(dt, rate)` turns it and lays the two cords again. Hidden as it is built.
+export function whirlOf(c, R = 0.52) {
+  const w = new T.Group(), ring = loopOf(R), lead = [0, 1, 2, 3].map(() => cord(0.019)), tail = cord(0.017), J = c.rig.J; for (const s of [...lead, tail]) s.children[1].visible = s.children[2].visible = false;
+  w.add(ring, ...lead, tail); w.position.set(0.12, 2.28, 0.05); w.visible = false; c.root.add(w);
+  const a = new T.Vector3(), b = new T.Vector3(), h = new T.Vector3(), k = new T.Vector3(), p = new T.Vector3(), q = new T.Vector3();
+  w.spin = (dt, rate) => { J.hips.updateWorldMatrix(true, true); w.updateWorldMatrix(true, false); h.set(0, -0.09, 0).applyMatrix4(J.haR.matrixWorld); w.worldToLocal(h);
+    ring.position.set(h.x * 0.8, Math.max(0, h.y + 0.34), h.z * 0.8); ring.rotation.y += dt * rate; ring.rotation.x = 0.16 * Math.sin(G.time * 7); ring.updateMatrix(); a.set(R, 0, 0).applyMatrix4(ring.matrix);
+    k.set(R * 0.2, -0.16, R * 0.62).applyMatrix4(ring.matrix); p.copy(h); for (let i = 1; i <= 4; i++) { const t = i / 4, s = 1 - t; q.set(s * s * h.x + 2 * s * t * k.x + t * t * a.x, s * s * h.y + 2 * s * t * k.y + t * t * a.y, s * s * h.z + 2 * s * t * k.z + t * t * a.z); lead[i - 1].span(p, q); p.copy(q); } // (a rope, not a stick: it bows out behind the knot it is dragging round, and comes to the rim along it) /* (the ring goes round over the hand, not over the head: the cord runs up from the fist to its rim) */
+    b.set(0.21, -0.1, 0.04).applyMatrix4(J.hips.matrixWorld); w.worldToLocal(b); tail.span(h, b); };
+  w.spin(0, 0); return w;
+}
 // What marks a tallyman: a hank of the cord at his hip, and across his chest a cord strung with pale knots, one for each person
 // he has taken. Nobody says what it is. (Any figure: an Enemy of the type gets it as he is built, a stage's Extra by hand.)
 export function tally(c) {

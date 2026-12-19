@@ -11,7 +11,7 @@ import { FX, Trail, shock, blood, poof, breakGlass, glassPiece } from '../gfx/fx
 import { pickLock } from './player.js';
 import { steer, route } from '../world/level.js';
 import { throwJavelin } from './missile.js';
-import { castLine, tally, clearWay, loopOf, lying } from './snare.js';
+import { castLine, tally, clearWay, whirlOf, lying } from './snare.js';
 
 const tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpR = new T.Vector3();
 // A die-hard getting up off the ground (`again`): the fall run backwards, through a knee, to his guard.
@@ -42,7 +42,7 @@ export class Enemy extends Char {
     this.trail = new Trail(t.trail ? t.trail : t.boss ? 0xb48cff : t.heavy ? 0xff6a40 : 0xffb070); this.trail.life = 0.12;
     this.face = Math.atan2(G.player.pos.x - x, G.player.pos.z - z); this.eyeBase = new T.Color((o.look || t.look).eye);
     if (t.hurt) this.layer = this.hurtLayer;
-    if (t.snare) { tally(this); this.whirl = loopOf(0.52); this.whirl.position.set(0.12, 2.28, 0.05); this.whirl.visible = false; this.root.add(this.whirl); } // a tallyman: his cord on him, and the loop he whirls over his head before he throws
+    if (t.snare) { tally(this); this.whirl = whirlOf(this); } // a tallyman: his cord on him, and the loop he whirls over his head before he throws
     this.animate(0, G.time); // place the figure now: it is created after this frame's animation pass, and would be drawn once at the world origin
   }
   // afraid: he has broken (flee) but was down, in the air or on a wall top; when he would come back into the fight he runs instead
@@ -233,7 +233,7 @@ export class Enemy extends Char {
     }
     if ((this.state === 'chase' || this.state === 'circle') && G.time > (this.shareT || 0)) { this.shareT = G.time + rnd(1.6, 3); this.share(); }
     if (this.whirl) { const on = this.state === 'wind' && !!m.snare; this.whirl.visible = on; this.hank.visible = !on && !this.dead && this.state !== 'strike' && this.state !== 'tow';
-      if (on) { this.whirl.rotation.y += dt * (9 + 16 * Math.min(1, this.st / 0.5)); this.whirl.rotation.x = 0.16 * Math.sin(G.time * 7); if (G.time > (this.whirT || 0)) { this.whirT = G.time + 0.24; SFX.swing(0.42); } } }
+      if (on) { this.whirl.spin(dt, 9 + 16 * Math.min(1, this.st / 0.5)); if (G.time > (this.whirT || 0)) { this.whirT = G.time + 0.24; SFX.swing(0.42); } } }
     if (t.ranged && !this.dead) this.rig.wTip.parent.visible = !(this.thrown && (this.state === 'strike' || this.state === 'recover')); // the javelin leaves his hand; he draws another from his back
     // A puppet (a soldier of the line standing in for a foe in a drill: Corin's lessons) moves and strikes only as the stage
     // script says: he stands facing whoever he is set on ('stand'), or gives ground as that one comes at him ('back', staying

@@ -93,7 +93,7 @@ export class Ally extends Char {
   }
   update(dt) {
     this.st += dt; const P_ = G.player, f = this.fwd(tmpA); const brake = (k) => this.vel.multiplyScalar(Math.exp(-k * dt));
-    if (this.mode === 'cine') { this.blockW = damp(this.blockW, this.cineBlock ? 1 : 0, 14, dt); this.trailOn = !!this.cineTrail; this.setLoco(4.6, dt);
+    if (this.mode === 'cine') { this.blockW = damp(this.blockW, this.cineBlock ? 1 : 0, this.blockRate || 14, dt); this.trailOn = !!this.cineTrail; this.setLoco(4.6, dt);
       // stepRound: a script turning him on the spot sets it, so his feet step round with him instead of the body swivelling on still legs (owner, 7 Dec 2026)
       this.stepK = damp(this.stepK || 0, this.stepRound ? 1 : 0, this.stepRound ? 10 : 6, dt);
       if (this.stepK > 0.02) { this.speedN = Math.max(this.speedN, 0.13 * this.stepK); this.phase += dt * 9.5 * this.stepK; }
