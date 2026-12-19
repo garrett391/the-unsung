@@ -303,7 +303,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   if (await page.evaluate(() => G.allies.some((a) => a.foe && a.foe.kind === 'lone'))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
   log('the one is down', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='back'" })); await play(0.8); await shot('1l2-over-him');
   if (!(await page.evaluate(() => G.enemies.some((e) => e.downed && e.rig.blade && e.rig.blade.every((m) => m.visible !== false))))) errors.push('the first Veiled is not lying with his blade whole');
-  await play(30, { until: "G.beat==='cup'" }); await play(0.8); await shot('1m-the-cup');
+
   await play(30, { until: "G.beat==='walks'" }); await play(0.8); await shot('1m1a-walks-back'); await play(30, { until: "G.beat==='passes'" }); await play(0.6); await shot('1m1b-through-the-line');
   await play(30, { until: "G.beat==='walkback'" }); await play(0.8); await shot('1m1c-he-knew-him');
   await play(30, { until: "G.beat==='hit'" }); await play(0.2); await shot('1h4-the-javelin'); await play(1.8); await shot('1h5-nobody-moves');

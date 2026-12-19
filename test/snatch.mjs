@@ -4,7 +4,7 @@
 // back, the old man's last words with the corporal far down the bed, the javelin, who threw it, the boy roped where he kneels and
 // dragged off north, the corporal's run, the ground shaking, the dead man up, and the rest coming down across the narrows' mouth.
 //   npm run build && node test/snatch.mjs     (writes test/shots/snatch-*.png; W=390 H=780 for a phone held upright, snatchp-*)
-//   LVL=1 starts at the raiders closing, LVL=2 as they get their breath, LVL=3 at the duel (a retry's starts). The fights are ended for him.
+//   STOP=duel ends it as the duel starts. LVL=1 starts at the raiders closing, LVL=2 as they get their breath, LVL=3 at the duel (a retry's starts). The fights are ended for him.
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -46,7 +46,7 @@ if (!lvl) { // on to the drover: past the opening, and put down by each thing th
   need('no drover', await play(60, { until: "/under the wagon/.test(document.getElementById('obj').textContent)" })); await play(1); await tp(9.4, 14.5);
   await at('witness', [1], 60);
 }
-if (lvl < 2) { await at('walk', [0.9, 1.8, 1.0, 1.4], 30); await at('rope', [0.5, 1.2], 60); await at('bend', [1.5, 4], 60); }
+if (lvl < 2) { await at('walk', [0.9, 1.8, 1.0, 1.4], 30); await at('south', [1.6], 30); await at('closed', [1.0, 1.4, 1.4, 1.0], 30); await play(30, { until: "G.beat !== 'closed'" }); await shot('terms'); await at('rope', [0.5, 1.2], 60); await at('bend', [1.5, 4], 60); }
 const ONE = "G.enemies.find((e) => e.kind === 'lone')", toOne = `{ const o = ${ONE}, P = G.player; if (o && P.controlEnabled) P.walk = P.dist(o) > 4.5 ? { x: o.pos.x, z: o.pos.z, sp: 4 } : null; }`;
 if (lvl < 3) {
   await at('spent', [0.7, 2.4, 3.8, 5.0], 150, { kill: true }); await at('quiet', [0.4, 2.4, 5.5, 8.5, 9.6], 20); await at('far', [0.4, 1.5, 2.9, 3.7, 4.3, 5.2], 20);
@@ -54,11 +54,13 @@ if (lvl < 3) {
   need('play never came back', await play(10, { until: 'G.player.controlEnabled' })); await play(0.6); await shot('out');
   for (const t of [3, 3]) { await play(t, { track: toOne }); await shot('out'); }
 }
+if (lvl < 3) await at('hold', [0.5, 0.8, 1.0, 0.9, 0.9, 0.9], 40, { track: toOne }); // (the pale one's blade lights, and Hale holds the others)
 need('they never stopped for the duel', await play(40, { track: toOne, until: 'G.seenCaravan === 3 && G.allies.some((a) => a.standBy)' })); await play(1.2, { track: toOne }); await shot('they-stop');
 need('the squad is not standing by', await page.evaluate(() => G.allies.filter((a) => a.soldier && a.standBy).length === 3));
 need('never the duel', await play(40, { track: toOne, until: beat('duel') })); await shot('duel'); await play(1.5); await shot('duel'); await play(1.5); await shot('duel');
+if (process.env.STOP === 'duel') { console.log(errors.length ? 'FAILED: ' + errors.join('; ') : 'ok (stopped at the duel)'); await browser.close(); server.close(); process.exit(errors.length ? 1 : 0); } // (STOP=duel: only as far as the duel's start)
 need('a soldier joined his fight', !(await page.evaluate(() => G.allies.some((a) => a.foe))));
-need('no walk back', await play(20, { kill: true, until: beat('back') })); await play(1.2); await shot('back'); await at('cup', [1.0], 10); await at('walks', [0.5, 1.6, 2.6], 10); await at('passes', [0.3, 1.2, 2.2, 3.2], 10);
+need('no walk back', await play(20, { kill: true, until: beat('back') })); await play(1.2); await shot('back'); await at('walks', [0.5, 1.6, 2.6], 10); await at('passes', [0.3, 1.2, 2.2, 3.2], 10);
 await at('walkback', [0.5, 2.0, 4.0, 6.2, 8.5], 10); await at('throw', [0.3, 0.2], 30); await at('hit', [0.03, 0.15, 0.5, 1.6], 5); await at('thrower', [0.15, 1.2, 1.2], 10);
 await at('kneels', [0.8, 2.0, 2.9], 20); await at('whirl', [0.3, 1.0, 1.7], 20); await at('roped', [0.1, 0.3, 0.5, 0.8, 1.2, 1.5], 10);
 need('his buckler is not on the sand', await page.evaluate(() => !G.allies.find((a) => a.type.name === 'CORIN').rig.J.shield.visible));

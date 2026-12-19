@@ -53,7 +53,7 @@ if (lvl < 4) {
   await page.evaluate(() => { G.player.hp = 40; }); // (to see it come back)
   await play(10, { kill: true, until: beat('back') }); const face0 = await page.evaluate(() => G.enemies.find((e) => e.kind === 'lone').face);
   await page.evaluate(() => { G._gap = 9; }); await play(0.4, { track: GAP }); await shot('over-him'); await play(1.4, { track: GAP }); await shot('getting-his-breath');
-  await need('no cup', await play(30, { track: GAP, until: beat('cup') })); await play(0.8, { track: GAP }); await shot('the-cup');
+
   await need('he never started back', await play(30, { track: GAP, until: beat('walks') })); for (const t of [0.6, 1.2, 1.2]) { await play(t, { track: GAP }); await shot('walks-north'); }
   await need('he never passed them', await play(30, { track: GAP, until: beat('passes') })); for (const t of [0.5, 1.4, 1.4]) { await play(t, { track: GAP }); await shot('through-the-line'); }
   await need('never the wagons', await play(30, { track: GAP, until: beat('walkback') })); await play(1.6); await shot('walkback'); await play(4.5); await shot('walkback');

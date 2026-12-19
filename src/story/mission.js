@@ -2550,18 +2550,18 @@ stage('caravan', {
       // (Owner, 21 Nov 2026: no beam of light on the way down: the track and the wash lead him, and the beam took his eye off the
       // place. And less talk: someone walking quickly ran into a queue of lines, and the arrival waited for them.) Two short things
       // are said on the way; reaching the bend cuts off whatever is being said.
-      const talkAt = [[-50, [['Brann', 'Four days late. Could be a broken wheel.', 3.2], ['Corin', "Or it could be nothing good.", 2.4]]]];
+      const talkAt = []; // (owner, 19 Dec 2026, sixth batch: the talk on the way in and round the wagons "is too distracting". Nothing is said on the road now: Brann's broken wheel and the boy's answer are gone)
       const chat = d.every(() => { for (const t of talkAt) if (!t.done && P.pos.z > WASH.z + t[0] && G.time > quiet) { t.done = true; say(t[1]); } });
       await d.until(() => P.pos.z > WASH.z - 27); ui.objective('Follow the wash');
       await d.until(() => P.pos.z > WASH.z + 1.5); chat(); hush(); ui.objective(''); L.marker(null);
       // the bend, and in it the caravan, stopped
       G.freezeAI = true; { const B = bend(); await glance(d, B.x, B.z, { from: B.from, y: B.y, hold: 3.4 }); } G.freezeAI = false; // (the frame the chapter opened on, the night it was taken: the same picture, empty)
-      say([['Hale', "There it is. ...Where are the beasts?", 3.0], [CPL, 'Wren, the casks. Brann, the wagons. Hale, find their tracks.', 3.6]]);
+      say([['Hale', 'No beasts.', 2.0]]); // (the corporal's orders to each of them are gone: the objective says to search it, and each goes to his own thing)
       // ---- what is there to see: three things, each looked at by one of them, who goes to it as he comes near. (Owner, 21 Nov
       // 2026: it took several times round to get all three. A find used to wait until nobody was speaking, so walking past one
       // during a line missed it. Now it counts the moment he is near, from further off, and what is said about it waits its turn.)
       const finds = [
-        { at: CASKS, r: 4.6, post: [8.8, 13.6], who: S.wren, act: 'stoop', lines: [['Corin', 'Why pour it out?', 2.4], ['Wren', 'So nobody walks back.', 3.6]], // (drafts; audit: show it, then ask)
+        { at: CASKS, r: 4.6, post: [8.8, 13.6], who: S.wren, act: 'stoop', lines: [['Wren', 'Poured out. So nobody walks back.', 2.8]], // (draft; the boy's question before it is cut: the two shots of the stain ask it)
           // (Owner, 16 Dec 2026: the others went on walking about through the shots of him kneeling, and anyone on his way to the
           // casks walked through them.) A short scene: behind the first cut everyone is put where they were going, Wren at the casks,
           // and he is on his knee at the edge of the stain; nobody moves until it is over.
@@ -2576,8 +2576,8 @@ stage('caravan', {
             cam.hold([cx + dx * 2.4 + dz * 1.5, y + 1.0, cz + dz * 2.4 - dx * 1.5], [P.pos.x, P.pos.y + 0.75, P.pos.z], { lens: 0.8 }); await d.wait(1.9); // and him, down on a knee, looking at it across the stain
             P.stop(0.3); P.state = 'loco'; G.cinematic = false; ui.cinematic(false); P.controlEnabled = true; cam.behind();
             hold = false; for (const o of G.allies) { o.postSp = 1.5; if (o !== S.wren) o.roamT = G.time + rnd(1.5, 3.5); } } },
-        { at: [8.1, 10.4], r: 4.6, post: [8.6, 11.3], who: S.brann, act: 'reach', lines: [['Brann', "Salt, cloth, oil, and not a sack opened. What kind of raider leaves the goods?", 4.4]] },
-        { at: [3.0, 27.0], r: 6.5, post: [2.0, 27.9], who: S.hale, act: 'kneel', lines: [['Hale', 'All of them on foot, and the beasts led. North. Deeper in.', 3.8]] },
+        { at: [8.1, 10.4], r: 4.6, post: [8.6, 11.3], who: S.brann, act: 'reach', lines: [['Brann', 'Not a sack opened.', 2.2]] }, // (draft: the drover says the rest of it, "they never looked at the salt")
+        { at: [3.0, 27.0], r: 6.5, post: [2.0, 27.9], who: S.hale, act: 'kneel', lines: [['Hale', 'On foot, all of them. North.', 2.6]] },
       ];
       let found = 0, telling = 0, picking = 0, told = Promise.resolve(); ui.objective('Search the caravan (0/3)');
       // While he looks, so do they (owner, 19 Nov 2026: they trailed him round the wagons like dogs on a leash): each walks from
@@ -2642,7 +2642,7 @@ stage('caravan', {
     const H = [SIT[0] + bx * 1.9, SIT[1] + bz * 1.9], over = () => wa3(H[0] + bx * 0.9 - bz * 1.45, 2.0, H[1] + bz * 0.9 + bx * 1.45), p = [-bz, bx], tall = innerWidth < innerHeight; // (p: along the wagon's side, toward its front: the side every shot of him is from)
     drover.unbound = true; drover.place(...wa(...SIT), sitF); drover.play(C(0.1, [0, PZ.sitUp]), 0.01); drover.voice = 'Drover';
     P.place(...wa(...H), 0); P.face = P.angleTo(drover); P.state = 'loco'; P.stop(0.1);
-    for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [S.corin, SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25]]) { a.rally(); a.post = null; a.postSp = null; a.place(...wa(x, z), 0); a.face = a.angleTo(drover); a.set('loco'); a.stop(0.1); } S.corin.guard = 0; /* (his sword down from here on, set behind this cut: owner, 19 Dec 2026, it dropped in view as the raiders were heard, and he "jerkily changes body positions") */
+    for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [S.corin, SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25]]) { a.rally(); a.post = null; a.postSp = null; a.place(...wa(x, z), 0); a.face = a.pface = a.angleTo(drover); a.setMode('cine'); a.stop(0.1); } S.corin.guard = 0; /* (his sword down from here on, set behind this cut: owner, 19 Dec 2026, it dropped in view as the raiders were heard, and he "jerkily changes body positions") */
     // Where the boy kneels to him after the fight: at his left shoulder, by the wagon, on the far side of him from the shot along the
     // wagon's side, and a little off the javelin's line (it goes by in front of his face). That shot: the old man near, the boy beyond him
     // (in depth: an upright phone has them both). It is the frame the drover's last lines and the javelin are held in.
@@ -2730,8 +2730,8 @@ stage('caravan', {
       const hail = (e, hold) => d.tween(0.35, (u) => { e.hailK = es(u); }).then(() => d.wait(hold)).then(() => d.tween(0.45, (u) => { e.hailK = 1 - es(u); })).catch(() => {});
       const walk = d.every(() => { for (const e of going) { const t = G.time - e.inAt; if (t < 0) { e.vel.set(0, 0, 0); continue; } tread(e, t < e.trotT ? 2.5 : lerp(2.5, 1.15, clamp((t - e.trotT) / 0.8, 0, 1))); e.gait = Math.hypot(e.vel.x, e.vel.z) > 1.8 ? 1 : 2.1;
         if (e.hails && off(e) < 0.7) { hail(e, e.hails); e.hails = 0; } } });
-      P.place(...wa(H[0] + bx * 0.7, H[1] + bz * 0.7), 0); P.face = P.angleTo(drover); P.state = 'loco'; P.stop(0.05); P.lookY = 0; drover.lookY = 0;
-      for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [Co, ...cAt]]) { a.place(...wa(x, z), 0); a.face = a.angleTo(drover); a.post = null; a.setMode('cine'); a.vel.set(0, 0, 0); a.stop(0.05); } Co.guard = 0; // (his sword down by the old man: up, it was at his face)
+      if (!first) { P.place(...wa(H[0] + bx * 0.7, H[1] + bz * 0.7), 0); P.face = P.pface = P.angleTo(drover); P.state = 'loco'; P.stop(0.05); } P.lookY = 0; drover.lookY = 0;
+      for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [Co, ...cAt]]) { a.post = null; a.vel.set(0, 0, 0); if (first) continue; /* (owner, 19 Dec 2026, sixth batch: "a slight jerk of his body before he smoothly turns to look". On a first play they are already here, in the frame this opens on, and putting them here again snapped the boy's arms in view: it is done behind the fade, above) */ a.place(...wa(x, z), 0); a.face = a.pface = a.angleTo(drover); a.setMode('cine'); a.stop(0.05); } Co.guard = 0; // (his sword down by the old man: up, it was at his face)
       // 1. the frame the scene before ends in: the old man's head comes round to the north, and the boy looks where he looks
       const heed = (to, dur) => { const y0 = drover.lookY, y1 = to ? clamp(wrap(Math.atan2(WASH.x + to[0] - drover.pos.x, WASH.z + to[1] - drover.pos.z) - drover.face), -0.9, 0.9) : 0; return d.tween(dur, (u) => { drover.lookY = lerp(y0, y1, es(u)); }); };
       let hy = 0; Co.layer = function (c) { const o = this._hw || (this._hw = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; return o; };
@@ -2742,9 +2742,9 @@ stage('caravan', {
       const form = (a, from, to, f) => { a.place(...wa(...from), f); a.stop(0.05); return runTo(d, a, ...wa(...to), 2.0, 5).then(() => { a.vel.set(0, 0, 0); return turnTo(d, a, f, 0.3); }).catch(() => {}); };
       P.place(...wa(4.6, 16.6), fN); P.stop(0.05); stroll(d, ...wa(...MARK.p), 1.7, 6).then(() => turnTo(d, P, fN, 0.3)).catch(() => {});
       form(S.hale, [6.6, 17.2], MARK.hale, fN); form(S.wren, [2.6, 17.6], MARK.wren, fN); form(S.brann, [4.9, 8.4], MARK.brann, 0.5);
-      cam.hold(wa3(3.6, 2.3, 11.5), wa3(2.4, 1.2, 30), { lens: tall ? 0.55 : 0.45, hand: 0.003 }); await d.wait(4.5); // (longer on a wide screen: the eight were a thin strip beyond them)
+      cam.hold(wa3(3.6, 2.3, 11.5), wa3(2.4, 1.2, 30), { lens: tall ? 0.55 : 0.45, hand: 0.003 }); await d.wait(3.6); // (owner, 19 Dec 2026, sixth batch: the walk-up "takes a little too long": 4.5 s here, and the two waits under the rising shot were 1.6 and 3.0) (longer on a wide screen: the eight were a thin strip beyond them)
       // 3. south: Brann, who was looking after them, turns; down the bed beyond him the seven come up it, the first two with nooses (draft)
-      G.beat = 'south'; south[0].hails = 2.6; setOut(south, 2.2);
+      G.beat = 'south'; south[0].hails = 2.6; setOut(south, 3.2);
       cam.hold(wa3(tall ? 3.9 : 3.4, 1.65, 11.6), wa3(tall ? 3.4 : 3.9, 1.0, -3), { lens: tall ? 0.6 : 0.45, hand: 0.003 }); await d.wait(0.5); // (upright, Brann was half out of the frame's edge: the line is brought over toward him)
       S.brann.stepRound = true; turnTo(d, S.brann, Math.atan2(SAT[0] - MARK.brann[0], SAT[1] - MARK.brann[1]), 0.5).then(() => { S.brann.stepRound = false; }, () => {}); await d.wait(0.4);
       ui.say('Brann', 'Behind us too, Corporal.', 2.0); await d.wait(2.1);
@@ -2762,9 +2762,9 @@ stage('caravan', {
       // the line, and beyond it the north end coming in its last few metres. Held at the top until the blades come up. (The picture
       // from high over the bend showed ants; and cut to cold and held 3.4 s, this one came "out of no where".)
       G.beat = 'closed'; heed(null, 0.5).catch(() => {});
-      cam.hold(wa3(tall ? 2.6 : 2.2, 1.5, -9.8), wa3(4.3, 1.1, 10), { lens: tall ? 0.75 : 0.6, hand: 0.003 }); cam.shot(wa3(tall ? 1.8 : 0.8, 6.6, -12.0), wa3(4.3, 0.9, 9), 4.8, { lens: tall ? 0.9 : 0.75 }); // (higher than first built: at 4.8 m Brann was lost between their shoulders)
-      await d.wait(1.6); north.forEach((e, i) => { e.to = [...N2[i]]; e.inAt = G.time + i * 0.18 + rnd(0, 0.2); e.trotT = 0; }); await d.wait(3.0);
-      { const t = G.time + 2.5; await d.until(() => G.time > t || south.every((e) => off(e) < 0.6)); } await d.wait(0.9);
+      cam.hold(wa3(tall ? 2.6 : 2.2, 1.5, -9.8), wa3(4.3, 1.1, 10), { lens: tall ? 0.75 : 0.6, hand: 0.003 }); cam.shot(wa3(tall ? 1.8 : 0.8, 6.6, -12.0), wa3(4.3, 0.9, 9), 4.0, { lens: tall ? 0.9 : 0.75 }); // (higher than first built: at 4.8 m Brann was lost between their shoulders)
+      await d.wait(1.2); north.forEach((e, i) => { e.to = [...N2[i]]; e.inAt = G.time + i * 0.18 + rnd(0, 0.2); e.trotT = 0; }); await d.wait(2.4);
+      { const t = G.time + 2.5; await d.until(() => G.time > t || south.every((e) => off(e) < 0.6)); } await d.wait(0.7);
       // ---- the terms (owner, 18 Dec 2026: "if they're trying to kidnap them, why they would all start fighting them with the ropes...
       // why kill the things that you're trying to catch?"; his idea: they offer terms, one of them knows the yard hand from the
       // waystation, and the one in front says he dies and the rest come. Director's version of it; every line a draft.) They stopped
@@ -2948,7 +2948,7 @@ stage('caravan', {
       S.brann.layer = null; S.brann.rig.wTip.parent.visible = true; S.wren.layer = null;
       runTo(d, S.brann, P.pos.x + 2.1, P.pos.z + 1.0, 1.9, 4).then(() => { S.brann.vel.set(0, 0, 0); return turnTo(d, S.brann, PI, 0.3); }).catch(() => {});
       runTo(d, S.wren, P.pos.x - 1.2, P.pos.z + 0.5, 2.2, 4).then(() => { S.wren.vel.set(0, 0, 0); return turnTo(d, S.wren, PI, 0.3); }).catch(() => {});
-      await d.wait(2.2); ui.hideDialogue();
+      await d.wait(1.8); ui.hideDialogue();
       for (const a of three()) { a.vel.set(0, 0, 0); a.layer = null; a.unbound = false; a.stepRound = false; a.setMode('battle'); a.hd = PI; }
       SFX.amb('wind', 0.45, 2.5); give(); cam.behind(P.angleTo(one) + PI, 0); G.beat = 'out'; L.goal(one.pos.x, one.pos.z); // (no objective: the pointer finds him, after its twenty seconds, for whoever has not)
     }
@@ -2960,13 +2960,32 @@ stage('caravan', {
       // him, or has stood off twenty-two seconds) he brings his blade up and goes round him, sidelong, at a few metres, for a few
       // seconds or until he is struck; and then he fights. (TYPES.lone, his ward, his one life and the lying still after it are as they
       // were: this is only where everyone stands.) Nobody speaks, and their heads follow it. A retry starts as they stop.
-      const lineUp = (put) => { const t = bedT(one.pos.z - WASH.z), pts = across(one.pos.x + t[0] * 7, one.pos.z + t[1] * 7, t, [0, -2.3, 2.3, -3.7, 3.7, -1.2, 1.2]);
-        three().forEach((a, i) => { const [x, z] = pts[i], f = Math.atan2(one.pos.x - x, one.pos.z - z); if (put) { a.place(x, z, f); a.stop(0.05); } a.post = [x, z, f]; a.postSp = 3.2; a.postR = null; a.standBy = true; eyesOn(a, () => one); }); };
+      const lineUp = (put, here) => { const t = bedT(one.pos.z - WASH.z), pts = across(one.pos.x + t[0] * 7, one.pos.z + t[1] * 7, t, [0, -2.3, 2.3, -3.7, 3.7, -1.2, 1.2]);
+        three().forEach((a, i) => { const [x, z] = here ? [a.pos.x, a.pos.z] : pts[i], f = Math.atan2(one.pos.x - x, one.pos.z - z); if (put) { a.place(x, z, f); a.stop(0.05); } a.post = [x, z, f]; a.postSp = 3.2; a.postR = null; a.standBy = true; eyesOn(a, () => one); }); };
       if (lvl === 3) {
         standing(true); one.guard = 0; { const t = bedT(one.pos.z - WASH.z); P.place(one.pos.x + t[0] * 9.2, one.pos.z + t[1] * 9.2, 0); P.face = P.pface = P.angleTo(one); P.state = 'loco'; P.stop(0.05); }
-        lineUp(true); Co.setMode('cine'); Co.post = null; Co.guard = 0; Co.rig.wTip.parent.visible = false; Co.place(...wa(...KN), 0); Co.face = Co.angleTo(drover); Co.play(C(0.1, [0, PZ.kneelBy]), 0.01);
+        lineUp(true); one.litK = 1; Co.setMode('cine'); Co.post = null; Co.guard = 0; Co.rig.wTip.parent.visible = false; Co.place(...wa(...KN), 0); Co.face = Co.angleTo(drover); Co.play(C(0.1, [0, PZ.kneelBy]), 0.01);
         SFX.amb('wind', 0.45, 0.5); L.wash.still(false); cam.behind(P.face + PI, 0); ui.fade(0, 0.6); await d.wait(0.8); give(); cam.behind(P.face + PI, 0);
-      } else { await d.until(() => P.dist(one) < 9); lineUp(false); }
+      } else { await d.until(() => P.dist(one) < 10.5);
+        // ---- 'hold' (owner, 19 Dec 2026, sixth batch: "Hale essentially says you're not fighting alone and then they just stand and
+        // watch while he fights alone. There needs to be a reason they don't." Director's version; the line is a draft.) The reason is
+        // a picture: from behind Hale's shoulder, the corporal ahead of them and the pale one beyond him; the wind drops, and the pale
+        // one's blade lights. Nobody has seen glass do that. It is Hale, who said he would not go alone, whose arm goes out across the
+        // others: "Hold." The corporal has not stopped looking at it. (It goes out when he falls, and is what lights again before he gets up.)
+        await settled(d, 1); take(); G.freezeAI = true; G.beat = 'hold'; P.walk = null; P.vel.set(0, 0, 0); P.face = P.pface = P.angleTo(one); P.lookY = 0;
+        { const l = P.dist(one) || 1, u = [(P.pos.x - one.pos.x) / l, (P.pos.z - one.pos.z) / l], pts = across(P.pos.x + u[0] * 2.3, P.pos.z + u[1] * 2.3, u, [0.9, -1.4, 2.5, -2.6, 0.2]), Ha = S.hale;
+          three().forEach((a, i) => { a.rally(); a.setMode('cine'); a.post = null; a.postSp = null; a.guard = 0; a.cineBlock = false; a.place(pts[i][0] + u[0] * (i ? 0.8 : 0), pts[i][1] + u[1] * (i ? 0.8 : 0), 0); a.face = a.pface = a.angleTo(one); a.stop(0.05); eyesOn(a, () => one); });
+          const c = [P.pos.x + u[0] * 6.0 + u[1] * 0.5, P.pos.z + u[1] * 6.0 - u[0] * 0.5], py = L.height(P.pos.x, P.pos.z), oy = L.height(one.pos.x, one.pos.z);
+          const backs = () => cam.hold([c[0], Math.max(L.height(...c), py) + 2.0, c[1]], [lerp(P.pos.x, one.pos.x, 0.5), lerp(py, oy, 0.5) + (tall ? 0.3 : 0.9), lerp(P.pos.z, one.pos.z, 0.5)], { lens: tall ? 0.95 : 0.72, hand: 0.004 }); // from behind the three: their backs, the corporal ahead of them, the pale one beyond him
+          backs(); SFX.amb('wind', 0.15, 1.2); await d.wait(0.8);
+          one.root.updateMatrixWorld(true); { const tip = one.rig.wTip.getWorldPosition(new T.Vector3()), hd = one.rig.J.haR.getWorldPosition(new T.Vector3()), m = tip.clone().lerp(hd, 0.5); // the blade, from where the corporal stands, on a long lens: him from the chest down, and the blade low at his side
+            cam.hold([P.pos.x - u[0] * 0.4, py + 1.5, P.pos.z - u[1] * 0.4], [m.x, m.y + (tall ? 0.35 : 0.5), m.z], { lens: tall ? 0.26 : 0.17, hand: 0.002 }); }
+          await d.wait(0.4); await d.tween(1.2, (v) => { one.litK = sm(v); }); await d.wait(0.6);
+          let k = 0; const ey = Ha.layer; // (both his arms out from his sides, across the two behind him)
+          Ha.layer = function (c0) { const o = ey.call(this, c0); for (const [sh, el, sg] of [['shR', 'elR', -1], ['shL', 'elL', 1]]) { const i = JI[sh] * 3, e = JI[el] * 3; o[i] = lerp(o[i], -0.25, k); o[i + 1] = lerp(o[i + 1], 0, k); o[i + 2] = lerp(o[i + 2], 1.05 * sg, k); o[e] = lerp(o[e], -0.1, k); } return o; };
+          backs(); await d.wait(0.3); await d.tween(0.4, (v) => { k = sm(v); }); ui.say('Hale', 'Hold.', 1.6); await d.wait(1.6); await d.tween(0.35, (v) => { k = 1 - sm(v); }); ui.hideDialogue();
+          for (const a of three()) { a.layer = null; a.vel.set(0, 0, 0); a.setMode('battle'); }
+          lineUp(false, true); SFX.amb('wind', 0.45, 2.5); give(); cam.behind(P.angleTo(one) + PI, 0); } }
       G.seenCaravan = 3; G.beat = 'out'; L.goal(null); ui.objective('');
       { const t0 = G.time, hp0 = one.hp; one.hold = true; one.guard = 0;
         await d.until(() => P.dist(one) < 6 || one.hp < hp0 || G.time - t0 > 22);
@@ -2985,6 +3004,7 @@ stage('caravan', {
       // is next); a copper cup off the dead man's belt lies by him; the corporal turns from him and walks back north, slowly, toward
       // the wagons; the three have not moved, and he goes through their line; their heads go with him, and they turn and come after.
       // This is his breath alone: the first was everyone's.
+      d.tween(1.1, (u) => { one.litK = 1 - sm(u); }).catch(() => {}); // (his blade's light goes out as he falls)
       await d.wait(1.3); await settled(d, 1); take(); G.freezeAI = true; one.hold = true; one.duel = false; G.beat = 'back';
       const V = one;
       // (If the fight was carried up the wash to the squad's line or past it, he and the body are put back down it together, behind
@@ -3018,13 +3038,10 @@ stage('caravan', {
         for (const rk of [true, false]) { for (const R of tall ? [5.0, 4.4, 5.8] : [4.2, 3.6, 5.0]) { for (const s of [1, -1]) for (const k of [0, 0.6, -0.6, 1.2, -1.2]) { const x = cx + px * R * s + (vx / vl) * k, z = cz + pz * R * s + (vz / vl) * k; if (!c && camOk(x, z, [cx, cz], [P]) && !(rk && rockIn(x, z, [cx, cz]))) c = [x, z]; } if (c) break; } if (c) break; }
         c ||= [cx + px * 4.2, cz + pz * 4.2]; const look = [cx, L.height(cx, cz) + 0.72, cz], cy = Math.max(L.height(...c), look[1] - 0.72) + 1.2;
         cam.shot([c[0], cy, c[1]], look, 0, { lens }); cam.shot([c[0] + (cx - c[0]) * 0.07, cy - 0.03, c[1] + (cz - c[1]) * 0.07], look, 6, { lens }); }
-      await d.wait(2.6);
-      // 2. What came off his belt as he fell: a dented copper cup, lying on the sand by the whole dark blade. Nobody says anything. (The
-      // drover will, when the corporal is on his way back: he sold water, and couldn't lift his own cup.)
-      const lb = layBlade(V, [P, ...G.allies]); V.cup.visible = false;
-      { const to = lb.at.clone().sub(lb.mid).setY(0), l = to.length(); to.multiplyScalar(1 / l); const c = copperCup(), cx = lb.mid.x + to.x * 0.36 - to.z * 0.16, cz = lb.mid.z + to.z * 0.36 + to.x * 0.16; c.rotation.set(0, Math.atan2(to.x, to.z) + 0.9, 1.45, 'YXZ'); c.position.set(cx, L.height(cx, cz) + 0.035, cz); G.prop(c); // on its side, its mouth a little toward us
-        G.beat = 'cup'; const R = tall ? 1.35 : 1.2, y = L.height(cx, cz), look = [cx - to.x * 0.2, y + 0.06, cz - to.z * 0.2]; cam.hold([cx + to.x * R, y + 0.5, cz + to.z * R], look, { lens: 0.6 }); cam.shot([cx + to.x * (R - 0.1), y + 0.47, cz + to.z * (R - 0.1)], look, 4, { lens: 0.6 }); }
-      await d.wait(3.0);
+      await d.wait(2.8);
+      // 2. (Owner, 19 Dec 2026, sixth batch: the close shot of a copper cup on the sand by the blade stood here; "just cheesy, cut that".
+      // It is gone, and the cup with it; the one on his belt stays, unremarked.) The blade lies whole by him.
+      const lb = layBlade(V, [P, ...G.allies]); await d.wait(0.6);
       // 3. From ahead of him, on his way back: he turns from the body and walks, slowly, the camera going before him and the body on
       // the sand behind him. (The camera keeps its place from him in the world, not from his facing, so it stands still while he turns.)
       const way = Math.atan2(ux, uz), lx = Math.cos(way), lz = -Math.sin(way), past = () => (P.pos.x - LC[0]) * ux + (P.pos.z - LC[1]) * uz; // (past: how far he is beyond their line)
