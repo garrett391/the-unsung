@@ -510,3 +510,16 @@ How to use it:
 - `rules-reviewer`: no problems; two nits (a dead `hd = PI`, a stale comment), both fixed.
 - `shot-reviewer`: the wide 'spent' frame did not read (its one still was taken in the fade; at full size Brann bent double, Hale against the wheel and Wren read); the 'with' frames are crowded at the hero's left (as before); in play the three stand close together, clear of the barrels.
 
+### 19 Dec 2026 (eighth batch): the corporal keeps them back, not Hale
+
+**The owner:** "Looks good. I think hale saying hold still doesn't make sense." His version: after Corin alerts the corporal, "him and the posse start walking to the single veiled", the corporal tells Corin to stay back as before, "then when they get close the corporal notices the glass and looks at his shard and tells his posse these ones are different, I got this (but not saying exactly I got this)", and the duel as before. "It cuts out the odd hold from hale out of no where."
+
+**Built** (`caravan`, `src/story/mission.js`):
+- **'stay'**: as the corporal walks down past the wagons, Hale, Brann and Wren straighten and come with him to clear places at his side (the marks from the seventh batch, worked out from where he stops). The boy follows; "No. Stay with him."; he goes back down. Then it is the player's, the three holding until he moves off.
+- **'with' is cut**, and Hale's "Not alone, you don't." with it.
+- **'hold'** (the beat keeps its name): from behind the three, the pale one beyond him; his blade lights; the corporal's hand goes to the shard, lit, seen from in front and above in his fist (level from in front his shield hid it, over his shoulder his helm did: seven angles were rendered to choose); then from in front of him, the three behind him, his head half round to them: "Stay back. He's not like the others." (draft). Hale's arms and "Hold." are gone.
+- **Note:** the director turned down the shard here because it spends a lit glass before Wren's piece lights at the wagon; this is the owner's call, and the bible's rule holds (lit glass, someone watching; nobody names it).
+
+**Checks.** `npm run build`; stills on desktop and an upright phone (`LVL=2 STOP=duel test/snatch.mjs`); `FROM=caravan TO=caravan npm test` no page errors, through to the tents; `test/dev.mjs` ok. Nothing hand-played; sound unheard.- `rules-reviewer`: no rule broken; one risk taken up (the three's runs in were waited on for 1.5 s only, and one still running could be driving a soldier after he went to 'battle': now each is awaited, bounded by its own timeout).
+- `shot-reviewer`: the shard is small in his fist but reads lit; his head turn to the three was slight (now turned the full way); in the last frames the third soldier is mostly behind him (left); its 'stay' HUD flags were play stills the test took after the hand-back.
+

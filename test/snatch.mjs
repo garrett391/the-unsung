@@ -1,6 +1,6 @@
 // Stills of the lost caravan's bend (the `caravan` stage in mission.js), at real timing: the drover, the raiders walking in from both
 // ends with their rope, the fight; then everyone getting their breath, the boy and the old man, the pale one pointed out on his rock
-// and coming down, "Stay with him", Hale falling in, the walk out to him and the duel's start; and (the duel ended for him) the walk
+// and coming down, "Stay with him" (the squad coming with him), the blade and the shard lit and "Stay back", the walk out to him and the duel's start; and (the duel ended for him) the walk
 // back, the old man's last words with the corporal far down the bed, the javelin, who threw it, the boy roped where he kneels and
 // dragged off north, the corporal's run, the ground shaking, the dead man up, and the rest coming down across the narrows' mouth.
 //   npm run build && node test/snatch.mjs     (writes test/shots/snatch-*.png; W=390 H=780 for a phone held upright, snatchp-*)
@@ -50,11 +50,11 @@ if (lvl < 2) { await at('walk', [0.9, 1.8, 1.0, 1.4], 30); await at('south', [1.
 const ONE = "G.enemies.find((e) => e.kind === 'lone')", toOne = `{ const o = ${ONE}, P = G.player; if (o && P.controlEnabled) P.walk = P.dist(o) > 4.5 ? { x: o.pos.x, z: o.pos.z, sp: 4 } : null; }`;
 if (lvl < 3) {
   await at('spent', [0.7, 2.4, 3.8, 5.0], 150, { kill: true }); await at('quiet', [0.4, 2.4, 5.5, 8.5, 9.6], 20); await at('far', [0.4, 1.5, 2.9, 3.7, 4.3, 5.2], 20);
-  await at('stay', [0.4, 1.3, 2.6, 3.8, 5.6], 20); await at('with', [0.5, 1.6, 3.4, 5.4], 20);
+  await at('stay', [0.4, 1.3, 2.4, 3.4, 4.2], 20);
   need('play never came back', await play(10, { until: 'G.player.controlEnabled' })); await play(0.6); await shot('out');
   for (const t of [3, 3]) { await play(t, { track: toOne }); await shot('out'); }
 }
-if (lvl < 3) await at('hold', [0.5, 0.8, 1.0, 0.9, 0.9, 0.9], 40, { track: toOne }); // (the pale one's blade lights, and Hale holds the others)
+if (lvl < 3) await at('hold', [0.5, 0.8, 1.0, 1.0, 1.2, 1.0, 0.8, 1.2, 1.0], 40, { track: toOne }); // (the pale one's blade lights, then the shard; "Stay back.")
 need('they never stopped for the duel', await play(40, { track: toOne, until: 'G.seenCaravan === 3 && G.allies.some((a) => a.standBy)' })); await play(1.2, { track: toOne }); await shot('they-stop');
 need('the squad is not standing by', await page.evaluate(() => G.allies.filter((a) => a.soldier && a.standBy).length === 3));
 need('never the duel', await play(40, { track: toOne, until: beat('duel') })); await shot('duel'); await play(1.5); await shot('duel'); await play(1.5); await shot('duel');

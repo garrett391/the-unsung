@@ -2929,33 +2929,26 @@ stage('caravan', {
         cam.hold([Co.pos.x, gy, Co.pos.z], [lerp(one.pos.x, to[0], 0.5), ty, lerp(one.pos.z, to[1], 0.5)], { lens: tall ? 0.26 : 0.2, hand: 0.002 }); } await d.wait(1.3);
       one.hold = false; { const t1 = G.time; await d.until(() => !one.vault || G.time - t1 > 4); } one.hold = true; one.guard = 0; one.vel.set(0, 0, 0); await d.wait(1.3); ui.hideDialogue(); // (he steps off: his built jump, and stands where he lands)
 
-      // ---- 'stay': the corporal, low from in front, the boy beyond him. He has started off; the boy gets up to follow; he stops, his
-      // head half round. "No. Stay with him." The boy goes back down by the old man.
+      // ---- 'stay': the corporal, low from in front, the boy beyond him. He has started off, and the three get up and come with him
+      // (owner, 19 Dec 2026, eighth batch: "him and the posse start walking to the single veiled"; Hale's "Not alone, you don't." and
+      // its scene are cut). The boy gets up to follow; he stops, his head half round. "No. Stay with him." The boy goes back down by the old man.
       G.beat = 'stay'; arm = 0; hy = hp = 0; Co.layer = null; delete P.layer; P.lookP = 0; P.place(...wa(9.0, 17.4), PI); P.stop(0.05); P.walk = { x: WASH.x + Q1[0], z: WASH.z + Q1[1], sp: 1.7 };
       Co.face = Co.angleTo(drover);
       { const c = wa(8.2, 10.4), gy = L.height(...wa(...Q1)); cam.hold([c[0], L.height(...c) + 0.95, c[1]], [WASH.x + Q1[0] + 0.25, gy + 1.3, WASH.z + Q1[1]], { lens: tall ? 0.85 : 0.7, hand: 0.003 }); }
-      await d.wait(0.9); Co.stop(0.4); { const kx = WASH.x + KN[0], kz = WASH.z + KN[1], vx = WASH.x + Q1[0] - kx, vz = WASH.z + Q1[1] - kz, l = Math.hypot(vx, vz) || 1; runTo(d, Co, kx + (vx / l) * 0.9, kz + (vz / l) * 0.9, 1.6, 2).then(() => { Co.vel.set(0, 0, 0); }, () => {}); }
-      { const t1 = G.time; await d.until(() => !P.walk || Math.hypot(P.pos.x - WASH.x - Q1[0], P.pos.z - WASH.z - Q1[1]) < 0.3 || G.time - t1 > 3); } P.walk = null; P.stop(0.15); await d.wait(0.25);
+      // Where each comes to by him: toward his own place in the file (`slotAt`) and nearer in, on clear ground (their places at his back
+      // are in the wagons and the casks: owner, 19 Dec 2026, seventh batch, they wavered after them when it was given back).
+      const [qx, qz] = wa(...Q1), qf = Math.atan2(one.pos.x - qx, one.pos.z - qz), rel = (a) => { const [sx, sz] = a.slotAt(qf); return [sx - P.pos.x, sz - P.pos.z]; };
+      const HS = (() => { const [ox, oz] = rel(S.hale), k = 1.9 / (Math.hypot(ox, oz) || 1); return [k, k * 0.75].map((m) => [qx + ox * m, qz + oz * m]).find(([x, z]) => freeAt(x, z, 0.9)) || [qx + 1.0, qz + 0.35]; })();
+      const spot = (a, ks, alt) => { const [ox, oz] = rel(a); return [...ks.map((k) => [ox * k, oz * k]), ...alt].map(([x, z]) => [qx + x, qz + z]).find(([x, z]) => freeAt(x, z, 0.9) && Math.hypot(x - HS[0], z - HS[1]) > 1.1) || [qx + alt[0][0], qz + alt[0][1]]; };
+      const marks = [[S.hale, HS, 1.5, 0.5], [S.brann, spot(S.brann, [0.7, 0.5, 0.9], [[2.1, 1.0], [2.0, -0.2]]), 1.5, 0.9], [S.wren, spot(S.wren, [0.45, 0.3, 0.6], [[-1.2, 0.5], [-1.3, -0.3]]), 1.7, 0.3]];
+      const ran = marks.map(([a, [x, z], sp, t]) => d.wait(t).then(() => { a.layer = null; a.stop(0.3); a.rig.wTip.parent.visible = true; return runTo(d, a, x, z, sp, 5); }).then(() => { a.vel.set(0, 0, 0); a.unbound = false; return turnTo(d, a, qf, 0.3); }).catch(() => {}));
+      await d.wait(0.9); Co.stop(0.4); { const kx = WASH.x + KN[0], kz = WASH.z + KN[1], vx = qx - kx, vz = qz - kz, l = Math.hypot(vx, vz) || 1; runTo(d, Co, kx + (vx / l) * 0.9, kz + (vz / l) * 0.9, 1.6, 2).then(() => { Co.vel.set(0, 0, 0); }, () => {}); }
+      { const t1 = G.time; await d.until(() => !P.walk || Math.hypot(P.pos.x - qx, P.pos.z - qz) < 0.3 || G.time - t1 > 3); } P.walk = null; P.stop(0.15); await d.wait(0.25);
       P.lookY = clamp(wrap(P.angleTo(Co) - P.face), -1.1, 1.1) * 0.85; await d.wait(0.4); ui.say(CPL, 'No. Stay with him.', 2.2); await d.wait(1.1);
-      await runTo(d, Co, ...wa(...KN), 1.2, 3); Co.vel.set(0, 0, 0); await turnTo(d, Co, Co.angleTo(drover), 0.3); Co.play(C(0.7, [0.7, PZ.kneelBy]), 0.4); await d.wait(0.9); P.lookY = 0; ui.hideDialogue();
-
-      // ---- 'with': from ahead of him: Hale steps in at his shoulder. "Not alone, you don't." Brann straightens and comes; Wren comes.
-      // And it is the player's.
-      G.beat = 'with'; { const c = wa(8.3, 9.8); cam.hold([c[0], L.height(...c) + 1.5, c[1]], [P.pos.x + 0.35, L.height(P.pos.x, P.pos.z) + 1.5, P.pos.z], { lens: tall ? 0.95 : 0.8, hand: 0.003 }); }
-      S.hale.layer = null; S.hale.stop(0.3); const HS = (() => { const [sx, sz] = S.hale.slotAt(P.angleTo(one)), k = 1.9 / (Math.hypot(sx - P.pos.x, sz - P.pos.z) || 1); return [[k, 1], [k * 0.75, 1], [0, 0]].map(([m]) => [P.pos.x + (sx - P.pos.x) * m, P.pos.z + (sz - P.pos.z) * m]).find(([x, z]) => freeAt(x, z, 0.9)) || [P.pos.x + 1.0, P.pos.z + 0.35]; })(); // (at his shoulder, on the side his own place is, and outside Brann's: they crossed as he set off)
-      runTo(d, S.hale, HS[0], HS[1], 1.9, 4).then(() => { S.hale.vel.set(0, 0, 0); S.hale.unbound = false; return turnTo(d, S.hale, PI, 0.3); }).catch(() => {});
-      await d.wait(1.5); await passes(d, [['Hale', "Not alone, you don't."]]);
-      S.brann.layer = null; S.brann.rig.wTip.parent.visible = true; S.wren.layer = null;
-      // (each to the first clear place of his own beside him: Wren's first one was against the casks, and she ran on into them after it was given back)
-      const spot = (list) => list.map(([x, z]) => [P.pos.x + x, P.pos.z + z]).find(([x, z]) => freeAt(x, z, 0.9) && Math.hypot(x - HS[0], z - HS[1]) > 1.1) || [P.pos.x + list[0][0], P.pos.z + list[0][1]];
-      // (and on the side of him his own place is, nearer in: Wren beside him on the other side crossed behind him to it as he set off)
-      const toward = (a, ks) => { const [sx, sz] = a.slotAt(P.angleTo(one)); return ks.map((k) => [(sx - P.pos.x) * k, (sz - P.pos.z) * k]); };
-      const ran = [[S.brann, spot([...toward(S.brann, [0.7, 0.5, 0.9]), [2.1, 1.0], [2.0, -0.2]]), 1.9], [S.wren, spot([...toward(S.wren, [0.45, 0.3, 0.6]), [-1.2, 0.5], [-1.3, -0.3]]), 2.2]].map(([a, [x, z], sp]) => runTo(d, a, x, z, sp, 2.6).then(() => { a.vel.set(0, 0, 0); return turnTo(d, a, PI, 0.3); }).catch(() => {}));
-      await d.wait(1.8); await Promise.race([Promise.all(ran), d.wait(1.2)]); ui.hideDialogue();
+      await runTo(d, Co, ...wa(...KN), 1.2, 3); Co.vel.set(0, 0, 0); await turnTo(d, Co, Co.angleTo(drover), 0.3); Co.play(C(0.7, [0.7, PZ.kneelBy]), 0.4); await d.wait(0.5); P.lookY = 0;
+      await Promise.all(ran); ui.hideDialogue(); // (each run is bounded by its own timeout: none is still driving him when he goes to 'battle')
       for (const a of three()) { a.vel.set(0, 0, 0); a.layer = null; a.unbound = false; a.stepRound = false; a.setMode('battle'); }
-      // (Owner, 19 Dec 2026, seventh batch: given back here, Hale and Brann "instantly start wavering and moving around all awkwardly".
-      // Their places at his back, with him facing down the wash, are in the wagons and the casks behind him, and they went round and
-      // round after them.) They stand where they are until he has gone a couple of steps; then they come after him as ever.
+      // They stand where they are until he has gone a couple of steps; then they come after him as ever.
       const q0 = [P.pos.x, P.pos.z]; for (const a of three()) { a.post = [a.pos.x, a.pos.z, a.face]; a.post.wait = true; a.postSp = null; a.hd = P.angleTo(one); a.tailing = false; }
       const go = d.every(() => { if (Math.hypot(P.pos.x - q0[0], P.pos.z - q0[1]) < 2.4 && G.beat === 'out') return; for (const a of three()) if (a.post && a.post.wait) a.post = null; go(); });
       SFX.amb('wind', 0.45, 2.5); give(); cam.behind(P.angleTo(one) + PI, 0); G.beat = 'out'; L.goal(one.pos.x, one.pos.z); // (no objective: the pointer finds him, after its twenty seconds, for whoever has not)
@@ -2975,24 +2968,32 @@ stage('caravan', {
         lineUp(true); one.litK = 1; Co.setMode('cine'); Co.post = null; Co.guard = 0; Co.rig.wTip.parent.visible = false; Co.place(...wa(...KN), 0); Co.face = Co.angleTo(drover); Co.play(C(0.1, [0, PZ.kneelBy]), 0.01);
         SFX.amb('wind', 0.45, 0.5); L.wash.still(false); cam.behind(P.face + PI, 0); ui.fade(0, 0.6); await d.wait(0.8); give(); cam.behind(P.face + PI, 0);
       } else { await d.until(() => P.dist(one) < 10.5);
-        // ---- 'hold' (owner, 19 Dec 2026, sixth batch: "Hale essentially says you're not fighting alone and then they just stand and
-        // watch while he fights alone. There needs to be a reason they don't." Director's version; the line is a draft.) The reason is
-        // a picture: from behind Hale's shoulder, the corporal ahead of them and the pale one beyond him; the wind drops, and the pale
-        // one's blade lights. Nobody has seen glass do that. It is Hale, who said he would not go alone, whose arm goes out across the
-        // others: "Hold." The corporal has not stopped looking at it. (It goes out when he falls, and is what lights again before he gets up.)
+        // ---- 'hold' (owner, 19 Dec 2026, eighth batch: Hale's "Hold." "doesn't make sense". His version.) Close to him, the corporal
+        // sees the glass: the pale one's blade lights. His hand goes to the shard, and it is lit too: he has seen this before, and
+        // they have not. He turns his head to the three behind him: stay back. (He doesn't say "I've got this".) The line is a draft.
+        // (It spends a lit shard before Wren's piece lights at the wagon: the owner's call. The pale one's light goes out when he falls,
+        // and is what lights again before he gets up.)
         await settled(d, 1); take(); G.freezeAI = true; G.beat = 'hold'; P.walk = null; P.vel.set(0, 0, 0); P.face = P.pface = P.angleTo(one); P.lookY = 0;
-        { const l = P.dist(one) || 1, u = [(P.pos.x - one.pos.x) / l, (P.pos.z - one.pos.z) / l], pts = across(P.pos.x + u[0] * 2.3, P.pos.z + u[1] * 2.3, u, [0.9, -1.4, 2.5, -2.6, 0.2]), Ha = S.hale;
+        { const l = P.dist(one) || 1, u = [(P.pos.x - one.pos.x) / l, (P.pos.z - one.pos.z) / l], pts = across(P.pos.x + u[0] * 2.3, P.pos.z + u[1] * 2.3, u, [0.9, -1.4, 2.5, -2.6, 0.2]);
           three().forEach((a, i) => { a.rally(); a.setMode('cine'); a.post = null; a.postSp = null; a.guard = 0; a.cineBlock = false; a.place(pts[i][0] + u[0] * (i ? 0.8 : 0), pts[i][1] + u[1] * (i ? 0.8 : 0), 0); a.face = a.pface = a.angleTo(one); a.stop(0.05); eyesOn(a, () => one); });
           const c = [P.pos.x + u[0] * 6.0 + u[1] * 0.5, P.pos.z + u[1] * 6.0 - u[0] * 0.5], py = L.height(P.pos.x, P.pos.z), oy = L.height(one.pos.x, one.pos.z);
-          const backs = () => cam.hold([c[0], Math.max(L.height(...c), py) + 2.0, c[1]], [lerp(P.pos.x, one.pos.x, 0.5), lerp(py, oy, 0.5) + (tall ? 0.3 : 0.9), lerp(P.pos.z, one.pos.z, 0.5)], { lens: tall ? 0.95 : 0.72, hand: 0.004 }); // from behind the three: their backs, the corporal ahead of them, the pale one beyond him
-          backs(); SFX.amb('wind', 0.15, 1.2); await d.wait(0.8);
+          cam.hold([c[0], Math.max(L.height(...c), py) + 2.0, c[1]], [lerp(P.pos.x, one.pos.x, 0.5), lerp(py, oy, 0.5) + (tall ? 0.3 : 0.9), lerp(P.pos.z, one.pos.z, 0.5)], { lens: tall ? 0.95 : 0.72, hand: 0.004 }); // from behind the three: their backs, the corporal ahead of them, the pale one beyond him
+          SFX.amb('wind', 0.15, 1.2); await d.wait(0.8);
           one.root.updateMatrixWorld(true); { const tip = one.rig.wTip.getWorldPosition(new T.Vector3()), hd = one.rig.J.haR.getWorldPosition(new T.Vector3()), m = tip.clone().lerp(hd, 0.5); // the blade, from where the corporal stands, on a long lens: him from the chest down, and the blade low at his side
             cam.hold([P.pos.x - u[0] * 0.4, py + 1.5, P.pos.z - u[1] * 0.4], [m.x, m.y + (tall ? 0.35 : 0.5), m.z], { lens: tall ? 0.26 : 0.17, hand: 0.002 }); }
-          await d.wait(0.4); await d.tween(1.2, (v) => { one.litK = sm(v); }); await d.wait(0.6);
-          let k = 0; const ey = Ha.layer; // (both his arms out from his sides, across the two behind him)
-          Ha.layer = function (c0) { const o = ey.call(this, c0); for (const [sh, el, sg] of [['shR', 'elR', -1], ['shL', 'elL', 1]]) { const i = JI[sh] * 3, e = JI[el] * 3; o[i] = lerp(o[i], -0.25, k); o[i + 1] = lerp(o[i + 1], 0, k); o[i + 2] = lerp(o[i + 2], 1.05 * sg, k); o[e] = lerp(o[e], -0.1, k); } return o; };
-          backs(); await d.wait(0.3); await d.tween(0.4, (v) => { k = sm(v); }); ui.say('Hale', 'Hold.', 1.6); await d.wait(1.6); await d.tween(0.35, (v) => { k = 1 - sm(v); }); ui.hideDialogue();
-          for (const a of three()) { a.layer = null; a.vel.set(0, 0, 0); a.setMode('battle'); }
+          await d.wait(0.4); await d.tween(1.2, (v) => { one.litK = sm(v); }); await d.wait(0.5);
+          // his hand to the shard, and it is lit
+          // (from in front of him and above, looking down at it in his fist, his helm bent to it: from in front and level, the shield on that arm hid it; from over his shoulder, his helm did)
+          const b = takeOut(P, 0, 0.5); await d.wait(0.55); P.root.updateMatrixWorld(true);
+          { const h = b.getWorldPosition(new T.Vector3()), fx = Math.sin(P.face), fz = Math.cos(P.face);
+            cam.hold([h.x + fx * 0.95, h.y + 0.82, h.z + fz * 0.95], [h.x, h.y, h.z], { lens: tall ? 0.7 : 0.55, hand: 0.002 }); }
+          await d.wait(0.5); await glow(d, b, 1, 0.6); await d.wait(1.0); putAway(P, b, 0.4); P.state = 'cine'; P.stop(0.3);
+          // from in front of him, low, the three behind him: his head comes half round to them
+          { const sd = (S.hale.pos.x - P.pos.x) * u[1] - (S.hale.pos.z - P.pos.z) * u[0] > 0 ? 1 : -1, fx = -u[0], fz = -u[1], at = [P.pos.x + fx * 2.3 + fz * 0.7 * sd, P.pos.z + fz * 2.3 - fx * 0.7 * sd];
+            cam.hold([at[0], py + 1.45, at[1]], [P.pos.x - fx * 1.2, py + 1.35, P.pos.z - fz * 1.2], { lens: tall ? 1.05 : 0.6, hand: 0.003 });
+            const y1 = clamp(wrap(P.angleTo(S.hale) - P.face), -1.1, 1.1); await d.wait(0.4); P.lookY = y1; await d.wait(0.5);
+            await passes(d, [[CPL, "Stay back. He's not like the others."]]); P.lookY = 0; await d.wait(0.3); }
+          P.state = 'loco'; for (const a of three()) { a.layer = null; a.vel.set(0, 0, 0); a.setMode('battle'); }
           lineUp(false, true); SFX.amb('wind', 0.45, 2.5); give(); cam.behind(P.angleTo(one) + PI, 0); } }
       G.seenCaravan = 3; G.beat = 'out'; L.goal(null); ui.objective('');
       { const t0 = G.time, hp0 = one.hp; one.hold = true; one.guard = 0;

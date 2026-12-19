@@ -297,7 +297,7 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   log('they break', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='quiet'" })); await play(3.2); await shot('1i3-get-you-up');
   // (19 Dec 2026, the director's order: the quiet, the one on the rocks, "Stay with him", the walk out and the duel; then the walk
   // back, the javelin and the boy taken; the ground, the one who gets up, and the rest across the narrows' mouth.)
-  await play(20, beatOr('far')); await play(0.5); await shot('1j-the-one-on-the-rocks'); await play(20, beatOr('stay')); await play(0.6); await shot('1j1-stay-with-him'); await play(20, beatOr('with')); await play(0.6); await shot('1j2-not-alone');
+  await play(20, beatOr('far')); await play(0.5); await shot('1j-the-one-on-the-rocks'); await play(20, beatOr('stay')); await play(0.6); await shot('1j1-stay-with-him');
   await play(20, { until: "G.player.controlEnabled" }); await play(0.5); await shot('1k-out');
   const duel = "G.beat==='duel'"; log('to the one in white', await walkW([[6.5, 3], [3.5, -4], [-1.2, -12], [-2.2, -17], [-2.6, -20]], duel)); await play(30, { bot: true, god: true, until: duel }); await play(0.9); await shot('1l-the-duel');
   if (await page.evaluate(() => G.allies.some((a) => a.foe && a.foe.kind === 'lone'))) errors.push('a soldier joined the corporal\'s own fight in the narrows');
