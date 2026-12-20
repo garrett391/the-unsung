@@ -98,8 +98,10 @@ function makeBead() {
   return m;
 }
 const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], neck: [0.42], chest: [0.1] }); // the off hand up before him, palm up, and his head bent to it
+const TOHIP = pose({ shL: [-0.1, 0, -0.5], elL: [-1.05], neck: [0.3] }); // the off hand in to the front of his belt, where he keeps the shard, his head bent to it (the caravan's 'hold': he is seen taking it out)
 // He has it out: the bead on his lifted palm (lit by k), and he looks down at it. `putAway` closes the hand and it is gone.
-function takeOut(c, k = 0, t = 0.7) { const b = makeBead().lit(k); b.position.set(0, -0.04, 0.035); b.rotation.set(1.57, 0, 0.3); b.scale.setScalar(2); c.rig.J.haL.add(b); G.beadOut = b; if (c === G.player) { c.state = 'cine'; c.calm = true; } c.play(C(0.1, [0, BHOLD], [1, BHOLD]), t); return b; }
+function inHand(c, k = 0) { const b = makeBead().lit(k); b.position.set(0, -0.04, 0.035); b.rotation.set(1.57, 0, 0.3); b.scale.setScalar(2); c.rig.J.haL.add(b); G.beadOut = b; return b; } // (the shard in his left hand, upright out of the top of the fist; a script that plays its own reach for it puts it there with this)
+function takeOut(c, k = 0, t = 0.7) { const b = inHand(c, k); if (c === G.player) { c.state = 'cine'; c.calm = true; } c.play(C(0.1, [0, BHOLD], [1, BHOLD]), t); return b; }
 function putAway(c, b, t = 0.6) { G.beadOut = null; b.removeFromParent(); c.stop(t); if (c === G.player) c.state = 'loco'; }
 const glow = (d, b, k, dur) => { const k0 = b.k; return d.tween(dur, (u) => b.lit(k0 + (k - k0) * u * u * (3 - 2 * u))); };
 // A close shot of it in his hand, from in front of him, drifting in.
@@ -2966,33 +2968,53 @@ stage('caravan', {
         standing(true); one.guard = 0; { const t = bedT(one.pos.z - WASH.z); P.place(one.pos.x + t[0] * 9.2, one.pos.z + t[1] * 9.2, 0); P.face = P.pface = P.angleTo(one); P.state = 'loco'; P.stop(0.05); }
         lineUp(true); one.litK = 1; Co.setMode('cine'); Co.post = null; Co.guard = 0; Co.rig.wTip.parent.visible = false; Co.place(...wa(...KN), 0); Co.face = Co.angleTo(drover); Co.play(C(0.1, [0, PZ.kneelBy]), 0.01);
         SFX.amb('wind', 0.45, 0.5); L.wash.still(false); cam.behind(P.face + PI, 0); ui.fade(0, 0.6); await d.wait(0.8); give(); cam.behind(P.face + PI, 0);
-      } else { await d.until(() => P.dist(one) < 10.5);
+      } else { await d.until(() => P.dist(one) < 13);
         // ---- 'hold' (owner, 19 Dec 2026, eighth batch: Hale's "Hold." "doesn't make sense". His version.) Close to him, the corporal
         // sees the glass: the pale one's blade lights. His hand goes to the shard, and it is lit too: he has seen this before, and
         // they have not. He turns his head to the three behind him: stay back. (He doesn't say "I've got this".) The line is a draft.
         // (It spends a lit shard before Wren's piece lights at the wagon: the owner's call. The pale one's light goes out when he falls,
         // and is what lights again before he gets up.)
-        await settled(d, 1); take(); G.freezeAI = true; G.beat = 'hold'; P.walk = null; P.vel.set(0, 0, 0); P.face = P.pface = P.angleTo(one); P.lookY = 0;
+        // (Owner, 20 Dec 2026, thirteenth batch: "The shot of the glowing sword and him looking at the shard come out of no where a
+        // little too early though. We should have a full clip of the hero pulling out the shard to look, not just a cut to him already
+        // looking." Director's version.) Play runs into it: at 13 m the camera stops where it is and he walks on, slowing, to a stop
+        // 10.5 m off, and stands: the stop is him seeing it. Then the blade, from where he stands, lighting. Then him from behind and
+        // to his sword side, the lit blade beyond him: his left hand goes to his hip, where the shard is, and comes up with it as his
+        // head bends to it; and on that rise the cut to his fist, the shard coming up into the frame unlit. It lights a beat behind the blade.
+        await settled(d, 1); take(); G.beat = 'hold'; P.lookY = 0; cam.hold(cam.pos.toArray(), cam.look.toArray()); // (the play camera, held where it is)
+        for (const a of three()) { a.post = [a.pos.x, a.pos.z, a.face]; a.postSp = null; a.postR = null; } // (the three stop where they are, about the camera, as he walks on: following, one walked past the lens. Placed behind the cut to the blade)
+        { const l0 = P.dist(one) || 1, R = Math.min(10.5, l0), tx = one.pos.x + ((P.pos.x - one.pos.x) / l0) * R, tz = one.pos.z + ((P.pos.z - one.pos.z) / l0) * R, sp0 = clamp(Math.hypot(P.vel.x, P.vel.z), 1.6, 4.5);
+          const slow = d.every(() => { if (P.walk) P.walk.sp = clamp(Math.hypot(P.pos.x - tx, P.pos.z - tz) * 1.3, 0.9, sp0); }); // (easing down into the stop)
+          // the camera stays with the three and rises slowly as he goes on, its eye on where he stops: the edge of one of them, stopped, is in the corner of the frame as he goes on alone
+          { const c0 = cam.pos.clone(), hx = c0.x - cam.look.x, hz = c0.z - cam.look.z, hl = Math.hypot(hx, hz) || 1; cam.shot([c0.x + (hx / hl) * 0.4, c0.y + 1.1, c0.z + (hz / hl) * 0.4], [tx, L.height(tx, tz) + 1.2, tz], 2.4); }
+          await stroll(d, tx, tz, sp0, 3); slow(); P.walk = null; P.face = P.angleTo(one); }
+        SFX.amb('wind', 0.15, 1.0); await d.wait(1.2); G.freezeAI = true; P.vel.set(0, 0, 0); P.face = P.pface = P.angleTo(one);
         // (Owner, 20 Dec 2026: "things jump around a bit, I think there is a leftover artifact shot". It was: the shot from behind the
         // three, their backs and the corporal and the pale one beyond, was the set-up for Hale's "Hold." and was held 0.8 s and never
-        // come back to once the line was gone. It opens on the blade now. And the three, who stood two metres behind him and a metre
+        // come back to once the line was gone. It was cut (and the beat now opens on him walking into a stop, above). And the three, who stood two metres behind him and a metre
         // to the side, were in the lens when it was given back: they stand wider now, out of the frame behind him, in the front shot's.)
         // The three behind him (put there behind the cut: none of the shots before the front one sees them), three metres back and
         // wide of him, the third a pace further; on a screen held upright, which sees about 35 degrees across, closer in, and the front
         // shot is taken from further off on a longer lens, so that it holds them beside him.
         { const l = P.dist(one) || 1, u = [(P.pos.x - one.pos.x) / l, (P.pos.z - one.pos.z) / l], pts = across(P.pos.x + u[0] * 3.0, P.pos.z + u[1] * 3.0, u, tall ? [1.2, -1.2, 1.7, -1.7, 0.6] : [2.0, -2.0, -3.2, 3.2, 1.3, -1.3]);
           three().forEach((a, i) => { const k = i === 2 ? (tall ? 1.6 : 0.9) : 0; a.rally(); a.setMode('cine'); a.post = null; a.postSp = null; a.guard = 0; a.cineBlock = false; a.place(pts[i][0] + u[0] * k, pts[i][1] + u[1] * k, 0); a.face = a.pface = a.angleTo(one); a.stop(0.05); eyesOn(a, () => one); });
-          const py = L.height(P.pos.x, P.pos.z); SFX.amb('wind', 0.15, 1.2);
+          const py = L.height(P.pos.x, P.pos.z);
           one.root.updateMatrixWorld(true); { const tip = one.rig.wTip.getWorldPosition(new T.Vector3()), hd = one.rig.J.haR.getWorldPosition(new T.Vector3()), m = tip.clone().lerp(hd, 0.5); // the blade, from where the corporal stands, on a long lens: him from the chest down, and the blade low at his side
             if (tall) { m.x = lerp(m.x, one.pos.x, 0.45); m.z = lerp(m.z, one.pos.z, 0.45); } // (upright, aimed between the blade and his middle: on the blade alone he was at the frame's edge, an arm cut off)
             cam.hold([P.pos.x - u[0] * 0.4, py + 1.5, P.pos.z - u[1] * 0.4], [m.x, m.y + (tall ? 0.35 : 0.5), m.z], { lens: tall ? 0.26 : 0.17, hand: 0.002 }); }
-          await d.wait(0.8); await d.tween(1.2, (v) => { one.litK = sm(v); }); await d.wait(0.5);
-          // his hand to the shard, and it is lit
-          // (from in front of him and above, looking down at it in his fist, his helm bent to it: from in front and level, the shield on that arm hid it; from over his shoulder, his helm did)
-          const b = takeOut(P, 0, 0.5); await d.wait(0.55); P.root.updateMatrixWorld(true);
-          { const h = b.getWorldPosition(new T.Vector3()), fx = Math.sin(P.face), fz = Math.cos(P.face);
-            cam.hold([h.x + fx * 0.95, h.y + 0.82, h.z + fz * 0.95], [h.x, h.y, h.z], { lens: tall ? 0.7 : 0.55, hand: 0.002 }); }
-          await d.wait(0.5); await glow(d, b, 1, 0.6); await d.wait(1.0); putAway(P, b, 0.4); P.state = 'cine'; P.stop(0.3);
+          await d.wait(0.5); await d.tween(1.2, (v) => { one.litK = sm(v); }); await d.wait(0.4);
+          // His hand to the shard, all in one shot: from in front of him and above, his helm to his hips (from in front and level the
+          // shield on that arm hid the hand; from over his shoulder his helm did; from behind or from his sword side, his body or the
+          // shield did, and it read as him standing still). His left hand goes down to his hip, comes up with the shard as his head bends
+          // to it, and as it lights the camera comes slowly in to the hand. His sword hangs point-down for it (at rest it stood out at the lens).
+          const fx = Math.sin(P.face), fz = Math.cos(P.face), rx = -fz, rz = fx, sc = P.scale || 1; // (forward, and his right: +x is a figure's left)
+          const h = [P.pos.x + fx * 0.26 - rx * 0.15, py + 1.3 * sc, P.pos.z + fz * 0.26 - rz * 0.15]; // (where the hand comes to rest under BHOLD, fixed against him, as beadShot)
+          { const pb = Object.getPrototypeOf(P).layer; P.layer = (c) => { const o = pb.call(P, c); o[JI.haR * 3] += HANG; return o; }; }
+          { const sw = tall ? 0.15 : 0.45; cam.hold([h[0] + fx * 1.7 + rx * sw, h[1] + 0.7, h[2] + fz * 1.7 + rz * sw], [h[0], h[1] - 0.2, h[2]], { lens: tall ? 0.9 : 0.85, hand: 0.002 }); } // (upright, nearer square on: from further to his right one of the three stood straight up out of his helm. Not much above him: from higher his cape hid the arm going down)
+          P.state = 'cine'; P.play(C(1.6, [0, TOHIP], [0.6, TOHIP], [1.6, BHOLD]), 0.35); await d.wait(0.6);
+          const b = inHand(P, 0); b.scale.setScalar(0.01); d.tween(0.25, (v) => { b.scale.setScalar(0.01 + 1.99 * v); }).catch(() => {}); // (drawn out at the hip: it grows into his fingers as the hand comes away)
+          await d.wait(1.15);
+          { const bk = tall ? 1.15 : 0.95, up = tall ? 0.75 : 0.6, cx = tall ? 0.07 : 0.03; cam.shot([h[0] + fx * bk, h[1] + up, h[2] + fz * bk], [h[0] - fx * 0.1 + rx * cx, h[1] + 0.22, h[2] - fz * 0.1 + rz * cx], 2.4, { lens: tall ? 0.7 : 0.65, ease: 'out' }); } // (in to it, as it lights: aimed above his fist and in toward his middle, his head bent to it in the frame; from higher his helm was a dome)
+          await d.wait(0.3); await glow(d, b, 1, 0.6); await d.wait(1.3); putAway(P, b, 0.4); P.state = 'cine'; P.stop(0.3);
           // from in front of him, low, the three behind him: his head comes half round to them
           { const sd = (S.hale.pos.x - P.pos.x) * u[1] - (S.hale.pos.z - P.pos.z) * u[0] > 0 ? 1 : -1, fx = -u[0], fz = -u[1], f0 = tall ? 4.0 : 2.3, s0 = tall ? 0.35 : 0.7, at = [P.pos.x + fx * f0 + fz * s0 * sd, P.pos.z + fz * f0 - fx * s0 * sd];
             cam.hold([at[0], py + 1.45, at[1]], [P.pos.x - fx * 1.2, py + 1.35, P.pos.z - fz * 1.2], { lens: tall ? 0.8 : 0.68, hand: 0.003 });
@@ -3003,7 +3025,7 @@ stage('caravan', {
           // metres back, they were in the corners of the play frame (on a phone, a helm and a shield). Neither shot sees them move.
           for (const a of three()) { const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, o = dx * u[1] - dz * u[0], bk = dx * u[0] + dz * u[1], w = tall ? 2.4 : 2.7;
             if (bk < 4.2 && Math.abs(o) < w) { const s = (o < 0 ? -1 : 1) * (w - Math.abs(o)), x = a.pos.x + u[1] * s, z = a.pos.z - u[0] * s; if (freeAt(x, z)) a.place(x, z, a.angleTo(one)); } }
-          lineUp(false, true); SFX.amb('wind', 0.45, 2.5); give(); cam.behind(P.angleTo(one) + PI, 0); } }
+          lineUp(false, true); SFX.amb('wind', 0.45, 2.5); delete P.layer; give(); cam.behind(P.angleTo(one) + PI, 0); } }
       G.seenCaravan = 3; G.beat = 'out'; L.goal(null); ui.objective('');
       { const t0 = G.time, hp0 = one.hp; one.hold = true; one.guard = 0;
         await d.until(() => P.dist(one) < 6 || one.hp < hp0 || G.time - t0 > 22);

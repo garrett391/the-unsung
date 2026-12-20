@@ -613,3 +613,44 @@ The owner: "I think the drover shouldn't say they counted us and instead should 
 **Reviews.**
 - `rules-reviewer` (two passes): no rule broken. Its one doubt: the third soldier's extra pace back is not checked for clear ground. In the phone probe the body push moved him 0.4 m on the cut to the blade, where none of the three is in frame, and he stood still from then on; left so.
 - `shot-reviewer` (two passes): the cut reads cleanly, from the walk out to the duel, with no stray shot. Its first pass flagged the phone's blade shot cutting off the pale one's arm, and soldiers in the lens at the hand-back. The blade shot is fixed. The soldiers were partly the probe trap above, and partly real (fixed by moving them wider). On the second pass all were OK. Left, as minor: Wren mostly behind the corporal's shoulder in the desktop front shot, and a thin sword tip at the bottom-left corner of the desktop hand-back.
+
+### 20 Dec 2026 (thirteenth batch): him taking the shard out
+
+The owner: "The shot of the glowing sword and him looking at the shard come out of no where a little too early though. We should have a full clip of the hero pulling out the shard to look, not just a cut to him already looking."
+
+**'hold' in `caravan`** (the `director` pitched it; changed in the building, below). It was: at 10.5 m from the pale one, a cut straight to the blade lighting, then a cut to him already holding the shard up, lit. Now:
+- **Play runs into it.** At 13 m (was 10.5) control is taken, and the camera stops where it is, with the three. They stop too, posted where they stand at `take()`: left following him, one walked past the held lens. He walks on alone, his pace eased down as he nears the point (`stroll`, slowed by a `d.every`), and stops 10.5 m off. The camera rises slowly over the walk, its eye on where he stops. He stands 1.2 s: the stop is him seeing it.
+- **The blade**, held 0.5 s, lights over 1.2 s, held 0.4 (was 0.8, 0.9, 0.5).
+- **The reach** (new): one shot from in front of him, a little above and to his sword side, the squad far behind him. On an upright phone it is nearer square on: from further to his side, Brann stood straight up out of his helm.
+  - His sword hangs point-down for it (`P.layer` adds `HANG`; at rest it stood out at the lens).
+  - His left hand goes in to the front of his belt, his head bending to it (`TOHIP`). It holds there 0.6 s while the shard grows into his fingers (`inHand`, split out of `takeOut`), then comes up to his chest with it (`BHOLD`), unlit.
+  - The camera then comes in to his fist over 2.4 s as the shard lights, aimed above it and in toward his middle, so that his head bent to it is in the frame. On an upright phone it stops further off.
+- The front shot ("Stay back. He's not like the others.") and the hand-back are as in the twelfth batch. The cuts are still four: the blade, the reach, the front shot, play.
+- `test/snatch.mjs` has more stills of 'hold' for the longer beat.
+
+**Tried and dropped, for the reach.**
+- The director's version, from behind him and to his sword side, with a cut to his fist on the rise: his body hid the hand, the stills read as him standing still, and the pale one was behind his shoulder.
+- In profile from his sword side: his sword stood out across the frame, and the shield on his forearm hid the hand (what rose was the shield).
+- From in front and high: his cape and shoulder hid the arm going down to his side (`shot-reviewer`, first pass). Hence the lower camera and the hand to the belt front.
+
+**Also.** `resetWorld` now takes the shard off him (`G.beadOut`) if a stage is ended with it out: a retry or a chapter picked mid-beat (`rules-reviewer`; it was so with `takeOut` before).
+
+**Looked at and left.**
+- In the walk-in, the edge of one of the three (desktop), or his helm and shield (phone), stand in a bottom corner of the frame: they have stopped, and he goes on.
+- On an upright phone, the first play frame after the hand-back has a soldier at its right edge, as in the twelfth batch, and the front shot has the three beside him rather than behind; also as then.
+- The shield edge runs close by his fist in the push-in.
+- The shard is a speck as it comes into his fingers at the belt, against the white of his shield. It reads as the hand comes up toward the lens.
+
+**Checks.**
+- `npm run build`; `FROM=caravan TO=caravan npm test` (no page errors); `test/dev.mjs` (ok).
+- `LVL=2 STOP=duel test/snatch.mjs` on desktop and on an upright phone (ok).
+- The probe from the last batch, stepped frame by frame on both screens, at each change.
+- Stills only. Nothing hand-played; the timing is read from the frame log, not felt.
+
+**Reviews.**
+- `rules-reviewer`: no rule broken; its one point was the shard left on him (fixed, above).
+- `shot-reviewer` (three passes).
+  - First pass: the reach was hidden (fixed).
+  - Second: the hand at the belt read as at his side, and the push-in cut his helm off above the eye slit (both fixed).
+  - Third: both fixed. It flagged the push-in's end: from above, his helm was a dome on desktop, and on an upright phone it was cut at the edge. Both are reframed, and the new stills were looked at by me, not reviewed again.
+  - It also flagged the shard as a speck at the belt (left, above).
