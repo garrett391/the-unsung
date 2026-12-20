@@ -586,3 +586,30 @@ How to use it:
   - The old man's shots and the boy's turn read clean.
   - It flagged the corporal's blade across the old man in "No. Stay with him." (fixed, above), and a soldier's drawn blade passing in front of the old man as he runs in (left: it is a moment in depth).
   - Wren and Brann at the frame's edges in the upright phone's play frames after the hand-back are left as they were.
+
+### 20 Dec 2026 (twelfth batch): the drover's line, and the walk out to the pale one
+
+The owner: "I think the drover shouldn't say they counted us and instead should say something more direct like they tied everyone up", and "look closely at the shots from when the yard hand and posse approaches the first veiled to when they fight, things jump around a bit, I think there is a leftover artifact shot".
+
+**The drover's line** (`caravan`, the close shot of him after "I was. Who did this?") is now "Raiders. They never looked at the salt. They tied everyone up and walked them off." A draft. It was "...They walked down the line and counted us." `docs/story.md` has the new line; "that the drivers were counted" is off its list of things invented to check.
+
+**The walk out to the pale one ('out', 'hold', 'out', 'duel').** How it was looked at: a probe stepped it frame by frame from "No. Stay with him." to the duel, logged the camera and every figure each frame, and shot a still at every cut and every quarter second.
+- **The leftover shot.** When he came within 10.5 m, 'hold' opened on a wide shot from behind the three soldiers' backs, held 0.8 s, then cut to the long lens on the pale one's blade. That shot was the set-up for Hale's "Hold." (eighth batch) and was never come back to once the line went. It is cut: 'hold' opens on the blade, held 0.8 s before it lights (was 0.4).
+- **A soldier in the lens on the hand-back.** The three stood 2.3 m behind him and a metre to the side, which is inside the play camera's frame: on the cut back to play Hale's helm filled the bottom of it. They now stand 3 m back and 2 m either side, the third a pace further (`across`, 'hold'). Behind the cut back to play, the nearer two are moved a pace wider still (2.7 m from him; 2.4 m on an upright phone): neither the front shot nor the play frame sees them move, and the first frame of play has nobody in it.
+- **The front shot** ("Stay back. He's not like the others.") is a little wider on desktop (lens 0.68, was 0.6) so it holds all three. On an upright phone, which sees about 35° across, it is taken from 4 m in front on a longer lens (0.8, was 1.05 from 2.3 m), with the three closer in (1.2 m either side, the third 1.6 m further back). Before, the phone's front shot lost two of them behind him and off the edges.
+- **The blade shot on an upright phone** is aimed between the blade and the pale one's middle: aimed on the blade alone, he was at the frame's edge with an arm cut off.
+- The frame log after the fix has no figure moving more than 0.12 m in a frame outside cuts (the pale one's lunge as the duel opens), and the cuts are the four the beat means: the blade, the shard, the front shot, play.
+
+**Looked at and left.**
+- The corporal's shield arm is still coming down from the shard as the front shot opens: a cut on the action, a third of a second.
+- On an upright phone the two nearer soldiers are at the bottom corners of the first play frame after the hand-back, as in the last batch; they leave it as he walks on.
+
+**Checks.**
+- `npm run build`; `FROM=caravan TO=caravan npm test` (no page errors); `test/dev.mjs` (ok).
+- `LVL=2 STOP=duel test/snatch.mjs` on desktop and on an upright phone (ok), and the probe on both.
+- A trap in the probe: a still drawn with `G.step(0, false)` does not run `animate`, so a figure moved on that frame is drawn where it stood the frame before. Two hand-back stills showed the soldiers at their old places this way. Draw a probe's still with a real step (`G.step(1 / 60, false)`), as `snatch.mjs` does.
+- Stills only; nothing hand-played; the drover's new line is unheard and unseen in a still.
+
+**Reviews.**
+- `rules-reviewer` (two passes): no rule broken. Its one doubt: the third soldier's extra pace back is not checked for clear ground. In the phone probe the body push moved him 0.4 m on the cut to the blade, where none of the three is in frame, and he stood still from then on; left so.
+- `shot-reviewer` (two passes): the cut reads cleanly, from the walk out to the duel, with no stray shot. Its first pass flagged the phone's blade shot cutting off the pale one's arm, and soldiers in the lens at the hand-back. The blade shot is fixed. The soldiers were partly the probe trap above, and partly real (fixed by moving them wider). On the second pass all were OK. Left, as minor: Wren mostly behind the corporal's shoulder in the desktop front shot, and a thin sword tip at the bottom-left corner of the desktop hand-back.
