@@ -520,7 +520,9 @@ How to use it:
 - **'hold'** (the beat keeps its name): from behind the three, the pale one beyond him; his blade lights; the corporal's hand goes to the shard, lit, seen from in front and above in his fist (level from in front his shield hid it, over his shoulder his helm did: seven angles were rendered to choose); then from in front of him, the three behind him, his head half round to them: "Stay back. He's not like the others." (draft). Hale's arms and "Hold." are gone.
 - **Note:** the director turned down the shard here because it spends a lit glass before Wren's piece lights at the wagon; this is the owner's call, and the bible's rule holds (lit glass, someone watching; nobody names it).
 
-**Checks.** `npm run build`; stills on desktop and an upright phone (`LVL=2 STOP=duel test/snatch.mjs`); `FROM=caravan TO=caravan npm test` no page errors, through to the tents; `test/dev.mjs` ok. Nothing hand-played; sound unheard.- `rules-reviewer`: no rule broken; one risk taken up (the three's runs in were waited on for 1.5 s only, and one still running could be driving a soldier after he went to 'battle': now each is awaited, bounded by its own timeout).
+**Checks.** `npm run build`; stills on desktop and an upright phone (`LVL=2 STOP=duel test/snatch.mjs`); `FROM=caravan TO=caravan npm test` no page errors, through to the tents; `test/dev.mjs` ok. Nothing hand-played; sound unheard.
+
+- `rules-reviewer`: no rule broken; one risk taken up (the three's runs in were waited on for 1.5 s only, and one still running could be driving a soldier after he went to 'battle': now each is awaited, bounded by its own timeout).
 - `shot-reviewer`: the shard is small in his fist but reads lit; his head turn to the three was slight (now turned the full way); in the last frames the third soldier is mostly behind him (left); its 'stay' HUD flags were play stills the test took after the hand-back.
 
 ### 19 Dec 2026 (ninth batch): a raider walking in place; the cup gone
@@ -538,3 +540,49 @@ How to use it:
 ### 19 Dec 2026 (tenth batch): the drover's cup line
 
 **The owner:** "remove the drover's cup line too". The drover's last line, cut off by the javelin, is now "In the spring he was dying. Now he—" (draft); the wait under it is 3.0 s (was 4.3), so the javelin comes about a second sooner. Checked: `npm run build`, `FROM=caravan TO=caravan npm test`.
+
+### 20 Dec 2026 (eleventh batch): an audit of the caravan for facing, stance and gait
+
+**The owner:** "Now up to that scene in the lost caravan look for any instances of people facing the wrong way or positioned in a weird stance or walking strangely." (That scene: the javelin.)
+
+**How it was looked for.**
+- A probe stepped the stage frame by frame from the cards to the javelin and flagged anyone on screen who:
+  - jumped more than 0.5 m in a frame without a cut;
+  - walked in place (legs going, not moving);
+  - slid (moving, legs still);
+  - moved backward or sideways to the way they faced;
+  - snapped round more than 0.35 rad in a frame.
+- A sweep took a still every 1.5 s over the same stretch, 145 of them, read as contact sheets.
+
+**Found and fixed** (`caravan`, `src/story/mission.js`):
+- **The hand-back after "No. Stay with him."** (beat 'stay'), the seventh batch's marks.
+  - Worked out from each soldier's place in the file, the marks put Brann's on Hale's. Brann walked into Hale, shoved him back (Hale slid 1.4 s), and walked in place against him for about 2 s.
+  - Wren's mark was in front of where the boy kneels, so the boy shoved her coming back.
+  - The marks are fixed points now, clear of each other, of the casks, and of the boy's way to the old man and back. Brann comes up from in front to the corporal's right shoulder, Hale from the wheel goes behind Brann, and Wren goes to his left; nobody's way crosses another's. The probe finds a clean walk, stop and turn for each, and they stand on their marks after control is given back.
+- **Swords at the old man.**
+  - In the close shot of him ("Raiders. They never looked at the salt...") a blade lay across his chest. It was the boy's: with his guard down his sword points forward and down, and from where he stands that is at the old man. It also pointed at the old man's beard in the frame the raiders' closing is held in.
+  - The boy's sword now hangs point-down by his leg (a turn of the wrist in his layers, `HANG`). It comes up with his guard as he turns to the south end ('calls').
+  - The three soldiers stood over the old man in their fighting crouch. Now their guard is down and their swords are put up for the scene (`lvl < 2`), drawn again, guard up, at the cut where they walk out to the raiders (`form()`).
+  - In "No. Stay with him." the corporal's own blade, down at rest, lay across the old man beyond him (on a phone it read as pointed at him). His sword hangs point-down for that beat too, through a layer cleared at the cut that gives it back. This is a cutscene layer only: his clips and play pose are as they were.
+  - Brann's sword, put up while he got his breath, came back into his hand in view as he straightened to come over. It is now drawn at the cut that hands back control.
+- **`Player.reset` clears a stage's layer on the hero.** His panting at 'spent', or this sword layer, would have outlived a chapter left in the middle of the beat.
+
+**Looked at and left.**
+- The bend fight. The probe's flags there are fighting: men backing off while facing the hero, knockbacks, the bot's instant kills.
+- The boy sliding about 2 s at a time in the first run's fight. That came from the bot walking the hero straight through the crowd at the far pale one (a body push). Two probes of the fight played without that found no slides, so nothing was changed.
+- The pale one's 'sideways' flags in 'out' are his circling. Brann bent double at 'spent' is his panting.
+
+**Checks.**
+- `npm run build`.
+- The probe and the sweep.
+- Stills of the drover, the walk-out and the turn at 'calls' (a probe on a first play).
+- `LVL=0 STOP=duel test/snatch.mjs` on desktop and `LVL=2 STOP=duel` on an upright phone.
+- `FROM=caravan TO=caravan npm test`; `test/dev.mjs`.
+- Nothing hand-played.
+
+**Reviews.**
+- `rules-reviewer` (three passes): no rule broken. Its one doubt was whether Hale's new mark is close enough to the second wagon to be pushed off it. Measured after the hand-back, the three stand still within 0.3 m of their marks (where `runTo` stops).
+- `shot-reviewer`:
+  - The old man's shots and the boy's turn read clean.
+  - It flagged the corporal's blade across the old man in "No. Stay with him." (fixed, above), and a soldier's drawn blade passing in front of the old man as he runs in (left: it is a moment in depth).
+  - Wren and Brann at the frame's edges in the upright phone's play frames after the hand-back are left as they were.

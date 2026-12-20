@@ -2636,7 +2636,11 @@ stage('caravan', {
     const H = [SIT[0] + bx * 1.9, SIT[1] + bz * 1.9], over = () => wa3(H[0] + bx * 0.9 - bz * 1.45, 2.0, H[1] + bz * 0.9 + bx * 1.45), p = [-bz, bx], tall = innerWidth < innerHeight; // (p: along the wagon's side, toward its front: the side every shot of him is from)
     drover.unbound = true; drover.place(...wa(...SIT), sitF); drover.play(C(0.1, [0, PZ.sitUp]), 0.01); drover.voice = 'Drover';
     P.place(...wa(...H), 0); P.face = P.angleTo(drover); P.state = 'loco'; P.stop(0.1);
-    for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [S.corin, SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25]]) { a.rally(); a.post = null; a.postSp = null; a.place(...wa(x, z), 0); a.face = a.pface = a.angleTo(drover); a.setMode('cine'); a.stop(0.1); } S.corin.guard = 0; /* (his sword down from here on, set behind this cut: owner, 19 Dec 2026, it dropped in view as the raiders were heard, and he "jerkily changes body positions") */
+    for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [S.corin, SIT[0] + bx * 0.35 - p[0] * 1.25, SIT[1] + bz * 0.35 - p[1] * 1.25]]) { a.rally(); a.post = null; a.postSp = null; a.place(...wa(x, z), 0); a.face = a.pface = a.angleTo(drover); a.setMode('cine'); a.stop(0.1); a.guard = 0; if (lvl < 2 && a !== S.corin) a.rig.wTip.parent.visible = false; } /* (swords down by the old man, and the three's put up: owner, 20 Dec 2026, an audit of stances. Hale's, in his fighting crouch behind him, lay across the old man's chest in the close shot of him, and lowered it still did. They are drawn again at the cut where they walk out to the raiders, below, with their guard up.) (The boy's: his sword down from here on, set behind this cut: owner, 19 Dec 2026, it dropped in view as the raiders were heard, and he "jerkily changes body positions") */
+    // The boy's sword, down by the old man, hangs point to the ground from his hand: at rest (guard 0) it lay forward across the old
+    // man's chest in the close shot of him, and at his beard as the raiders closed (owner, 20 Dec 2026, an audit of stances). It
+    // comes up as his guard does, when he turns to the south end ('calls').
+    const HANG = 1.3, hang = function (c) { const o = this._hw || (this._hw = new Float32Array(c.length)); o.set(c); o[JI.haR * 3] += HANG; return o; }; if (lvl < 2) S.corin.layer = hang;
     // Where the boy kneels to him after the fight: at his left shoulder, by the wagon, on the far side of him from the shot along the
     // wagon's side, and a little off the javelin's line (it goes by in front of his face). That shot: the old man near, the boy beyond him
     // (in depth: an upright phone has them both). It is the frame the drover's last lines and the javelin are held in.
@@ -2728,12 +2732,12 @@ stage('caravan', {
       for (const [a, x, z] of [[S.hale, 7.9, 16.6], [S.brann, 8.6, 12.2], [S.wren, 10.0, 18.6], [Co, ...cAt]]) { a.post = null; a.vel.set(0, 0, 0); if (first) continue; /* (owner, 19 Dec 2026, sixth batch: "a slight jerk of his body before he smoothly turns to look". On a first play they are already here, in the frame this opens on, and putting them here again snapped the boy's arms in view: it is done behind the fade, above) */ a.place(...wa(x, z), 0); a.face = a.pface = a.angleTo(drover); a.setMode('cine'); a.stop(0.05); } Co.guard = 0; // (his sword down by the old man: up, it was at his face)
       // 1. the frame the scene before ends in: the old man's head comes round to the north, and the boy looks where he looks
       const heed = (to, dur) => { const y0 = drover.lookY, y1 = to ? clamp(wrap(Math.atan2(WASH.x + to[0] - drover.pos.x, WASH.z + to[1] - drover.pos.z) - drover.face), -0.9, 0.9) : 0; return d.tween(dur, (u) => { drover.lookY = lerp(y0, y1, es(u)); }); };
-      let hy = 0; Co.layer = function (c) { const o = this._hw || (this._hw = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; return o; };
+      let hy = 0; Co.layer = function (c) { const o = this._hw || (this._hw = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; o[JI.haR * 3] += HANG; return o; };
       witness(); drover.live = { k: 0.8, seed: 2 }; if (!first) ui.fade(0, 0.7); stopMusic(11); SFX.amb('wind', 0.32, 6); await d.wait(first ? 0.4 : 1.1); // (owner, 19 Dec 2026: the music went "right away", and it jarred. It goes down under the two shots of them coming in, eleven seconds, and the wind comes up as slowly)
       await heed(NORTH[0], 0.6); { const y1 = clamp(wrap(Math.atan2(WASH.x + NORTH[0][0] - Co.pos.x, WASH.z + NORTH[0][1] - Co.pos.z) - Co.face), -1.1, 1.1); await d.tween(0.5, (u) => { hy = y1 * es(u); }); } await d.wait(0.7);
       // 2. north, from behind the line on a long lens: the three walk out to their marks across the bed, and beyond them the eight come down it
-      Co.layer = null; north[0].hails = 1.3; setOut(north, 1.2);
-      const form = (a, from, to, f) => { a.place(...wa(...from), f); a.stop(0.05); return runTo(d, a, ...wa(...to), 2.0, 5).then(() => { a.vel.set(0, 0, 0); return turnTo(d, a, f, 0.3); }).catch(() => {}); };
+      Co.layer = hang; north[0].hails = 1.3; setOut(north, 1.2);
+      const form = (a, from, to, f) => { a.place(...wa(...from), f); a.stop(0.05); a.guard = 1; a.rig.wTip.parent.visible = true; return runTo(d, a, ...wa(...to), 2.0, 5).then(() => { a.vel.set(0, 0, 0); return turnTo(d, a, f, 0.3); }).catch(() => {}); };
       P.place(...wa(4.6, 16.6), fN); P.stop(0.05); stroll(d, ...wa(...MARK.p), 1.7, 6).then(() => turnTo(d, P, fN, 0.3)).catch(() => {});
       form(S.hale, [6.6, 17.2], MARK.hale, fN); form(S.wren, [2.6, 17.6], MARK.wren, fN); form(S.brann, [4.9, 8.4], MARK.brann, 0.5);
       cam.hold(wa3(3.6, 2.3, 11.5), wa3(2.4, 1.2, 30), { lens: tall ? 0.55 : 0.45, hand: 0.003 }); await d.wait(3.6); // (owner, 19 Dec 2026, sixth batch: the walk-up "takes a little too long": 4.5 s here, and the two waits under the rising shot were 1.6 and 3.0) (longer on a wide screen: the eight were a thin strip beyond them)
@@ -2747,7 +2751,7 @@ stage('caravan', {
       // front man says what the rope is for now, and the noose is cut to on his word)
       G.beat = 'calls'; witness(); heed(SAT, 0.5).catch(() => {}); await d.wait(0.8);
       { const f0 = Co.face, df = wrap(Math.atan2(WASH.x + SAT[0] - Co.pos.x, WASH.z + SAT[1] - Co.pos.z) - f0), y1 = clamp(df, -1, 1); let hy = 0; // (owner, 19 Dec 2026: he snapped round into his guard in half a second. His head goes first; then he steps round after it, and the sword and the buckler come up as he turns)
-        Co.layer = function (c) { const o = this._hw || (this._hw = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; o[JI.chest * 3 + 1] += hy * 0.25; return o; };
+        Co.layer = function (c) { const o = this._hw || (this._hw = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; o[JI.chest * 3 + 1] += hy * 0.25; o[JI.haR * 3] += HANG * (1 - this.guard); return o; };
         await d.tween(0.45, (u) => { hy = y1 * es(u); }); await d.wait(0.3); Co.stepRound = true; Co.blockRate = 3.5;
         await d.tween(1.1, (u) => { const k = es(u); Co.face = wrap(f0 + df * k); hy = y1 * (1 - k); Co.guard = es(clamp((u - 0.25) / 0.75, 0, 1)); if (u > 0.5) Co.cineBlock = true; });
         Co.stepRound = false; Co.layer = null; Co.guard = 1; await d.wait(0.9); Co.blockRate = 0; }
@@ -2926,26 +2930,27 @@ stage('caravan', {
       // ---- 'stay': the corporal, low from in front, the boy beyond him. He has started off, and the three get up and come with him
       // (owner, 19 Dec 2026, eighth batch: "him and the posse start walking to the single veiled"; Hale's "Not alone, you don't." and
       // its scene are cut). The boy gets up to follow; he stops, his head half round. "No. Stay with him." The boy goes back down by the old man.
-      G.beat = 'stay'; arm = 0; hy = hp = 0; Co.layer = null; delete P.layer; P.lookP = 0; P.place(...wa(9.0, 17.4), PI); P.stop(0.05); P.walk = { x: WASH.x + Q1[0], z: WASH.z + Q1[1], sp: 1.7 };
+      G.beat = 'stay'; arm = 0; hy = hp = 0; Co.layer = null; { const pb = Object.getPrototypeOf(P).layer; P.layer = (c) => { const o = pb.call(P, c); o[JI.haR * 3] += HANG; return o; }; } P.lookP = 0; // (his sword point-down, as the boy's by the old man, until it is given back: down at rest it lay across the old man beyond him in the frame of "No. Stay with him.", owner, 20 Dec 2026, an audit of stances)
+      P.place(...wa(9.0, 17.4), PI); P.stop(0.05); P.walk = { x: WASH.x + Q1[0], z: WASH.z + Q1[1], sp: 1.7 };
       Co.face = Co.angleTo(drover);
       { const c = wa(8.2, 10.4), gy = L.height(...wa(...Q1)); cam.hold([c[0], L.height(...c) + 0.95, c[1]], [WASH.x + Q1[0] + 0.25, gy + 1.3, WASH.z + Q1[1]], { lens: tall ? 0.85 : 0.7, hand: 0.003 }); }
-      // Where each comes to by him: toward his own place in the file (`slotAt`) and nearer in, on clear ground (their places at his back
-      // are in the wagons and the casks: owner, 19 Dec 2026, seventh batch, they wavered after them when it was given back).
-      const [qx, qz] = wa(...Q1), qf = Math.atan2(one.pos.x - qx, one.pos.z - qz), rel = (a) => { const [sx, sz] = a.slotAt(qf); return [sx - P.pos.x, sz - P.pos.z]; };
-      const HS = (() => { const [ox, oz] = rel(S.hale), k = 1.9 / (Math.hypot(ox, oz) || 1); return [k, k * 0.75].map((m) => [qx + ox * m, qz + oz * m]).find(([x, z]) => freeAt(x, z, 0.9)) || [qx + 1.0, qz + 0.35]; })();
-      const spot = (a, ks, alt) => { const [ox, oz] = rel(a); return [...ks.map((k) => [ox * k, oz * k]), ...alt].map(([x, z]) => [qx + x, qz + z]).find(([x, z]) => freeAt(x, z, 0.9) && Math.hypot(x - HS[0], z - HS[1]) > 1.1) || [qx + alt[0][0], qz + alt[0][1]]; };
-      const marks = [[S.hale, HS, 1.5, 0.5], [S.brann, spot(S.brann, [0.7, 0.5, 0.9], [[2.1, 1.0], [2.0, -0.2]]), 1.5, 0.9], [S.wren, spot(S.wren, [0.45, 0.3, 0.6], [[-1.2, 0.5], [-1.3, -0.3]]), 1.7, 0.3]];
-      const ran = marks.map(([a, [x, z], sp, t]) => d.wait(t).then(() => { a.layer = null; a.stop(0.3); a.rig.wTip.parent.visible = true; return runTo(d, a, x, z, sp, 5); }).then(() => { a.vel.set(0, 0, 0); a.unbound = false; return turnTo(d, a, qf, 0.3); }).catch(() => {}));
+      // Where each comes to by him: beside him, clear of each other, of the casks, and of the boy's way to him and back (owner, 20 Dec
+      // 2026, a look for anyone walking strangely: marks worked out from their places in the file put Brann's on Hale's,
+      // so he walked into him, shoved him back and walked in place against him; and Wren's in front of where the boy kneels, so the
+      // boy shoved her coming back). Brann, coming up from in front, at his right shoulder; Hale, from the wheel, behind Brann; Wren on his left. Nobody's way crosses another's.
+      const [qx, qz] = wa(...Q1), qf = Math.atan2(one.pos.x - qx, one.pos.z - qz);
+      const marks = [[S.hale, wa(11.2, 14.6), 1.5, 0.5], [S.brann, wa(10.5, 13.1), 1.5, 0.9], [S.wren, wa(7.5, 13.4), 1.7, 0.3]];
+      const ran = marks.map(([a, [x, z], sp, t]) => d.wait(t).then(() => { a.layer = null; a.stop(0.3); return runTo(d, a, x, z, sp, 5); }).then(() => { a.vel.set(0, 0, 0); a.unbound = false; return turnTo(d, a, qf, 0.3); }).catch(() => {}));
       await d.wait(0.9); Co.stop(0.4); { const kx = WASH.x + KN[0], kz = WASH.z + KN[1], vx = qx - kx, vz = qz - kz, l = Math.hypot(vx, vz) || 1; runTo(d, Co, kx + (vx / l) * 0.9, kz + (vz / l) * 0.9, 1.6, 2).then(() => { Co.vel.set(0, 0, 0); }, () => {}); }
       { const t1 = G.time; await d.until(() => !P.walk || Math.hypot(P.pos.x - qx, P.pos.z - qz) < 0.3 || G.time - t1 > 3); } P.walk = null; P.stop(0.15); await d.wait(0.25);
       P.lookY = clamp(wrap(P.angleTo(Co) - P.face), -1.1, 1.1) * 0.85; await d.wait(0.4); ui.say(CPL, 'No. Stay with him.', 2.2); await d.wait(1.1);
       await runTo(d, Co, ...wa(...KN), 1.2, 3); Co.vel.set(0, 0, 0); await turnTo(d, Co, Co.angleTo(drover), 0.3); Co.play(C(0.7, [0.7, PZ.kneelBy]), 0.4); await d.wait(0.5); P.lookY = 0;
       await Promise.all(ran); ui.hideDialogue(); // (each run is bounded by its own timeout: none is still driving him when he goes to 'battle')
-      for (const a of three()) { a.vel.set(0, 0, 0); a.layer = null; a.unbound = false; a.stepRound = false; a.setMode('battle'); }
+      for (const a of three()) { a.vel.set(0, 0, 0); a.layer = null; a.unbound = false; a.stepRound = false; a.setMode('battle'); a.rig.wTip.parent.visible = true; } // (Brann's sword, put up as he got his breath, back in his hand at the cut that gives it back: drawn as he straightened, it came into his hand in view)
       // They stand where they are until he has gone a couple of steps; then they come after him as ever.
       const q0 = [P.pos.x, P.pos.z]; for (const a of three()) { a.post = [a.pos.x, a.pos.z, a.face]; a.post.wait = true; a.postSp = null; a.hd = P.angleTo(one); a.tailing = false; }
       const go = d.every(() => { if (Math.hypot(P.pos.x - q0[0], P.pos.z - q0[1]) < 2.4 && G.beat === 'out') return; for (const a of three()) if (a.post && a.post.wait) a.post = null; go(); });
-      SFX.amb('wind', 0.45, 2.5); give(); cam.behind(P.angleTo(one) + PI, 0); G.beat = 'out'; L.goal(one.pos.x, one.pos.z); // (no objective: the pointer finds him, after its twenty seconds, for whoever has not)
+      SFX.amb('wind', 0.45, 2.5); delete P.layer; give(); cam.behind(P.angleTo(one) + PI, 0); G.beat = 'out'; L.goal(one.pos.x, one.pos.z); // (no objective: the pointer finds him, after its twenty seconds, for whoever has not)
     }
 
     if (lvl < 4) {
