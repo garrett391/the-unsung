@@ -65,6 +65,7 @@ await at('walkback', [0.5, 2.0, 4.0, 6.2, 8.5], 10); await at('throw', [0.3, 0.2
 await at('kneels', [0.8, 2.0, 2.9], 20); await at('whirl', [0.3, 1.0, 1.7], 20); await at('roped', [0.1, 0.3, 0.5, 0.8, 1.2, 1.5], 10);
 need('his buckler is not on the sand', await page.evaluate(() => !G.allies.find((a) => a.type.name === 'CORIN').rig.J.shield.visible));
 await at('dragged', [0.4, 1.3, 2.2, 2.6], 10); await at('rumble', [0.3, 0.9, 1.6, 2.6, 3.4], 10); await at('hand', [0.8, 1.5], 10); await at('rise', [0.15, 0.4, 0.9, 1.6], 10);
+need('the old man is not still by the time they fight', await page.evaluate(() => { const o = G.extras.find((e) => e.voice === 'Drover'); return !!o && !o.pant && !o.lookY && !o.lookP; })); // (speared, he breathes a while: he is still before the rumble)
 await at('wall', [0.6, 1.4, 2.2, 2.7, 3.1, 3.6, 4.4], 10);
 need('play never came back', await play(10, { until: 'G.player.controlEnabled' })); await play(0.3); await shot('fight'); await play(2.5); await shot('fight');
 const wall = await page.evaluate(() => { const P = G.player, v = G.enemies.filter((e) => e.kind === 'veiled' && !e.dead); return { n: v.length, north: v.filter((e) => e.rim && e.rim.to[1] > -120 - 10.4 + 1.5).length, air: v.filter((e) => e.vault).length, obj: document.getElementById('obj').textContent }; });

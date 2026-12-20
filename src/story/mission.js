@@ -103,6 +103,7 @@ const TOHIP = pose({ shL: [-0.1, 0, -0.5], elL: [-1.05], neck: [0.3] }); // the 
 function inHand(c, k = 0) { const b = makeBead().lit(k); b.position.set(0, -0.04, 0.035); b.rotation.set(1.57, 0, 0.3); b.scale.setScalar(2); c.rig.J.haL.add(b); G.beadOut = b; return b; } // (the shard in his left hand, upright out of the top of the fist; a script that plays its own reach for it puts it there with this)
 function takeOut(c, k = 0, t = 0.7) { const b = inHand(c, k); if (c === G.player) { c.state = 'cine'; c.calm = true; } c.play(C(0.1, [0, BHOLD], [1, BHOLD]), t); return b; }
 function putAway(c, b, t = 0.6) { G.beadOut = null; b.removeFromParent(); c.stop(t); if (c === G.player) c.state = 'loco'; }
+const kindle = (u) => 0.1 * Math.min(1, u * 6) + 0.9 * u ** 2.2; // a blade's light coming up (litK, 0 to 1): quickly through the first tenth, which doesn't show on pale glass, then slowly, where the eye sees every step, swelling at the end (owner, 20 Dec 2026: the pale one's went on "like a light switch": the bloom takes it to white by a fifth of the way)
 const glow = (d, b, k, dur) => { const k0 = b.k; return d.tween(dur, (u) => b.lit(k0 + (k - k0) * u * u * (3 - 2 * u))); };
 // A close shot of it in his hand, from in front of him, drifting in.
 function beadShot(c, dur = 6) {
@@ -2650,6 +2651,7 @@ stage('caravan', {
     const witness = () => { const gy = L.height(...wa(...SIT)), a = wa(SIT[0] + bx * 0.8 + p[0] * 1.9, SIT[1] + bz * 0.8 + p[1] * 1.9), t = wa(SIT[0] - p[0] * 0.5 + bx * 0.22, SIT[1] - p[1] * 0.5 + bz * 0.22); cam.hold([a[0], gy + 0.98, a[1]], [t[0], gy + 0.86, t[1]], { lens: 0.85 }); };
     const KNEEL = pose({ spine: [0.16], neck: [0.1], shR: [-0.7, 0, 0.12], elR: [-0.55], haR: [0.2] }, PZ.kneelBy); // on his knees by him, a hand going to his arm to get him up
     const HAND = pose({ shL: [-0.62, 0, -0.78], elL: [-0.6], haL: [0.2] }, PZ.sitUp); // and the old man's hand on the boy's arm
+    const HURT = pose({ neck: [0.5, 0.1, 0.1], spine: [0.24], chest: [0.1] }, PZ.sitUp); // speared, and not dead yet: bent over it, his head down at the shaft, his hand to the wound (PZ.sit's)
     // ---- the javelin (owner, 16 Dec 2026: it flew into the wagon over his head, "cool but has no meaning really": if they want
     // people, why throw? "Lets say it kills the drover." Director's version. Owner, 17 Dec 2026: it came before the raiders, and nothing
     // followed from it; now it comes after the fight, when it is over and he has been kept alive.) They came for people, and this one
@@ -3001,7 +3003,7 @@ stage('caravan', {
           one.root.updateMatrixWorld(true); { const tip = one.rig.wTip.getWorldPosition(new T.Vector3()), hd = one.rig.J.haR.getWorldPosition(new T.Vector3()), m = tip.clone().lerp(hd, 0.5); // the blade, from where the corporal stands, on a long lens: him from the chest down, and the blade low at his side
             if (tall) { m.x = lerp(m.x, one.pos.x, 0.45); m.z = lerp(m.z, one.pos.z, 0.45); } // (upright, aimed between the blade and his middle: on the blade alone he was at the frame's edge, an arm cut off)
             cam.hold([P.pos.x - u[0] * 0.4, py + 1.5, P.pos.z - u[1] * 0.4], [m.x, m.y + (tall ? 0.35 : 0.5), m.z], { lens: tall ? 0.26 : 0.17, hand: 0.002 }); }
-          await d.wait(0.5); await d.tween(1.2, (v) => { one.litK = sm(v); }); await d.wait(0.4);
+          await d.wait(0.4); await d.tween(2.4, (v) => { one.litK = kindle(v); }); await d.wait(0.3);
           // His hand to the shard, all in one shot: from in front of him and above, his helm to his hips (from in front and level the
           // shield on that arm hid the hand; from over his shoulder his helm did; from behind or from his sword side, his body or the
           // shield did, and it read as him standing still). His left hand goes down to his hip, comes up with the shard as his head bends
@@ -3128,7 +3130,12 @@ stage('caravan', {
           FX.stains.add(drover.pos.x + out.x * 0.35, drover.pos.z + out.z * 0.35, 0.62, 600, 6); FX.stains.add(drover.pos.x + out.x * 0.75 + out.z * 0.2, drover.pos.z + out.z * 0.75 - out.x * 0.2, 0.34, 600, 4.5);
           let t = 0, n = 0; const wound = new T.Vector3(), spurt = d.every((dt) => { t += dt; if (t < 0.24 + n * 0.32) return; if (++n > 7) { spurt(); return; }
             drover.rig.J.chest.getWorldPosition(wound); const k = 1 - n * 0.11; FX.blood.emit(wound, Math.round(16 * k), 1.2, 0x5e0a0e, 0.9, { vx: out.x * 1.8 * k, vz: out.z * 1.8 * k, up: 1.4 * k, spread: 0.03 }); FX.gouts.emit(wound, 3, 0.7, 0x5e0a0e, 0.9, { vx: out.x * 1.3 * k, vz: out.z * 1.3 * k, up: 1.1 * k, spread: 0.02 }); }); }
-        drover.play(C(1.5, [0.07, pose({ spine: [-0.22], chest: [-0.14], neck: [-0.42], shL: [-0.5, 0, 0.5], shR: [-0.5, 0, -0.5] }, PZ.sitUp), 'o'], [0.3, pose({ spine: [-0.1], neck: [-0.15] }, PZ.sitUp)], [1.5, PZ.sitDead, 'i']), 0.04); }
+        drover.play(C(1.5, [0.07, pose({ spine: [-0.22], chest: [-0.14], neck: [-0.42], shL: [-0.5, 0, 0.5], shR: [-0.5, 0, -0.5] }, PZ.sitUp), 'o'], [0.3, pose({ spine: [-0.1], neck: [-0.15] }, PZ.sitUp)], [1.5, HURT]), 0.04);
+        // (owner, 20 Dec 2026: "ideally the driver doesn't just die right away when he's speared... have him looking down and make him pant
+        // or subtle movements in the moments after but by the time we're fighting the veiled he can go still". He slumped dead in a second
+        // and a half. Now he is bent over the shaft, breathing hard; his head comes up a little to the boy when the boy kneels by him; and
+        // as the boy is dragged off he sags, and is still: before the rumble.)
+        d.wait(0.3).then(() => d.tween(0.8, (u) => { drover.pant = 0.85 * sm(u); })).catch(() => {}); }
       { let k = 0; Co.layer = function (c) { const o = this._flinch || (this._flinch = new Float32Array(c.length)); o.set(c); o[JI.spine * 3] -= 0.16 * k; o[JI.neck * 3] -= 0.12 * k; o[JI.shL * 3] -= 0.5 * k; return o; };
         await d.tween(0.16, (u) => { k = u; }); await d.tween(0.9, (u) => { k = 1 - 0.6 * sm(u); }); await d.wait(1.84); Co.layer = null; } // held: the boy starts back, and nobody else moves
       // Who threw it: up on the lip of the bank, in red, his arm still out after it. He looks at what he did, and steps back out of sight.
@@ -3148,6 +3155,7 @@ stage('caravan', {
         e.whirl = whirlOf(e); e.whirl.visible = true; e.hank.visible = false; e.play(C(0.1, [0, PZ.hw]), 0.01); e.setVisible(false); return e; });
       const whirl = d.every((dt) => { for (const e of tk) if (e.whirl.visible) e.whirl.spin(dt, 24); });
       Co.place(...wa(...KN), 0); Co.face = Co.angleTo(drover); Co.play(C(0.1, [0, KNEEL]), 0.01);
+      { const y1 = clamp(wrap(drover.angleTo(Co) - drover.face), -0.9, 0.9) * 0.5; d.tween(1.4, (u) => { const k = sm(u); drover.lookY = y1 * k; drover.lookP = -0.22 * k; drover.pant = 0.85 - 0.25 * k; }).catch(() => {}); } // (the old man's head comes up a little, to him; his breath is going)
       let hy = 0, hp = 0.25, lean = 0; Co.layer = function (c) { const o = this._hl || (this._hl = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; o[JI.neck * 3] += hp; o[JI.spine * 3] += lean; return o; };
       const mid = () => [(tk[0].pos.x + tk[1].pos.x) / 2, (tk[0].pos.z + tk[1].pos.z) / 2], whir = () => { let n = 0; return d.every(() => { if (G.time > n) { n = G.time + 0.21; SFX.swing(0.42); } }); };
       // 1. from the old man's other side and in front of him: the boy's face, the dead man low in the near frame. Held. A whirring comes
@@ -3214,6 +3222,8 @@ stage('caravan', {
         for (const a of three()) a.face = a.pface = a.angleTo(Co);
         let c = null; for (const s of [1, -1]) { const x = P.pos.x - fx * bk + fz * sd * s, z = P.pos.z - fz * bk - fx * sd * s; if (!c && !rockIn(x, z, [Co.pos.x, Co.pos.z]) && three().every((a) => Math.hypot(a.pos.x - x, a.pos.z - z) > 0.9)) c = [x, z]; } c ||= [P.pos.x - fx * bk + fz * sd, P.pos.z - fz * bk - fx * sd];
         const [hx, hz] = mid(), ln = tall ? 0.35 : 0.28; cam.hold([c[0], gy + 2.1, c[1]], [Co.pos.x, L.height(Co.pos.x, Co.pos.z) + 0.9, Co.pos.z], { lens: ln, hand: 0.005 }); cam.shot([c[0], gy + 2.1, c[1]], [lerp(Co.pos.x, hx, 0.6), L.height(hx, hz) + 1.0, lerp(Co.pos.z, hz, 0.6)], 2.6, { lens: ln, hand: 0.005 }); }
+      { const y0 = drover.lookY, p0 = drover.lookP, a0 = drover.pant || 0; drover.play(C(3.2, [0, HURT], [3.2, PZ.sitDead, 'i']), 0.4); // the old man, small by the wagons: his hand falls from the wound, his head goes down, and he is still
+        d.tween(3.2, (u) => { const k = sm(u); drover.lookY = y0 * (1 - k); drover.lookP = p0 * (1 - k); drover.pant = a0 * (1 - k); }).then(() => { drover.pant = 0; drover.lookY = drover.lookP = 0; }, () => {}); }
       await d.wait(0.6); ui.say('Corin', 'Corporal!', 1.4); await d.wait(1.3);
       const tR = bedT(MK[1]), RT = wa(MK[0] + tR[0] * RUN, MK[1] + tR[1] * RUN), wayN = Math.atan2(tR[0], tR[1]);
       P.walk = { x: RT[0], z: RT[1], sp: 5.4 }; three().forEach((a) => { runTo(d, a, a.pos.x + tR[0] * RUN, a.pos.z + tR[1] * RUN, 5.0, 3).then(() => { a.vel.set(0, 0, 0); }, () => {}); });
@@ -3236,7 +3246,7 @@ stage('caravan', {
       G.beat = 'hand';
       { const to = [lb.mid.x, lb.mid.y, lb.mid.z], away = lb.at.clone().sub(lb.mid).setY(0).normalize();
         cam.shot([lb.at.x, lb.at.y, lb.at.z], to, 0, { lens: 0.75 }); cam.shot([lb.at.x + away.x * 0.12, lb.at.y + 0.03, lb.at.z + away.z * 0.12], to, 3, { ease: 'out' }); }
-      await d.tween(1.5, (u) => { V.litK = u * u; });
+      await d.tween(1.5, (u) => { V.litK = kindle(u); });
       // And he is up: off his hands and onto his feet in a breath, in a burst of sand, turning to them as he comes.
       G.beat = 'rise'; lb.wj.visible = true; lb.sw.removeFromParent(); V.ward = false; V.maxHp = TYPES.veiled.hp * 1.2; // (he gets up as one of the rest: no ward, and RISE of this)
       { const c = lowCam(V, V.angleTo(P)); cam.shot([c.at[0], c.cy, c.at[1]], c.mid, 0, { lens: 0.85 }); cam.shot([c.at[0] + c.ax * 0.7, c.cy + 0.55, c.at[1] + c.az * 0.7], [V.pos.x, c.gy + 1.05 * V.scale, V.pos.z], 0.9, { ease: 'out' }); } // low on the sand by him, giving ground and rising with him
@@ -3260,7 +3270,7 @@ stage('caravan', {
 
     // ---- 'wall': and the rest come down. Up at one of them on a rock of the bank against the sky; then, from high behind the
     // squad looking north: six of them drop into the bed in a line across the narrows' mouth, shutting it; and beyond them, small,
-    // on the face of the big dune, the boy going up the drivers' tracks between the two. The music comes in as the first one lands.
+    // on the face of the big dune, the boy going up the drivers' tracks between the two. The music comes in on the first shot of them.
     // (L.wash.rims: where one can stand up there. The west bank's places are the built ones; the east's are rocks on its face,
     // `east`. Each jumps to his own place in the line, if the jump is one of theirs: nine metres and a half at most, clear of the
     // rocks.) Most have nothing in their blades and fall once, a couple get up, and one has glass to the forearm. It can be won: the
@@ -3289,11 +3299,10 @@ stage('caravan', {
             let sc = -k * 0.3 - Math.abs(m) * 0.2; for (const o of [P, one, ...G.allies]) { const wx = o.pos.x - cx, wz = o.pos.z - cz, f = (wx * vx + wz * vz) / vl, side = Math.abs(wx * vz - wz * vx) / vl; if (Math.hypot(wx, wz) < 1.0) sc -= 20; else if (f > 0 && f < 7 && side < 1.3 + f * 0.25) sc -= 10 - f; }
             if (sc > bs) { bs = sc; cx0 = cx; cz0 = cz; } }
           cam.shot([cx0, L.height(cx0, cz0) + 1.0, cz0], [e.pos.x, ty, e.pos.z], 0, { lens: 0.75, hand: 0.004 }); };
-      const a = [...banks].sort((x, y) => y.rim.h + L.height(...y.rim.at) - x.rim.h - L.height(...x.rim.at))[0]; if (a) { up(a); await d.wait(1.5); } }
+      const a = [...banks].sort((x, y) => y.rim.h + L.height(...y.rim.at) - x.rim.h - L.height(...x.rim.at))[0]; playMusic('gait', { cross: 2, fade: 2.5, over: true }); if (a) { up(a); await d.wait(1.5); } } // (the music on the first sight of them: owner, 20 Dec 2026, "showing them is justification for music". It came in as the first one landed)
     { let m = 0; for (let i = 1; i < WAYL.length && WAYL[i][1] < 50.5; i++) m += Math.hypot(WAYL[i][0] - WAYL[i - 1][0], WAYL[i][1] - WAYL[i - 1][1]); setHaul(m); haul.sp = 1.7; } // (behind the cut: the boy and the two on the dune's face, where the high shot has them; and slowly from here, the boy fighting it)
     { const c = wa(bedX(MK[1] - 7.5) - wt[1] * 0.6, MK[1] - 7.5), ly = L.height(...wa(...WL)), [tx, tz] = wa(WL[0] + wt[0] * 9, WL[1] + wt[1] * 9); cam.shot([c[0], ly + 7.2, c[1]], [tx, ly + 0.6, tz], 0, { lens: tall ? 1.0 : 0.9, hand: 0.003 }); }
     banks.forEach((e, i) => d.wait(0.5 + i * 0.22).then(() => { e.hold = false; }, () => {}));
-    d.until(() => banks.some((e) => !e.vault || e.vault.p === 3)).then(() => wash(true), () => {});
     await d.wait(3.3);
     give(); cam.behind(Math.atan2(wt[0], wt[1]) + PI, 0); G.quiet = false; G.maxAtk = 3; one.hold = false; for (const e of veiled) e.cd = rnd(0.4, 1.4); ui.objective('Get Corin back');
     // The boy goes on up the dune and over it, in sight for ten seconds or so (sooner if the corporal could get near: he cannot be reached).

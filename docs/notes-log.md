@@ -654,3 +654,31 @@ The owner: "The shot of the glowing sword and him looking at the shard come out 
   - Second: the hand at the belt read as at his side, and the push-in cut his helm off above the eye slit (both fixed).
   - Third: both fixed. It flagged the push-in's end: from above, his helm was a dome on desktop, and on an upright phone it was cut at the edge. Both are reframed, and the new stills were looked at by me, not reviewed again.
   - It also flagged the shard as a speck at the belt (left, above).
+
+### 20 Dec 2026 (fourteenth batch): the music at the wall, the pale one's blade kindling, the drover's last breaths
+
+The owner: "when all the veiled are standing all around let's play the music a little sooner. I think showing them is justification for music"; "the first veiled's sword just goes from not lit to lit, like a light switch. I think it should begin to glow"; "ideally the driver doesn't just die right away when he's speared, we should probably have him looking down and make him pant or subtle movements in the moments after but by the time we're fighting the veiled he can go still".
+
+**The music at 'wall'** (`caravan`, the narrows' mouth). It came in (`wash(true)`) when the first of them landed in the bed, about three seconds into the beat, with a four-second fade. It now comes in on the first shot of them, up on a rock against the sky (`playMusic('gait', { fade: 2.5 })`), and the hook on the landing is gone. It also starts on a retry at the wall. Unheard: stills only.
+
+**The pale one's blade ('hold') kindles.** `litK` went up over 1.2 s on a smoothstep. The blade is pale glass already, and the bloom (threshold 0.9) took it to white by about a fifth of the way: a switch. A new curve, `kindle(u)` = 0.1·min(1, 6u) + 0.9u^2.2, goes quickly through the first tenth (which doesn't show on pale glass), then climbs slowly where every step shows, and swells at the end. A first try, 0.3u + 0.7u⁶, spent its first second where nothing showed (`shot-reviewer`). It runs over 2.4 s (the blade shot is about a second longer: 0.4 s before it, 0.3 after). A probe shot every 0.15 s: unlit, the edge paling, then a soft glow growing, with no jump. The dead man's blade lighting at 'hand' uses the same curve, over its 1.5 s.
+
+**The drover, speared** ('hit' to 'dragged'). He slumped dead (`PZ.sitDead`) within 1.5 s of the javelin.
+- Now he jerks back as before, then settles into `HURT`: bent forward over the shaft, his head down at it, his hand to the wound. He breathes hard (the Extra's `pant`, up to 0.85).
+- When the boy kneels by him ('kneels'), the old man's head comes up a little, toward him, and his breath begins to go (`pant` 0.6).
+- As the boy is dragged off ('dragged'), small by the wagons, he sags into `PZ.sitDead` over 3.2 s, his hand falling from the wound. His head and breath go to nothing with it, so he is still before the rumble and the fight.
+- `snatch.mjs` checks that he is still by the time they fight. `docs/story.md` has the change.
+
+**Checks.**
+- `npm run build`; `FROM=caravan TO=caravan npm test` (no page errors); `test/dev.mjs` (ok).
+- `LVL=3 test/snatch.mjs` on desktop and an upright phone, from the duel to the boy gone (ok).
+- A temporary probe of the blade lighting, every 0.15 s (deleted).
+- Stills only. The music is unheard, and the breathing is a motion, not seen in a still.
+
+**Reviews.**
+- `rules-reviewer`: no rule broken. `pant` is drawn on a man marked `dead` (only his idle breathing stops), and his head turns are eased.
+- `shot-reviewer`: the hit reads as a hurt man, alive, bent over the shaft. With the boy kneeling by him he reads as alive and hurt, his head toward the boy.
+  - It flagged the blade's first second as unchanging. That was fixed with the curve above and shot again; I looked at the new stills myself, not the reviewer.
+  - Left: a frozen frame of him bent over 2.3 s after the hit leans toward still (in motion he is breathing hard).
+  - Left: on an upright phone his head is out of the frame for the instant he jerks back. That framing is unchanged from before.
+  - Two of the stills sent to it were of the next shot; mine to pick better.
