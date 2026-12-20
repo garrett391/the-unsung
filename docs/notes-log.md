@@ -704,3 +704,42 @@ The owner: "let's add 'Corin' when the yard hand tells him to stay with the driv
 **Reviews.**
 - `rules-reviewer`: no rule broken. It noted that the rumble fires for every Veiled that gets up in play, in every chapter (intended), and that the bible's ban on cinematic booms and the Veiled's silence are kept by its being the ground, from the existing recording.
 - `shot-reviewer`: not run. No shot, mark or framing changed, only the words of one line and 0.1 s after it; I looked at the stills myself.
+
+### 20 Dec 2026 (sixteenth batch): the blade, the shard and Wren's piece given time to land
+
+The owner: "look at the still from the scenes of the sword glowing, the yard hand looking and the shard, and wren picking up and looking at the shard. They happen in very quick succession. I don't mind fast story telling but this feels jumpy."
+
+Read as two places in `caravan`: 'hold' before the duel (the pale one's blade lights, the corporal takes out his shard), and 'glass' after the wall fight (Wren takes up the piece), which runs into the bend, where the piece lights about 8 s later. Measured first (a probe that logged every cut, move, fade and line against the clock):
+- 'hold': the lit blade was on screen 3.15 s. The hand-to-shard shot ran 1.8 s before its push-in, and the cut to the front shot came before the push-in finished, on the frame the shard vanished. The shard was lit about 1.3 s, and he never looked from it to the pale one.
+- 'glass': she took it up, held it 1.2 s, her head came up, and the screen faded out and in again within 0.5 s.
+
+The `director` (Sonnet) decided the version: the beats and the line stay, each moment is held until it lands, about 3 s more at 'hold' and 2 s at the glass. Built (all in `mission.js`):
+- **'hold'.**
+  - The blade is seen dark 0.8 s before it kindles (was 0.4) and held lit 1.2 s after (was 0.3).
+  - In the shot from in front and above, he stands 0.8 s before his hand moves.
+  - The lit shard is held 1.0 s. Then his head comes up from it, level (`BUP`: BHOLD with the neck level). The camera is in front of him with the pale one behind it, so he looks past us at him: the reverse of the blade's shot.
+  - Then his fist goes back down to his hip (`HIPUP`), out of the bottom of the frame, the shard shrinking into his belt over 0.25 s before `putAway`. The cut is on that, not on the shard vanishing.
+  - After "Stay back. He's not like the others." 0.9 s before play (was 0.3).
+  - The beat is about 4 s longer in all (measured).
+  - Not the director's: it had his head come up with `lookP` and the shard put away in view. `putAway` removes the shard at once, which in that close shot would have been a pop.
+- **'glass'.**
+  - Once the piece is in her hand, the camera comes in to it and her face over 2.5 s, from a little below it (0.9 m; 1.05 m upright), and the sun catches it twice (`glint` takes a place now).
+  - Her head turns to it (her `carry` layer's `hy`, and a touch up: bent to it, her face was under the brim), 1.8 s; then it comes up after the others, held 1.5 s.
+  - One fade to black, held 0.75 s with the wind going on, then the bend. It was two fades half a second apart.
+  - About 2 s longer.
+- **'lit'**: the piece is held lit 1.0 s before the crest (was 0.5).
+
+**Checks.**
+- `npm run build`; `FROM=caravan TO=caravan npm test` (no page errors; the duel and the narrows won); `test/dev.mjs` ok.
+- `LVL=2 STOP=duel test/snatch.mjs` and `LVL=4 test/narrows.mjs`, desktop and an upright phone. Their 'hold' and 'take' stills are retimed to the new moments. The timing probe was run again on the result. Stills looked at.
+- Not judged: the feel of the new timing in motion, which is the owner's.
+
+**Reviews.**
+- `rules-reviewer`: no rule broken; the shard is removed on every path (`main.js` clears `G.beadOut` if the beat is cut short), and Wren's head is zeroed after.
+- `shot-reviewer` (24 stills):
+  - The blade's three states and the shard read.
+  - Fixed: Wren's face was lost under her brim when her head bent to the piece. Her head now turns with no bend, and the new stills show her face turned to it on both screens.
+  - Fixed: two of my stills were taken after her head had come up, so the frames were identical. The stills are retimed.
+  - Left: with his head up he looks square into the lens. That is the reverse shot, the pale one behind the camera, as the director meant it; in motion it follows the blade.
+  - Left: one desktop still caught the moment after his fist had dropped out of the frame. In motion the fist goes down and the cut lands on it, and the phone still shows the drop.
+  - Left: its flag on the reach (11): that shot is unchanged.

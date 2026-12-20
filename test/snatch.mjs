@@ -54,7 +54,7 @@ if (lvl < 3) {
   need('play never came back', await play(10, { until: 'G.player.controlEnabled' })); await play(0.6); await shot('out');
   for (const t of [3, 3]) { await play(t, { track: toOne }); await shot('out'); }
 }
-if (lvl < 3) await at('hold', [1.0, 1.6, 1.6, 0.9, 1.0, 0.6, 0.6, 0.6, 1.0, 1.0, 1.2, 1.0, 0.8, 1.2, 1.0], 40, { track: toOne }); // (he walks into a stop; the pale one's blade lights; his hand to his hip and up with the shard, which lights; "Stay back.")
+if (lvl < 3) await at('hold', [1.0, 2.0, 1.5, 1.7, 1.0, 1.1, 1.5, 1.0, 0.9, 0.9, 0.7, 1.2, 1.5, 1.5, 1.1], 40, { track: toOne }); // (he walks into a stop; the pale one's blade, dark, lighting, held lit; him standing, his hand to his hip and up with the shard, which lights; his head up from it, the hand back down; "Stay back.")
 need('they never stopped for the duel', await play(40, { track: toOne, until: 'G.seenCaravan === 3 && G.allies.some((a) => a.standBy)' })); await play(1.2, { track: toOne }); await shot('they-stop');
 need('the squad is not standing by', await page.evaluate(() => G.allies.filter((a) => a.soldier && a.standBy).length === 3));
 need('never the duel', await play(40, { track: toOne, until: beat('duel') })); await shot('duel'); await play(1.5); await shot('duel'); await play(1.5); await shot('duel');

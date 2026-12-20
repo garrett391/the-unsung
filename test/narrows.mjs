@@ -76,7 +76,7 @@ await need('one never came down off the bank', !(await page.evaluate(() => G.ene
 await need('the fight never ended', await play(120, { kill: true, until: beat('glass') }));
 await play(1.3); await shot('they-go-on'); await play(0.6); await shot('a-glint'); await play(0.7); await shot('she-comes');
 await need('she never came to it', await play(10, { until: beat('kneel') })); await play(0.5); await shot('she-kneels'); await play(0.5); await shot('she-reaches');
-await play(10, { until: beat('take') }); await play(0.5); await shot('she-takes-it'); await play(1.2); await shot('the-piece'); await play(0.9); await shot('her-head-up');
+await play(10, { until: beat('take') }); await play(0.5); await shot('she-takes-it'); await play(1.2); await shot('the-piece'); await play(0.5); await shot('the-piece'); await play(1.3); await shot('her-head-up');
 await need('no drag at the bend', await play(20, { until: beat('drag') })); for (const [t, nm] of [[0.8, 'drag'], [1.8, 'drag'], [1.5, 'drag'], [1.5, 'drag']]) { await play(t, { until: beat('lit') }); await shot(nm); }
 await need('it never lit', await play(20, { until: beat('lit') })); await play(1.2); await shot('it-lights'); await play(1.4, { until: beat('watch') }); await shot('it-lights');
 await need('nobody on the crest', await play(10, { until: beat('watch') })); await play(0.4); await shot('the-crest'); await play(1.6); await shot('the-crest'); await play(1.6, { until: beat('come') }); await shot('the-crest');

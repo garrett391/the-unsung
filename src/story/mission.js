@@ -3003,7 +3003,11 @@ stage('caravan', {
           one.root.updateMatrixWorld(true); { const tip = one.rig.wTip.getWorldPosition(new T.Vector3()), hd = one.rig.J.haR.getWorldPosition(new T.Vector3()), m = tip.clone().lerp(hd, 0.5); // the blade, from where the corporal stands, on a long lens: him from the chest down, and the blade low at his side
             if (tall) { m.x = lerp(m.x, one.pos.x, 0.45); m.z = lerp(m.z, one.pos.z, 0.45); } // (upright, aimed between the blade and his middle: on the blade alone he was at the frame's edge, an arm cut off)
             cam.hold([P.pos.x - u[0] * 0.4, py + 1.5, P.pos.z - u[1] * 0.4], [m.x, m.y + (tall ? 0.35 : 0.5), m.z], { lens: tall ? 0.26 : 0.17, hand: 0.002 }); }
-          await d.wait(0.4); await d.tween(2.4, (v) => { one.litK = kindle(v); }); await d.wait(0.3);
+          // (Owner, 20 Dec 2026, sixteenth batch: the blade, the shard and Wren's piece "happen in very quick succession... this feels
+          // jumpy". Director's version: the beats stay, each is held until it lands. The blade is seen dark a moment before it lights,
+          // and held lit; he is seen standing a moment before his hand goes to the shard; his head comes up from the lit shard to the
+          // pale one, and it goes back to his hip in the shot: the cut is on that, not on the frame it vanished in. About 3 s more.)
+          await d.wait(0.8); await d.tween(2.4, (v) => { one.litK = kindle(v); }); await d.wait(1.2);
           // His hand to the shard, all in one shot: from in front of him and above, his helm to his hips (from in front and level the
           // shield on that arm hid the hand; from over his shoulder his helm did; from behind or from his sword side, his body or the
           // shield did, and it read as him standing still). His left hand goes down to his hip, comes up with the shard as his head bends
@@ -3012,16 +3016,23 @@ stage('caravan', {
           const h = [P.pos.x + fx * 0.26 - rx * 0.15, py + 1.3 * sc, P.pos.z + fz * 0.26 - rz * 0.15]; // (where the hand comes to rest under BHOLD, fixed against him, as beadShot)
           { const pb = Object.getPrototypeOf(P).layer; P.layer = (c) => { const o = pb.call(P, c); o[JI.haR * 3] += HANG; return o; }; }
           { const sw = tall ? 0.15 : 0.45; cam.hold([h[0] + fx * 1.7 + rx * sw, h[1] + 0.7, h[2] + fz * 1.7 + rz * sw], [h[0], h[1] - 0.2, h[2]], { lens: tall ? 0.9 : 0.85, hand: 0.002 }); } // (upright, nearer square on: from further to his right one of the three stood straight up out of his helm. Not much above him: from higher his cape hid the arm going down)
+          await d.wait(0.8); // (he stands a moment, facing us and the blade beyond us, before his hand moves)
           P.state = 'cine'; P.play(C(1.6, [0, TOHIP], [0.6, TOHIP], [1.6, BHOLD]), 0.35); await d.wait(0.6);
           const b = inHand(P, 0); b.scale.setScalar(0.01); d.tween(0.25, (v) => { b.scale.setScalar(0.01 + 1.99 * v); }).catch(() => {}); // (drawn out at the hip: it grows into his fingers as the hand comes away)
           await d.wait(1.15);
           { const bk = tall ? 1.15 : 0.95, up = tall ? 0.75 : 0.6, cx = tall ? 0.07 : 0.03; cam.shot([h[0] + fx * bk, h[1] + up, h[2] + fz * bk], [h[0] - fx * 0.1 + rx * cx, h[1] + 0.22, h[2] - fz * 0.1 + rz * cx], 2.4, { lens: tall ? 0.7 : 0.65, ease: 'out' }); } // (in to it, as it lights: aimed above his fist and in toward his middle, his head bent to it in the frame; from higher his helm was a dome)
-          await d.wait(0.3); await glow(d, b, 1, 0.6); await d.wait(1.3); putAway(P, b, 0.4); P.state = 'cine'; P.stop(0.3);
+          await d.wait(0.3); await glow(d, b, 1, 0.6); await d.wait(1.0);
+          // his head comes up from it, to the pale one (the reverse of the blade's shot: he looks past us at him), the shard still lit in his fist;
+          // and the fist goes back down to his hip with it, out of the bottom of the frame, where it is put away: the cut is on that
+          { const BUP = pose({ neck: [-0.08] }, BHOLD), HIPUP = pose({ neck: [0] }, TOHIP); // (BHOLD and TOHIP with his head level)
+            P.play(C(0.6, [0, BHOLD], [0.6, BUP]), 0.05); await d.wait(0.9);
+            P.play(C(0.6, [0, BUP], [0.6, HIPUP]), 0.05); await d.wait(0.35); await d.tween(0.25, (v) => { b.scale.setScalar(2 - 1.99 * v); }); }
+          putAway(P, b, 0.4); P.state = 'cine'; P.stop(0.3);
           // from in front of him, low, the three behind him: his head comes half round to them
           { const sd = (S.hale.pos.x - P.pos.x) * u[1] - (S.hale.pos.z - P.pos.z) * u[0] > 0 ? 1 : -1, fx = -u[0], fz = -u[1], f0 = tall ? 4.0 : 2.3, s0 = tall ? 0.35 : 0.7, at = [P.pos.x + fx * f0 + fz * s0 * sd, P.pos.z + fz * f0 - fx * s0 * sd];
             cam.hold([at[0], py + 1.45, at[1]], [P.pos.x - fx * 1.2, py + 1.35, P.pos.z - fz * 1.2], { lens: tall ? 0.8 : 0.68, hand: 0.003 });
             const y1 = clamp(wrap(P.angleTo(S.hale) - P.face), -1.1, 1.1); await d.wait(0.4); P.lookY = y1; await d.wait(0.5);
-            await passes(d, [[CPL, "Stay back. He's not like the others."]]); P.lookY = 0; await d.wait(0.3); }
+            await passes(d, [[CPL, "Stay back. He's not like the others."]]); P.lookY = 0; await d.wait(0.9); } // (0.9: held a moment after the line, as his head comes back round, before play)
           P.state = 'loco'; for (const a of three()) { a.layer = null; a.vel.set(0, 0, 0); a.setMode('battle'); }
           // Behind the cut back to play, the nearer two a pace wider of him: where the front shot holds them, at his shoulders three
           // metres back, they were in the corners of the play frame (on a phone, a helm and a shield). Neither shot sees them move.
@@ -3334,7 +3345,7 @@ stage('caravan', {
     // (where she looks, and the arm the piece is in: an Ally has no lookY of its own. up: the piece held up before her.)
     let hy = 0, hp = 0, up = 0; const carry = function (c) { if (!hy && !hp && !up) return c; const o = this._hl || (this._hl = new Float32Array(c.length)); o.set(c); o[JI.neck * 3 + 1] += hy; o[JI.neck * 3] += hp;
       if (up) { const j = (n, x, y, z) => { const i = JI[n] * 3; o[i] = lerp(o[i], x, up); o[i + 1] = lerp(o[i + 1], y, up); o[i + 2] = lerp(o[i + 2], z, up); }; j('shR', -0.85, 0, 0.3); j('elR', -1.4, 0, 0); j('haR', 0.4, 0, 0); } return o; }; W.layer = carry;
-    const gl = new T.Vector3(), glint = (n = 4) => { FX.sparks.emit(gl.set(hand.x, gy + 0.07, hand.z), n, 0.2, 0xffffff, 0.22, { grav: 0, boost: 1.6 }); }; // the sun off it
+    const gl = new T.Vector3(), glint = (n = 4, at) => { FX.sparks.emit(at ? gl.copy(at) : gl.set(hand.x, gy + 0.07, hand.z), n, 0.2, 0xffffff, 0.22, { grav: 0, boost: 1.6 }); }; // the sun off it (at: where it is, once it is in her hand)
     P.place(...wa(4.2, -9.0), kf); P.state = 'loco'; P.stop(0.1); P.lock = null; P.lookY = 0; P.lookP = 0; delete P.layer; P.calm = true;
     for (const [a, x, z] of [[S.hale, -0.4, -9.4], [S.brann, -2.0, -10.6]]) { a.rally(); a.setMode('cine'); a.post = null; a.layer = null; a.place(...wa(x, z), kf); a.set('loco'); a.stop(0.1); }
     // One shot, low on the sand beyond it, back down the wash: the piece in the near ground, the four of them coming on at a walk.
@@ -3352,8 +3363,18 @@ stage('caravan', {
       const K = pose({ spine: [0.1], neck: [0.12], shR: [-0.85, 0, 0.3], elR: [-1.4], haR: [0.4] }, PZ.kneelBy); // on her knees, the piece held up before her in her right hand, her eyes on it (her head bent to it, the low camera saw only the crown of her helm)
       W.play(C(60, [0, K], [60, K]), 0.6); glint();
       await d.tween(0.6, (u) => { const k = sm(u); piece.position.lerpVectors(p0, p1, k); piece.quaternion.slerpQuaternions(q0, q1, k); piece.scale.setScalar(lerp(s0, 3.0, k)); }); }
-    await d.wait(1.2); d.tween(0.4, (u) => { hp = -0.3 * u; }).catch(() => {}); await d.wait(0.9); // and her head comes up, after them
-    ui.fade(1, 0.45); await d.wait(0.5); hp = 0;
+    // (Owner, 20 Dec 2026, sixteenth batch: "very quick succession... jumpy". Director's version: held, not faded out on as it came
+    // up. The camera comes slowly in to the piece in her hand and her eyes on it, from a little under it (under her hat's brim), and
+    // the sun catches it twice; her head comes up, after the others, and that is held a moment; then one dip to black, held a breath
+    // before the bend, where there were two fades half a second apart.)
+    { W.root.updateMatrixWorld(true); const pw = piece.getWorldPosition(new T.Vector3()), nk = W.rig.J.neck.getWorldPosition(new T.Vector3()), to = pw.clone().lerp(nk.setY(nk.y + 0.1), 0.4); // (aimed between the piece and her face)
+      const vx = cam.pos.x - pw.x, vz = cam.pos.z - pw.z, l = Math.hypot(vx, vz) || 1, R = tall ? 1.05 : 0.9; // (from where the drift has got to, straight in toward it)
+      cam.shot([pw.x + (vx / l) * R, pw.y - 0.12, pw.z + (vz / l) * R], to.toArray(), 2.5, { lens: tall ? 0.8 : 0.75, ease: 'out' }); glint(3, pw);
+      // her head turns to it: her eyes on it (a turn and no bend, and her head a little up off the pose's own: bent to it, her face was under the brim)
+      const yT = clamp(wrap(Math.atan2(pw.x - W.pos.x, pw.z - W.pos.z) - W.face), -0.7, 0.7) * 0.85; d.tween(0.5, (u) => { const k = sm(u); hy = yT * k; hp = -0.1 * k; }).catch(() => {});
+      await d.wait(1.8); glint(4, piece.getWorldPosition(new T.Vector3())); d.tween(0.5, (u) => { const k = sm(u); hy = yT * (1 - k); hp = lerp(-0.1, -0.3, k); }).catch(() => {}); } // and her head comes up from it, after them
+    await d.wait(1.5); // (and is held)
+    ui.fade(1, 0.45); await d.wait(1.2); hy = hp = 0; // (0.75 s of black, the wind going on)
 
     // ---- the end, at the bend (owner, 17 Dec 2026: the yard hand "is forced to abandon Corin to keep everyone else safe"; 19 Dec
     // 2026, director: it was a fork south of the narrows, and is here now, where he was taken). The wagons again: the old man
@@ -3407,7 +3428,7 @@ stage('caravan', {
     { W.root.updateMatrixWorld(true); const pw = piece.getWorldPosition(new T.Vector3()), f = Math.atan2(pw.x - W.pos.x, pw.z - W.pos.z), s = Math.sin(f), c = Math.cos(f), to = [pw.x, pw.y, pw.z]; // (f: the way the piece is from her, which is her front whatever her turn has got to: taken from her `face` in the middle of a stepped turn, the shot was of her back)
       // from in front of her and a little to her left, at the piece's height
       const at = [pw.x + s * 0.8 + c * 0.32, pw.y + 0.07, pw.z + c * 0.8 - s * 0.32]; cam.shot(at, to, 0, { lens: 0.9 }); cam.shot([lerp(at[0], pw.x, 0.14), at[1], lerp(at[2], pw.z, 0.14)], to, 4, { lens: 0.9 }); }
-    await d.wait(0.4); await glow(d, piece, 1, 1.5); await d.wait(0.5);
+    await d.wait(0.4); await glow(d, piece, 1, 1.5); await d.wait(1.0); // (held lit a second before the crest: 0.5 s, sixteenth batch)
     // 4. Over his shoulder, up the drag: the dune, and all along its crest against the sky, the rest.
     G.beat = 'watch'; for (const e of watch) e.setVisible(true);
     const ncx = watch.reduce((a, e) => a + e.pos.x, 0) / watch.length, ncz = watch.reduce((a, e) => a + e.pos.z, 0) / watch.length, ncy = watch.reduce((a, e) => a + L.height(e.pos.x, e.pos.z), 0) / watch.length + 0.9 - (tall ? 3.4 : 2.3), LA = tall ? 1.05 : 0.62; // (aimed under them: they are along the top of the frame, and his helm is in the bottom of it)
