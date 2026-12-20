@@ -682,3 +682,25 @@ The owner: "when all the veiled are standing all around let's play the music a l
   - Left: a frozen frame of him bent over 2.3 s after the hit leans toward still (in motion he is breathing hard).
   - Left: on an upright phone his head is out of the frame for the instant he jerks back. That framing is unchanged from before.
   - Two of the stills sent to it were of the next shot; mine to pick better.
+
+### 20 Dec 2026 (fifteenth batch): "No, Corin.", the duel a little harder, a rumble when the Veiled get up
+
+The owner: "let's add 'Corin' when the yard hand tells him to stay with the driver"; "make the initial veiled fight even slightly harder"; "should we add a low rumbling sound effect every time the veiled get up?"
+
+**The line ('stay', `caravan`).** "No. Stay with him." is now "No, Corin. Stay with him." (2.4 s on screen, was 2.2; the wait after it is 0.1 s longer). Earlier, at the bend, he already says "Corin. Stay with him.", so the boy's name is said twice in the chapter: the second time is the same order given again. A draft. `docs/story.md` has it.
+
+**The duel ('duel', `TYPES.lone` in `data.js`).** A small step, as asked: 290 health (was 260), and `press` 0.38 (was 0.42), so a little less wait between his attacks. His moves, his ward, his speed and his damage are unchanged. Nothing else reads `TYPES.lone`'s numbers. The bot still wins the duel in the playtest. How much harder it feels is the owner's to say.
+
+**The rumble.** Built as a trial, unheard. The Veiled make no sound, so the rumble is the ground under one getting up, not him. It is the owner's quake recording, the same one under the pale one's scripted rise, cut short.
+- `SFX.rumble(vol)` (`audio.js`): the quake from 1.6 s in, low-passed at 320 Hz (the scenes use 170–240; a little higher so a phone's speaker gives some of it), a 0.25 s fade in, 1.7 s long with a 0.9 s fade out (the rise itself takes 1.5 s). Two never start within 0.8 s of each other, so several getting up together make one rumble. `long()` takes `len` and `out` for a sound that ends by itself.
+- `Enemy` 'felled' to 'rising' plays it in play only (not under `G.cinematic`, and not when a stage gets him up its own way with `upClip`). The level falls off with distance from the corporal, from full within 6 m to 0.45 at 19 m and beyond.
+- So it sounds at the wall and wherever Veiled with lives fight later (the tracks), every time one gets up. The pale one's scripted rise keeps its own rumble.
+
+**Checks.**
+- `npm run build`; `FROM=caravan TO=caravan npm test` (no page errors); `test/dev.mjs`.
+- `LVL=2 STOP=duel test/snatch.mjs` on desktop and an upright phone: the stills of "No, Corin. Stay with him." The line fits on one line on the phone.
+- A temporary probe (a copy of `narrows.mjs` from `LVL=3`, deleted) counted the rumbles: four in the wall fight, all in play (three getting up in the same frame, which the 0.8 s guard plays as one), none in the scripted rise. Headless there is no audio, so it counts the calls only. The sound itself is unheard.
+
+**Reviews.**
+- `rules-reviewer`: no rule broken. It noted that the rumble fires for every Veiled that gets up in play, in every chapter (intended), and that the bible's ban on cinematic booms and the Veiled's silence are kept by its being the ground, from the existing recording.
+- `shot-reviewer`: not run. No shot, mark or framing changed, only the words of one line and 0.1 s after it; I looked at the stills myself.

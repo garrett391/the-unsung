@@ -116,9 +116,10 @@ function loadTakes() {
   for (const k in STEPS) { takes['step-' + k] = []; for (let i = 1; i <= STEPS[k]; i++) get('step-' + k, `${BASE}sfx/step-${k}${i}.mp3`); }
 }
 // Longer recorded effects that a scene starts and stops: SFX.quake() returns a stop(fade).
-const LONG = { quake: 'sfx/quake.mp3' }, longs = {};
+const LONG = { quake: 'sfx/quake.mp3' }, longs = {}; let rumT = -9;
 function loadLongs() { for (const k in LONG) fetch(BASE + LONG[k]).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then((buf) => { longs[k] = buf; }).catch(() => {}); }
-// o.at: seconds into the file to start from; o.in: a fade in; o.lp: a low-pass cutoff (the vault's quake as a rumble under sand).
+// o.at: seconds into the file to start from; o.in: a fade in; o.lp: a low-pass cutoff (the vault's quake as a rumble under sand);
+// o.len: if given, it ends by itself that many seconds in, fading over its last o.out.
 function long(name, vol, o = {}) {
   const none = () => {}; if (!AC || !longs[name]) return none;
   try {
@@ -126,6 +127,7 @@ function long(name, vol, o = {}) {
     if (o.lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; s.connect(f); out = f; }
     if (o.in) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + o.in); } else g.gain.value = vol;
     out.connect(g); g.connect(master); s.start(0, o.at || 0);
+    if (o.len) { const t1 = t0 + o.len, fo = Math.min(o.out || 0.5, o.len - (o.in || 0)); g.gain.setValueAtTime(vol, t1 - fo); g.gain.linearRampToValueAtTime(0, t1); s.stop(t1 + 0.05); }
     return (fade = 1) => { try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05); } catch (e) { /* ignore */ } };
   } catch (e) { return none; }
 }
@@ -240,6 +242,10 @@ export const SFX = {
   // an octave down, so it is plate struck dull rather than steel ringing, a heavy blow under it, and a low thump for the weight. No sweep.
   kick: () => { if (!take('clang', 0.55, 0.5, 0.03)) noise(0.14, 0.5, 900, 120, 'lowpass', 0.8); take('big', 0.6, 0.72, 0.03); tone(62, 0.34, 'sine', 0.55, 30); noise(0.32, 0.4, 360, 55, 'lowpass', 0.7); },
   quake: (vol = 1.6, o) => long('quake', vol, o), // the vault shaking; the file is normalized to -16 LUFS, quieter than the blows, so it is lifted here
+  // A Veiled getting back up in a fight (owner, 20 Dec 2026, his idea): a short low rumble under him, the ground and not him (they
+  // make no sound). The same quake as the one under the pale one rising, cut short: its steady middle, low-passed a little higher
+  // than the scenes' (felt more than heard there) so a phone's speaker gives some of it. Two never start within 0.8 s of each other.
+  rumble: (vol = 1) => { if (!AC || AC.currentTime - rumT < 0.8) return; rumT = AC.currentTime; long('quake', 0.8 * vol, { at: 1.6, in: 0.25, lp: 320, len: 1.7, out: 0.9 }); },
   boom: () => { noise(0.55, 0.7, 500, 50, 'lowpass', 0.7); tone(74, 0.5, 'sine', 0.6, 30); },
   die: () => noise(0.7, 0.22, 2600, 160, 'bandpass', 0.5),
   amb: ambience,

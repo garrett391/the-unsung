@@ -343,7 +343,8 @@ export class Enemy extends Char {
       case 'felled': brake(5); eye = 0; this.yoff = 0; // lying as the dead lie; then the light comes back into his eyes, and he gets up
         // (stay: a stage keeps him lying there that long, e.g. until a cutscene gets him up)
         // (upClip: a stage gets him up another way, e.g. CL.spring, a spring back up off his hands, with upHop metres of lift in the middle of it)
-        if (this.st >= (this.stay || t.again)) { this.set('rising'); this.play(this.upClip || UP, this.upClip ? 0.06 : 0.35); poof(this.pos, this.scale * 0.55); G.emit('rising', { enemy: this }); } break;
+        if (this.st >= (this.stay || t.again)) { this.set('rising'); this.play(this.upClip || UP, this.upClip ? 0.06 : 0.35); poof(this.pos, this.scale * 0.55); G.emit('rising', { enemy: this });
+          if (!G.cinematic && !this.upClip) SFX.rumble(clamp(1.25 - this.pos.distanceTo(G.player.pos) / 24, 0.45, 1)); } break; // (a low rumble as he gets up in a fight, softer further off: owner, 20 Dec 2026. A scene that gets him up makes its own)
       case 'rising': { brake(8); eye = Math.min(3, this.st * 3.5); const up = this.upClip || UP;
         if (this.upHop) this.yoff = this.upHop * Math.sin(PI * clamp((this.st - 0.15) / 0.36, 0, 1));
         if (this.st >= up.dur) { this.dead = false; this.downed = false; this.risen = true; this.yoff = 0; this.upClip = null; this.upHop = 0; this.hp = this.maxHp * RISE[Math.min(this.rises++, RISE.length - 1)]; this.poise = t.poise; this.set('circle'); this.stop(0.2); this.cd = rnd(0.2, 0.7); } break; }

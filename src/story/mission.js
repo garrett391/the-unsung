@@ -2933,8 +2933,8 @@ stage('caravan', {
 
       // ---- 'stay': the corporal, low from in front, the boy beyond him. He has started off, and the three get up and come with him
       // (owner, 19 Dec 2026, eighth batch: "him and the posse start walking to the single veiled"; Hale's "Not alone, you don't." and
-      // its scene are cut). The boy gets up to follow; he stops, his head half round. "No. Stay with him." The boy goes back down by the old man.
-      G.beat = 'stay'; arm = 0; hy = hp = 0; Co.layer = null; { const pb = Object.getPrototypeOf(P).layer; P.layer = (c) => { const o = pb.call(P, c); o[JI.haR * 3] += HANG; return o; }; } P.lookP = 0; // (his sword point-down, as the boy's by the old man, until it is given back: down at rest it lay across the old man beyond him in the frame of "No. Stay with him.", owner, 20 Dec 2026, an audit of stances)
+      // its scene are cut). The boy gets up to follow; he stops, his head half round. "No, Corin. Stay with him." The boy goes back down by the old man.
+      G.beat = 'stay'; arm = 0; hy = hp = 0; Co.layer = null; { const pb = Object.getPrototypeOf(P).layer; P.layer = (c) => { const o = pb.call(P, c); o[JI.haR * 3] += HANG; return o; }; } P.lookP = 0; // (his sword point-down, as the boy's by the old man, until it is given back: down at rest it lay across the old man beyond him in the frame of "No, Corin. Stay with him.", owner, 20 Dec 2026, an audit of stances)
       P.place(...wa(9.0, 17.4), PI); P.stop(0.05); P.walk = { x: WASH.x + Q1[0], z: WASH.z + Q1[1], sp: 1.7 };
       Co.face = Co.angleTo(drover);
       { const c = wa(8.2, 10.4), gy = L.height(...wa(...Q1)); cam.hold([c[0], L.height(...c) + 0.95, c[1]], [WASH.x + Q1[0] + 0.25, gy + 1.3, WASH.z + Q1[1]], { lens: tall ? 0.85 : 0.7, hand: 0.003 }); }
@@ -2947,7 +2947,7 @@ stage('caravan', {
       const ran = marks.map(([a, [x, z], sp, t]) => d.wait(t).then(() => { a.layer = null; a.stop(0.3); return runTo(d, a, x, z, sp, 5); }).then(() => { a.vel.set(0, 0, 0); a.unbound = false; return turnTo(d, a, qf, 0.3); }).catch(() => {}));
       await d.wait(0.9); Co.stop(0.4); { const kx = WASH.x + KN[0], kz = WASH.z + KN[1], vx = qx - kx, vz = qz - kz, l = Math.hypot(vx, vz) || 1; runTo(d, Co, kx + (vx / l) * 0.9, kz + (vz / l) * 0.9, 1.6, 2).then(() => { Co.vel.set(0, 0, 0); }, () => {}); }
       { const t1 = G.time; await d.until(() => !P.walk || Math.hypot(P.pos.x - qx, P.pos.z - qz) < 0.3 || G.time - t1 > 3); } P.walk = null; P.stop(0.15); await d.wait(0.25);
-      P.lookY = clamp(wrap(P.angleTo(Co) - P.face), -1.1, 1.1) * 0.85; await d.wait(0.4); ui.say(CPL, 'No. Stay with him.', 2.2); await d.wait(1.1);
+      P.lookY = clamp(wrap(P.angleTo(Co) - P.face), -1.1, 1.1) * 0.85; await d.wait(0.4); ui.say(CPL, 'No, Corin. Stay with him.', 2.4); await d.wait(1.2); // (his name in it: owner, 20 Dec 2026)
       await runTo(d, Co, ...wa(...KN), 1.2, 3); Co.vel.set(0, 0, 0); await turnTo(d, Co, Co.angleTo(drover), 0.3); Co.play(C(0.7, [0.7, PZ.kneelBy]), 0.4); await d.wait(0.5); P.lookY = 0;
       await Promise.all(ran); ui.hideDialogue(); // (each run is bounded by its own timeout: none is still driving him when he goes to 'battle')
       for (const a of three()) { a.vel.set(0, 0, 0); a.layer = null; a.unbound = false; a.stepRound = false; a.setMode('battle'); a.rig.wTip.parent.visible = true; } // (Brann's sword, put up as he got his breath, back in his hand at the cut that gives it back: drawn as he straightened, it came into his hand in view)

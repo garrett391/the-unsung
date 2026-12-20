@@ -165,7 +165,8 @@ export const TYPES = {
   // attacks, a cut that runs on into a thrust and the thrust into an overhead, a long lunge for anyone who stands off (`minD`), and
   // more of him. Light blows don't stagger him (poise 4), and while the stage keeps his ward up (Enemy.ward) his blade turns a light
   // strike aside whenever he is on his feet and not swinging, and he answers it.
-  lone: { name: 'VEILED', hp: 260, speed: 4.9, poise: 4, scale: 1.04, silent: true, fearless: true, lives: 1, again: 2.6, close: 0.45, press: 0.42, tele: 0xd8ccff, look: LOOKS.veiled,
+  // (Owner, 20 Dec 2026: "even slightly harder": 290 health, was 260; press 0.38, was 0.42, so a little less time between his attacks.)
+  lone: { name: 'VEILED', hp: 290, speed: 4.9, poise: 4, scale: 1.04, silent: true, fearless: true, lives: 1, again: 2.6, close: 0.45, press: 0.38, tele: 0xd8ccff, look: LOOKS.veiled,
     moves: [{ style: 'slash', wind: 0.44, rec: 0.55, dmg: 16, range: 2.5, lunge: 8, chain: 0.7, then: 1 }, { style: 'thrust', wind: 0.3, rec: 0.7, dmg: 14, range: 2.8, lunge: 10.5, follow: true, chain: 0.4, then: 2 },
       { style: 'over', wind: 0.62, rec: 1.0, dmg: 21, range: 2.9, lunge: 7, follow: true }, { style: 'thrust', wind: 0.4, rec: 0.85, dmg: 15, range: 2.9, lunge: 15, minD: 3.8 }] },
   // The last of the Veiled in the narrows (owner, 21 Nov 2026: the fight needed an end): taller, harder, and the same glass in his hand.
