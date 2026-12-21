@@ -74,15 +74,20 @@ await play(20, { until: 'G.player.controlEnabled' }); await play(0.4); await sho
 await need('fewer than six across the mouth', await page.evaluate(() => G.enemies.filter((e) => e.kind === 'veiled' && !e.dead).length === 6));
 await need('one never came down off the bank', !(await page.evaluate(() => G.enemies.some((e) => !e.dead && e.vault))));
 await need('the fight never ended', await play(120, { kill: true, until: beat('glass') }));
-await play(1.3); await shot('they-go-on'); await play(0.6); await shot('a-glint'); await play(0.7); await shot('she-comes');
-await need('she never came to it', await play(10, { until: beat('kneel') })); await play(0.5); await shot('she-kneels'); await play(0.5); await shot('she-reaches');
-await play(10, { until: beat('take') }); await play(0.5); await shot('she-takes-it'); await play(1.2); await shot('the-piece'); await play(0.5); await shot('the-piece'); await play(1.3); await shot('her-head-up');
-await need('no drag at the bend', await play(20, { until: beat('drag') })); for (const [t, nm] of [[0.8, 'drag'], [1.8, 'drag'], [1.5, 'drag'], [1.5, 'drag']]) { await play(t, { until: beat('lit') }); await shot(nm); }
-await need('it never lit', await play(20, { until: beat('lit') })); await play(1.2); await shot('it-lights'); await play(1.4, { until: beat('watch') }); await shot('it-lights');
-await need('nobody on the crest', await play(10, { until: beat('watch') })); for (const t of [0.3, 1.6, 1.6, 1.4, 1.2, 1.2, 1.5]) { await play(t, { until: beat('come') }); await shot('the-crest'); }
-await need('they never came on', await play(10, { until: beat('come') })); await play(0.6); await shot('they-come'); await play(1.5, { until: beat('held') }); await shot('they-come'); await play(1.5, { until: beat('held') }); await shot('they-come');
-await need('nobody held him', await play(20, { until: beat('held') })); await play(1.0); await shot('held'); await play(20, { until: "/none of us/.test(G.ui._full||'')" }); await play(0.6); await shot('we-go-now');
-await need('they never went', await play(20, { until: beat('away') })); await play(1.6); await shot('goes'); await play(2.4); await shot('goes-head-back'); await play(2.4); await shot('the-dune'); await play(2.0); await shot('the-dune'); await play(1.8); await shot('the-dune');
+// (21 Dec 2026, twentieth batch: no fade from the fight; they run, she takes the piece up on the run, he runs in to the buckler and up
+// the drag; the shot up the dune's face is gone, and they leave at a run. NEAR: the nearest any of the ones on the dune comes to him
+// while they are in sight: they are meant to be far off.)
+const NEAR = "{ const P=G.player; for (const e of G.enemies) if (e.unbound && e.glint && e.root.visible) G._near=Math.min(G._near??999, Math.hypot(e.pos.x-P.pos.x, e.pos.z-P.pos.z)); }";
+await need('the screen went black between the fight and the run', await page.evaluate(() => +getComputedStyle(document.getElementById('fade')).opacity < 0.05));
+await play(0.25); await shot('they-run'); await play(0.45); await shot('they-run'); await play(0.5); await shot('they-run');
+await need('she never came to it', await play(10, { until: beat('kneel') })); await play(0.4); await shot('she-kneels');
+await play(10, { until: beat('take') }); await play(0.3); await shot('she-takes-it'); await play(0.5); await shot('she-runs-on'); await play(0.5); await shot('the-bits');
+await need('no drag at the bend', await play(20, { until: beat('drag') })); for (const [t, nm] of [[0.1, 'run-in'], [0.5, 'run-in'], [0.5, 'run-in'], [0.6, 'the-buckler'], [0.7, 'the-buckler'], [0.7, 'up-the-drag'], [0.5, 'he-stops']]) { await play(t, { until: beat('lit') }); await shot(nm); }
+await need('it never lit', await play(20, { until: beat('lit') })); await play(1.0); await shot('it-lights'); await play(1.2, { until: beat('watch') }); await shot('it-lights');
+await need('nobody on the crest', await play(10, { until: beat('watch') })); for (const t of [0.3, 1.7, 1.0, 0.8, 0.8, 0.8, 0.8, 0.5]) { await play(t, { until: beat('held'), track: NEAR }); await shot('the-crest'); }
+await need('nobody held him', await play(20, { until: beat('held'), track: NEAR })); await play(0.4); await shot('held'); await play(20, { until: "/none of us/.test(G.ui._full||'')" }); await play(0.6); await shot('we-go-now');
+await need('they never went', await play(20, { until: beat('away') })); for (const [t, nm] of [[0.7, 'they-turn'], [0.8, 'they-run-south'], [0.7, 'he-turns'], [0.35, 'he-turns'], [0.3, 'looks-back'], [0.3, 'looks-back'], [0.6, 'gone-by'], [1.0, 'left-behind'], [1.0, 'left-behind']]) { await play(t, { until: beat('picket'), track: NEAR }); await shot(nm); }
+{ const near = await page.evaluate(() => G._near); console.log('nearest one of the ones on the dune came to him:', (near ?? 0).toFixed(1), 'm'); await need('one on the dune came within 25 m of him', near > 25); }
 await need('never home', await play(30, { until: beat('picket') })); for (const t of [2.6, 1.8, 1.6, 1.4, 1.4]) { await play(t, { until: beat('counts') }); await shot('the-road'); }
 await play(10, { until: beat('counts') }); await play(1.2); await shot('counts'); await play(2.2); await shot('counts'); await play(2.2); await shot('past-them');
 await play(10, { until: beat('five') }); await play(1.5); await shot('the-gap'); await play(5.5); await shot('the-gap');

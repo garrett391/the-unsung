@@ -320,11 +320,10 @@ if (at('caravan')) { // the stripe at the picket, the old road, the stopped cara
   await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1n4-fight');
   if (await page.evaluate(() => G.enemies.some((e) => !e.dead && e.vault))) errors.push('a Veiled never came down off the bank');
   log('narrows won', await play(500, { bot: true, god: true, heavy: true, until: "G.beat==='glass'" }));
-  await play(10, { until: "G.beat==='kneel'" }); await play(0.9); await shot('1o1-she-kneels'); await play(10, { until: "G.beat==='take'" }); await play(1.0); await shot('1o2-the-piece');
+  await play(10, { until: "G.beat==='kneel'" }); await play(0.3); await shot('1o1-she-kneels'); await play(10, { until: "G.beat==='take'" }); await play(0.3); await shot('1o2-the-piece');
   await play(20, { until: "G.beat==='drag'" }); await play(1.0); await shot('1o3-the-drag');
   await play(20, { until: "G.beat==='lit'" }); await play(0.5); await shot('1o4-it-lights');
   await play(20, { until: "G.beat==='watch'" }); await play(1.5); await shot('1o6-the-crest');
-  await play(20, { until: "G.beat==='come'" }); await play(0.6); await shot('1o9-they-come');
   await play(20, { until: "G.beat==='held'" }); await play(1.4); await shot('1o12-held'); await play(4.0); await shot('1o12b-we-go-now');
   await play(30, { until: "G.beat==='away'" }); await play(2.0); await shot('1o13-away');
   await play(30, { until: "G.beat==='picket'" }); await play(3.6); await page.waitForTimeout(2400); await shot('1o14-the-sergeant-waits'); await play(30, { until: "G.beat==='counts'" }); await play(2.0); await shot('1o15-he-counts');
