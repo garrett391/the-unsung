@@ -843,3 +843,23 @@ The `director` (on Opus: the owner allowed it for this batch) decided the versio
 - `rules-reviewer`: no rule broken. One likely fault, fixed: an Ally in 'cine' keeps the `gait` of its last frame of the fight, so one caught walking back to its place would have run with a walk's quick steps (the three are set to 1 where these scenes take them). A stale comment on the lens put right. Noted, not changed: `dash` has no time limit of its own (every scene ends in `halt()`).
 - `shot-reviewer` (24 stills): on both screens the ones on the dune read as far off (40 m and more) and many, and can be made out. Fixed after it, and looked at by me, not sent back: the corporal's look back came after he had left the frame (it is in his first strides now, and on an upright phone the shot opens turned toward him and comes back to the buckler); Hale's bare sword lay across the corporal's middle in 'held' (put up while he has him); the crest read as a level row on the wider lens (six of them stand further down the face, to 8 m; the nearest is still 25 m and more from him); upright, three of the four runners were out of the sides of the first shot at once (the camera further back there).
 - Left: the corporal's look down at the buckler is from behind him and reads only as a stop; the crest is still more of a row than a crowd when all are up.
+
+### 22 Dec 2026 (twenty-first batch): three notes on the caravan's end
+
+The owner, after playing the twentieth batch ("overall this is an improvement"):
+- "when the yard hand runs past the drover, it seems like the pooled blood renders all at once around him"
+- "i like the shot of wren picking up the glass, but the next quick shot of her looking feels a little too rushed. Maybe better to cut it and we can have her bring it up later in another scene?"
+- "the scene of hale stopping the yard hand happens really quick, which is totally fine, but it's not very smooth. Revisit that frame by frame."
+
+Built:
+- **The blood.** The old man's pool is cleared and laid again as the 'drag' scene starts. A new stain is fresh red and spreads for a moment; the fade that used to hide that went in the twentieth batch. `FX.stains.add` takes a last argument `age` (how long it has lain): the old man's is laid at 30 s, dried and at its full size, and the pools under the fallen in 'glass' at 12 s.
+- **'lit' is cut**: the close shot of the piece lighting in Wren's hand. She takes it up on the run and has it, unlit, to the end of the chapter; from the wind dying it goes straight to the crest. **Open:** nothing is made of the piece in `caravan` now, and the fire in `tracks` has no line of hers about it. Where she brings it up is still to be written.
+- **The stop ('held'), frame by frame.** `test/held.mjs` shoots it every tenth of a second. It was a cut from his run to the four already standing, and then nothing moved for two and a half seconds. Now it happens in the shot, in about a second: he comes at the lens at his run, Hale at his shoulder; Brann steps across from the side with his shield arm out, before the corporal brakes; Hale's arm comes up over his last stride and he turns in to him; Wren a stride behind. Then Hale's line, unchanged (a draft). Both their swords are put up for the shot. `grip(s, w)` is a layer with a weight now. He runs 1.5 m up the drag before the wind dies (2.2), to leave room for it short of the overturned wagon.
+- The six on the dune's face stand at most 6 m down it (8 in the twentieth batch): one came within 25 m of him on desktop and failed the check.
+
+**Checks.** `npm run build`; `LVL=4 test/narrows.mjs` and `test/held.mjs` on desktop and an upright phone (nearest on the dune 27 m); `FROM=caravan TO=caravan npm test` (no page errors); `node test/dev.mjs`. Stills only: the stop is judged from tenth-of-a-second frames, not in motion; sound unheard.
+
+**Reviews** (on Opus).
+- `rules-reviewer`: one real fault, fixed: the tween that used to lower the piece after 'lit' was still there, and with 'lit' gone it would have snapped Wren's arm up as she ran in. Hale's and Wren's turns step round now (they turned on still legs). A stale comment put right.
+- `shot-reviewer` (22 frames of the stop): it plays as one continuous stop. Fixed after it, and looked at by me, not sent back: Brann nearly popped in and the corporal seemed to stop by himself (Brann starts nearer and is across first); Hale turned and raised his arm in one frame (a longer turn, the arm earlier); upright, Hale was cut by the frame's edge (his mark nearer the corporal); Brann's sword lay across the corporal's shins (put up).
+- Left: upright, Brann's shield covers the corporal from the chest down through the hold (his helm is clear).

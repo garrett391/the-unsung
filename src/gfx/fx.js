@@ -121,9 +121,10 @@ class Stains {
     });
   }
   // `dir` (optional) lays a streak along the way the blood was thrown.
-  add(x, z, size, life = 20, grow = 0, dir = null) {
+  // `age`: how long it has lain already (a scene cut to with blood in it: a new stain is seen to spread and is fresh red).
+  add(x, z, size, life = 20, grow = 0, dir = null, age = 0) {
     const s = this.sets[dir ? 3 : (Math.random() * 3) | 0], k = (s.i = (s.i + 1) % s.n), d = s.d[k];
-    d.x = x; d.z = z; d.age = 0; d.life = life; d.grow = grow; d.y = 0; d.q = null; d.take = 0;
+    d.x = x; d.z = z; d.age = age; d.life = life; d.grow = grow; d.y = 0; d.q = null; d.take = 0;
     if (GY) { d.y = GY(x, z); d.q = new T.Quaternion().setFromUnitVectors(UPV, tmpS.set(GY(x - 0.3, z) - GY(x + 0.3, z), 0.6, GY(x, z - 0.3) - GY(x, z + 0.3)).normalize()); } // on a slope it lies along the slope
     if (dir) { d.sx = size * rnd(0.3, 0.5); d.sz = size * rnd(0.9, 1.4); d.r = Math.atan2(dir.x, dir.z) + rnd(-0.35, 0.35); }
     else { d.sx = size * rnd(1.3, 1.9); d.sz = size * rnd(1.3, 1.9); d.r = rnd(0, PI * 2); }

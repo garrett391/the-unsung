@@ -3335,7 +3335,7 @@ stage('caravan', {
     const legging = d.every(() => { for (const [a, [x, z, sp]] of legs) { const vx = x - a.pos.x, vz = z - a.pos.z, l = Math.hypot(vx, vz); if (l < 0.25) { a.vel.set(0, 0, 0); legs.delete(a); continue; } a.face = Math.atan2(vx, vz); a.vel.set((vx / l) * sp, 0, (vz / l) * sp); } });
     const [ex, ez] = [2.9, -3.4], [kx, kz] = wa(ex, ez);
     // Four of the fallen lie down the wash behind them, where they came from; the rest are out of sight.
-    { const fell = G.enemies.filter((e) => e.dead), BODY = [[-1.9, -6.4], [1.3, -7.2], [-0.6, -9.2], [1.6, -10.4]]; fell.forEach((e, i) => { if (i >= BODY.length) { e.setVisible(false); return; } e.pos.x = kx + BODY[i][0]; e.pos.z = kz + BODY[i][1]; e.face = 0.8 + i * 1.9; e.yoff = 0; e.vel.set(0, 0, 0); e.setVisible(true); FX.stains.add(e.pos.x + 0.2, e.pos.z + 0.1, 0.42, 60, 3); }); }
+    { const fell = G.enemies.filter((e) => e.dead), BODY = [[-1.9, -6.4], [1.3, -7.2], [-0.6, -9.2], [1.6, -10.4]]; fell.forEach((e, i) => { if (i >= BODY.length) { e.setVisible(false); return; } e.pos.x = kx + BODY[i][0]; e.pos.z = kz + BODY[i][1]; e.face = 0.8 + i * 1.9; e.yoff = 0; e.vel.set(0, 0, 0); e.setVisible(true); FX.stains.add(e.pos.x + 0.2, e.pos.z + 0.1, 0.42, 60, 3, null, 12); }); } // (12: lain a while. It is cut to with no fade now, and a new pool is seen to spread)
     clearGlass(); // (the bits of their blades lying about: the piece she finds is laid down for her, with its own bits round it)
     // Where she will kneel (on the mark, facing north, the way they are going, and the camera); where the piece lies (under her right
     // hand as she reaches for it: found by putting her in the reach for a moment); and the four of them down the wash of it, walking.
@@ -3382,11 +3382,11 @@ stage('caravan', {
     // round the overturned wagon, north up the drivers' own tracks and over the big dune. The corporal comes to the buckler and
     // stops; he turns up the drag and takes a step.
     // And it lights. Pale lit glass is the Usurper looking (see takeOut). The wind dies, as it did before the javelin: the player
-    // knows it now. The piece lights in Wren's hand. Up the dune, along its crest against the sky where the drag goes over, the
+    // knows it now. (The piece lit in Wren's hand here, until 22 Dec 2026.) Up the dune, along its crest against the sky where the drag goes over, the
     // rest of them stand, every blade lit: far more than the four of them could fight. They start down. He goes for the drag all the
     // same, and Hale has his arm and Brann stands in his way. He goes with the others, south, his head turned back. And black.
     G.beat = 'drag'; for (const e of G.enemies) if (e.dead) e.setVisible(false);
-    SFX.amb('wind', 0.55, 0.6); L.wash.still(false); clearBlood(); if (opts.blood) { FX.stains.add(drover.pos.x, drover.pos.z, 0.7, 600); FX.stains.add(drover.pos.x + bx * 0.5, drover.pos.z + bz * 0.5, 0.36, 600); } // (the old man's is still under him)
+    SFX.amb('wind', 0.55, 0.6); L.wash.still(false); clearBlood(); if (opts.blood) { FX.stains.add(drover.pos.x, drover.pos.z, 0.7, 600, 0, null, 30); FX.stains.add(drover.pos.x + bx * 0.5, drover.pos.z + bz * 0.5, 0.36, 600, 0, null, 30); } // (the old man's is still under him: laid as old blood, dried and at its full size. Owner, 22 Dec 2026: with no fade over it now, it "renders all at once around him" as the corporal ran by)
     for (const a of [S.hale, S.brann, W]) { a.stop(0.01); a.layer = null; a.gait = 1; a.setMode('cine'); a.guard = 0; a.unbound = false; a.rig.wTip.parent.visible = a !== W; a.vel.set(0, 0, 0); a.post = null; a.postSp = null; }
     W.layer = carry; hy = hp = up = 0; P.state = 'loco'; P.stop(0.05); P.walk = null; P.lock = null; P.lookY = P.lookP = 0; delete P.layer;
     // the drag: two heel lines, a hand apart, and the two men's feet either side of them; from where he knelt, to where they stood, and away
@@ -3400,7 +3400,7 @@ stage('caravan', {
     dropBuckler();
     const toDrag = Math.atan2(DRAG[1][0] - BK[0], DRAG[1][1] - BK[1]), dx = Math.sin(toDrag), dz = Math.cos(toDrag), qx = -dz, qz = dx; // (the way the drag goes from the buckler; his right: (qx, qz))
     const PT = [BK[0] - dx * 0.95 + qx * 0.5, BK[1] - dz * 0.95 + qz * 0.5]; // where he stops, short of it
-    const UP = 2.2; // (how far up the drag he runs before the wind goes)
+    const UP = 1.5; // (how far up the drag he runs before the wind goes)
     P.place(...wa(PT[0] - 0.45, PT[1] - 4.4), 0); P.face = P.pface = Math.atan2(0.45, 4.4); S.hale.place(...wa(8.6, 6.0), 0); S.brann.place(...wa(9.9, 5.0), 0); W.place(...wa(9.0, 4.0), 0); // (far enough back to come in at a run)
     // The rest of them, on the dune's skyline as it is seen from behind the corporal at the buckler: put there now, behind the fade,
     // and hidden until he looks up the drag. How much glass is on each says how many lives are in his blade. They are off the walkable
@@ -3412,7 +3412,7 @@ stage('caravan', {
     // fourteen at even spaces along the crest, all shown at one cut: a fence. Now they stand in clumps and gaps, the drag's own line
     // left empty, each a little off square; and each waits out of sight 2.4 m down the far side, his blade dark, until 'watch' brings
     // him up over the crest (`spot`: where he comes to stand).)
-    const watch = []; { const LV = [0, 2, 1, 0, 3, 1, 4, 2, 0, 0, 1, 2, 0, 1], FR = [-0.5, -0.44, -0.36, -0.22, -0.17, -0.1, -0.05, 0.06, 0.1, 0.17, 0.24, 0.33, 0.38, 0.5], ARC = tall ? 0.27 : 0.44, FWD = [0, 5.5, 0, 0, 3.0, 0, 0, 7.0, 0, 4.0, 0, 0, 8.0, 2.0], [ax, ay, az] = ovr.at; // (FWD: how far down the near face of the crest each comes to stand: on one line along it they were a fence still)
+    const watch = []; { const LV = [0, 2, 1, 0, 3, 1, 4, 2, 0, 0, 1, 2, 0, 1], FR = [-0.5, -0.44, -0.36, -0.22, -0.17, -0.1, -0.05, 0.06, 0.1, 0.17, 0.24, 0.33, 0.38, 0.5], ARC = tall ? 0.27 : 0.44, FWD = [0, 5.0, 0, 0, 3.0, 0, 0, 5.5, 0, 4.0, 0, 0, 6.0, 2.0], [ax, ay, az] = ovr.at; // (FWD: how far down the near face of the crest each comes to stand: on one line along it they were a fence still)
       FR.forEach((f0, n) => { const b = ovr.b + f0 * ARC, sx = Math.sin(b), sz = Math.cos(b); let bt = 0, be = -1e9; // on each bearing, the place that stands highest against the sky
         for (let t = 30; t < 52; t += 0.5) { const e = (L.height(ax + sx * t, az + sz * t) + 1.0 - ay) / t; if (e > be) { be = e; bt = t; } }
         const t1 = bt + rnd(-0.4, 0.8) - FWD[n], e = G.spawn('veiled', ax + sx * (t1 + FWD[n] + 2.4), az + sz * (t1 + FWD[n] + 2.4), { lives: LV[n] }); e.downK = FWD[n]; e.unbound = true; e.hold = true; e.litK = 0; e.fc = b + PI + rnd(-0.2, 0.2); e.face = e.fc; e.root.rotation.y = e.face; e.yoff = -1.9; e.spot = [ax + sx * t1, az + sz * t1]; e.gait = 2.1; /* (owner, 21 Dec 2026: "they just slide down the dune". At a slow walk the stride was too long for the ground covered: more steps to it, as the raiders' walk in) */ e.glint = bladeGlint(e); e.setVisible(false); watch.push(e); }); }
@@ -3429,12 +3429,8 @@ stage('caravan', {
     const gy0 = L.height(P.pos.x, P.pos.z);
     P.lookY = 0; P.lookP = 0.1; P.stepRound = true; await turnTo(d, P, toDrag, 0.35); P.stepRound = false; P.walk = { x: P.pos.x + dx * UP + qx * 0.4, z: P.pos.z + dz * UP + qz * 0.4, sp: 5.4 }; // (a little to the side of it: not onto the buckler)
     SFX.amb('wind', 0.1, 1.0); L.wash.still(true); await d.wait(0.4); if (P.walk) P.walk.sp = 2.2; await d.wait(0.4); P.walk = null; P.stop(0.15); halt(); // (it is the wind going that stops him)
-    // 3. Close on the piece in Wren's hand, held up before her: the light comes up in it.
-    G.beat = 'lit'; W.stepRound = true; turnTo(d, W, W.angleTo(P), 0.4).then(() => { W.stepRound = false; }, () => {}); d.tween(0.5, (u) => { up = sm(u); hp = 0.34 * up; }).catch(() => {}); await d.wait(0.55);
-    { W.root.updateMatrixWorld(true); const pw = piece.getWorldPosition(new T.Vector3()), f = Math.atan2(pw.x - W.pos.x, pw.z - W.pos.z), s = Math.sin(f), c = Math.cos(f), to = [pw.x, pw.y, pw.z]; // (f: the way the piece is from her, which is her front whatever her turn has got to: taken from her `face` in the middle of a stepped turn, the shot was of her back)
-      // from in front of her and a little to her left, at the piece's height
-      const at = [pw.x + s * 0.8 + c * 0.32, pw.y + 0.07, pw.z + c * 0.8 - s * 0.32]; cam.shot(at, to, 0, { lens: 0.9 }); cam.shot([lerp(at[0], pw.x, 0.14), at[1], lerp(at[2], pw.z, 0.14)], to, 4, { lens: 0.9 }); }
-    await d.wait(0.4); await glow(d, piece, 1, 1.0); await d.wait(0.5); // (held lit a second before the crest: 0.5 s, sixteenth batch)
+    // (3. The close shot of the piece lighting in Wren's hand was here. Owner, 22 Dec 2026: it "feels a little too rushed. Maybe better
+    // to cut it and we can have her bring it up later in another scene". Cut: the piece is in her hand, unlit, and nothing is made of it here.)
     // 4. Over his shoulder, up the drag: the dune, and all along its crest against the sky, the rest.
     G.beat = 'watch';
     const ncx = watch.reduce((a, e) => a + e.spot[0], 0) / watch.length, ncz = watch.reduce((a, e) => a + e.spot[1], 0) / watch.length, ncy = watch.reduce((a, e) => a + L.height(...e.spot), 0) / watch.length + 0.9 - (tall ? 2.5 : 1.6), LA = tall ? 0.8 : 0.55; // (21 Dec 2026: 0.62 and 1.05 at first, where they were specks; then 0.45 and 0.7, which brought them too near: see below) // (aimed under them: they are along the top of the frame, and his helm is in the bottom of it)
@@ -3463,19 +3459,30 @@ stage('caravan', {
     await d.wait(0.9);
     P.walk = { x: P.pos.x + dx * 5, z: P.pos.z + dz * 5, sp: 5.4 }; await d.wait(0.5); // (and he goes for it: the cut is on his first strides)
     // 6. He goes for the drag; they have him. Over Brann's shoulder, in his way, at the corporal: Hale at his arm, Wren by him with the piece.
-    G.beat = 'held'; seen = false; /* (they wait where they are while nobody sees the dune, and come on again under the last shot) */ d.tween(0.4, (u) => { up = 1 - u; hp = -0.2 * (1 - u); }).catch(() => {}); P.walk = null; P.stop(0.1); P.vel.set(0, 0, 0); P.face = P.pface = toDrag; P.lookP = 0;
+    // (Owner, 22 Dec 2026: it "happens really quick, which is totally fine, but it's not very smooth. Revisit that frame by frame."
+    // Frame by frame (test/held.mjs) it was a cut from his run to the four of them already standing, and then nothing moved for two
+    // and a half seconds. Now the stop is in the shot: he comes on at his run toward the lens, Brann steps across into his way with
+    // an arm out, Hale comes up at his shoulder and his hand goes onto his arm as he pulls up, Wren a stride behind. About a second.)
+    G.beat = 'held'; seen = false; /* (they wait where they are while nobody sees the dune, and come on again under the last shot) */ d.tween(0.4, (u) => { hp = -0.2 * (1 - u); }).catch(() => {}); P.face = P.pface = toDrag; P.lookP = 0;
     rise(); for (const e of watch) { e.setVisible(true); if (rising.has(e)) { e.pos.x = e.spot[0]; e.pos.z = e.spot[1]; e.yoff = 0; e.vel.set(0, 0, 0); } if (rising.has(e) || e.litK < 0.05) e.litK = 1; } rising.clear(); // (whoever was not at his place yet, behind the cut)
-    const at = (k, s) => [P.pos.x + dx * k + qx * s, P.pos.z + dz * k + qz * s];
-    for (const [a, k, s] of [[S.brann, 1.6, 0.1], [S.hale, -0.3, 0.75], [W, -0.3, -0.75]]) { a.place(...at(k, s), 0); a.stop(0.05); } // (and they have him, behind that shot: run in from where they stood, two of them never got to him before the cut)
-    for (const a of [S.brann, S.hale, W]) { a.vel.set(0, 0, 0); a.face = a.angleTo(P); }
-    S.brann.face = wrap(toDrag + PI); const grip = (s) => function (c) { const o = this._gr || (this._gr = new Float32Array(c.length)); o.set(c); const sh = s > 0 ? 'shL' : 'shR', el = s > 0 ? 'elL' : 'elR', i = JI[sh] * 3; o[i] = -1.1; o[i + 1] = 0; o[i + 2] = 0.35 * s; o[JI[el] * 3] = -0.5; o[JI.spine * 3] -= 0.08; return o; }; // (an arm out to his)
-    S.hale.layer = grip(1); S.hale.rig.wTip.parent.visible = false; // (his sword put up while he has him: it lay across the corporal's middle in the shot)
-    { const bp = S.brann.pos, sd = tall ? 0.85 : 1.15, c = [bp.x + dx * 1.3 + qx * sd, bp.z + dz * 1.3 + qz * sd]; cam.hold([c[0], L.height(...c) + 1.6, c[1]], eye(P, 1.45), { lens: tall ? 1.0 : 0.78 }); } // (cut when they have him, not as they run in: that was a scrum of backs. Wide enough of Brann's shoulder that the corporal is seen past it, Hale at his arm)
-    await d.wait(0.5);
+    const pf = [P.pos.x + dx * 1.5, P.pos.z + dz * 1.5], at = (k, s) => [pf[0] + dx * k + qx * s, pf[1] + dz * k + qz * s]; // (pf: where he is stopped)
+    let gH = 0, gB = 0; const grip = (s, w) => function (c) { const k = w(); if (!k) return c; const o = this._gr || (this._gr = new Float32Array(c.length)); o.set(c); const sh = s > 0 ? 'shL' : 'shR', el = s > 0 ? 'elL' : 'elR', i = JI[sh] * 3, j = JI[el] * 3; o[i] = lerp(o[i], -1.1, k); o[i + 1] = lerp(o[i + 1], 0, k); o[i + 2] = lerp(o[i + 2], 0.35 * s, k); o[j] = lerp(o[j], -0.5, k); o[JI.spine * 3] -= 0.08 * k; return o; }; // (an arm out to him, coming up as `w` goes to 1)
+    S.hale.layer = grip(1, () => gH); S.brann.layer = grip(1, () => gB); /* (his shield arm: with the other, his sword stood up in the shot) */ S.hale.rig.wTip.parent.visible = false; S.brann.rig.wTip.parent.visible = false; // (their swords put up while they have him: Hale's lay across the corporal's middle in the shot, Brann's across his shins)
+    for (const [a, k0, s0, k1, s1, sp] of [[S.brann, 1.25, -1.5, 1.25, 0.05, 5.0], [S.hale, -2.5, tall ? 0.6 : 0.85, -0.3, tall ? 0.55 : 0.75, 5.6], [W, -3.6, -0.8, -0.6, -0.8, 5.0]]) { a.place(...at(k0, s0), 0); a.stop(0.05); a.face = a.pface = Math.atan2(at(k1, s1)[0] - a.pos.x, at(k1, s1)[1] - a.pos.z); dash(a, ...at(k1, s1), sp); }
+    P.walk = { x: pf[0], z: pf[1], sp: 5.4 };
+    { const c = at(1.25 + 1.5, tall ? 0.95 : 1.3); cam.hold([c[0], L.height(...c) + 1.6, c[1]], [pf[0], L.height(...pf) + 1.45, pf[1]], { lens: tall ? 1.0 : 0.78 }); } // (from up the drag, wide of Brann's shoulder: the corporal comes at it)
+    { const t1 = G.time, here = (a, r) => !legs.has(a) || G.time - t1 > r;
+      d.tween(0.3, (u) => { gB = 0.6 * sm(u); }).catch(() => {}); // (Brann is across, his shield coming up, before the corporal brakes: it is he who stops him)
+      await d.until(() => here(S.brann, 0.9)); halt(S.brann); S.brann.stepRound = true; turnTo(d, S.brann, wrap(toDrag + PI), 0.22).then(() => { S.brann.stepRound = false; }, () => {});
+      await d.until(() => Math.hypot(P.pos.x - pf[0], P.pos.z - pf[1]) < 0.6 || G.time - t1 > 0.8); P.walk = null; P.stop(0.15); // he pulls up
+      d.tween(0.4, (u) => { gH = sm(u); }).catch(() => {}); // (Hale's arm comes up over his last stride, and he turns in to him as he arrives: in one frame it was a snap)
+      await d.until(() => here(S.hale, 1.0)); halt(S.hale); S.hale.stepRound = true; turnTo(d, S.hale, S.hale.angleTo(P), 0.4).then(() => { S.hale.stepRound = false; }, () => {});
+      await d.until(() => here(W, 1.3)); halt(W); W.stepRound = true; turnTo(d, W, W.angleTo(P), 0.3).then(() => { W.stepRound = false; }, () => {}); }
+    await d.wait(0.35); halt();
     P.lookP = -0.22; await passes(d, [['Hale', 'We go now, or none of us goes.']]); P.lookP = 0; // (a draft. His eyes over Brann's shoulder, up the dune, as it is said)
     // 7. He goes with them, last, his head turned back to the drag. From low by the old man: they come by the lens and are gone,
     // south; the buckler, the drag, and on the dune the lit ones coming down.
-    G.beat = 'away'; S.hale.layer = null; S.hale.rig.wTip.parent.visible = true;
+    G.beat = 'away'; S.hale.layer = null; S.brann.layer = null; S.hale.rig.wTip.parent.visible = true; S.brann.rig.wTip.parent.visible = true;
     const awayC = wa(SIT[0] + bx * 1.0 + p[0] * 2.9, SIT[1] + bz * 1.0 + p[1] * 2.9), awayY = L.height(...awayC) + 0.55;
     const awayT = (() => { const [kx2, kz2] = wa(...BK); return [kx2 + 0.3, L.height(kx2, kz2) + 1.0, kz2]; })(), awayL = { lens: tall ? 1.0 : 0.82 };
     cam.hold([awayC[0], awayY, awayC[1]], tall ? [lerp(awayT[0], P.pos.x, 0.6), awayT[1], lerp(awayT[2], P.pos.z, 0.6)] : awayT, awayL); // (upright, it opens turned toward him and comes back to the buckler as he goes: he and his look back were out of the side of the frame)
