@@ -23,6 +23,7 @@ A third-person sword-combat game for the browser, in three.js. It is a story cam
   - patrol, beacon, picket, lesson, caravan, tents, tracks.
 - The first night at the ruins (`intro` to `dawn`) is the proof of concept. It is in `LATER`, unreachable; old saves inside it map to `tracks`.
 - Latest work (Dec 2026): the Tallymen and their rope (19 Dec), the lost caravan (`caravan`) and the black tents (`tents`, the rescue of Corin); every move is taught in the one `lesson` chapter, to Corin, who only looks on. The end of `caravan` runs in order since 19 Dec (fifth batch): the quiet, the one on the rocks, the duel with the squad standing by (his blade lights, then the corporal's shard, and he keeps them back: 'hold'), the walk back, the javelin and the boy taken north, the wall at the narrows' mouth, the end at the bend; retries by `G.seenCaravan` 1 to 4. The tail of `docs/notes-log.md` has the detail.
+- The black tents were reworked whole on 21 Dec 2026 (a short fire; the camp asleep under a moon, skies `moon` and `grey` in `level.js`; the way in played alone; the boy hauled for the big tent on a Tallyman's rope; the chief with the clan looking on; a shorter elder). The notes log's last entry has it.
 - The owner hand-plays every build on desktop and phone. The headless bot is a regression check, not a judge of timing or feel.
 
 ## Decisions already made

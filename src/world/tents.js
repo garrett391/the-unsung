@@ -24,6 +24,7 @@ export const GFIRE = [4.4, -2.4]; // the guard's fire, by the stake, where the g
 export const STAKE = [7.4, -0.6]; // the stake the boy is roped to
 export const RIM = [0.3, -23.5]; // the top of the gully, where the bowl is first seen from
 export const START = [0.6, -40]; // over the ridge, where they come from
+export const SALT = [8.7, 2.7]; // the caravan's salt, stacked, and its drivers' things on a rail (north of the stake: seen behind the boy from the rim)
 // The tents: [x, z, which way the mouth faces, width]. Each one's mouth is toward the fire.
 const face = (x, z) => Math.atan2(TFIRE[0] - x, TFIRE[1] - z);
 export const TENT = [[-8.6, 10.4, 0, 4.4], [-4.6, 16.0, 0, 4.8], [4.8, 16.2, 0, 4.6], [8.8, 10.2, 0, 4.2]].map(([x, z, , w]) => [x, z, face(x, z), w]);
@@ -81,7 +82,7 @@ export function buildTents(scene, kit) {
   const stick = (a, b, rad, mat) => { const geo = new T.CylinderGeometry(rad, rad * 1.1, a.distanceTo(b), 6); geo.applyQuaternion(qt.setFromUnitVectors(UP, b.clone().sub(a).normalize())); const m = a.clone().lerp(b, 0.5); geo.translate(m.x, m.y, m.z); put(geo, mat); };
   const on = (x, z) => hl(x, z);
   const mHair = toon(0xffffff, { vertexColors: true, side: T.DoubleSide }), mPole = toon(0x6a5038), mRope = toon(0x8a7250), mRug = toon(0x8e2f24), mRug2 = toon(0x3a4a6a), mRug3 = toon(0xb48a3c);
-  const mClay = toon(0xa0623e), mSkin = toon(0x5e3e26), mStone = toon(0x7a7068), mWool = toon(0xd8c8a6), mBone = toon(0xd6cbb0), mIron = toon(0x3c3a38, { shine: 0.4 }), mDark = toon(0x16120f);
+  const mClay = toon(0xa0623e), mSkin = toon(0x5e3e26), mStone = toon(0x7a7068), mWool = toon(0xd8c8a6), mBone = toon(0xd6cbb0), mIron = toon(0x3c3a38, { shine: 0.4 }), mDark = toon(0x16120f), mGlow = new T.MeshBasicMaterial({ color: 0x7a3c16 }), mLamp = new T.MeshBasicMaterial({ color: 0xffc070 }), mCord = toon(0x17130f), mKnot = toon(0xd9cfb4);
 
   // ---- the tents: low and long, black goat hair woven in strips (a paler strip now and then), the roof cloth sagging between
   // three poles along its middle, the back and the sides pegged down to the sand, the mouth open toward the fire with its edge
@@ -112,7 +113,11 @@ export function buildTents(scene, kit) {
     for (const s of [-0.32, 0, 0.32]) { const sk = new T.SphereGeometry(0.28, 10, 7); sk.scale(1.5, 0.55, 0.9); at(sk, s ? [mRug2, mRug3, mRug][k % 3] : mWool, s * w, gy(s * w, -D * 0.32) + 0.14, -D * 0.32, 0, 0, 0, base); }
     at(new T.BoxGeometry(0.7, 0.42, 0.45), mPole, -w * 0.36, gy(-w * 0.36, -0.4) + 0.24, -0.4, 0, 0.3, 0, base);
     { const p = P3(w * 0.38, 0, D / 2 + 0.45); at(new T.LatheGeometry([[0.01, 0], [0.15, 0.02], [0.22, 0.18], [0.2, 0.36], [0.1, 0.5], [0.12, 0.54]].map(([a, b]) => new T.Vector2(a, b)), 10), mClay, p.x, on(p.x, p.z) - 0.02, p.z); }
-    at(new T.PlaneGeometry(w * 0.9, YB + 0.3), mDark, 0, gy(0, -D / 2 + 0.05) + (YB + 0.3) / 2 - 0.02, -D / 2 + 0.06, 0, 0, 0, base); // the back from inside: dim in there
+    const lit = k === 1 || k === 2; // (the two big ones at the back have a lamp left burning: the others are dark, and asleep)
+    at(new T.PlaneGeometry(w * 0.9, YB + 0.3), lit ? mGlow : mDark, 0, gy(0, -D / 2 + 0.05) + (YB + 0.3) / 2 - 0.02, -D / 2 + 0.06, 0, 0, 0, base); // the back from inside: dim in there, or warm with a lamp
+    if (lit) { const t = roof(0.5, 0.5); at(new T.SphereGeometry(0.07, 8, 6), mLamp, 0, t.y - 0.5, t.z, 0, 0, 0, base); const st = new T.CylinderGeometry(0.006, 0.006, 0.45, 4); at(st, mIron, 0, t.y - 0.25, t.z, 0, 0, 0, base); }
+    // someone asleep in there, under a blanket: a long low shape on the rug, a head of dark hair at one end
+    for (const s of k % 2 ? [-0.22, 0.2] : [0.18]) { const b = new T.SphereGeometry(0.3, 10, 7); b.scale(0.85, 0.55, 2.6); at(b, [mRug3, mWool, mRug2][(k + (s > 0 ? 1 : 0)) % 3], s * w, gy(s * w, 0.15) + 0.14, 0.15, 0, 0.12 * s, 0, base); at(new T.SphereGeometry(0.12, 8, 6), mDark, s * w + 0.02, gy(s * w, 0.98) + 0.14, 0.98, 0, 0, 0, base); }
     for (const s of [-0.33, 0, 0.33]) { const p = P3(s * w, 0, -0.1); block(p.x, p.z, 1.45); }
   };
   TENT.forEach(([x, z, f, w], i) => tent(x, z, f, w, i));
@@ -123,14 +128,26 @@ export function buildTents(scene, kit) {
   const ring = (fx, fz, r, n) => { for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2 + Q(-0.1, 0.1), x = fx + Math.sin(a) * r, z = fz + Math.cos(a) * r, st = new T.DodecahedronGeometry(Q(0.12, 0.17), 0); st.scale(1.2, 0.7, 1); at(st, mStone, x, on(x, z) + 0.05, z, Q(0, 3), Q(0, 3)); } };
   ring(TFIRE[0], TFIRE[1], 0.75, 11); ring(GFIRE[0], GFIRE[1], 0.5, 8);
   for (const [fx, fz, s] of [[TFIRE[0], TFIRE[1], 1.0], [GFIRE[0], GFIRE[1], 0.62]]) { const n0 = scene.children.length; kit.fire(TENTS.x + fx, on(fx, fz) + 0.08, TENTS.z + fz, s); for (const m of scene.children.slice(n0)) fires.add(m);
-    const l = new T.PointLight(0xff8a3c, 7 * s, 16 * s, 1.6); l.position.set(fx, on(fx, fz) + 1.0, fz); g.add(l); lights.push([l, 7 * s, Q(0, 6)]); }
+    const l = new T.PointLight(0xff8a3c, 9 * s, 20 * s, 1.5); l.position.set(fx, on(fx, fz) + 1.0, fz); g.add(l); lights.push([l, 9 * s, Q(0, 6)]); }
   scene.add(fires);
   { const [fx, fz] = TFIRE, tp = V(fx - 1.2, on(fx - 1.2, fz + 0.6) + 1.45, fz + 0.6); for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2, b = V(tp.x + Math.sin(a) * 0.5, 0, tp.z + Math.cos(a) * 0.5); b.y = on(b.x, b.z); stick(b, tp, 0.03, mPole); }
     const sk = new T.SphereGeometry(0.2, 10, 8); sk.scale(1, 1.4, 0.8); at(sk, mSkin, tp.x, tp.y - 0.45, tp.z); stick(V(tp.x, tp.y - 0.15, tp.z), V(tp.x, tp.y, tp.z), 0.01, mRope); // a water skin
     at(new T.LatheGeometry([[0.01, 0], [0.2, 0.02], [0.26, 0.16], [0.24, 0.3], [0.2, 0.32]].map(([a, b]) => new T.Vector2(a, b)), 12), mIron, fx + 0.35, on(fx, fz) + 0.16, fz - 0.2); }
 
   // ---- the stake the boy is roped to: a post driven into the sand, a coil of the rope at its foot
-  { const [sx, sz] = STAKE; stick(V(sx, on(sx, sz) - 0.2, sz), V(sx + 0.04, on(sx, sz) + 1.15, sz - 0.02), 0.06, mPole); at(new T.TorusGeometry(0.16, 0.03, 6, 14), mRope, sx + 0.3, on(sx + 0.3, sz + 0.25) + 0.04, sz + 0.25, PI / 2); block(sx, sz, 0.3); }
+  { const [sx, sz] = STAKE; stick(V(sx, on(sx, sz) - 0.2, sz), V(sx + 0.04, on(sx, sz) + 1.15, sz - 0.02), 0.06, mPole); at(new T.TorusGeometry(0.16, 0.03, 6, 14), mCord, sx + 0.3, on(sx + 0.3, sz + 0.25) + 0.04, sz + 0.25, PI / 2); at(new T.TorusGeometry(0.11, 0.03, 6, 12), mCord, sx + 0.33, on(sx + 0.3, sz + 0.25) + 0.09, sz + 0.27, PI / 2); at(new T.IcosahedronGeometry(0.05, 0), mKnot, sx + 0.47, on(sx + 0.3, sz + 0.25) + 0.07, sz + 0.2); block(sx, sz, 0.3); } // (the Tallymen's cord: black goat hair, a pale knot)
+
+  // ---- what came off the salt caravan, by the stake: the sacks of salt stacked, and on a rail over them what its drivers wore,
+  // head-cloths and indigo sashes and a satchel, hung up like the hides (goods taken, and then people: nobody says so)
+  { const mSack = toon(0xcdbf9e), mSalt = toon(0xf2efe6), mHead = toon(0xd9cfb6), mSash = toon(0x2c3f60), [cx, cz] = SALT;
+    for (const [dx, dz, dy, ry] of [[-0.5, 0, 0, 0.2], [0.35, 0.1, 0, -0.3], [-0.1, 0.55, 0, 1.2], [-0.1, 0.1, 0.34, 0.6], [0.9, -0.5, 0, 0.9]]) { const sk = new T.SphereGeometry(0.34, 10, 7); sk.scale(1.25, 0.62, 0.9); at(sk, mSack, cx + dx, on(cx + dx, cz + dz) + 0.2 + dy, cz + dz, 0, ry); }
+    { const sp = new T.ConeGeometry(0.22, 0.12, 8); at(sp, mSalt, cx + 1.25, on(cx + 1.25, cz - 0.35) + 0.06, cz - 0.35); } // (one has split)
+    const f = 0.12, e = (dx) => V(cx + 0.2 + Math.cos(f) * dx, 0, cz + 1.3 - Math.sin(f) * dx);
+    for (const s of [-1, 1]) { const p = e(s * 1.3); p.y = on(p.x, p.z); stick(V(p.x, p.y - 0.1, p.z), V(p.x, p.y + 1.5, p.z), 0.04, mPole); }
+    { const a = e(-1.35), b = e(1.35); a.y = on(a.x, a.z) + 1.46; b.y = on(b.x, b.z) + 1.46; stick(a, b, 0.03, mPole); }
+    [[-1.0, mHead, 0.5, 0.8], [-0.55, mSash, 0.2, 1.1], [-0.2, mHead, 0.46, 0.7], [0.2, mHead, 0.52, 0.86], [0.55, mSash, 0.2, 1.0], [0.95, mHead, 0.48, 0.74]].forEach(([dx, c, wd, ht]) => { const p = e(dx); at(new T.PlaneGeometry(wd, ht, 1, 3), c, p.x, on(p.x, p.z) + 1.44 - ht / 2, p.z, 0.04, f); });
+    { const p = e(0.72), bag = new T.BoxGeometry(0.3, 0.26, 0.1); at(bag, mSkin, p.x, on(p.x, p.z) + 0.95, p.z + 0.06, 0, f); }
+    block(cx, cz + 0.2, 1.0); }
 
   // ---- the caravan's oxen, lying tethered on the west side of the bowl, a rope between two stakes (the same beasts that were
   // led away north from the bend: nobody says so)

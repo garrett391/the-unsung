@@ -11,7 +11,7 @@ import { FORE } from '../world/forecourt.js';
 import { FRONT } from '../world/front.js';
 import { WASH, WAGONS, CASKS, WAREA, JUMP } from '../world/wash.js';
 import { HOLLOW, HAREA, HDOOR, glassMan, glassClimb, onTrack } from '../world/hollow.js';
-import { TENTS, TFIRE, GFIRE, STAKE, RIM, mouth } from '../world/tents.js';
+import { TENTS, TFIRE, GFIRE, STAKE, RIM, SALT, mouth } from '../world/tents.js';
 import { PZ, C, P as pose, eClip } from '../actors/anim.js';
 import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece, clearGlass, poof } from '../gfx/fx.js';
 import { coarse, opts } from '../core/input.js';
@@ -3549,11 +3549,14 @@ stage('caravan', {
   },
 });
 
-// The black tents (owner, 17 Dec 2026: a chapter before the last. Back at the picket the corporal says he is going back out for
-// Corin; Hale and Brann go with him; then they fall on a raiders' camp and get the boy back, and an old man of the clan tells them a
-// little of the taking and the glass, and not much). It opens at the picket's fire as they finish telling the sergeant. For a day
-// the two of them asked him to teach them first, and a drill followed the fire (owner, 18 Dec 2026: cut; every move is taught to
-// Corin at the first lesson). A new site, 'tents' (world/tents.js). All lines are drafts.
+// The black tents (owner, 17 Dec 2026: a chapter before the last. Back at the picket the corporal goes back out for Corin; the
+// sergeant, Hale, Brann and Wren go with him; they fall on the clan's camp before light and get the boy back, and an old man of
+// the clan tells them a little of the taking and the glass, and not much). Reworked whole (owner, 21 Dec 2026: "the entire
+// nighttime camp chapter needs work", with leave to change story and picture; the director's version). The fire no longer
+// re-tells the caravan: the empty log, he walks for the stakes, and they get up and go with him. The camp is asleep under a
+// moon, and he goes down into it alone for the boy; when it wakes, the man who watched the boy ropes him and hauls him for the
+// big tent, and the corporal has to get to him through the rest. Then the clan's chief, with his people watching from the tent
+// mouths; he yields; the boy; the old man at his fire, briefly; and out up the gully as the sky greys. All lines are drafts.
 const te = (x, z) => [TENTS.x + x, TENTS.z + z], te3 = (x, y, z) => [TENTS.x + x, y + G.level.height(TENTS.x + x, TENTS.z + z), TENTS.z + z];
 stage('tents', {
   checkpoint: true, cards: true,
@@ -3570,198 +3573,215 @@ stage('tents', {
     const say = (list) => { const g = gen; (async () => { for (const [who, text, dur] of list) { if (G.talking || g !== gen) return; ui.say(who, text, dur); await d.wait(dur + 0.4); } })().catch(() => {}); };
 
     if (!lvl) {
-      // ---- the well picket, at dusk, the same day: the fire. They have been telling the sergeant all of it, and are at the end.
-      // Hale and Brann on the far log, Wren on her knees with the piece of the blade, the sergeant on his feet, and on the near log,
-      // where the boy sat the night of the beacon, nobody.
-      const FIRE = [6.4, -38.2], toFire = (x, z) => Math.atan2(FIRE[0] - x, FIRE[1] - z), STAND = [4.35, -38.9], LOG = [5.22, -36.68];
-      ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'dusk', look: 'corporal', player: [...fr(...STAND), toFire(...STAND)], corin: null, amb: 'fire' }); L.front.light(true); G.carry = null;
+      // ---- the well picket, at dusk, the same day: the fire. Hale and Brann on the far log, the sergeant on his feet, Wren on
+      // watch at the stakes; and the corporal standing over the near log, where the boy sat the night of the beacon, and nobody
+      // sits now. He looks at it, and walks for the way out.
+      const FIRE = [6.4, -38.2], toFire = (x, z) => Math.atan2(FIRE[0] - x, FIRE[1] - z), LOG = [5.6, -36.5], BY = [5.15, -35.55], HALT = [2.9, -34.5];
+      ui.fade(1, 0); G.resetWorld({ site: 'front', sky: 'dusk', look: 'corporal', player: [...fr(...BY), toFire(...BY)], corin: null, amb: 'fire' }); L.front.light(true); G.carry = null;
       take(); G.freezeAI = true; L.front.camp({ grave: true, night: true }); preloadMusic('watch', 'granite');
       await d.chronicle('The black tents', ['<em>The well picket. Dusk, the same day.</em>']); ui.chronClose(); // (a place and a time: it goes by itself)
       const sit = (look, x, z, scale, name, kind, turn, seed) => { const e = new Extra(look, ...fr(x, z), toFire(x, z) + turn, { scale, name }); e.unbound = true; e.play(C(0.1, [0, SEAT(scale, kind)]), 0.01); e.live = { k: 1, seed }; return e; };
       const hale = sit(SQ('hale', OFF), 7.96, -37.2, SC('hale'), 'HALE', 'lean', 0.18, 1.3), brann = sit(SQ('brann', OFF), 8.24, -38.0, SC('brann'), 'BRANN', 'back', -0.22, 4.1);
-      const wren = new Extra(SQ('wren', OFF), ...fr(6.5, -40.0), toFire(6.5, -40.0), { scale: SC('wren'), name: 'WREN' });
-      wren.unbound = true; wren.play(C(0.1, [0, pose({ spine: [0.2], neck: [0.1], shL: [-0.75, 0, -0.3], elL: [-1.15], shR: [-0.75, 0, 0.3], elR: [-1.15], haR: [0.6] }, PZ.kneelBy)]), 0.01); wren.live = { k: 0.8, seed: 3.4 }; wren.lookP = -0.1;
-      { const pc = makeBead().lit(0.25); pc.scale.setScalar(3.0); pc.position.set(0, -0.05, 0.05); pc.rotation.set(1.57, 0, 0.5); wren.rig.J.haR.add(pc); } // (the piece of the blade that broke, in her hand)
-      const sgt = new Extra(SGT, ...fr(3.5, -37.2), toFire(3.5, -37.2), { scale: SSC }); sgt.live = { k: 0.35, seed: 3.1 };
+      const wren = new Extra(SQ('wren', OFF), ...fr(4.5, -33.7), 0.2, { scale: SC('wren'), name: 'WREN' }); wren.live = { k: 0.5, seed: 3.4 };
+      const sgt = new Extra(SGT, ...fr(3.7, -37.9), toFire(3.7, -37.9), { scale: SSC }); sgt.live = { k: 0.35, seed: 3.1 };
       const at = (e, who) => { e.lookY = clamp(wrap(e.angleTo(who) - e.face), -0.9, 0.9); }; // (a seated one turns his head, not his body: set before a cut)
-      at(hale, sgt); at(brann, sgt); at(wren, sgt);
-      playMusic('watch', { cross: 3, fade: 5, over: true, vol: 0.55 }); // the picket's theme (the boy's brother's), quietly
-      // over the shoulder of one (a, the right shoulder) at the other (b)
-      const ots = (a, b, back = 1.3, side = 0.45, h = 1.75) => { const f = a.angleTo(b), x = a.pos.x - Math.sin(f) * back - Math.cos(f) * side, z = a.pos.z - Math.cos(f) * back + Math.sin(f) * side; return [x, L.height(x, z) + h, z]; };
-      // 1. from between the corporal and the sergeant, low, across the fire at the two on the far log
-      cam.shot(fr3(3.4, 1.45, -38.1), fr3(8.1, 0.95, -37.6)); cam.shot(fr3(3.6, 1.42, -38.1), fr3(8.1, 0.95, -37.6), 9); ui.fade(0, 1.6); await d.wait(1.4);
-      G.beat = 'fire';
+      at(hale, P); at(brann, P); sgt.watch = P; P.lookP = 0.32;
+      // 1. the near log, from low by the fire: the flame at the frame's edge, the log lit by it, nobody on it, and him standing behind it
+      G.beat = 'log';
+      { const a = tall ? fr3(7.75, 0.66, -38.75) : fr3(7.6, 0.6, -38.5), b = tall ? fr3(7.65, 0.68, -38.62) : fr3(7.48, 0.62, -38.4), to = fr3(LOG[0] - 0.1, tall ? 0.7 : 0.5, LOG[1] + 0.1);
+        cam.hold(a, to, { lens: tall ? 1.0 : 0.8 }); cam.shot(b, to, 7, { lens: tall ? 1.0 : 0.8 }); }
+      ui.fade(0, 1.8); await d.wait(4.4);
+      P.stepRound = true; d.tween(0.5, (u) => { P.lookP = 0.32 * (1 - u); }).catch(() => {});
+      await turnTo(d, P, Math.atan2(HALT[0] - BY[0], HALT[1] - BY[1]), 0.8); P.walk = { x: FRONT.x + HALT[0], z: FRONT.z + HALT[1], sp: 1.25 }; await d.wait(1.5);
+      // 2. from behind the fire: him going, small, for the gap in the stakes and the last of the light; the sergeant standing, the
+      // two on the log. The sergeant says it to his back, and he stops; Hale gets up, and then Brann.
+      G.beat = 'going'; playMusic('watch', { cross: 3, fade: 5, over: true, vol: 0.5 }); // the picket's theme (the boy's brother's), quietly
+      const WIDE = tall ? [fr3(6.3, 1.7, -43.6), fr3(4.2, 1.0, -35.0), { lens: 0.95 }] : [fr3(8.9, 1.55, -42.9), fr3(4.3, 1.0, -35.4), { lens: 0.8 }];
+      cam.hold(...WIDE); await d.wait(1.0);
+      ui.say('Sergeant', 'Going back for the boy. On your own, against my order.', 3.6); await d.wait(1.5); P.walk = null; await d.wait(2.6);
+      const rise = (e, dur, x, z) => { e.live = null; e.stop(dur); e.watch = P; look(e, null, dur * 0.6).catch(() => {}); return d.wait(dur * 0.6).then(() => { e.unbound = false; e.go(...fr(x, z), 1.3); e.live = { k: 0.4, seed: 2 }; }); }; // (up off the log, and round the near one after him)
+      await rise(hale, 0.9, 5.6, -34.7); await d.wait(0.5); await pass(d, 'Hale', 'Not on his own.');
+      await rise(brann, 0.9, 6.9, -35.3); await d.wait(1.3);
+      // 3. he turns; the sergeant comes up to him (over the corporal's shoulder, the fire and the two behind the sergeant)
+      G.beat = 'sgt'; await turnTo(d, P, P.angleTo(sgt), 0.7); sgt.go(...fr(3.45, -36.3), 1.1); await d.wait(0.5);
+      { const f = P.angleTo(sgt), bk = tall ? 1.7 : 1.3, sd = tall ? 0.78 : 0.85, x = P.pos.x - Math.sin(f) * bk - Math.cos(f) * sd, z = P.pos.z - Math.cos(f) * bk + Math.sin(f) * sd; cam.hold([x, L.height(x, z) + 1.72, z], fr3(3.45, 1.5, -36.3), { lens: tall ? 1.0 : 0.8 }); }
+      await d.until(() => !sgt.to); await d.wait(0.3);
       await d.talk([
-        ['Brann', '...and by the time we were through them, he was round the bend. Two of them had him on a rope.'],
-        ['Hale', 'Then the pale ones came down off the rocks. More than we could count. So we came home.'],
+        ['Sergeant', "Twenty years I've bought salt off that clan. I know whose fire to look for."],
+        ['Sergeant', "So it's my errand now. Out there you take my orders."],
       ]);
-      // 2. Wren, on her knees at the fire's far side, from in front of her: the glass
-      at(hale, wren); at(brann, wren); at(sgt, wren);
-      cam.shot(fr3(5.0, 0.7, -38.6), eye(wren, 1.0)); cam.shot(fr3(5.1, 0.72, -38.75), eye(wren, 1.0), 8); await d.wait(0.6);
-      await d.talk([['Wren', "And there's this. It isn't steel, Sergeant. It's glass, right through."], ['Hale', 'Who makes a sword out of glass?']]);
-      // 3. him: he has seen it before
-      for (const e of [hale, brann, wren]) at(e, P); wren.lookP = 0;
-      cam.shot(fr3(5.55, 1.05, -37.5), eye(P, 1.55)); cam.shot(fr3(5.5, 1.05, -37.55), eye(P, 1.6), 6); await d.wait(1.0);
-      await d.talk([[CPL, '...Break it, Wren.']]); await d.wait(0.6);
-      // 4. the near log, the fire beyond it, and nobody on it. Held.
-      G.beat = 'log'; for (const e of [hale, brann, wren]) at(e, sgt);
-      { const [lx, lz] = LOG; const tx = tall ? lx + 0.9 : lx + 1.9, tz = tall ? lz + 0.4 : lz + 0.1; cam.shot(fr3(lx - 0.8, 0.72, lz - 1.3), fr3(tx, 0.45, tz)); cam.shot(fr3(lx - 0.74, 0.74, lz - 1.22), fr3(tx, 0.45, tz), 8); } // (in past the corporal and the sergeant, who stand behind it)
-      await d.wait(2.8);
-      // 5. he says it, to the sergeant (past the sergeant's shoulder, at him)
-      G.beat = 'going'; sgt.watch = P; await turnTo(d, P, P.angleTo(sgt), 0.5); await d.wait(0.4);
-      { const s = beside(P, sgt, 4.2, 1.7); cam.shot(s[0], s[1]); } await d.wait(0.5);
-      await d.talk([[CPL, "I'm going back out. For Corin."], ['Sergeant', 'On your own, against my order. The Watch has a word for that, Corporal.'], [CPL, 'I know what you told me.']]);
-      // 6. Hale gets up off the log, and then Brann: on their feet, to go with him
-      G.beat = 'stand'; for (const e of [hale, brann]) at(e, P);
-      cam.shot(fr3(5.3, 1.3, -36.0), fr3(8.1, 1.0, -37.7)); await d.wait(0.4); // (from beyond the empty log: Wren and the corporal are behind)
-      const rise = (e, dur) => { const x0 = e.pos.x, z0 = e.pos.z, f = e.face; e.live = null; e.stop(dur);
-        return d.tween(dur, (u) => { const k = ease(u) * 0.42; e.pos.x = x0 + Math.sin(f) * k; e.pos.z = z0 + Math.cos(f) * k; }).then(() => { e.live = { k: 0.4, seed: 2 }; }); }; // (up, and a step forward off the log, toward the fire)
-      await rise(hale, 0.9); await d.talk([['Hale', 'Not on his own.']]);
-      await rise(brann, 0.9); await d.wait(0.9);
-      // 7. the sergeant: it isn't the corporal's errand now
-      G.beat = 'sgt'; cam.shot(ots(P, sgt), eye(sgt, 1.55)); await d.wait(0.8);
-      await d.talk([
-        ['Sergeant', "...They won't hurt him. They don't spoil what they mean to sell. And I know whose fire to look for: I've bought salt off them for twenty years."],
-        ['Sergeant', "So it isn't your errand. It's mine. And out there you take my orders."],
-      ]);
-      // (Owner, 18 Dec 2026: Brann's "Help us." and the drill at the last of the light that followed it are cut. Everything it
-      // taught is taught to Corin now, at the first lesson, before the caravan.) It ends on the sergeant, held, and goes out.
-      await d.wait(0.8); ui.fade(1, 1.4); stopMusic(3); await d.wait(1.6); ui.hideDialogue();
+      // 4. and they go: the sergeant past him and out through the stakes first, and the rest after, into the last light. Held.
+      G.beat = 'out'; cam.hold(...WIDE);
+      sgt.watch = null; sgt.go(...fr(2.4, -26.5), 1.5); wren.go(...fr(4.2, -26.0), 1.4);
+      await d.wait(1.1); await turnTo(d, P, 0, 0.6); P.walk = { x: FRONT.x + 3.2, z: FRONT.z - 26.0, sp: 1.5 };
+      hale.watch = brann.watch = null; hale.go(...fr(4.0, -27.5), 1.5); await d.wait(0.5); brann.go(...fr(2.6, -28.4), 1.5);
+      await d.wait(2.6); ui.fade(1, 1.8); stopMusic(3); await d.wait(2.0); P.walk = null; P.stepRound = false; P.lookP = 0; ui.hideDialogue();
       await d.chronicle('The mouth of the wash', ['<em>Before light.</em>']); ui.chronClose(); // (a place and a time: it goes by itself)
     }
 
-    // ---- the black tents, before light. On the rim of the gully over the bowl, the five of them, low: the corporal and the sergeant
-    // in front. Below, the tents round their fire, the oxen, the guard's fire with a man asleep at it, and the boy at the stake by it.
+    // ---- the black tents, before light, under the moon. On the rim of the gully over the bowl, the five of them, low: the corporal
+    // and the sergeant in front. Below: the tents round their fire, men asleep at it, one walking the camp; the caravan's oxen, its
+    // salt and its drivers' things; the guard's fire with a man asleep at it, and the boy at the stake beside him.
     G.seenTents = 1;
-    ui.fade(1, 0); G.resetWorld({ site: 'tents', sky: ['night', 'dawn'], look: 'corporal', player: [...te(RIM[0] - 0.5, RIM[1] - 1.3), 0], corin: null, amb: 'wind' }); L.setDawn(0.22);
-    take(); G.freezeAI = true; G.maxAtk = 2; preloadMusic('granite');
+    ui.fade(1, 0); G.resetWorld({ site: 'tents', look: 'corporal', player: [...te(RIM[0] - 0.5, RIM[1] - 1.3), 0], corin: null, amb: 'wind' }); L.setDawn(0);
+    take(); G.freezeAI = true; G.maxAtk = 2; G.snareMax = 1; preloadMusic('granite');
+    // the sky greys as it goes on (the light stands where it is: only its colour and the stars change)
+    let dawn = 0, dawnTo = 0, dawnT = 0;
+    d.every((dt) => { if (dawn >= dawnTo) return; dawn = Math.min(dawnTo, dawn + dt * 0.012); if (G.time - dawnT > 0.3 || dawn === dawnTo) { dawnT = G.time; L.setDawn(dawn); } });
     const sgt = G.enlist({ soldier: true, name: 'SERGEANT', look: SGT, scale: SSC, slot: [2.0, -0.2], at: [...te(RIM[0] + 0.9, RIM[1] - 1.1), 0] }); sgt.hp = sgt.maxHp = 170;
     const hale = G.enlist({ soldier: true, name: 'HALE', look: SQ('hale'), scale: SC('hale'), slot: [3.4, 1.8], at: [...te(RIM[0] - 1.6, RIM[1] - 3.2), 0] });
     const brann = G.enlist({ soldier: true, name: 'BRANN', look: SQ('brann'), scale: SC('brann'), slot: [-3.0, 2.4], at: [...te(RIM[0] + 1.6, RIM[1] - 3.4), 0] });
-    const wren = new Extra(WREN, ...te(RIM[0] + 2.6, RIM[1] - 2.0), 0, { scale: SC('wren'), name: 'WREN' });
+    const wren = G.enlist({ soldier: true, name: 'WREN', look: WREN, scale: SC('wren'), slot: [0.9, 6.2], at: [...te(RIM[0] + 2.7, RIM[1] - 2.2), 0] });
+    const four = [sgt, hale, brann, wren];
     const crouch = pose({ spine: [0.42], neck: [-0.38] }, PZ.kneelBy); // (low on the rim, looking down over it)
-    for (const a of [sgt, hale, brann]) { a.setMode('cine'); a.guard = 0; a.play(C(0.1, [0, crouch]), 0.01); a.vel.set(0, 0, 0); }
-    P.state = 'cine'; P.play(C(0.1, [0, crouch]), 0.01); wren.play(C(0.1, [0, crouch]), 0.01);
+    for (const a of four) { a.setMode('cine'); a.guard = 0; a.play(C(0.1, [0, crouch]), 0.01); a.vel.set(0, 0, 0); }
+    P.state = 'cine'; P.play(C(0.1, [0, crouch]), 0.01);
     // the boy at the stake: sat against it, knees up, his hands behind him round it
     const [sx, sz] = STAKE, [gx, gz] = GFIRE, sl = Math.hypot(gx - sx, gz - sz), su = [(gx - sx) / sl, (gz - sz) / sl];
-    const corin = new Extra({ ...LOOKS.lad, shield: undefined, weapon: 'none' }, ...te(sx + su[0] * 0.3, sz + su[1] * 0.3), Math.atan2(su[0], su[1]), { scale: 0.86 }); corin.unbound = true;
+    const corin = new Extra({ ...LOOKS.lad, shield: undefined }, ...te(sx + su[0] * 0.3, sz + su[1] * 0.3), Math.atan2(su[0], su[1]), { scale: 0.86 }); corin.unbound = true;
+    const blade = corin.rig.wTip.parent; blade.visible = false; // (they took his sword off him: he has it back when he is loose)
     const BOUND = pose({ shL: [0.55, 0, -0.18], elL: [-0.75], shR: [0.55, 0, 0.18], elR: [-0.75], neck: [0.3] }, GSEAT(0.86, 'rest'));
     corin.play(C(0.1, [0, BOUND]), 0.01); corin.live = { k: 0.6, seed: 5.5 };
-    // the man set to watch him, asleep sitting up at the guard's fire, his javelin across his knees
-    const SENT = [gx + 1.0, gz - 0.9], sent = new Extra(TYPES.skirmisher.look, ...te(...SENT), Math.atan2(gx - SENT[0], gz - SENT[1]), { scale: 0.98 }); sent.unbound = true;
-    sent.play(C(0.1, [0, pose({ neck: [0.62], spine: [0.3] }, GSEAT(0.98, 'rest'))]), 0.01); sent.live = { k: 0.5, seed: 8.1 };
+    // the man set to watch him (a Tallyman: the rope is his), asleep sitting up at the guard's fire
+    const SENT = [gx + 1.0, gz - 0.9], sent = tally(new Extra(TYPES.tallyman.look, ...te(...SENT), Math.atan2(gx - SENT[0], gz - SENT[1]), { scale: TYPES.tallyman.scale })); sent.unbound = true;
+    sent.play(C(0.1, [0, pose({ neck: [0.62], spine: [0.3] }, GSEAT(1, 'rest'))]), 0.01); sent.live = { k: 0.5, seed: 8.1 };
+    // three asleep at the clan's fire, sitting or lying where they ate; and one awake, who walks from the fire to the oxen and back
+    const [fx, fz] = TFIRE, ASLEEP = [['raider', -1.9, -1.0, 'hug', 0.5], ['raider', 1.9, -1.5, 'rest', 0.6], ['skirmisher', 0.9, 2.2, 'clasp', 0.45]];
+    const sleepers = ASLEEP.map(([kind, dx, dz, seat, nod], i) => { const e = new Extra(TYPES[kind].look, ...te(fx + dx, fz + dz), Math.atan2(-dx, -dz), { scale: TYPES[kind].scale }); e.unbound = true; e.foe = kind;
+      e.play(C(0.1, [0, pose({ neck: [nod], spine: [0.34] }, GSEAT(TYPES[kind].scale, seat))]), 0.01); e.live = { k: 0.45, seed: 2.2 + i * 3.1 }; return e; });
+    const BEAT = [[-4.6, 6.6], [-7.4, -1.6]], sentry = new Extra(TYPES.raider.look, ...te(...BEAT[0]), PI, { scale: TYPES.raider.scale }); sentry.foe = 'raider';
+    let leg = 1, restT = 0, alarm = null; sentry.go(...te(...BEAT[1]), 0.85);
+    const walks = d.every(() => { if (alarm || sentry.to) return; if (!restT) { restT = G.time + 2.6; return; } if (G.time > restT) { restT = 0; leg = 1 - leg; sentry.go(...te(...BEAT[leg]), 0.85); } });
     // 1. over them on the rim, down into the bowl: the fires, the tents, the stake
     G.beat = 'rim'; cam.hold(te3(RIM[0] - 0.9, 2.3, RIM[1] - 4.4), te3(4.0, 0.2, 2.0), { lens: tall ? 0.95 : 0.8 });
-    ui.fade(0, 2.0); SFX.amb('wind', 0.3, 2); await d.wait(lvl ? 1.4 : 3.6);
+    ui.fade(0, 2.0); SFX.amb('wind', 0.3, 2); await d.wait(lvl ? 1.6 : 3.8);
     if (!lvl) {
-      // 2. long, from beside the sergeant: the boy at the stake, and the sleeper at the fire
-      G.beat = 'stake'; cam.hold(te3(RIM[0] + 1.6, 1.5, RIM[1] - 0.6), te3(sx - 0.6, 0.5, sz - 0.2), { lens: tall ? 0.34 : 0.28, hand: 0.003 }); await d.wait(3.2);
-      // 3. the sergeant, low, to them
+      // 2. long, from beside the sergeant: the boy at the stake, the sleeper at the fire, and what hangs on the rail behind them
+      G.beat = 'stake'; cam.hold(te3(RIM[0] + 1.6, 1.5, RIM[1] - 0.6), te3(sx + (tall ? 0.3 : 0.2), 0.75, sz + (tall ? 0.6 : 0.4)), { lens: tall ? 0.36 : 0.3, hand: 0.003 }); await d.wait(3.4);
+      // 3. the sergeant, low, to him
       G.beat = 'orders'; cam.hold(te3(RIM[0] + 0.2, 1.1, RIM[1] + 0.8), eye(sgt, 1.1), { lens: tall ? 1.0 : 0.8 });
-      await d.talk([['Sergeant', 'Wren. The boy.'], ['Sergeant', '...The rest of you on me. And quiet, till they wake.']]);
+      await d.talk([['Sergeant', "One man goes down quiet. Five don't. He's yours."], ['Sergeant', '...When they wake, we come.']]);
     }
-    // Wren goes off east along the rim, out of sight: she'll come round to the stake from behind it
-    wren.stop(0.3); wren.go(...te(RIM[0] + 9, RIM[1] - 3), 2.2); d.wait(3.2).then(() => wren.setVisible(false), () => {});
-    for (const a of [sgt, hale, brann]) { a.stop(0.4); a.setMode('battle'); a.guard = 1; } P.stop(0.4); P.state = 'loco';
-    await d.wait(0.5); give(); ui.objective('Go down into the camp'); L.goal(...te(...SENT));
-    // the sleeper: the corporal comes up on him from behind, and he doesn't wake till he's down (he lies where he went over)
-    await d.until(() => Math.hypot(P.pos.x - TENTS.x - SENT[0], P.pos.z - TENTS.z - SENT[1]) < 3.2);
-    await settled(d, 1); take(); G.freezeAI = true;
-    G.beat = 'sleeper';
-    { const f = Math.atan2(SENT[0] - (P.pos.x - TENTS.x), SENT[1] - (P.pos.z - TENTS.z)), bx = SENT[0] - Math.sin(f) * 1.0, bz = SENT[1] - Math.cos(f) * 1.0;
-      cam.hold(te3(SENT[0] + Math.cos(f) * 2.6 - Math.sin(f) * 0.4, 1.3, SENT[1] - Math.sin(f) * 2.6 - Math.cos(f) * 0.4), te3(SENT[0], 0.7, SENT[1]), { lens: tall ? 1.0 : 0.85 });
-      await stroll(d, ...te(bx, bz), 1.2, 3); await turnTo(d, P, P.angleTo(sent), 0.25); }
-    P.state = 'cine'; P.play(CL.kick, 0.08); await d.wait(0.26); SFX.kick(); G.hitstop = 0.08; sent.live = null;
-    sent.lie(C(0.7, [0.7, pose({ spine: [-0.2], neck: [-0.3], thL: [-0.9], knL: [0.6], thR: [-0.6], knR: [0.3], pos: [0, -0.82, 0] }, PZ.side || PZ.sitDead)]));
-    await d.wait(0.9); P.stop(0.3); P.state = 'loco';
-    // and someone comes out of the nearest tent, and sees them
-    const [mx, mz, mf] = mouth(3, 1.4), first = G.spawn('raider', ...te(mx, mz)); first.hold = true; first.face = mf; first.state = 'chase';
-    cam.hold(te3(SENT[0] - 1.2, 1.6, SENT[1] - 2.6), te3(mx, 1.2, mz), { lens: tall ? 0.62 : 0.5 }); await d.wait(0.9);
-    first.face = first.angleTo(P); await d.wait(0.5);
-    // ---- the fight: out of the tents, two and three at a time, and then the one who leads them. The fighting's music comes in.
-    G.beat = 'wake'; playMusic('granite', { cross: 0.2, fade: 0.4 }); SFX.amb('wind', 0.12, 2);
-    first.hold = false;
-    // Wren at the stake, round behind it, at the rope
-    wren.setVisible(true); wren.to = null; wren.vel.set(0, 0, 0); wren.stop(0.01); wren.place(...te(sx + 0.55 - su[0] * 0.5, sz - su[1] * 0.5 + 0.2), 0); wren.unbound = true; wren.face = Math.atan2(sx - (wren.pos.x - TENTS.x), sz - (wren.pos.z - TENTS.z)); wren.play(C(0.1, [0, pose({ spine: [0.3], shR: [-0.9, 0, 0.2], elR: [-0.8], shL: [-0.9, 0, -0.2], elL: [-0.8] }, PZ.kneelBy)]), 0.01);
+    P.stop(0.4); P.state = 'loco'; await d.wait(0.5); give(); G.freezeAI = true; ui.objective('Get to the boy, quietly'); L.goal(...te(sx, sz)); // (freezeAI: nothing in the camp is an enemy yet, and the four stay on the rim)
+    // ---- the way in is played, alone. The camp wakes when he comes up to the boy or his guard, when the one walking sees him
+    // (in front of him and near, or very near), or when he all but treads on one asleep.
+    const near = (c, x, z, r) => Math.hypot(c.pos.x - TENTS.x - x, c.pos.z - TENTS.z - z) < r;
+    await d.until(() => { const dx = P.pos.x - sentry.pos.x, dz = P.pos.z - sentry.pos.z, l = Math.hypot(dx, dz) || 1, facing = (Math.sin(sentry.face) * dx + Math.cos(sentry.face) * dz) / l;
+      if (l < 3.2 || (l < 7.5 && facing > 0.45)) alarm = sentry; else if (near(P, ...SENT, 2.7) || near(P, sx, sz, 2.2)) alarm = sent; else { const s = sleepers.find((e) => P.dist(e) < 2.0); if (s) alarm = s; }
+      return !!alarm; });
+    await settled(d, 1); take(); G.freezeAI = true; walks(); G.beat = 'alarm'; dawnTo = 0.35;
+    // the one who saw him, close: his head comes up (or he flings an arm out at him), and he shouts
+    { const e = alarm; e.to = null; e.vel.set(0, 0, 0); e.live = null; if (e === sentry) { e.watch = P; d.tween(0.3, (u) => { e.point = u; }).catch(() => {}); } else look(e, P, 0.25, -0.1).catch(() => {});
+      const f = e.angleTo(P) + (tall ? 0.35 : 0.6), r = tall ? 2.9 : 2.5, x = e.pos.x + Math.sin(f) * r, z = e.pos.z + Math.cos(f) * r;
+      cam.hold([x, L.height(x, z) + 1.15, z], eye(e, e === sentry ? 1.4 : 0.95), { lens: tall ? 1.0 : 0.75, hand: 0.004 }); }
+    playMusic('granite', { cross: 0.2, fade: 0.4 }); SFX.amb('wind', 0.12, 2); SFX.tele(); ui.say(alarm === sent ? 'Tallyman' : 'Raider', 'Up! UP! The Watch!', 1.3); await d.wait(1.1);
+    // and the fire: they are getting up from it, the one who walked running in
+    cam.hold(te3(fx + 3.4, 1.35, fz - 5.4), te3(fx - 0.2, 0.9, fz - 0.2), { lens: tall ? 1.0 : 0.82 });
+    for (const e of sleepers) { e.live = null; e.stop(0.6); e.watch = P; } sentry.point = 0; sentry.watch = null; if (!near(sentry, fx - 2.6, fz - 2.6, 1.0)) sentry.go(...te(fx - 2.6, fz - 2.6), 4.0);
+    await d.wait(1.25); ui.hideDialogue();
+    // (behind the cut back: the four at the fire are foes now, where they stand; the boy's guard has him on his feet and on the
+    // rope, and is off with him for the big tent, round the east side of the fire)
+    for (const e of [...sleepers, sentry]) { e.setVisible(false); e.to = null; const n = G.spawn(e.foe, e.pos.x, e.pos.z); n.face = n.angleTo(P); e.place(...te(0, 60), 0); e.unbound = true; }
+    sent.setVisible(false); sent.place(...te(2, 60), 0);
+    const WAYH = [[6.3, 3.4], [3.8, 8.6], mouth(1, 2.5)], hauler = G.spawn('tallyman', ...te(sx - 0.5, sz + 1.9)); hauler.haul = true; hauler.face = Math.atan2(WAYH[0][0] - sx + 0.5, WAYH[0][1] - sz - 1.9);
+    corin.stop(0.01); corin.live = null; corin.place(...te(sx + 0.1, sz + 0.5), hauler.face); corin.unbound = true; corin.snared = 1;
+    corin.layer = function (c) { const o = this._hl || (this._hl = new Float32Array(c.length)); o.set(c); o[JI.spine * 3] -= 0.2; return o; }; // (leaning back against it)
+    const rope = G.prop(cord()), ring = loopOf(0.25, 0.03); ring.position.set(0, 0.04, 0); corin.rig.J.chest.add(ring);
+    const ha = new T.Vector3(), hb = new T.Vector3(); let free = false, hl = 0;
+    const loosed = () => { if (free) return; free = true; hauler.haul = false; rope.visible = false; ring.visible = false; corin.snared = 0; corin.layer = null; corin.vel.set(0, 0, 0); corin.unbound = false;
+      corin.go(...te(SALT[0] + 1.6, SALT[1] - 0.6), 3.6); d.tween(0.6, (u) => { corin.sneak = u; }).catch(() => {}); corin.watch = P; // (down behind the salt, out of it)
+      ui.objective('Break the clan'); L.goal(null); };
+    const hauls = d.every((dt) => {
+      if (free) return; if (hauler.dead || hauler.hp < hauler.maxHp) { loosed(); return; }
+      const [tx, tz] = WAYH[hl], dx = TENTS.x + tx - hauler.pos.x, dz = TENTS.z + tz - hauler.pos.z, l = Math.hypot(dx, dz) || 1;
+      if (l < 0.8 && hl < WAYH.length - 1) hl++;
+      if (l > 0.5 && !G.cinematic) { hauler.face = Math.atan2(dx, dz); hauler.vel.set((dx / l) * 1.5, 0, (dz / l) * 1.5); } else if (!G.cinematic) hauler.face = hauler.angleTo(P); // (at the tent's mouth he stands, the boy behind him)
+      const bx = hauler.pos.x - Math.sin(hauler.face) * 1.7, bz = hauler.pos.z - Math.cos(hauler.face) * 1.7, cx = bx - corin.pos.x, cz = bz - corin.pos.z, cl = Math.hypot(cx, cz), cs = Math.min(4, cl * 2.6);
+      if (cl > 0.05) corin.vel.set((cx / cl) * cs, 0, (cz / cl) * cs); else corin.vel.set(0, 0, 0);
+      corin.face = corin.angleTo(hauler); L.goal(hauler.pos.x, hauler.pos.z);
+      hauler.root.updateMatrixWorld(true); corin.root.updateMatrixWorld(true); rope.span(hauler.rig.J.haR.getWorldPosition(ha), corin.rig.J.chest.getWorldPosition(hb));
+    });
+    for (const a of four) { a.stop(0.4); a.setMode('battle'); a.guard = 1; }
+    // ---- the fight: no cut in it from here to the chief's knees
+    G.beat = 'wake'; give(); G.maxAtk = 3; ui.objective('Stop them taking the boy');
+    say([['Corin', 'Corporal!', 1.4]]);
     const out = (i, kind, o = {}) => { const [x, z, f] = mouth(i, rnd(1.0, 1.8)), e = G.spawn(kind, ...te(x + rnd(-0.6, 0.6), z + rnd(-0.4, 0.4)), o); e.face = f; return e; };
-    const waves = [[[3, 'raider'], [2, 'raider'], [2, 'skirmisher']], [[0, 'raider'], [1, 'bulwark'], [0, 'runner'], [3, 'raider']]];
-    give(); G.maxAtk = 3; ui.objective('Keep them off the stake');
     const alive = () => G.enemies.filter((e) => !e.dead && !e.gone).length;
-    for (const w of waves) { await d.until(() => alive() <= 1); for (const [i, k] of w) { out(i, k); await d.wait(0.45); } }
+    await d.until(() => free && alive() <= 1);
+    // more of them, out of the tents
+    G.beat = 'more'; dawnTo = 0.5; for (const [i, k] of [[0, 'raider'], [1, 'bulwark'], [3, 'runner'], [2, 'skirmisher']]) { out(i, k); await d.wait(0.45); }
     await d.until(() => alive() <= 1);
-    // the one who leads them, from the big tent: when he is beaten he goes down on his knees, and does not die (spare)
-    G.beat = 'chief'; const chief = out(1, 'chief', { spare: true }); chief.title = 'CLAN CHIEF'; G.boss = chief;
-    say([['Sergeant', "That one's theirs. Put him down and the rest will stop.", 3.2]]);
+    // the one who leads them, from the big tent. Whoever is left of his men gives way; his people come out to the tent mouths to
+    // see it, and the Watch stands off on the other side: his and the corporal's, at the fire, with everyone looking on. When he is
+    // beaten he goes down on his knees, and does not die (spare).
+    G.beat = 'chief'; dawnTo = 0.68; for (const e of G.enemies) if (!e.dead && !e.gone) e.flee();
+    const chief = out(1, 'chief', { spare: true }); chief.title = 'CLAN CHIEF'; chief.duel = true; G.boss = chief;
+    const CLAN = [LOOKS.clanwoman, { ...LOOKS.clanwoman, skin: 0x6e4630, cloth: 0x2a2320 }, { ...LOOKS.clanwoman, skin: 0xb07a52, sash: 0x3a4a6a }]; // (three women of the clan, each her own face)
+    const kin = [0, 2, 3].map((t, i) => { const [x, z, f] = mouth(t, 0.6), [x1, z1] = mouth(t, 1.9), e = new Extra(CLAN[i], ...te(x, z), f, { scale: 0.92 }); e.unbound = true; /* (she starts under the cloth, inside the tent's own obstacle) */ e.live = { k: 0.6, seed: i * 2.3 }; e.go(...te(x1, z1), 0.9); e.watch = chief; return e; });
+    const child = new Extra(LOOKS.clanchild, ...te(mouth(1, 0.3)[0] + 1.3, mouth(1, 0.3)[1] + 0.2), mouth(1)[2], { scale: 0.58 }); child.unbound = true; child.live = { k: 0.7, seed: 9.2 }; child.watch = chief;
+    const ARC = [[2.6, 1.4], [-3.6, 2.6], [-1.0, 0.6], [5.0, 2.4]];
+    four.forEach((a, i) => { a.post = [...te(...ARC[i]), Math.atan2(fx - ARC[i][0], fz - ARC[i][1])]; a.postSp = 3.4; a.standBy = true; });
+    say([['Sergeant', "Hold! That one's theirs.", 2.2], ['Sergeant', 'Put him down, Corporal, and it stops.', 2.8]]);
     await d.until(() => chief.hp <= 1 || chief.dead);
-    // ---- it stops. The chief on his knees; the ones still standing back off to their tents, and stand in the mouths of them,
-    // in front of who comes out behind them: women, and a child.
-    G.beat = 'yield'; gen++; take(); G.freezeAI = true; G.boss = null; stopMusic(2.5);
-    for (const e of G.enemies) { if (e.dead || e.gone) continue; e.hold = true; e.mark = null; e.stop(0.2); e.vel.set(0, 0, 0); }
-    // (behind the cut, everyone to a mark: the chief on his knees between the two fires, the corporal in front of him, the other
-    // three spread behind; wherever the fight left them)
-    const CH = [3.0, 4.2], ME = [1.4, 1.6];
+    // ---- it stops. (Behind the cut, everyone to a mark: the chief on his knees south of his fire, the corporal standing over him,
+    // the four behind the corporal, the boy up from behind the salt with Wren.)
+    G.beat = 'yield'; gen++; await settled(d, 0.6); take(); G.freezeAI = true; G.boss = null; stopMusic(3.5); dawnTo = 0.85;
+    const CH = [3.2, 3.4], ME = [3.0, 0.7];
+    for (const e of G.enemies) { if (e.dead || e.gone || e === chief) continue; e.hold = true; e.mark = null; e.stop(0.2); e.vel.set(0, 0, 0); const [x, z, f] = mouth(3, 0.9); march(d, e, ...te(x, z), 2.6).then(() => { e.face = f; }, () => {}); }
     chief.place(...te(...CH), 0); chief.face = Math.atan2(ME[0] - CH[0], ME[1] - CH[1]); chief.hold = true; chief.unbound = true;
     chief.open = false; chief.vel.set(0, 0, 0); chief.trailOn = false; chief.yoff = 0; chief.stagDur = 1e9; chief.set('stagger'); chief.hurtAmt = 0.3; chief.play(CL.kneel, 0.25);
-    P.place(...te(...ME), 0); P.state = 'loco'; P.stop(0.1); P.vel.set(0, 0, 0); P.lookY = P.lookP = 0; P.face = P.angleTo(chief);
-    const left = G.enemies.filter((e) => !e.dead && !e.gone && e !== chief);
-    left.forEach((e, k) => { const [x, z, f] = mouth(k % 4, 0.9); march(d, e, ...te(x + (k >> 2) * 0.9, z), 2.6).then(() => { e.face = f + PI; }, () => {}); });
-    const CLAN = [LOOKS.clanwoman, { ...LOOKS.clanwoman, skin: 0x6e4630, cloth: 0x2a2320 }, { ...LOOKS.clanwoman, skin: 0xb07a52, sash: 0x3a4a6a }]; // (three women of the clan, each her own face)
-    const kin = [0, 1, 2].map((i) => { const [x, z, f] = mouth(i, 0.15), e = new Extra(CLAN[i], ...te(x, z), f + PI, { scale: 0.92 }); e.live = { k: 0.6, seed: i * 2.3 }; return e; });
-    const child = new Extra(LOOKS.clanchild, ...te(mouth(1, 0.5)[0] + 0.5, mouth(1, 0.5)[1]), mouth(1)[2] + PI, { scale: 0.58 }); child.live = { k: 0.7, seed: 9.2 };
-    G.allies.forEach((a, i) => { const m = [[-0.6, 1.2], [0.6, -0.6], [-1.4, 2.8]][i % 3]; a.setMode('cine'); a.place(...te(...m), 0); a.vel.set(0, 0, 0); a.stop(0.3); a.face = a.angleTo(chief); });
-    // 1. wide, high and from behind the soldiers: their backs and blades in the near frame, the chief on his knees in front of
-    // them, and beyond him the tents, and who stands in them; the boy still at the stake, on the right
-    cam.hold(te3(0.4, 2.7, -4.6), te3(2.4, 1.0, 9.6), { lens: tall ? 1.1 : 0.9 });
-    await d.wait(3.4);
-    // 2. the boy, loose, coming to him with Wren: his wrists raw
-    G.beat = 'loose'; corin.stop(0.5); corin.live = null; corin.unbound = false;
-    { const f = corin.angleTo(P); corin.place(corin.pos.x + Math.sin(f) * 0.5, corin.pos.z + Math.cos(f) * 0.5, f); }
-    const toC = P.angleTo(corin), me = [P.pos.x + Math.sin(toC) * 1.4, P.pos.z + Math.cos(toC) * 1.4]; // (on his side of the corporal, away from the chief)
-    corin.go(...me, 1.4); wren.stop(0.4); wren.go(me[0] + Math.cos(toC) * 1.0, me[1] - Math.sin(toC) * 1.0, 1.3);
-    { const t0 = G.time; await d.until(() => !corin.to || G.time - t0 > 6); } if (corin.to) { corin.to = null; corin.vel.set(0, 0, 0); corin.place(...me, corin.face); } corin.faceTo = null; corin.face = corin.angleTo(P); corin.watch = P; P.face = P.angleTo(corin);
-    // (over a shoulder each way, the two of them a step and a half apart: with the others standing round, closeOn found no clear
-    // line in front of the boy and shot his back)
-    const over = (a, b, back, side, h, at) => { const f = a.angleTo(b), x = a.pos.x - Math.sin(f) * back - Math.cos(f) * side, z = a.pos.z - Math.cos(f) * back + Math.sin(f) * side; cam.hold([x, L.height(x, z) + h, z], eye(b, at), { lens: tall ? 0.95 : 0.8 }); };
-    over(P, corin, 1.15, 0.5, 1.7, 1.2); await d.wait(0.8);
-    await d.talk([['Corin', '...You came back.']]);
-    over(corin, P, 1.0, -0.45, 1.4, 1.6); await d.talk([[CPL, 'Can you walk?']]);
-    over(P, corin, 1.15, 0.5, 1.7, 1.2); await d.talk([['Corin', 'I can run.']]); await d.wait(0.6);
-    // 3. an old man comes out of the big tent to the clan's fire, and sits, the child with him. The sergeant goes to him; the
-    // corporal with him.
-    G.beat = 'elder'; const ELD = [TFIRE[0] + 1.8, TFIRE[1] + 1.6], elder = new Extra(LOOKS.elder, ...te(...mouth(1, 0.4)), mouth(1)[2], { scale: 0.96 }); elder.voice = 'Elder';
-    elder.go(...te(...ELD), 0.9, Math.atan2(TFIRE[0] - ELD[0], TFIRE[1] - ELD[1])); child.go(...te(ELD[0] + 0.9, ELD[1] + 0.3), 0.9); // (on the far side of the fire from the water skin's tripod, which would stand in every shot of him)
-    await stroll(d, ...te(TFIRE[0] + 1.2, TFIRE[1] - 2.0), 1.4, 6); sgt.post = null; runTo(d, sgt, ...te(TFIRE[0] - 0.4, TFIRE[1] - 2.2), 1.4, 6).catch(() => {});
+    P.place(...te(...ME), 0); P.state = 'loco'; P.stop(0.1); P.vel.set(0, 0, 0); P.lookY = 0; P.lookP = 0.12; P.face = P.angleTo(chief);
+    [[1.0, -1.0], [5.2, -1.4], [-0.4, 0.5], [6.4, 0.9]].forEach((m, i) => { const a = four[i]; a.standBy = false; a.post = null; a.postSp = null; a.setMode('cine'); a.place(...te(...m), 0); a.vel.set(0, 0, 0); a.stop(0.3); a.face = a.angleTo(chief); });
+    if (!free) loosed(); hauls(); corin.to = null; corin.sneak = 0; corin.vel.set(0, 0, 0); corin.place(...te(7.3, 0.3), 0); corin.face = corin.angleTo(P); corin.watch = P; blade.visible = true;
+    for (const e of [...kin, child]) e.watch = chief;
+    // 1. from low behind the chief's shoulder: him on his knees in the near frame, the corporal standing over him, and behind the
+    // corporal the Watch, the guard's fire, the gully they came down and the sky going grey over it
+    cam.hold(te3(CH[0] - (tall ? 0.9 : 1.2), tall ? 1.65 : 1.55, CH[1] + (tall ? 2.6 : 2.5)), te3(ME[0] + (tall ? 0.0 : 0.3), 1.3, ME[1]), { lens: tall ? 1.0 : 0.82 }); SFX.amb('wind', 0.3, 2);
+    await d.wait(1.6); d.tween(1.2, (u) => { chief.layer = function (c) { const o = this._bow || (this._bow = new Float32Array(c.length)); o.set(c); o[JI.neck * 3] += 0.45 * ease(u); o[JI.spine * 3] += 0.12 * ease(u); return o; }; }).catch(() => {}); // (his head goes down)
+    await d.wait(2.6);
+    // 2. the boy, loose, his sword back in his hand: he comes to the corporal. Past the corporal, at the boy; behind the boy the
+    // stake, and the caravan's things on their rail.
+    G.beat = 'loose'; const CO = [ME[0] + 1.5, ME[1] + 0.1];
+    corin.watch = null; corin.go(...te(...CO), 1.3); turnTo(d, P, Math.atan2(CO[0] - ME[0], CO[1] - ME[1]), 0.7).catch(() => {}); P.stepRound = true;
+    { const f = Math.atan2(CO[0] - ME[0], CO[1] - ME[1]), bk = tall ? 1.7 : 1.25, sd = tall ? 1.0 : 1.15, x = TENTS.x + ME[0] - Math.sin(f) * bk - Math.cos(f) * sd, z = TENTS.z + ME[1] - Math.cos(f) * bk + Math.sin(f) * sd;
+      cam.hold([x, L.height(x, z) + 1.6, z], te3(CO[0] - (tall ? 0.1 : 0.5), 1.2, CO[1]), { lens: tall ? 1.0 : 0.8 }); }
+    { const t0 = G.time; await d.until(() => !corin.to || G.time - t0 > 5); } corin.to = null; corin.vel.set(0, 0, 0); corin.watch = P; P.stepRound = false; P.lookP = 0.18;
+    await d.wait(0.7); await d.talk([['Corin', '...You came back.']]); await d.wait(1.4);
+    // 3. an old man has come out of the big tent to the clan's fire, the child with him, and sits. The sergeant goes over to him,
+    // and the corporal after. Two set-ups: on the old man across his fire, and from behind him at the two standing.
+    G.beat = 'elder'; const ELD = [fx + 1.8, fz + 1.6], SG = [fx - 1.7, fz - 1.6], PG = [fx - 0.2, fz - 2.5], [ex, ez] = mouth(1, 0.4);
+    const elder = new Extra(LOOKS.elder, ...te(lerp(ELD[0], ex, 0.55), lerp(ELD[1], ez, 0.55)), mouth(1)[2], { scale: 0.96 }); elder.unbound = true; elder.voice = 'Elder';
+    elder.go(...te(...ELD), 0.9, Math.atan2(fx - ELD[0], fz - ELD[1])); child.watch = null; child.place(elder.pos.x - 0.9, elder.pos.z + 0.5, elder.face); child.go(...te(ELD[0] - 0.7, ELD[1] + 1.0), 1.0, Math.atan2(fx - ELD[0], fz - ELD[1]));
+    for (const e of kin) e.watch = elder;
+    cam.hold(te3(fx + 4.6, 1.5, fz - 4.4), te3(fx + 0.5, 0.95, fz + 0.4), { lens: tall ? 1.05 : 0.85 }); P.lookP = 0;
+    sgt.face = sgt.angleTo(elder); runTo(d, sgt, ...te(...SG), 1.5, 8).catch(() => {}); d.wait(0.9).then(() => stroll(d, ...te(...PG), 1.4, 7), () => {}).catch(() => {});
     await d.until(() => !elder.to); elder.unbound = true; elder.play(C(0.6, [0.6, GSEAT(0.96, 'clasp', 0.22)]), 0.3); elder.live = { k: 0.6, seed: 4.4 };
-    await d.wait(0.6); child.unbound = true; child.stop(0.2); child.play(C(0.5, [0.5, GSEAT(0.58, 'hug')]), 0.3);
+    await d.until(() => !child.to); child.unbound = true; child.stop(0.2); child.play(C(0.5, [0.5, GSEAT(0.58, 'hug')]), 0.3);
+    { const t0 = G.time; await d.until(() => (!P.walk && near(sgt, ...SG, 0.4)) || G.time - t0 > 6); } P.walk = null; sgt.vel.set(0, 0, 0);
     P.face = P.angleTo(elder); sgt.face = sgt.angleTo(elder); await look(elder, sgt, 0.6, -0.15);
-    const atElder = (to) => closeOn(elder, to, { y: 0.8, h: 1.15, r: 2.4 });
-    atElder(sgt);
-    await d.talk([['Elder', 'Twenty years you bought our salt, Sergeant.'], ['Elder', "Your boy is whole. We don't spoil what is owed."]]);
-    closeOn(P, elder, { r: 2.8 }); await d.talk([[CPL, 'Owed to who?']]);
-    atElder(P); await look(elder, P, 0.5, -0.12);
-    await d.talk([
-      ['Elder', 'To the ones who ask. ...A clan that brings them strangers keeps its own. A clan that brings too few is walked north itself.'],
-      ['Elder', 'There was a clan across the wash. Their fires are cold.'],
+    const onElder = () => cam.hold(te3(fx + (tall ? 0.9 : -0.5), 1.15, fz - (tall ? 1.6 : 2.2)), te3(ELD[0] - (tall ? 0.15 : 0.45), 0.82, ELD[1] + 0.3), { lens: tall ? 0.8 : 0.62 }); // (across the fire, its flame low at the frame's edge)
+    const onThem = () => cam.hold(te3(ELD[0] + (tall ? 1.3 : 1.6), 1.1, ELD[1] + (tall ? 1.3 : 1.1)), te3((SG[0] + PG[0]) / 2 + 0.3, 1.4, (SG[1] + PG[1]) / 2), { lens: tall ? 1.05 : 0.8 }); // (past his shoulder: the two of them, the gully and the grey behind)
+    onThem(); await d.talk([['Sergeant', 'The twelve off the salt caravan. Where?']]);
+    onElder(); await d.talk([
+      ['Elder', 'North. Two days, to where the sand has gone to glass. We walk them to the ridge, and we come home another way.'],
+      ['Elder', 'A clan that brings too few is walked north itself.'],
     ]);
-    closeOn(sgt, elder, { r: 2.8 }); await d.talk([['Sergeant', 'And the twelve off the salt caravan?']]);
-    atElder(sgt); await look(elder, sgt, 0.5, -0.12);
-    await d.talk([['Elder', 'Two days north, where the sand has gone to glass. We walk them to the ridge, and we come home another way.']]);
-    closeOn(P, elder, { r: 2.8 }); await d.talk([[CPL, 'And the ones in veils?']]);
+    onThem(); await d.talk([[CPL, 'And the ones in veils?']]);
     // he looks at the child, and doesn't answer him
-    atElder(P); await look(elder, child, 0.9, 0.1); await d.wait(1.2);
+    onElder(); await look(elder, child, 0.9, 0.1); await d.wait(1.3);
     await d.talk([['Elder', '...Not in front of the child.']]); await d.wait(1.0);
     // 4. held: the old man near, with the child, at his fire; the six of them going up the gully out of the bowl, the boy last. He
     // looks back, once. Wind, and nothing else.
-    G.beat = 'climb';
+    G.beat = 'climb'; dawnTo = 1;
     const UPG = [[1.1, -12.0], [1.3, -17.5], [0.4, -22.8]];
-    const walkers = [P, sgt, hale, brann, wren, corin], ups = walkers.map((w, k) => [UPG[0][0] + ((k % 2) ? 0.8 : -0.6), UPG[0][1] - k * 1.4]);
+    const walkers = [sgt, P, hale, brann, wren, corin], ups = walkers.map((w, k) => [UPG[0][0] + ((k % 2) ? 0.8 : -0.6), UPG[0][1] - (5 - k) * 1.4]);
     look(elder, null, 0.8, -0.1).catch(() => {}); corin.watch = null; // (he turns to go, and looks back once on his own)
-    for (const a of [sgt, hale, brann]) { a.layer = null; a.post = null; }
-    walkers.forEach((w, k) => { const [x, z] = ups[k]; if (w === P) P.walk = { x: TENTS.x + x, z: TENTS.z + z, sp: 1.5 }; else if (w.go) w.go(...te(x, z), 1.5); else runTo(d, w, ...te(x, z), 1.5, 14).catch(() => {}); });
-    cam.hold(te3(ELD[0] - 1.6, 1.15, ELD[1] + 1.7), te3(1.0, 1.4, -13.5), { lens: tall ? 0.7 : 0.58 }); SFX.amb('wind', 0.34, 2);
-    await d.wait(5.2); corin.go(...te(...UPG[1]), 1.5);
+    for (const a of four) { a.layer = null; a.post = null; }
+    walkers.forEach((w, k) => { const [x, z] = ups[k]; d.wait(k * 0.45).then(() => { if (w === P) P.walk = { x: TENTS.x + x, z: TENTS.z + z, sp: 1.5 }; else if (w.go) w.go(...te(x, z), 1.5); else runTo(d, w, ...te(x, z), 1.5, 16).catch(() => {}); }, () => {}); });
+    cam.hold(te3(ELD[0] - 1.6, 1.15, ELD[1] + 1.7), te3(1.0, 1.4, -13.5), { lens: tall ? 0.7 : 0.58 }); cam.shot(te3(ELD[0] - 1.6, 1.15, ELD[1] + 1.7), te3(1.1, 1.5, -15.5), 12, { lens: tall ? 0.5 : 0.4, ease: 'io' }); SFX.amb('wind', 0.34, 2); // (and in, slowly, on the gully: by the time the boy looks back he is not a speck)
+    await d.wait(7.6); corin.go(...te(...UPG[1]), 1.5);
     await d.wait(2.2); corin.to = null; corin.vel.set(0, 0, 0); await look(corin, elder, 0.6); await d.wait(1.3); await look(corin, null, 0.5); corin.go(...te(...UPG[2]), 1.5);
-    await d.wait(2.4); ui.fade(1, 2.4); await d.wait(2.8); P.walk = null; for (const a of G.allies) a.vel.set(0, 0, 0); SFX.amb(null, 0, 1.5); await d.wait(1.0);
+    await d.wait(2.4); ui.fade(1, 2.4); await d.wait(2.8); P.walk = null; for (const a of G.allies) a.vel.set(0, 0, 0); chief.layer = null; G.snareMax = undefined; G.maxAtk = 2; SFX.amb(null, 0, 1.5); await d.wait(1.0);
   },
 });
 

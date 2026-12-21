@@ -335,28 +335,28 @@ await stopAt('caravan');
 // The black tents: the fire at the picket (the drill that followed it is cut: owner, 18 Dec 2026), then the clan's camp at the mouth of the wash before light.
 const walkT = async (pts, until) => { let r; for (const [x, z] of pts) { r = await play(25, { bot: true, god: true, to: [-60 + x, 330 + z], until: `(${until})||Math.hypot(G.player.pos.x-(${-60 + x}),G.player.pos.z-(${330 + z}))<1.3` }); if (await page.evaluate(until)) break; } return r; };
 if (at('tents')) {
-  await play(60, { until: "G.beat==='fire'" }); await play(1.0); await page.waitForTimeout(1500); await shot('1p0-the-fire'); // finishing telling the sergeant
-  await play(30, { tap: true, until: dtxt('/right through/') }); await play(0.8); await shot('1p1-wren');
-  await play(30, { tap: true, until: dtxt('/Break it, Wren/') }); await play(0.8); await shot('1p2-break-it');
-  await play(30, { tap: true, until: "G.beat==='log'" }); await play(2.0); await shot('1p3-the-empty-log');
-  await play(30, { tap: true, until: dtxt('/For Corin/') }); await play(0.8); await shot('1p4-for-corin');
-  await play(30, { tap: true, until: dtxt('/Not on his own/') }); await play(0.8); await shot('1p5-not-on-his-own');
-  await play(30, { tap: true, until: dtxt('/my orders/') }); await play(0.8); await shot('1p6-my-orders');
+  await play(60, { until: "G.beat==='log'" }); await play(1.0); await page.waitForTimeout(1500); await shot('1p0-the-empty-log'); await play(3.6); await shot('1p1-he-goes'); // (owner, 21 Dec 2026: the chapter reworked)
+  await play(30, { until: "G.beat==='going'" }); await play(1.6); await shot('1p2-against-my-order');
+  await play(30, { until: dtxt('/Not on his own/') }); await play(0.8); await shot('1p3-not-on-his-own');
+  await play(30, { tap: true, until: dtxt('/Twenty years/') }); await play(0.8); await shot('1p4-my-errand');
+  await play(30, { tap: true, until: "G.beat==='out'" }); await play(3.4); await shot('1p5-out-through-the-stakes');
   log('the mouth of the wash', await play(90, { tap: true, until: "G.level.site==='tents'" })); await play(2.6); await page.waitForTimeout(1500); await shot('1q5-the-rim');
   await play(20, { until: "G.beat==='stake'" }); await play(1.2); await shot('1q6-the-stake');
+  await play(20, { until: "G.beat==='orders'" }); await play(0.8); await shot('1q6b-orders');
   await play(30, { tap: true, until: "G.player.controlEnabled" }); await play(0.5); await shot('1q7-going-down');
-  log('the sleeper', await walkT([[0.3, -20], [1.3, -15], [1.6, -10], [3.6, -6.2], [5.0, -4.6]], "G.cinematic")); await play(20, { until: "G.beat==='sleeper'" }); await play(2.4); await shot('1q8-the-sleeper');
-  await play(20, { until: "G.beat==='wake'" }); await play(0.2); await shot('1q9-they-wake');
-  await play(20, { until: "G.player.controlEnabled" }); await play(6, { bot: true, god: true }); await shot('1r0-fight');
-  log('the clan', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='chief'" })); await play(2); await shot('1r1-the-chief');
-  log('he yields', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='yield'" })); await play(2.4); await shot('1r2-he-yields');
+  log('the way in', await walkT([[0.3, -20], [1.3, -15], [1.6, -10], [3.2, -7.0]], "G.cinematic")); await shot('1q7b-the-camp-asleep');
+  log('the alarm', await walkT([[4.4, -5.4], [6.2, -3.0], [7.0, -1.6]], "G.cinematic")); await play(20, { until: "G.beat==='alarm'" }); await play(0.6); await shot('1q8-the-alarm'); await play(1.2); await shot('1q9-they-wake');
+  await play(20, { until: "G.player.controlEnabled" }); await play(0.4); await shot('1r0-the-haul'); await play(5, { bot: true, god: true }); await shot('1r0b-fight');
+  log('more', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='more'" })); await play(3); await shot('1r1-more');
+  log('the clan', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='chief'" })); await play(5); await shot('1r1b-the-chief');
+  log('he yields', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='yield'" })); await play(1.2); await shot('1r2-he-yields'); await play(2.6); await shot('1r2b-his-head-goes-down');
   await play(30, { until: dtxt('/came back/') }); await play(0.8); await shot('1r3-you-came-back');
-  await play(30, { tap: true, until: dtxt('/I can run/') }); await play(0.8); await shot('1r4-i-can-run');
-  await play(30, { tap: true, until: dtxt('/bought our salt/') }); await play(0.8); await shot('1r5-the-elder');
-  await play(30, { tap: true, until: dtxt('/walked north/') }); await play(0.8); await shot('1r6-walked-north');
-  await play(30, { tap: true, until: dtxt('/gone to glass/') }); await play(0.8); await shot('1r7-glass');
+  await play(30, { tap: true, until: "G.beat==='elder'" }); await play(2.0); await shot('1r4-the-elder-comes');
+  await play(30, { tap: true, until: dtxt('/Where/') }); await play(0.8); await shot('1r5-where');
+  await play(30, { tap: true, until: dtxt('/gone to glass/') }); await play(0.8); await shot('1r6-glass');
+  await play(30, { tap: true, until: dtxt('/in veils/') }); await play(0.8); await shot('1r7-veils');
   await play(30, { tap: true, until: dtxt('/front of the child/') }); await play(0.8); await shot('1r8-not-in-front');
-  await play(30, { tap: true, until: "G.beat==='climb'" }); await play(4.0); await shot('1r9-the-climb'); await play(4.2); await shot('1s0-he-looks-back');
+  await play(30, { tap: true, until: "G.beat==='climb'" }); await play(6.0); await shot('1r9-the-climb'); await play(5.0); await shot('1s0-he-looks-back');
   log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
 }
 await stopAt('tents');

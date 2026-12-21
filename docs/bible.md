@@ -225,7 +225,7 @@ Dialogue scenes, glances and cards stay full-frame.
 | The waystation | `way` | Late afternoon to dusk, the gatehouse dark against a low sun, each corner somebody's |
 | The frontier and the well picket | `front` | Open ground with real height, not a walled box. The picket is a lived-in forward post for a dozen men |
 | The wash | `wash` | Gravel and wind, the caravan's bend, the narrows between rock banks |
-| The black tents | `tents` | Before light: a bowl among rocks at the wash's mouth, a gully down into it, low tents of black goat hair round a fire, the caravan's oxen, a stake by the guard's fire |
+| The black tents | `tents` | Before light, under a moon (cold blue; the fires and two lamplit tents are the only warm things; the sky greys through the chapter): a bowl among rocks at the wash's mouth, a gully down into it, low tents of black goat hair round a fire, the caravan's oxen, a stake by the guard's fire, the caravan's salt and its drivers' things on a rail |
 | The hollow | `hollow` | A bowl in the dunes, the drivers turned to glass, a door of glass with no wall |
 
 ## 9. Working with the owner

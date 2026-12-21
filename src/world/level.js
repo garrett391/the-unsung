@@ -44,7 +44,7 @@ const SITES = { ruins: { at: [0, 0], player: [COURT, NARROWS], all: [COURT, NARR
   // the hollow in the deep desert where the caravan's tracks end (world/hollow.js): open country again
   hollow: { at: [HOLLOW.x, HOLLOW.z], player: HAREA, all: HAREA, obs: [], sky: ['late', 'late'], shadow: 56, open: true, fogNear: 36, fogFar: 190 }, // (and it is seen a long way off: the haze is thinner than a yard's dust)
   // the clan's camp at the mouth of the wash, where the boy is taken (world/tents.js): open country, before light
-  tents: { at: [TENTS.x, TENTS.z], player: TAREA, all: TAREA, obs: [], sky: ['night', 'dawn'], shadow: 48, open: true, fogNear: 30, fogFar: 170 } }; // the forecourt before them (world/forecourt.js), where the game opens
+  tents: { at: [TENTS.x, TENTS.z], player: TAREA, all: TAREA, obs: [], sky: ['moon', 'grey'], shadow: 48, open: true, fogNear: 30, fogFar: 170 } }; // the forecourt before them (world/forecourt.js), where the game opens
 let PLAYER_AREA = SITES.ruins.player, ALL_AREA = SITES.ruins.all, INDOOR = false;
 export const OBSTACLES = []; // the current site's
 
@@ -173,7 +173,13 @@ const CLEAR = { zen: 0x4a80c4, hor: 0xe8d8b6, fog: 0xdccba8, hemiS: 0xfff4e0, he
 // The same evening with the war taken out of it (owner, 30 Nov 2026: the seal must not read as time running back, so the
 // hour stays): EMBER's sun, low in the west, in a clear sky; no smoke, gold light instead of red.
 const EVENING = { zen: 0x3b5f9c, hor: 0xefb784, fog: 0xd8ad8c, hemiS: 0xffe4c8, hemiG: 0x8c6a4c, hemiI: 1.75, sun: 0xffc287, sunI: 3.3, sunP: [-22, 24, 14], warm: 0.55, stars: 0, moon: 0, fire: 0.3, fogF: 110 };
-const SKIES = { evening: EVENING, clear: CLEAR, ember: EMBER, night: NIGHT, dawn: DAWN, day: DAY, late: LATE, dusk: DUSK, morning: MORN };
+// The black tents, before light (owner, 21 Dec 2026: the chapter reworked; night there was NIGHT a fifth of the way to DAWN, and
+// read brown). MOON is a clear night under a high moon: cold, and bright enough to see a camp by, so the fires are the only warm
+// thing in it. GREY is the same sky an hour on, the stars going and a pale seam along the horizon. The light stands in the same
+// place in both, so a stage can run from one to the other in view (rule 18).
+const MOON = { zen: 0x050918, hor: 0x263a78, fog: 0x1a2748, hemiS: 0x86a2f4, hemiG: 0x23263c, hemiI: 1.3, sun: 0xa9c0ff, sunI: 2.5, sunP: [-22, 34, 26], warm: 0, stars: 1, moon: 1, fire: 1, fogF: 150 };
+const GREY = { zen: 0x24345e, hor: 0xb9a9a6, fog: 0x5a6482, hemiS: 0xaebcde, hemiG: 0x4c4850, hemiI: 1.55, sun: 0xc2cbe8, sunI: 2.2, sunP: [-22, 34, 26], warm: 0.1, stars: 0.12, moon: 0.45, fire: 0.6, fogF: 150 };
+const SKIES = { moon: MOON, grey: GREY, evening: EVENING, clear: CLEAR, ember: EMBER, night: NIGHT, dawn: DAWN, day: DAY, late: LATE, dusk: DUSK, morning: MORN };
 
 export function buildLevel() {
   const scene = G.scene, r = rng(1234), R = (a, b) => a + r() * (b - a);
