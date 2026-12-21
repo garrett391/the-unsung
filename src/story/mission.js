@@ -28,6 +28,7 @@ import './chapters/forecourt.js';
 import './chapters/halls.js';
 import './chapters/door.js';
 import './chapters/ascent.js';
+import './chapters/road.js';
 import './chapters/caravan.js';
 
 const breach = () => [rnd(-2.6, 2.6), rnd(29, 36)]; // out on the raiders' road, beyond the wall
@@ -37,32 +38,6 @@ const flank = (s) => wy(s * rnd(8, 13), rnd(15.6, 19.6)); // outside the north w
 const TOUGH = { hpMul: 1.3 };
 // One raider over the yard's north wall, east (1) or west (-1) of the gate: on its top, then down into the yard.
 const overWall = (s, kind = 'raider') => G.spawn(kind, ...wy(s * rnd(8, 10), 12.6), { ...TOUGH, vault: { to: wy(s * rnd(7.5, 9), 10.4), h: 4.6 } });
-
-// The years between, as cards, down to the day the waystation is raided.
-// (Owner, 5 Dec 2026: the three small scenes the director's audit put here (a well, a trader's table, a bucket carried to the
-// stable) were more confusing than the cards and gave the player an errand with no point. The cards are back as they were.)
-stage('road', {
-  async run(d) {
-    G.cinematic = true; ui.cinematic(true); ui.fade(1, 0); G.player.controlEnabled = false;
-    playMusic('well', { cross: 3, fade: 3 }); // (owner, Nov 2026) the yard's theme comes in with the road cards and runs on into the waystation
-    // (Owner, Nov 2026: tell it better.) Two pages: what he found, then the years. Things that happened, not a summary of
-    // them: the armour he sells explains the yard hand's clothes, and the caravans that stop coming are the war beginning. (Owner, Nov 2026) He comes to doubt it ever happened, and his hands forget the sword: what the waystation's lessons bring back. Drafts.
-    await d.chronicle('The road', [
-      'At the first well he asked for news of the war. They laughed, and asked him which war.',
-      'He asked again in the next town, and the next. Then he stopped asking.',
-      'There is no place for a soldier of a war that never happened. He sold the armour a piece at a time, and the sword last.',
-    ], TAP);
-    await d.chronicle('The years', [
-      "He mended walls. He dug wells. He loaded other men's carts, and moved on before anyone thought to ask his name.",
-      'The realm had its peace, and never knew what it had been spared.',
-      'In time even he began to doubt it. Nobody else remembered the war; perhaps there had been nothing to remember. The Door came to him only in dreams, and less often.',
-      'His hands forgot the weight of a sword. He let them.',
-      'Then, out past the last wells, the caravans began to come in late. Some did not come in at all.',
-      '<em>A waystation on the caravan road.</em>',
-    ], TAP);
-    ui.chronClose();
-  },
-});
 
 // The waystation's people and the kick (owner, 5 Dec 2026). KEEPER: the man who keeps the stable. BOUND: on his knees, wrists
 // roped together before him. TIE: the raider bent to a kneeling man's wrists. HOLD: the yard hand's hands taken and held out.
