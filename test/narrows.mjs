@@ -79,10 +79,10 @@ await need('she never came to it', await play(10, { until: beat('kneel') })); aw
 await play(10, { until: beat('take') }); await play(0.5); await shot('she-takes-it'); await play(1.2); await shot('the-piece'); await play(0.5); await shot('the-piece'); await play(1.3); await shot('her-head-up');
 await need('no drag at the bend', await play(20, { until: beat('drag') })); for (const [t, nm] of [[0.8, 'drag'], [1.8, 'drag'], [1.5, 'drag'], [1.5, 'drag']]) { await play(t, { until: beat('lit') }); await shot(nm); }
 await need('it never lit', await play(20, { until: beat('lit') })); await play(1.2); await shot('it-lights'); await play(1.4, { until: beat('watch') }); await shot('it-lights');
-await need('nobody on the crest', await play(10, { until: beat('watch') })); await play(0.4); await shot('the-crest'); await play(1.6); await shot('the-crest'); await play(1.6, { until: beat('come') }); await shot('the-crest');
-await need('they never came on', await play(10, { until: beat('come') })); await play(0.5); await shot('they-come'); await play(1.2, { until: beat('held') }); await shot('they-come');
+await need('nobody on the crest', await play(10, { until: beat('watch') })); for (const t of [0.3, 1.6, 1.6, 1.4, 1.2, 1.2, 1.5]) { await play(t, { until: beat('come') }); await shot('the-crest'); }
+await need('they never came on', await play(10, { until: beat('come') })); await play(0.6); await shot('they-come'); await play(1.5, { until: beat('held') }); await shot('they-come'); await play(1.5, { until: beat('held') }); await shot('they-come');
 await need('nobody held him', await play(20, { until: beat('held') })); await play(1.0); await shot('held'); await play(20, { until: "/none of us/.test(G.ui._full||'')" }); await play(0.6); await shot('we-go-now');
-await need('they never went', await play(20, { until: beat('away') })); await play(1.6); await shot('goes'); await play(2.4); await shot('goes-head-back'); await play(2.4); await shot('goes');
+await need('they never went', await play(20, { until: beat('away') })); await play(1.6); await shot('goes'); await play(2.4); await shot('goes-head-back'); await play(2.4); await shot('the-dune'); await play(2.0); await shot('the-dune'); await play(1.8); await shot('the-dune');
 await need('never home', await play(30, { until: beat('picket') })); await play(2.5); await shot('picket'); await play(3.0); await shot('picket'); await play(10, { until: beat('counts') }); await play(1.6); await shot('counts'); await play(3.0); await shot('past-them');
 await play(10, { until: beat('five') }); await play(2.4); await shot('five');
 console.log(errors.length ? `${errors.length} problem(s):\n` + errors.join('\n') : 'ok');

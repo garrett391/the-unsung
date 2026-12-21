@@ -743,3 +743,31 @@ The `director` (Sonnet) decided the version: the beats and the line stay, each m
   - Left: with his head up he looks square into the lens. That is the reverse shot, the pale one behind the camera, as the director meant it; in motion it follows the blade.
   - Left: one desktop still caught the moment after his fist had dropped out of the frame. In motion the fist goes down and the cut lands on it, and the phone still shows the drop.
   - Left: its flag on the reach (11): that shot is unchanged.
+
+### 21 Dec 2026 (seventeenth batch): the Veiled on the crest, rebuilt
+
+The owner: "The final scene with all the veiled standing in a line needs serious work." And, while it was being built: "One major issue I had is they just slide down the dune."
+
+What it was (`caravan`, the end at the bend, 'watch' to 'away'): fourteen Veiled at even spaces along the dune's crest, all shown at one cut, small, their lit blades a few pixels; 'come' was the same picture a little nearer; the chapter's last frame was the squad walking off past the old man.
+
+The `director` (Sonnet) decided the version: the number should arrive in time, the descent needs its own angle, and the last image is the lit ones coming down an empty dune. Built (all in `mission.js`):
+- **Where they stand.** Still fourteen. Uneven bearings in clumps and gaps (`FR`), the drag's own line left empty, each a little off square, and six of them 1 to 5 m down the near face (`FWD`), so they are not one level row. The arc is narrower on an upright phone (0.27 rad; 0.44 on desktop).
+- **'watch'** (about 9 s, was 3). The crest is empty. One comes up over it by the drag and his blade lights (`kindle`). Two more. Then the rest, one after another along the crest, each blade lighting as he stands. Each waits 2.4 m down the far side, sunk out of sight (`yoff`), and walks up to his place (`spot`). The low sound comes in with the rest, not before. A longer lens on both screens (0.45 desktop, 0.7 upright; 0.62 and 1.05 before).
+- **A glint on each lit blade** (`bladeGlint`): a small soft light on the blade, driven by `litK`, so the light reads at forty metres. Only these fourteen have it.
+- **'come'** (4 s, was 2.4). A new angle: low on the sand out in front of the corporal, clear of the wagons, up the dune's face on a long lens. They start down under the end of 'watch', and behind the cut each is put 1.5 to 7 m down his way, so the shot opens on them on the face at different heights.
+- **The slide.** They walked at 1.4 m/s on a full-length stride, about one step every 1.3 s, so the feet slid. They take about two steps a second now (`gait` 2.1, as the raiders' slow walk-in) at 1.5 m/s.
+- **'held'**: staging unchanged. The corporal's eyes go up over Brann's shoulder to the dune as Hale speaks. The Veiled stand still while no shot sees the dune, and come on again under the last one.
+- **'away'**: the squad goes by the old man as before; then the camera rises 4 m and turns to the dune, and the chapter's last picture is the lit ones coming down its face, nobody else in the frame; then black.
+- No line changed. "We go now, or none of us goes." is still a draft.
+
+Not built from the director's plan: three of them standing on the face before the reveal (they could not come up out of sight there); the walk at 1.6 m/s (1.5).
+
+**Checks.**
+- `npm run build`; `FROM=caravan TO=caravan npm test` (no page errors); `test/dev.mjs` ok.
+- `LVL=4 test/narrows.mjs` on desktop and an upright phone; it shoots the reveal seven times, the descent three times and the last shot three times now. Stills looked at.
+- Not judged: the walk in motion (the stride is worked out, not seen moving), the timing, the sound.
+
+**Reviews.**
+- `rules-reviewer`: no rule broken; every loop is stopped at the fade. After it, a field I added for the stagger was named `fwd`, which `Enemy` already has as a method (code rule 6): the scene threw, the shot script caught it, and it is `downK` now.
+- `shot-reviewer` (23 stills, on the first build): the reveal grows and the blades read on desktop. Fixed after it, and looked at by me, not sent back: the row was still level (the stagger down the face); nobody was on the face in 'come' (put on it behind the cut); the row was cut at the phone's edges (narrower arc, wider lens); a crate hid the front ranks in the last shot (the camera rises further).
+- Left: in the last shot they draw together as they come, all walking to the buckler.
