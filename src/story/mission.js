@@ -3506,29 +3506,46 @@ stage('caravan', {
     G.beat = 'picket'; G.resetWorld({ site: 'front', sky: 'dusk', look: 'corporal', player: [...fr(3.6, -16.4), PI], corin: null, amb: 'fire' }); L.front.light(true); G.carry = null;
     take(); G.freezeAI = true; L.front.camp({ grave: true, night: true });
     const sgt = new Extra(TYPES.sergeant.look, ...fr(4.6, -32.4), 0.12, { scale: TYPES.sergeant.scale }); sgt.live = { k: 0.35, seed: 3.1 };
-    const H2 = squad([[...fr(2.7, -17.4), PI], [...fr(3.26, -17.5), PI], [...fr(5.2, -18.6), PI], [...fr(9, -9), PI]]); { const k = G.allies.indexOf(H2.corin); if (k >= 0) G.allies.splice(k, 1); H2.corin.dispose(); }
+    // (owner, 21 Dec 2026: the walk back "needs work". Director's version: they came as an upright clump straight at a lens that the
+    // sergeant's back half filled. Now the four are small on a long road, strung out, each walking his own way; and the last picture
+    // is taken from behind the corporal, of where they stand, with a place among them empty.)
+    const START = { hale: [5.9, -18.5], brann: [6.45, -18.6], wren: [8.0, -21.6], me: [3.2, -14.4] }, STOP = { hale: [6.0, -27.8], brann: [6.55, -27.9], wren: [8.0, -28.6], me: [3.2, -24.2] };
+    P.place(...fr(...START.me), PI);
+    const H2 = squad([[...fr(...START.hale), PI], [...fr(...START.brann), PI], [...fr(...START.wren), PI], [...fr(9, -9), PI]]); { const k = G.allies.indexOf(H2.corin); if (k >= 0) G.allies.splice(k, 1); H2.corin.dispose(); }
     for (const a of [H2.hale, H2.brann, H2.wren]) { a.setMode('cine'); a.guard = 0; a.rig.wTip.parent.visible = false; a.stop(0.01); }
     H2.hale.radius = H2.brann.radius = 0.22; // (close enough for the one to hold the other up: bodies keep their radii apart)
-    // Brann's left arm over Hale's shoulders (Hale is on his left as they come south), Hale's right round him; Brann's head down
-    H2.brann.layer = function (c) { const o = this._lm || (this._lm = new Float32Array(c.length)); o.set(c); const j = (n, x, y, z) => { const i = JI[n] * 3; o[i] = x; o[i + 1] = y; o[i + 2] = z; }; j('shL', -0.3, 0, -1.6); j('elL', -0.7, 0, 0); o[JI.spine * 3] += 0.18; o[JI.neck * 3] += 0.3; return o; };
-    H2.hale.layer = function (c) { const o = this._lm || (this._lm = new Float32Array(c.length)); o.set(c); const j = (n, x, y, z) => { const i = JI[n] * 3; o[i] = x; o[i + 1] = y; o[i + 2] = z; }; j('shR', 0.25, 0, 1.2); j('elR', -0.9, 0, 0); o[JI.spine * 3] += 0.08; return o; };
+    // Brann's left arm over Hale's shoulders (Hale is on his left as they come south), Hale's right round him; Brann's head down, and
+    // his left leg held stiff, so it trails. Wren and the corporal each alone, heads down.
+    const lain = (f) => function (c) { const o = this._lm || (this._lm = new Float32Array(c.length)); o.set(c); f(o, (n, x, y, z) => { const i = JI[n] * 3; o[i] = x; o[i + 1] = y; o[i + 2] = z; }); return o; };
+    H2.brann.layer = lain((o, j) => { j('shL', -0.3, 0, -1.6); j('elL', -0.7, 0, 0); o[JI.spine * 3] += 0.2; o[JI.neck * 3] += 0.32; o[JI.thL * 3] = o[JI.thL * 3] * 0.35 + 0.16; o[JI.knL * 3] *= 0.3; });
+    H2.hale.layer = lain((o, j) => { j('shR', 0.25, 0, 1.2); j('elR', -0.9, 0, 0); o[JI.spine * 3] += 0.1; });
+    H2.wren.layer = lain((o) => { o[JI.spine * 3] += 0.1; o[JI.neck * 3] += 0.34; });
+    { const pb = Object.getPrototypeOf(P).layer; P.layer = (c) => { const o = pb.call(P, c); o[JI.spine * 3] += 0.08; o[JI.neck * 3] += 0.3; return o; }; }
     { const pc = makeBead().lit(0.25); pc.scale.setScalar(3.0); pc.position.set(0, -0.05, 0.05); pc.rotation.set(1.57, 0, 0.5); H2.wren.rig.J.haR.add(pc); } // (the piece, in her hand)
-    const walkIn = [[H2.hale, 2.7, -28.6, 0.95], [H2.brann, 3.25, -28.7, 0.95], [H2.wren, 5.2, -29.4, 1.1]], [mx, mz] = fr(2.9, -27.6);
-    const limp = d.every((dt) => { for (const [a, x, z, sp] of walkIn) { const [tx, tz] = fr(x, z), vx = tx - a.pos.x, vz = tz - a.pos.z, l = Math.hypot(vx, vz); if (l < 0.25) { a.vel.set(0, 0, 0); continue; } const s = sp * (a === H2.brann || a === H2.hale ? 0.8 + 0.25 * Math.abs(Math.sin(G.time * 2.6)) : 1); a.face = Math.atan2(vx, vz); a.vel.set((vx / l) * s, 0, (vz / l) * s); } });
-    P.walk = { x: mx, z: mz, sp: 1.0 };
-    // 1. Behind the sergeant, low, on a long lens: his shoulder and the back of his head near, the dark beyond, and them coming up out of it.
-    { const [sx, sz] = [sgt.pos.x, sgt.pos.z]; cam.hold([sx - 0.55, L.height(sx, sz) + 1.55, sz - 1.9], [sx - 1.2, L.height(sx, sz) + 1.25, sz + 12], { lens: tall ? 0.7 : 0.55 }); }
-    SFX.amb('fire', 0.22, 2); ui.fade(0, 2.2); await d.wait(7.5);
-    // 2. Him, from in front: he looks from one to the next as they come up, and then past them, into the dark.
+    const walkIn = [[H2.hale, STOP.hale, 0.6], [H2.brann, STOP.brann, 0.6], [H2.wren, STOP.wren, 0.72]];
+    const limp = d.every(() => { for (const [a, to, sp] of walkIn) { const [tx, tz] = fr(...to), vx = tx - a.pos.x, vz = tz - a.pos.z, l = Math.hypot(vx, vz); a.gait = 2.4; /* (short steps: at this pace a full stride slides) */ if (l < 0.2) { a.vel.set(0, 0, 0); a.face = PI; continue; } const s = sp * (a === H2.wren ? 1 : 0.82 + 0.3 * Math.abs(Math.sin(G.time * 2.1))); a.face = Math.atan2(vx, vz); a.vel.set((vx / l) * s, 0, (vz / l) * s); } });
+    const [mx, mz] = fr(...STOP.me), on = () => { P.walk = { x: mx, z: mz, sp: 0.85 }; }; on();
+    // 1. The road. From off to the east of it, into the low sun: the four far up the road and small, one behind another, dark against
+    // the light with their shadows long toward the lens, and it turns with them as they come. (An upright phone sees them from nearer
+    // head on, so they stack in its narrow frame.) Half way, the corporal stops and looks back the way they came; then comes on.
+    { const at = tall ? fr3(7.6, 2.6, -35.8) : fr3(13.8, 2.1, -27.0), l0 = tall ? fr3(5.2, 0.9, -20.0) : fr3(5.0, 0.9, -18.8), l1 = tall ? fr3(5.4, 0.9, -24.0) : fr3(5.4, 0.9, -24.4), lens = tall ? 0.8 : 0.72;
+      cam.hold(at, l0, { lens }); cam.shot(at, l1, 9.4, { lens, ease: 'io' }); }
+    SFX.amb('fire', 0.22, 2); ui.fade(0, 2.2); await d.wait(4.2);
+    P.walk = null; P.stepRound = true; await turnTo(d, P, 0.25, 0.9); P.stepRound = false; await d.wait(1.7); P.stepRound = true; await turnTo(d, P, PI, 0.8); P.stepRound = false; on(); await d.wait(1.6);
+    // 2. Him, from in front: he looks from one to the next as they come up, stays on the last, and then looks past them, into the north.
     G.beat = 'counts'; sgt.watch = null;
     { const [sx, sz] = [sgt.pos.x, sgt.pos.z]; cam.hold([sx - 0.5, L.height(sx, sz) + 1.6, sz + 2.4], eye(sgt, 1.62), { lens: tall ? 0.9 : 0.7 }); }
     const look = (to, dur) => { const y0 = sgt.lookY, y1 = clamp(wrap(Math.atan2(to.pos.x - sgt.pos.x, to.pos.z - sgt.pos.z) - sgt.face), -0.9, 0.9); return d.tween(dur, (u) => { sgt.lookY = lerp(y0, y1, u * u * (3 - 2 * u)); }); };
-    for (const a of [H2.hale, H2.brann, H2.wren, P]) { await look(a, 0.45); await d.wait(0.55); }
-    { const y0 = sgt.lookY; await d.tween(0.9, (u) => { const k = u * u * (3 - 2 * u); sgt.lookY = lerp(y0, 0.12, k); sgt.lookP = lerp(0, -0.12, k); }); } await d.wait(2.4); // (past them, into the dark north: for the boy)
-    // 3. Held from behind him again: the four in the light now, stopped, and nobody says anything.
-    G.beat = 'five'; { const [sx, sz] = [sgt.pos.x, sgt.pos.z]; cam.hold([sx + 0.6, L.height(sx, sz) + 1.7, sz - 2.6], [sx - 0.6, L.height(sx, sz) + 1.1, sz + 5.2], { lens: tall ? 0.8 : 0.62 }); }
-    await d.wait(5.0); limp(); for (const a of G.allies) { a.vel.set(0, 0, 0); a.layer = null; } P.walk = null;
-    ui.fade(1, 2.2); await d.wait(2.6); SFX.amb(null, 0, 1.5); await d.wait(1.2);
+    for (const a of [H2.wren, H2.hale, H2.brann, P]) { await look(a, 0.4); await d.wait(0.35); } await d.wait(1.1);
+    { const y0 = sgt.lookY; await d.tween(0.9, (u) => { const k = u * u * (3 - 2 * u); sgt.lookY = lerp(y0, 0.12, k); sgt.lookP = lerp(0, -0.2, k); }); } await d.wait(2.4); // (past them, into the dark north: for the boy)
+    // 3. The gap. From behind the corporal: the four stopped where they came to, apart, the sergeant small beyond them, and nobody
+    // says anything. (Behind the cut, whoever is not at his place yet is put there.)
+    G.beat = 'five'; limp(); for (const [a, to] of walkIn) { a.place(...fr(...to), PI); a.vel.set(0, 0, 0); a.gait = 1; } P.walk = null; P.place(mx, mz, PI); P.vel.set(0, 0, 0);
+    // Across the frame: the corporal's back, near; then nobody, and the sergeant far off in that space, facing it; then the pair, and Wren.
+    { const [cx, cz] = fr(STOP.me[0] + 0.2, STOP.me[1] + (tall ? 5.5 : 3.8)), y = L.height(cx, cz), [sx, sz] = [sgt.pos.x, sgt.pos.z], to = [sx + (tall ? 0.9 : 0.8), L.height(sx, sz) + 1.0, sz], k = 0.4 / Math.hypot(to[0] - cx, to[2] - cz), lens = tall ? 1.05 : 0.62;
+      cam.hold([cx, y + 1.6, cz], to, { lens }); await d.wait(5.5);
+      cam.shot([lerp(cx, to[0], k), y + 1.6, lerp(cz, to[2], k)], to, 5.0, { lens, ease: 'io' }); }
+    await d.wait(2.2); ui.fade(1, 2.5); await d.wait(2.9); for (const a of G.allies) { a.vel.set(0, 0, 0); a.layer = null; } delete P.layer; SFX.amb(null, 0, 1.5); await d.wait(1.2);
   },
 });
 

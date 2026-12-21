@@ -771,3 +771,22 @@ Not built from the director's plan: three of them standing on the face before th
 - `rules-reviewer`: no rule broken; every loop is stopped at the fade. After it, a field I added for the stagger was named `fwd`, which `Enemy` already has as a method (code rule 6): the scene threw, the shot script caught it, and it is `downK` now.
 - `shot-reviewer` (23 stills, on the first build): the reveal grows and the blades read on desktop. Fixed after it, and looked at by me, not sent back: the row was still level (the stagger down the face); nobody was on the face in 'come' (put on it behind the cut); the row was cut at the phone's edges (narrower arc, wider lens); a crate hid the front ranks in the last shot (the camera rises further).
 - Left: in the last shot they draw together as they come, all walking to the buckler.
+
+### 21 Dec 2026 (eighteenth batch): the walk home to the picket
+
+**The owner:** "if we haven't already, their sad walk back to camp needs work too."
+
+**What was wrong** (director, on Sonnet, from the stills): the four came as an upright clump straight at a lens half filled by the sergeant's back; the corporal was hidden behind the pair; nothing read as spent; the last shot hid them behind the sergeant.
+
+**Built** (`caravan`, `mission.js`, from the comment "---- home": beats 'picket', 'counts', 'five'; about 28 s, no lines, the fire's bed only).
+- **The road** (9.4 s). They start further up the road and strung out (`START`): Wren first and alone, the piece in her hand; Hale holding Brann up three metres behind; the corporal last, four metres behind them. Each walks slowly on short steps (`gait` 2.4, set in the `limp` loop: an Ally in 'cine' keeps it), heads down (`lain`, a layer over the walk; `P.layer` for the corporal), Brann's left leg held stiff. On desktop the camera is off to the east of the road, into the low sun, and turns with them; an upright phone sees them from nearer head on. Half way, the corporal stops and looks back the way they came (1.7 s), then comes on. The sergeant is not in this shot.
+- **'counts'**: the same shot of the sergeant from in front. He looks at Wren, Hale, Brann, the corporal (0.4 s turn, 0.35 s each), stays on the corporal, then past them into the north.
+- **'five'**: from behind the corporal. Across the frame: his back; an empty place, with the sergeant and the fire far off in it; the pair; Wren (`STOP`). Held 5.5 s, a 0.4 m push, fade over 2.5 s. Whoever has not reached his place is put there behind the cut.
+
+**Not built from the director's plan.**
+- The sky stays 'dusk', not night: `tents` opens at the same fire at dusk, right after.
+- The corporal carrying the boy's buckler, and the sergeant's eyes dropping to it: in 'away' he leaves it lying in the drag. The owner's call.
+
+**Checks.** `npm run build`; `FROM=caravan TO=caravan npm test` (no page errors); `test/dev.mjs` ok; `LVL=4 test/narrows.mjs` on desktop and an upright phone (five stills of the road, three of the count, two of the last shot). Stills looked at. Not judged: the walk in motion, the limp, the timing, the sound.
+
+**Reviews.** `rules-reviewer`: nothing broken. `shot-reviewer` (20 stills): fixed after it and looked at by me, not sent back: the empty place was too narrow and the corporal cut by the edge (the pair and Wren moved east, the camera further back); the phone's road shot clumped (the same move spreads them); a rock over Wren's feet (camera raised). Left: at that size Brann's bowed head is hard to read in the road shot.
