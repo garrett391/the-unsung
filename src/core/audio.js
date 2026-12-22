@@ -131,7 +131,7 @@ function long(name, vol, o = {}) {
     return (fade = 1) => { try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05); } catch (e) { /* ignore */ } };
   } catch (e) { return none; }
 }
-// A bed of sound under a place (SFX.amb('birds', vol, fade); SFX.amb(null, 0, fade) to end it): one at a time, fetched when
+// A bed of sound under a place (`SFX.amb('birds', vol, fade)`; `SFX.amb(null, 0, fade)` to end it): one at a time, fetched when
 // first asked for, looped. The loop is made here from the decoded samples (the tail faded over the head), since an mp3's
 // padding would leave a gap. resetWorld ends it.
 // (Director's audit, Dec 2026, item 12: beds under places, so that music can be left out. 'wind': open desert. 'fire': a

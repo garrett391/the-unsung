@@ -27,7 +27,7 @@ export const DECAL = {
   // loose straw: short strokes every way, thinning toward the edge
   straw: dtex((g) => { g.lineCap = 'round'; for (let i = 0; i < 120; i++) { const a = Q(0, 6.3), d = Q(0, 1) ** 0.7 * 52, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, b = Q(0, 3.2), l = Q(3, 8); g.lineWidth = Q(0.9, 1.6); g.strokeStyle = `rgba(255,255,255,${Q(0.6, 1).toFixed(2)})`; g.beginPath(); g.moveTo(x - Math.cos(b) * l, y - Math.sin(b) * l); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.stroke(); } }),
 };
-// const sand = decals(DECAL.soft, 0xd8c090, 0.7); sand.at(x, z, w, h, ry); ... sand.done(parent)
+// `const sand = decals(DECAL.soft, 0xd8c090, 0.7); sand.at(x, z, w, h, ry); ... sand.done(parent)`
 // The top of the texture points along -z, turned by ry (so prints and ruts heading at angle a take ry = a + PI).
 // `ground` (open country, which is not flat): a function of x, z giving the height there; each patch is then cut finer and laid over it.
 export function decals(map, color, opacity, ground) {

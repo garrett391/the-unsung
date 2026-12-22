@@ -3,7 +3,7 @@ import { SFX, musicVol } from '../core/audio.js';
 import { ui } from '../ui/hud.js';
 
 // Lets a stage be written as a straight-line async script:
-//   await d.talk([...]); await d.until(() => enemiesDead()); await d.wait(1);
+//   `await d.talk([...]); await d.until(() => enemiesDead()); await d.wait(1);`
 // Everything is polled from the game loop, so aborting a stage is just rejecting what's pending.
 export class Director {
   constructor() { this.waiters = []; this.tweens = []; this.ticks = new Set(); }

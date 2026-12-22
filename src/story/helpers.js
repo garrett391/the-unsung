@@ -228,7 +228,7 @@ export function march(d, e, x, z, sp = 4.2) {
 }
 // A man lying face down has his sword under him and in the sand: lay a copy of it out flat by his hand (sharing his blade's
 // material, so it lights with it), along whichever way lies clearest of everyone in `who`, and find a low camera side on to
-// it with nobody's boots in the frame. Give it back with wj.visible = true; sw.removeFromParent().
+// it with nobody's boots in the frame. Give it back with `wj.visible = true; sw.removeFromParent()`.
 export const layBlade = (V, who) => {
   const wj = V.rig.wTip.parent, sw = new T.Group(), L = G.level;
   { V.root.updateMatrixWorld(true); const hand = V.rig.J.haR.getWorldPosition(new T.Vector3()), f = V.face, k = V.scale;
