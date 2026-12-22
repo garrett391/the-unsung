@@ -1170,7 +1170,21 @@ if (at('caravan')) {
   await shot('1l-the-duel');
   if (await page.evaluate(() => G.allies.some((a) => a.foe && a.foe.kind === 'lone')))
     errors.push("a soldier joined the corporal's own fight in the narrows");
-  log('the one is down', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='back'" }));
+  // (22 Dec 2026: the duel ends in a short scene: the veil is cut off him, his face, and the blow that puts him down)
+  log('his veil', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='bare'" }));
+  await play(0.35);
+  await shot('1l1a-he-reels');
+  await play(20, { until: "G.beat==='face'" });
+  await play(0.1);
+  await shot('1l1b-the-veil-gone');
+  await play(1.4);
+  await shot('1l1c-his-face');
+  await play(20, { until: "G.beat==='blow'" });
+  await play(0.15);
+  await shot('1l1d-the-blow');
+  await play(0.5);
+  await shot('1l1e-he-falls');
+  log('the one is down', await play(60, { until: "G.beat==='back'" }));
   await play(0.8);
   await shot('1l2-over-him');
   if (

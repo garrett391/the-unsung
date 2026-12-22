@@ -246,6 +246,7 @@ stage('caravan', {
       one.mineT = 1e9;
       one.ward = true;
       one.duel = true;
+      one.spare = true;
     }; // (duel: the squad leaves him to the corporal, Ally.pickFoe. The copper cup on his belt is gone: owner, 19 Dec 2026, "just corny")
     const oneAt = (h) => [one.pos.x, L.height(one.pos.x, one.pos.z) + one.yoff + h, one.pos.z];
     // A camera low on the sand by one of them lying felled: three-quarters from behind the way he will face as he gets up (f; by
@@ -2663,6 +2664,235 @@ stage('caravan', {
       }
       G.beat = 'duel';
       G.snareMax = 1;
+      // (If the fight was carried up the wash to the squad's line or past it, he and the body are put back down it together, behind
+      // a cut: what follows needs the narrows north of the body clear for the corporal, the squad and the landings.)
+      const downWash = (V) => {
+        const lz = V.pos.z - WASH.z,
+          ZB = -18.5;
+        if (lz > ZB) {
+          const sx = WASH.x + bedX(ZB) + clamp(V.pos.x - WASH.x - bedX(lz), -2.2, 2.2) - V.pos.x,
+            sz = WASH.z + ZB - V.pos.z;
+          for (const o of [V, P]) {
+            o.pos.x += sx;
+            o.pos.z += sz;
+            o.root.position.x += sx;
+            o.root.position.z += sz;
+          }
+        }
+      };
+      // ---- 'bare' (owner, 22 Dec 2026: "rather than the player finishing the duel, the player gets him down to like 1%. And then
+      // the cinematic, very, very short cinematic plays": the yard hand swings once more and knocks off part of his veil, "we see his
+      // glassy face, and then the yard hand gives the killing blow". Director's shots.) Nothing done to him in the duel puts him down
+      // (`spare`); with nothing left in him the picture is taken behind a quick fade. Three shots, nobody speaks: he reels, and the
+      // corporal's cut takes the veil off him, his head knocked away; his head comes back, close, half of it glass; the heavy blow,
+      // from low on the sand, and he falls with his blade whole. From there it is as it was.
+      await d.until(() => one.hp <= 1);
+      {
+        const V = one,
+          tall = innerWidth < innerHeight;
+        G.beat = 'bare';
+        hush();
+        take();
+        G.freezeAI = true;
+        P.inv = Math.max(P.inv, 0.6); // (a swing of his already on its way does not land behind the fade)
+        ui.fade(1, 0.18);
+        await d.wait(0.22);
+        downWash(V);
+        V.vel.set(0, 0, 0);
+        V.yoff = 0;
+        V.open = false;
+        V.trailOn = false;
+        V.guard = 0;
+        V.set('down');
+        V.st = -1e6;
+        // The corporal a sword's length up the bed from him (the wagons' side, where 'back' wants him), and the three on their line
+        // behind the corporal, as 'back' will have them: every shot here looks down the bed or across it, and none has them in its way.
+        const [ux, uz] = bedT(V.pos.z - WASH.z);
+        {
+          const a0 = Math.atan2(ux, uz);
+          let at = null;
+          for (const da of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
+            const x = V.pos.x + Math.sin(a0 + da) * 1.75,
+              z = V.pos.z + Math.cos(a0 + da) * 1.75;
+            if (!at && freeAt(x, z, 0.9)) at = [x, z];
+          }
+          at ||= [V.pos.x + ux * 1.75, V.pos.z + uz * 1.75];
+          P.place(at[0], at[1], Math.atan2(V.pos.x - at[0], V.pos.z - at[1]));
+          const line = across(at[0] + ux * 3.2, at[1] + uz * 3.2, [ux, uz], [-2.0, 2.0, -3.5, 3.5, -5.0, 5.0]);
+          three().forEach((a, i) => {
+            a.rally();
+            a.setMode('cine');
+            a.post = null;
+            a.postSp = null;
+            a.standBy = false;
+            a.guard = 0;
+            a.place(...line[i], 0);
+            a.face = a.pface = a.angleTo(V);
+            a.vel.set(0, 0, 0);
+            a.stop(0.05);
+            eyesOn(a, () => V);
+          });
+        }
+        P.state = 'cine';
+        P.stop(0.05);
+        P.walk = null;
+        P.lookY = 0;
+        P.lookP = 0;
+        V.face = V.angleTo(P);
+        V.root.rotation.y = V.face;
+        V.stop(0.05);
+        V.play(CL.stun, 0.05);
+        SFX.amb('wind', 0.15, 0.3);
+        // his head: knocked away to his right by the cut, and coming back; and how he stands for it, upright, his blade hanging
+        const SAG = pose({
+          spine: [-0.08, 0, 0],
+          shR: [0.22, 0, -0.32],
+          elR: [-0.18],
+          haR: [0.9],
+          shL: [0.1, 0, 0.26],
+          elL: [-0.3],
+          thL: [-0.06, 0, 0.06],
+          thR: [0.04, 0, -0.06],
+        });
+        let hy = 0,
+          hp = 0.22;
+        const base = V.layer;
+        V.layer = function (c) {
+          const o = base ? base.call(this, c) : c.slice();
+          o[JI.neck * 3] += hp;
+          o[JI.neck * 3 + 1] += hy;
+          return o;
+        };
+        const f = P.face,
+          fx = Math.sin(f),
+          fz = Math.cos(f),
+          lx = Math.cos(f),
+          lz = -Math.sin(f),
+          gy = L.height(V.pos.x, V.pos.z),
+          py = L.height(P.pos.x, P.pos.z),
+          hd = gy + 1.56 * V.scale; // (f: the way the corporal faces, at him; l: the corporal's left, the side his glass is on)
+        // 1. Over the corporal's right shoulder, the side of the pale one's face that is still a face: he reels, the cut comes up,
+        // and the veil goes; his head is knocked round to his right, away from this lens, and what was under it is not seen yet.
+        {
+          const bk = tall ? 3.0 : 1.9,
+            sd = tall ? 1.45 : 1.25;
+          cam.hold(
+            [P.pos.x - fx * bk - lx * sd, py + 1.68, P.pos.z - fz * bk - lz * sd],
+            [V.pos.x + lx * (tall ? 0.25 : -0.1), gy + 1.38, V.pos.z + lz * (tall ? 0.25 : -0.1)],
+            { lens: tall ? 0.9 : 0.72, hand: 0.003 },
+          );
+        }
+        ui.fade(0, 0.18);
+        await d.wait(0.7);
+        P.play(CL.f2, 0.06);
+        SFX.swing();
+        await d.wait(0.2);
+        V.rig.unveil();
+        SFX.hit();
+        G.hitstop = Math.max(G.hitstop, 0.12);
+        G.shake = Math.max(G.shake, 0.12);
+        V.flash = 0.6;
+        hy = -1.0;
+        hp = 0.25;
+        V.play(CL.hit, 0.05);
+        {
+          // the scrap of it, off over his right shoulder and down onto the sand
+          const sc = G.prop(
+            new T.Mesh(new T.PlaneGeometry(0.13, 0.36, 1, 3), toon(LOOKS.veiled.veil, { side: T.DoubleSide })),
+          );
+          const p0 = [V.pos.x, hd - 0.12, V.pos.z],
+            vx = lx * 2.4 + fx * 0.9,
+            vz = lz * 2.4 + fz * 0.9,
+            ex = p0[0] + vx * 0.95,
+            ez = p0[2] + vz * 0.95,
+            ey = L.height(ex, ez) + 0.03;
+          sc.position.set(...p0);
+          sc.rotation.order = 'YXZ'; // (so it ends flat on the sand whichever way they stand)
+          d.tween(1.5, (u) => {
+            const k = 1 - (1 - u) ** 2;
+            sc.position.set(
+              lerp(p0[0], ex, k),
+              Math.max(ey, lerp(p0[1], ey, u * u) + Math.sin(u * PI) * 0.5),
+              lerp(p0[2], ez, k),
+            );
+            sc.rotation.set(
+              -1.57 * sm(u) + Math.sin(u * 9) * 0.5 * (1 - u),
+              f + u * 5,
+              Math.sin(u * 7) * 0.6 * (1 - u),
+            );
+          }).catch(() => {});
+        }
+        await d.wait(0.6);
+        // 2. His face, from the corporal's eyes and a little to the glass side: it comes back round, and is held.
+        V.play(C(0.3, [0.3, SAG]), 0.3);
+        hy = -1.25;
+        await d.wait(0.3);
+        G.beat = 'face';
+        {
+          const D = tall ? 2.0 : 2.3,
+            a = 0.36,
+            cx = V.pos.x - fx * D * Math.cos(a) + lx * D * Math.sin(a),
+            cz = V.pos.z - fz * D * Math.cos(a) + lz * D * Math.sin(a);
+          V.root.updateMatrixWorld(true);
+          const h = V.rig.J.neck.getWorldPosition(new T.Vector3());
+          cam.hold([cx + h.x - V.pos.x, h.y + 0.2, cz + h.z - V.pos.z], [h.x, h.y + (tall ? 0.19 : 0.15), h.z], {
+            lens: tall ? 0.33 : 0.24,
+          });
+        }
+        P.root.visible = false; // (the lens looks from where he stands)
+        await d.wait(0.5);
+        await d.tween(1.1, (u) => {
+          hy = lerp(-1.25, -0.24, sm(u));
+          hp = lerp(0.25, -0.06, sm(u));
+        }); // (round to the lens, which is a little to his right, and from under his brow)
+        await d.wait(1.6);
+        P.root.visible = true;
+        // 3. Low on the sand, from the same side: the heavy blow, and he falls.
+        G.beat = 'blow';
+        {
+          const mx = (P.pos.x + V.pos.x) / 2,
+            mz = (P.pos.z + V.pos.z) / 2,
+            R = tall ? 5.3 : 4.2;
+          let c = null;
+          for (const [s, k] of [
+            [1, 0.9],
+            [1, 0],
+            [-1, 0.9],
+            [-1, 0],
+            [1, 1.8],
+          ]) {
+            const x = mx + lx * R * s - fx * k,
+              z = mz + lz * R * s - fz * k;
+            if (!c && freeAt(x, z, 0.5)) c = [x, z];
+          }
+          c ||= [mx + lx * R - fx * 0.9, mz + lz * R - fz * 0.9];
+          cam.hold(
+            [c[0], Math.max(L.height(...c), gy) + 0.45, c[1]],
+            [mx + fx * (tall ? -0.2 : 0.5), gy + (tall ? 1.0 : 0.85), mz + fz * (tall ? -0.2 : 0.5)],
+            {
+              lens: tall ? 1.15 : 0.9,
+              hand: 0.003,
+            },
+          );
+        }
+        P.play(CL.hw, 0.1);
+        await d.wait(0.45);
+        P.play(CL.hs, 0.02);
+        SFX.swing(0.8);
+        await d.wait(0.13);
+        V.layer = base;
+        V.spare = false;
+        V.fell(P);
+        SFX.big();
+        G.hitstop = Math.max(G.hitstop, 0.1);
+        G.shake = Math.max(G.shake, 0.2);
+        V.flash = 1;
+        if (!G.blunt) blood(new T.Vector3(V.pos.x, gy + 1.25, V.pos.z), new T.Vector3(fx, 0, fz), 2, true, P);
+        SFX.amb('wind', 0.45, 2.5); // (as it was through the duel, for what follows)
+        FX.sparks.emit(new T.Vector3(V.pos.x, gy + 1.2, V.pos.z), 16, 5, 0xfff4d0, 0.32, { vx: fx * 3, vz: fz * 3 });
+        await d.wait(0.7);
+        P.state = 'loco';
+      }
       await d.until(() => one.state === 'felled');
 
       // ---- 'back'. (Owner, 16 Dec 2026: he used to be turned where he lay to face the corporal, which jumped, and the corporal stood
@@ -2683,20 +2913,7 @@ stage('caravan', {
       const V = one;
       // (If the fight was carried up the wash to the squad's line or past it, he and the body are put back down it together, behind
       // this cut to a new angle: what follows needs the narrows north of the body clear for the corporal, the squad and the landings.)
-      {
-        const lz = V.pos.z - WASH.z,
-          ZB = -18.5;
-        if (lz > ZB) {
-          const sx = WASH.x + bedX(ZB) + clamp(V.pos.x - WASH.x - bedX(lz), -2.2, 2.2) - V.pos.x,
-            sz = WASH.z + ZB - V.pos.z;
-          for (const o of [V, P]) {
-            o.pos.x += sx;
-            o.pos.z += sz;
-            o.root.position.x += sx;
-            o.root.position.z += sz;
-          }
-        }
-      }
+      downWash(V);
       V.root.updateMatrixWorld(true);
       const jw = (n) => V.rig.J[n].getWorldPosition(new T.Vector3()),
         hd = jw('neck'),
@@ -3666,6 +3883,7 @@ stage('caravan', {
       P.state = 'loco';
       P.stop(0.05);
       one = G.spawn('lone', ...wa(bedX(-21.5), -21.5), { lives: 0 });
+      one.rig.unveil();
       one.maxHp = TYPES.veiled.hp * 1.2;
       one.hp = one.maxHp * 0.62;
       one.hold = true;

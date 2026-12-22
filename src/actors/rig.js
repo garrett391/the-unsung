@@ -217,9 +217,14 @@ const xtalG = () =>
     tp.translate(0, 0.81, 0);
     return glassify(mergeGeometries([sh.toNonIndexed(), tp.toNonIndexed()]), 1);
   }); // a six-sided crystal standing on its root, 1 tall
+const skullG = () => memo('gskull', () => glassify(new T.IcosahedronGeometry(1, 0))); // (twenty big facets: a face of it)
 const shellG = () => memo('gshell', () => glassify(new T.IcosahedronGeometry(1, 1))); // a faceted glass casing (the hand)
 let XM = null;
 const crustMat = () => (XM ||= new T.MeshBasicMaterial({ vertexColors: true }));
+let VM = null,
+  FM2 = null;
+const faceMat = () => (FM2 ||= new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(0.8, 0.43, 0.5) })); // (the glass of a face: the same, greyer and darker)
+const voidMat = () => (VM ||= new T.MeshBasicMaterial({ color: 0x030405 })); // (a hollow in the glass; shared like the glass, never flashed)
 const UPV = new T.Vector3(0, 1, 0),
   tv = new T.Vector3();
 // Where the glass grows, tier by tier, on the sword arm (the right: -x is outward, +z the front, limbs hang down -y from each joint):
@@ -670,6 +675,8 @@ export function buildHumanoid(o) {
   }
   // helm
   const neck = (J.neck = joint(chest, 0, 0.4, 0));
+  const bared = [];
+  const veil = []; // (the cloth over a wrapped face, for a script to take off: the caravan's first Veiled)
   if (PLN)
     mk(new T.CylinderGeometry(0.075, 0.13, 0.05, SEG, 1, true), mF, neck, 0, -0.01, 0).scale.z = 0.92; // a soft collar
   else
@@ -783,11 +790,16 @@ export function buildHumanoid(o) {
     if (o.paint) {
       // painted eyes (the Veiled): a dark band across them, skin-close, and wings of the same paint out over the cloth at the temples
       const mP = M(o.paint);
-      mk(new T.CylinderGeometry(0.1145, 0.1145, 0.03, 24, 1, true, -1.15, 2.3), mP, neck, 0, 0.169, 0).scale.set(
-        0.9,
-        1,
-        1.04,
-      );
+      const pb = mk(new T.CylinderGeometry(0.1145, 0.1145, 0.03, 24, 1, true, -1.15, 2.3), mP, neck, 0, 0.169, 0);
+      pb.scale.set(0.9, 1, 1.04);
+      if (o.half) {
+        // (the one whose veil comes off: the band across both eyes goes with it, and the half of it on his own skin stays)
+        veil.push(pb);
+        const hb = mk(new T.CylinderGeometry(0.1145, 0.1145, 0.03, 12, 1, true, 0.12, 1.03), mP, neck, 0, 0.169, 0);
+        hb.scale.set(0.9, 1, 1.04);
+        hb.visible = false;
+        bared.push(hb);
+      }
       for (const sd of [-1, 1]) {
         const w = mk(
           new T.CylinderGeometry(0.134, 0.13, 0.026, 12, 1, true, sd > 0 ? 0.42 : -1.62, 1.2),
@@ -799,6 +811,7 @@ export function buildHumanoid(o) {
         );
         w.scale.set(0.98, 1, 1.12);
         w.rotation.z = sd * 0.1;
+        if (sd < 0) veil.push(w); // (his right: where the glass is, on the one whose veil comes off)
       }
     }
     if (o.helm === 'wrap') {
@@ -815,7 +828,7 @@ export function buildHumanoid(o) {
       ])
         mk(band(r, t), mW, neck, 0, y, -0.006).rotation.set(PI / 2 - 0.1, rz, ry); // further turns of the cloth, each laid across the last
       // the veil follows the face: over the nose, in under the chin, and out onto the collar (it was a straight tube)
-      mk(
+      const lower = mk(
         turned(
           'veil',
           [
@@ -834,7 +847,9 @@ export function buildHumanoid(o) {
         0,
         0,
         0.012,
-      ).scale.z = 1.27;
+      );
+      lower.scale.z = 1.27;
+      veil.push(lower);
       mk(drape(0.18, 0.25, 0.34, 0.05), mW, neck, 0, 0.12, -0.132).rotation.set(0.12, PI, 0);
       if (o.veil) {
         // (the Veiled) a long veil of its own over that one, hung from under the eyes to the middle of the chest, and a longer tail behind
@@ -842,7 +857,10 @@ export function buildHumanoid(o) {
         const v = mk(drape(0.17, 0.28, 0.5, 0.1), mV, neck, 0, 0.158, 0.126);
         v.rotation.x = -0.28;
         v.scale.z = -1;
-        mk(drape(0.22, 0.32, 0.62, 0.06), mV, neck, 0, 0.2, -0.14).rotation.set(0.16, PI, 0);
+        veil.push(v);
+        const vt = mk(drape(0.22, 0.32, 0.62, 0.06), mV, neck, 0, 0.2, -0.14);
+        vt.rotation.set(0.16, PI, 0);
+        veil.push(vt);
       }
     } else if (o.helm === 'none' && o.cloth) {
       // a head-cloth held by a cord: over the crown and down round the neck to the shoulders
@@ -1259,6 +1277,73 @@ export function buildHumanoid(o) {
     if (o.wound) mk(new T.BoxGeometry(0.26, 0.035, 0.02), mW, chest, -0.02, 0.2, 0.222).rotation.set(0.18, 0, 0.75);
     if (o.wound) mk(new T.BoxGeometry(0.05, 0.12, 0.02), mW, chest, -0.09, 0.08, 0.2).rotation.z = 0.2;
   }
+  // o.half (the caravan's first Veiled, owner, 22 Dec 2026: "part of his veil gets knocked off and we see a truly terrifying half
+  // glass face"): the sword side of his face gone to glass, built hidden under the veil until `unveil()`. A faceted casing over that
+  // half of the head, a black hollow where the eye was under a brow of it, the cheek gone and a row of teeth back to the ear, cracks
+  // from the hollow, and spikes of it at the cheekbone, the jaw and up the neck from the arm. No light in it: his blade says who
+  // is watching.
+  let half = null;
+  if (o.half) {
+    half = new T.Group();
+    half.visible = false;
+    neck.add(half);
+    const CX = -0.034,
+      CY = 0.142,
+      RX = 0.086,
+      RY = 0.142,
+      RZ = 0.131,
+      mBone = M(0xb3a78c),
+      mGap = voidMat();
+    const on = (y, a, out = 1) => {
+      const k = Math.sqrt(Math.max(0, 1 - ((y - CY) / RY) ** 2));
+      return [CX - RX * k * Math.sin(a) * out, y, RZ * k * Math.cos(a) * out];
+    }; // a point on the casing at height y, `a` round from the front toward his right ear
+    const sh = mk(skullG(), faceMat(), half, CX, CY, 0);
+    sh.scale.set(RX * 1.13, RY * 1.1, RZ * 1.1);
+    sh.rotation.set(0.35, 0.3, 0.2);
+    // the hollow, and the brow over it
+    const [ex, ey, ez] = on(0.168, 0.12, 0.97);
+    mk(ball(0.03), mGap, half, ex, ey, ez).scale.set(1.0, 0.82, 0.5);
+    const br = mk(xtalG(), faceMat(), half, ex + 0.04, ey + 0.033, ez + 0.006);
+    br.rotation.set(0.2, 0, 1.75);
+    br.scale.set(0.13, 0.095, 0.15);
+    const ck = mk(xtalG(), faceMat(), half, ex - 0.034, ey - 0.03, ez - 0.004);
+    ck.rotation.set(0.1, 0, -1.3);
+    ck.scale.set(0.1, 0.07, 0.12); // (and the cheekbone under it: a rim, so the hollow has depth)
+    // the teeth: a dark gash round the cheek and two rows in it
+    for (let i = 0; i < 7; i++) {
+      const a = 0.12 + i * 0.2,
+        [gx, gy, gz] = on(0.094, a, 1.0);
+      const g = mk(new T.BoxGeometry(0.021, 0.036 - i * 0.002, 0.012), mGap, half, gx, gy, gz);
+      g.rotation.y = -a;
+      for (const up of [1, -1]) {
+        const [tx, ty, tz] = on(0.094 + up * 0.0095, a, 1.035);
+        if (up < 0 && i === 4) continue; // (one gone)
+        const t = mk(rbox(0.013, 0.014, 0.008, 0.003), mBone, half, tx, ty + ((i * 7) % 3) * 0.002 * up, tz);
+        t.rotation.y = -a;
+        t.rotation.z = ((i * 5) % 4) * 0.09 - 0.13;
+        t.scale.set(1 - i * 0.04, 1 + ((i * 3) % 3) * 0.14, 1);
+      }
+    }
+    // spikes of it: the cheekbone, the jaw, the temple, and up the neck from the arm
+    for (const [x, y, z, dx, dy, dz, h, w] of [
+      [-0.085, 0.15, 0.03, -1, 0.35, 0.1, 0.085, 0.9],
+      [-0.07, 0.07, 0.04, -0.8, -0.5, 0.25, 0.07, 0.9],
+      [-0.07, 0.215, 0.02, -0.7, 0.8, -0.1, 0.075, 0.8],
+      [-0.06, 0.02, 0.0, -0.5, 0.85, 0.1, 0.085, 1.0],
+      [-0.045, 0.0, 0.045, -0.3, 0.9, 0.3, 0.06, 1.0],
+      [-0.07, 0.0, -0.04, -0.6, 0.8, -0.3, 0.07, 1.0],
+    ]) {
+      const m = mk(xtalG(), faceMat(), half, x, y, z);
+      m.quaternion.setFromUnitVectors(UPV, tv.set(dx, dy, dz).normalize());
+      m.scale.set(h * w * 0.5, h, h * w * 0.5);
+    }
+  }
+  const unveil = () => {
+    for (const m of veil) m.visible = false;
+    for (const m of bared) m.visible = true;
+    if (half) half.visible = true;
+  };
   // o.crust (1..4): glass grown over a Veiled's sword arm, a tier for each life in his blade (docs/story.md, the rules of glass).
   // Each tier is its own meshes (crust[i]), so a life spent breaks the outermost off him (Enemy.fell) with no rebuild.
   const crust = [];
@@ -1457,5 +1542,18 @@ export function buildHumanoid(o) {
       } else p = joint(p, 0, -0.3, 0);
     }
   }
-  return { root, J, mats, shieldMat, wBase, wTip, bladeMat: o.weapon ? mS : mBlade, blade, crust, cape, eye: mEye };
+  return {
+    root,
+    J,
+    mats,
+    shieldMat,
+    wBase,
+    wTip,
+    bladeMat: o.weapon ? mS : mBlade,
+    blade,
+    crust,
+    cape,
+    eye: mEye,
+    unveil,
+  };
 }

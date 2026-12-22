@@ -108,7 +108,7 @@ These are never broken without the owner saying so.
 
 **Glass** (the full rules are in `story.md`, under "What glass is").
 1. A glass blade takes the years its victim had left and leaves glass, still and cold.
-2. The years stay in the blade, so its bearer can't stay dead. He spends a life each time he falls, and glass grows over him the more he carries: the hand, the forearm, the arm, then up to the jaw.
+2. The years stay in the blade, so its bearer can't stay dead. He spends a life each time he falls, and glass grows over him the more he carries: the hand, the forearm, the arm, then up to the jaw. One has gone further (owner, 22 Dec 2026): the first Veiled of the lost caravan, whose veil is cut off him at the end of the duel, has the sword side of his face gone to glass, the eye a black hollow and the teeth bare back to the ear. Only he is shown without his veil: it is what lets the drover know him.
 3. A blade with nothing left in it breaks when its bearer dies.
 4. Only people have time to take.
 
