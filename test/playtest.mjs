@@ -3,7 +3,7 @@
 //   node test/playtest.mjs phone         (390x800 touch layout)
 import { chromium } from 'playwright-core';
 import http from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -67,6 +67,43 @@ await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
 await page.goto(`http://localhost:${port}/`);
 await page.waitForTimeout(800);
 if (process.env.MODEL) await page.evaluate(() => G.setModel(true)); // MODEL=1: the captain wears the authored knight model (actors/model.js)
+// MOVES=1 (node test/moves.mjs): the movement check. The probe (test/moves-probe.js) looks at everyone in view after every
+// frame and notes jumps, walking in place, sliding, going backward or sideways, and snapped turns; the report is printed
+// at the end and written to test/shots/moves.txt. It does not fail the run: a fight's notes are mostly not faults.
+const MOVES = !!process.env.MOVES;
+if (MOVES) await page.addScriptTag({ path: join(root, 'test/moves-probe.js') });
+const movesReport = async ({ frames, notes }) => {
+  const out = [
+    `The movement check: ${frames} frames, ${notes.length} notes. Read the cutscene and quiet-play notes; a fight's are mostly fighting.`,
+  ];
+  const line = (n) =>
+    `    ${n.kind.padEnd(9)} ${n.who.padEnd(16)} beat ${String(n.beat || '-').padEnd(10)} t ${String(n.t).padStart(7)}  ` +
+    (n.secs ? `${n.secs} s` : n.m ? `${n.m} m` : `${n.rad} rad`) +
+    `  at ${n.x}, ${n.z}`;
+  for (const stage of ORDER) {
+    const mine = notes.filter((n) => n.stage === stage);
+    if (!mine.length) continue;
+    const cine = mine.filter((n) => n.cine),
+      quiet = mine.filter((n) => !n.cine && !n.fight),
+      fight = mine.filter((n) => !n.cine && n.fight);
+    out.push('', `${stage}: ${cine.length} in cutscenes, ${quiet.length} in quiet play, ${fight.length} in fights`);
+    if (cine.length) out.push('  in cutscenes:', ...cine.map(line));
+    if (quiet.length) out.push('  in quiet play:', ...quiet.map(line));
+    if (fight.length) {
+      const by = {};
+      for (const n of fight) by[n.kind] = (by[n.kind] || 0) + 1;
+      out.push(
+        '  in fights: ' +
+          Object.entries(by)
+            .map(([k, v]) => `${v} ${k}`)
+            .join(', '),
+      );
+    }
+  }
+  const text = out.join('\n') + '\n';
+  await writeFile(join(shots, (phone ? 'phone-' : '') + 'moves.txt'), text);
+  console.log(text);
+};
 const shot = (n) => page.screenshot({ timeout: 120000, path: join(shots, (phone ? 'phone-' : '') + n + '.png') });
 await shot('00-title');
 
@@ -163,6 +200,7 @@ const play0 = (sec, o = {}) =>
         if (o.god) p.hp = 100;
         if (o.tap) G.confirm = true; // click through dialogue and cards at their real pace
         G.step(1 / 60, true);
+        if (window.moveProbe) window.moveProbe.step(); // MOVES=1 (test/moves.mjs): the movement check looks at every frame
         for (let k = 0; k < 24; k++) await null; // let the stage script's awaits run
         if (o.until && eval(o.until)) break;
       }
@@ -181,6 +219,7 @@ const play0 = (sec, o = {}) =>
     { sec, o, THINK, CINE },
   );
 const finish = async () => {
+  if (MOVES) await movesReport(await page.evaluate(() => window.moveProbe.report()));
   console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors');
   await browser.close();
   server.close();
