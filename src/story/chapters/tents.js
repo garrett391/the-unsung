@@ -24,14 +24,13 @@ import {
   fr3,
   SQ,
   SC,
-  OFF,
-  SEAT,
   GSEAT,
   runTo,
   CPL,
   WREN,
   te,
   te3,
+  makeBead,
 } from '../helpers.js';
 
 stage('tents', {
@@ -89,14 +88,17 @@ stage('tents', {
     };
 
     if (!lvl) {
-      // ---- the well picket, at dusk, the same day: the fire. Hale and Brann on the far log, the sergeant on his feet, Wren on
-      // watch at the stakes; and the corporal standing over the near log, where the boy sat the night of the beacon, and nobody
-      // sits now. He looks at it, and walks for the way out.
+      // ---- the well picket, at dusk, the same day. (Owner, 22 Dec 2026: "A lot of walking in place and sliding. Also the dialogue /
+      // driving force is just bad. I don't like how the Sargent says against my orders. What orders? I'd rather they get to the
+      // point quicker". Nobody sits, gets up or argues now: the squad is on its feet and armed, the sergeant knows the clan by its
+      // cord, and Wren, in the gap in the stakes, has the piece she took up at the caravan.) The corporal standing over the near
+      // log, where the boy sat the night of the beacon; he walks for the way out; the sergeant says where; Wren asks him what it is.
       const FIRE = [6.4, -38.2],
         toFire = (x, z) => Math.atan2(FIRE[0] - x, FIRE[1] - z),
         LOG = [5.6, -36.5],
         BY = [5.15, -35.55],
-        HALT = [2.9, -34.5];
+        HALT = [3.6, -34.6],
+        WR = [2.5, -32.4];
       ui.fade(1, 0);
       G.resetWorld({
         site: 'front',
@@ -114,25 +116,28 @@ stage('tents', {
       preloadMusic('watch', 'granite');
       await d.chronicle('The black tents', ['<em>The well picket. Dusk, the same day.</em>']);
       ui.chronClose(); // (a place and a time: it goes by itself)
-      const sit = (look, x, z, scale, name, kind, turn, seed) => {
-        const e = new Extra(look, ...fr(x, z), toFire(x, z) + turn, { scale, name });
+      // The four are Extras, standing, armed, and unbound: they walk only over open ground, north through the gap.
+      const stand = (look, x, z, face, scale, name, seed) => {
+        const e = new Extra(look, ...fr(x, z), face, { scale, name });
         e.unbound = true;
-        e.play(C(0.1, [0, SEAT(scale, kind)]), 0.01);
-        e.live = { k: 1, seed };
+        e.live = { k: 0.4, seed };
+        e.root.visible = false; // (the first shot is his and the log's alone)
         return e;
       };
-      const hale = sit(SQ('hale', OFF), 7.96, -37.2, SC('hale'), 'HALE', 'lean', 0.18, 1.3),
-        brann = sit(SQ('brann', OFF), 8.24, -38.0, SC('brann'), 'BRANN', 'back', -0.22, 4.1);
-      const wren = new Extra(SQ('wren', OFF), ...fr(4.5, -33.7), 0.2, { scale: SC('wren'), name: 'WREN' });
-      wren.live = { k: 0.5, seed: 3.4 };
-      const sgt = new Extra(SGT, ...fr(3.7, -37.9), toFire(3.7, -37.9), { scale: SSC });
-      sgt.live = { k: 0.35, seed: 3.1 };
-      const at = (e, who) => {
-        e.lookY = clamp(wrap(e.angleTo(who) - e.face), -0.9, 0.9);
-      }; // (a seated one turns his head, not his body: set before a cut)
-      at(hale, P);
-      at(brann, P);
-      sgt.watch = P;
+      const sgt = stand(SGT, 3.7, -37.9, 0, SSC, '', 3.1),
+        brann = stand(SQ('brann'), 2.7, -39.4, 0.1, SC('brann'), 'BRANN', 4.1),
+        hale = stand(SQ('hale'), 1.6, -38.6, 0.25, SC('hale'), 'HALE', 1.3),
+        wren = stand(WREN, ...WR, Math.atan2(HALT[0] - WR[0], HALT[1] - WR[1]), SC('wren'), 'WREN', 3.4);
+      sgt.voice = 'SERGEANT'; // (he gestures as he speaks)
+      wren.rig.wTip.parent.visible = false; // (her sword put up, as at the caravan: the piece is in that hand)
+      const piece = makeBead().lit(0);
+      piece.scale.setScalar(3.0);
+      piece.position.set(0, -0.05, 0.05);
+      piece.rotation.set(1.57, 0, 0.5);
+      piece.material.color.setHex(0x587f7a);
+      piece.children[1].material.opacity = 0.4; // (dull: its edges don't shine as the corporal's shard's do)
+      wren.rig.J.haR.add(piece); // a hand's length of a Veiled's blade, dark
+      const SHOW = pose({ shR: [-0.5, 0, 0.22], elR: [-1.5] }); // her hand up between them, the piece on it
       P.lookP = 0.32;
       // 1. the near log, from low by the fire: the flame at the frame's edge, the log lit by it, nobody on it, and him standing behind it
       G.beat = 'log';
@@ -141,85 +146,117 @@ stage('tents', {
           b = tall ? fr3(7.65, 0.68, -38.62) : fr3(7.48, 0.62, -38.4),
           to = fr3(LOG[0] - 0.1, tall ? 0.7 : 0.5, LOG[1] + 0.1);
         cam.hold(a, to, { lens: tall ? 1.0 : 0.8 });
-        cam.shot(b, to, 7, { lens: tall ? 1.0 : 0.8 });
+        cam.shot(b, to, 6, { lens: tall ? 1.0 : 0.8 });
       }
-      ui.fade(0, 1.8);
-      await d.wait(4.4);
+      ui.fade(0, 1.6);
+      await d.wait(3.2);
       P.stepRound = true;
       d.tween(0.5, (u) => {
         P.lookP = 0.32 * (1 - u);
       }).catch(() => {});
-      await turnTo(d, P, Math.atan2(HALT[0] - BY[0], HALT[1] - BY[1]), 0.8);
-      P.walk = { x: FRONT.x + HALT[0], z: FRONT.z + HALT[1], sp: 1.25 };
-      await d.wait(1.5);
-      // 2. from behind the fire: him going, small, for the gap in the stakes and the last of the light; the sergeant standing, the
-      // two on the log. The sergeant says it to his back, and he stops; Hale gets up, and then Brann.
-      G.beat = 'going';
-      playMusic('watch', { cross: 3, fade: 5, over: true, vol: 0.5 }); // the picket's theme (the boy's brother's), quietly
-      const WIDE = tall
-        ? [fr3(6.3, 1.7, -43.6), fr3(4.2, 1.0, -35.0), { lens: 0.95 }]
-        : [fr3(8.9, 1.55, -42.9), fr3(4.3, 1.0, -35.4), { lens: 0.8 }];
-      cam.hold(...WIDE);
-      await d.wait(1.0);
-      ui.say('Sergeant', 'Going back for the boy. On your own, against my order.', 3.6);
-      await d.wait(1.5);
-      P.walk = null;
-      await d.wait(2.6);
-      const rise = (e, dur, x, z) => {
-        e.live = null;
-        e.stop(dur);
-        e.watch = P;
-        look(e, null, dur * 0.6).catch(() => {});
-        return d.wait(dur * 0.6).then(() => {
-          e.unbound = false;
-          e.go(...fr(x, z), 1.3);
-          e.live = { k: 0.4, seed: 2 };
-        });
-      }; // (up off the log, and round the near one after him)
-      await rise(hale, 0.9, 5.6, -34.7);
-      await d.wait(0.5);
-      await pass(d, 'Hale', 'Not on his own.');
-      await rise(brann, 0.9, 6.9, -35.3);
-      await d.wait(1.3);
-      // 3. he turns; the sergeant comes up to him (over the corporal's shoulder, the fire and the two behind the sergeant)
+      await turnTo(d, P, Math.atan2(HALT[0] - BY[0], HALT[1] - BY[1]), 0.7);
+      P.walk = { x: FRONT.x + HALT[0], z: FRONT.z + HALT[1], sp: 1.3 };
+      await d.wait(0.7);
+      // 2. from the gap in the stakes, back at him coming: his face near, and behind him the fire, the sergeant and the two, on
+      // their feet with their kit on, looking after him. The sergeant says where the boy is. Nobody walks but him.
       G.beat = 'sgt';
-      await turnTo(d, P, P.angleTo(sgt), 0.7);
-      sgt.go(...fr(3.45, -36.3), 1.1);
-      await d.wait(0.5);
+      for (const e of [sgt, brann, hale]) {
+        e.root.visible = true;
+        e.watch = P;
+      }
+      cam.hold(tall ? fr3(2.75, 1.7, -32.3) : fr3(2.4, 1.65, -32.7), fr3(tall ? 3.2 : 3.5, 1.4, -36.6), {
+        lens: tall ? 1.05 : 1.0,
+      });
       {
-        const f = P.angleTo(sgt),
-          bk = tall ? 1.7 : 1.3,
-          sd = tall ? 0.78 : 0.85,
+        const t0 = G.time;
+        await d.until(
+          () => G.time - t0 > 4 || Math.hypot(P.pos.x - FRONT.x - HALT[0], P.pos.z - FRONT.z - HALT[1]) < 0.25,
+        );
+      }
+      P.walk = null;
+      turnTo(d, P, 0, 0.5).catch(() => {});
+      await pass(d, 'Sergeant', "Black cord, pale knots. I've bought salt off that clan for twenty years.");
+      P.lookY = -1.0; // (his head part of the way back to him; his feet stay)
+      playMusic('watch', { cross: 3, fade: 4, over: true, vol: 0.4 }); // the picket's theme (the boy's brother's), quietly
+      await pass(d, 'Sergeant', 'I know where they pitch. We can be there before light.');
+      P.lookY = 0;
+      // 3. Wren, in his way out, with the piece: over his shoulder at her. The other three are through the stakes already, going
+      // north, small behind her. She asks; he answers without telling her.
+      G.beat = 'glass';
+      {
+        const [hx, hz] = fr(...HALT);
+        P.pos.x = hx;
+        P.pos.z = hz;
+        P.vel.set(0, 0, 0);
+        P.face = P.angleTo(wren);
+      }
+      wren.root.visible = true;
+      wren.watch = P;
+      wren.play(C(0.1, [0, SHOW]), 0.01);
+      [
+        [sgt, 1.0, -29.5, -0.8],
+        [hale, 0.2, -30.3, -1.8],
+        [brann, -0.6, -31.0, -2.8],
+      ].forEach(([e, x, z, tx]) => {
+        e.place(...fr(x, z), 0);
+        e.go(...fr((x + tx) / 2, z + 3.2), 1.3); // (a little way out, and they stand and look back for the two of them)
+      });
+      const OTS = () => {
+        const f = P.angleTo(wren),
+          bk = tall ? 1.9 : 1.5,
+          sd = tall ? 0.95 : 1.15,
           x = P.pos.x - Math.sin(f) * bk - Math.cos(f) * sd,
           z = P.pos.z - Math.cos(f) * bk + Math.sin(f) * sd;
-        cam.hold([x, L.height(x, z) + 1.72, z], fr3(3.45, 1.5, -36.3), { lens: tall ? 1.0 : 0.8 });
+        return [[x, L.height(x, z) + 1.75, z], eye(wren, 1.25)];
+      };
+      cam.hold(...OTS(), { lens: tall ? 1.0 : 0.8 });
+      await d.wait(1.3);
+      {
+        // her glove and the piece, close: dull, the fire on one edge of it
+        wren.root.updateMatrixWorld(true);
+        const h = piece.getWorldPosition(new T.Vector3()),
+          f = wren.face;
+        cam.hold(
+          [h.x + Math.sin(f) * 0.5 + Math.cos(f) * 0.3, h.y + 0.22, h.z + Math.cos(f) * 0.5 - Math.sin(f) * 0.3],
+          [h.x, h.y, h.z],
+          { lens: tall ? 0.8 : 0.65, hand: 0.002 },
+        );
       }
-      await d.until(() => !sgt.to);
-      await d.wait(0.3);
+      await d.wait(1.5);
+      cam.hold(...OTS(), { lens: tall ? 1.0 : 0.8 });
+      P.lookP = 0.22; // (he looks at it, not at her)
       await d.talk([
-        ['Sergeant', "Twenty years I've bought salt off that clan. I know whose fire to look for."],
-        ['Sergeant', "So it's my errand now. Out there you take my orders."],
+        ['Wren', "It's glass, Corporal. Right through."],
+        ['Wren', 'You know what it is.'],
       ]);
-      // 4. and they go: the sergeant past him and out through the stakes first, and the rest after, into the last light. Held.
+      await d.wait(1.2);
+      await d.talk([[CPL, "...Don't cut yourself on it."]]);
+      // 4. and he goes, past her and out after the others; she stays a moment, with it. Held on her, and the fade.
       G.beat = 'out';
-      cam.hold(...WIDE);
-      sgt.watch = null;
-      sgt.go(...fr(2.4, -26.5), 1.5);
-      wren.go(...fr(4.2, -26.0), 1.4);
-      await d.wait(1.1);
-      await turnTo(d, P, 0, 0.6);
-      P.walk = { x: FRONT.x + 3.2, z: FRONT.z - 26.0, sp: 1.5 };
-      hale.watch = brann.watch = null;
-      hale.go(...fr(4.0, -27.5), 1.5);
-      await d.wait(0.5);
-      brann.go(...fr(2.6, -28.4), 1.5);
-      await d.wait(2.6);
+      P.lookP = 0;
+      {
+        const [a, b] = OTS(),
+          k = tall ? 0.18 : 0.3;
+        cam.shot([lerp(a[0], b[0], k), a[1] - 0.1, lerp(a[2], b[2], k)], b, 6, { lens: tall ? 1.0 : 0.8 });
+      }
+      await turnTo(d, P, Math.atan2(3.5 - HALT[0], -28 - HALT[1]), 0.5);
+      P.walk = { x: FRONT.x + 3.5, z: FRONT.z - 22, sp: 1.5 };
+      for (const e of [sgt, hale, brann]) {
+        e.watch = null;
+        e.go(e.pos.x, FRONT.z - 21.5, 1.15); // (and on, as he comes: still walking when the fade covers them)
+      }
+      await d.wait(0.8);
+      wren.watch = null;
+      wren.play(C(0.7, [0, SHOW], [0.7, pose({ shR: [-0.42, 0, 0.3], elR: [-1.7] })]), 0.1); // the hand comes in to her
+      look(wren, null, 0.8, 0.3).catch(() => {});
+      await d.wait(2.0);
       ui.fade(1, 1.8);
       stopMusic(3);
       await d.wait(2.0);
       P.walk = null;
       P.stepRound = false;
       P.lookP = 0;
+      P.lookY = 0;
       ui.hideDialogue();
       await d.chronicle('The mouth of the wash', ['<em>Before light.</em>']);
       ui.chronClose(); // (a place and a time: it goes by itself)

@@ -4792,7 +4792,7 @@ stage('caravan', {
       };
     }
     {
-      const pc = makeBead().lit(0.25);
+      const pc = makeBead().lit(0); // (dark: lit glass is someone watching, and nobody is. It is dark at the picket too.)
       pc.scale.setScalar(3.0);
       pc.position.set(0, -0.05, 0.05);
       pc.rotation.set(1.57, 0, 0.5);
