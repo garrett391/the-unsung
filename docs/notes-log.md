@@ -863,3 +863,37 @@ Built:
 - `rules-reviewer`: one real fault, fixed: the tween that used to lower the piece after 'lit' was still there, and with 'lit' gone it would have snapped Wren's arm up as she ran in. Hale's and Wren's turns step round now (they turned on still legs). A stale comment put right.
 - `shot-reviewer` (22 frames of the stop): it plays as one continuous stop. Fixed after it, and looked at by me, not sent back: Brann nearly popped in and the corporal seemed to stop by himself (Brann starts nearer and is across first); Hale turned and raised his arm in one frame (a longer turn, the arm earlier); upright, Hale was cut by the frame's edge (his mark nearer the corporal); Brann's sword lay across the corporal's shins (put up).
 - Left: upright, Brann's shield covers the corporal from the chest down through the hold (his helm is clear).
+
+### 22 Dec 2026 (twenty-second batch): the code tidied, the game unchanged
+
+**The owner** had another model audit the repo and passed on its five steps: "The rule for this stage is to move and check code, not redesign it." Set a safe point and work on a branch; split `mission.js` into a file per chapter, one chapter to a commit, the playtest after each, the caravan first; hunt for code swallowed by `//`; then add a formatter and a linter, the formatting in a commit of its own; save the movement check as a test and run it on every chapter.
+
+**Done** (branch `claude/youthful-knuth-vnj9qo`; nothing pushed to `main`):
+- **Safe point.** Tag `pre-cleanup-2026-12-21` on `ffeec29`, the build then on `main`. The tag is local only: this session's git access refused to push a tag.
+- **The split.** `src/story/chapters/<stage>.js` for each of the 14 chapters, `chapters/later.js` for the unplayed first night, `src/story/helpers.js` for what chapters share; `mission.js` is 24 lines that load them and sort `STAGES` by an `ORDER` list (a stage not in it throws at load).
+  - Done by a script that only moves lines: it adds `export` and the import lines and nothing else, and a second script checked that all 4,078 lines of the old file are in exactly one new file, unchanged.
+  - A helper only one chapter uses went into that chapter's file (the waystation's rope poses, the door's `PALE`, the caravan's `bladeGlint`...). The toolbox's helpers stay in `helpers.js` even where one chapter uses them today (`chores`, `teach`, `drillWith`, `beside`, `shortSword`, `wash`, `deep`, `passes`, `camTip`, `wa`, `te`, `ho`).
+  - Imports the old file made and never used are gone. Seven helpers nothing calls are still in `helpers.js` (`insert`, `strollPath`, `banter`, `ots`, `glide`, `rest`, `onJoint`).
+  - Order of commits: the helpers first (a chapter file cannot import from the file that imports it), then the caravan, then the rest in story order. Each chapter was played alone after its move (`FROM=x TO=x npm test`), no page errors in any.
+- **Swallowed code.** Every `//` comment in `src/` and `test/` was read by a scan for a stretch that parses as a statement. Four were real:
+  - `test/playtest.mjs`, since 18 Dec: two stills of the caravan (`1h-under-the-wagon`, `1h2b-i-was`) and the waits before them. Put before their comments; both stills are taken again.
+  - `src/actors/rig.js`, since 13 Nov: a toe cap in the trim colour on the sabaton, and a trim bar along the top of the cape. Neither has ever been drawn. **Not restored**: it would change every plated figure (gold toes on the captain), which is the owner's call. The comments say so and keep the code in backticks; `test/shots/swallowed-armour.png` shows before and after.
+  - Four comments quote code as an example (`director.js`, `decals.js`, `audio.js`, `helpers.js`): the quotes are in backticks now.
+- **Formatter and linter.** Prettier (single quotes, 120 columns) and ESLint (recommended rules); `npm run format`, `npm run lint`. Lint also runs `test/comments.mjs`, the scan above kept as a check: it fails on a `//` comment that holds a statement, and passes code in backticks.
+  - The formatting is one commit (`2fbce06`, named in `.git-blame-ignore-revs`). Every file's syntax tree and comments were compared before and after: the same in all 86, but for a stray empty statement dropped in `main.js`. `src/` went from about 11,700 lines to 37,000.
+  - Lint: no errors (no undefined name anywhere in `src/`), 34 warnings, left: names never used, three assignments never read (`laid` in the waystation, `ok` in `director.js`, `mesaFn` in `waystation.js`), two needless escapes.
+- **The movement check** (`npm run moves`, `test/moves.mjs`, `test/moves-probe.js`). The eleventh batch's probe was never saved; this is a new one on the same five tests, run inside the playtest: after every frame it looks at everyone in view and notes a jump of more than 0.5 m without a cut, walking in place (0.5 s), sliding (0.4 s), going backward or sideways (0.5 s), a turn of more than 0.35 rad in a frame. The report is by chapter in `test/shots/moves.txt`, with cutscenes and quiet play listed and fights only counted.
+  - First run over the whole game: 113,181 frames, 234 notes, 51 of them in cutscenes and 4 in quiet play. **Nothing was changed for them** (this batch moves code only). The ones worth a look at real timing:
+    - tents, 'going' to 'out': one of the picket's people walks in place for 4.8 s (and 0.8, 0.6 s before);
+    - tracks, 'climb': Hale walks in place 1.8 s;
+    - patrol: the hero slides 0.9 s in quiet play;
+    - beacon: five raiders go backward or sideways for most of a second in a cutscene (it may be meant), and one walks in place 0.6 s;
+    - waystation: raider 2 slides 0.4 s twice and turns hard six times in the tying scene;
+    - caravan: sudden turns at 'stay' (Corin 2.9 rad, Hale 1.15), 'passes' (all three) and 'walkback' (Wren 3.1 rad);
+    - tents 'climb': the sergeant, Hale and Brann each turn 2 to 3 rad in a frame.
+  - Its limits: the bot plays under `G.auto`, which cuts waits short, so a snapped turn may be a script re-placing someone that a real-time viewer never sees; a cut the camera makes by less than 2 m is not known as a cut. A note is a place to look, not a fault.
+- Docs: `CLAUDE.md` (where stages live, rule 1 and 2, build and test), `README.md` (layout, scripts), the three agents' files, and comments that pointed at `mission.js`.
+
+**Checks.** The whole playtest before anything (`npm test`: no page errors) and again on the final formatted build: no page errors, and the same steps in the same order as before. Each chapter alone after its move. `node test/dev.mjs`, `npm run lint`, `npm run format:check`. The owner has not played this build; no stills were reviewed beyond the two restored ones and the armour sheet, since no picture was meant to change.
+
+**Review.** `rules-reviewer` on the split's joins (stage order, what loads when, read-only imports, the side effects in `helpers.js`): no problems. Its one caution, a stage left out of `ORDER` sorting to the front, is now an error at load. No shot review: no camera or staging changed.

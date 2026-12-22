@@ -24,7 +24,7 @@ The caller should give you:
 1. `docs/bible.md`, all of it. These are the rules, and the owner's taste is in them.
 2. The chapter in `docs/story.md`. It is solid up to the sergeant's death and only pointers after; you may propose against the pointers.
 3. `docs/director-audit.md`: "The verdict in one paragraph" and "What to protect".
-4. The stage's code in `src/story/mission.js`. Grep `name: '<stage>'` and read it through. The comments say what each beat is for and which owner's note it answers. Note what is cheap to build here: existing helpers (see "Toolbox" in `CLAUDE.md`), sites, looks and clips.
+4. The stage's code in `src/story/chapters/<stage>.js` (one chapter to a file; what chapters share is in `src/story/helpers.js`). Read it through. The comments say what each beat is for and which owner's note it answers. Note what is cheap to build here: existing helpers (see "Toolbox" in `CLAUDE.md`), sites, looks and clips.
 5. `docs/notes-log.md`: grep the stage's name for what was tried and dropped, so you don't propose it again.
 6. The latest shots for the stage in `test/shots/`, if the caller names them.
 

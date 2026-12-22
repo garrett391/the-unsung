@@ -24,6 +24,7 @@ A third-person sword-combat game for the browser, in three.js. It is a story cam
 - The first night at the ruins (`intro` to `dawn`) is the proof of concept. It is in `LATER`, unreachable; old saves inside it map to `tracks`.
 - Latest work (Dec 2026): the Tallymen and their rope (19 Dec), the lost caravan (`caravan`) and the black tents (`tents`, the rescue of Corin); every move is taught in the one `lesson` chapter, to Corin, who only looks on. The end of `caravan` runs in order since 19 Dec (fifth batch): the quiet, the one on the rocks, the duel with the squad standing by (his blade lights, then the corporal's shard, and he keeps them back: 'hold'), the walk back, the javelin and the boy taken north, the wall at the narrows' mouth, the end at the bend; retries by `G.seenCaravan` 1 to 4. The tail of `docs/notes-log.md` has the detail.
 - The black tents were reworked whole on 21 Dec 2026 (a short fire; the camp asleep under a moon, skies `moon` and `grey` in `level.js`; the way in played alone; the boy hauled for the big tent on a Tallyman's rope; the chief with the clan looking on; a shorter elder). The notes log's last entry has it.
+- The code was tidied on 22 Dec 2026 with no change to the game: `mission.js` split into a file per chapter, a scan for code swallowed by comments, Prettier and ESLint, and the movement check saved as a test. The build before it is commit `ffeec29` (tag `pre-cleanup-2026-12-21`). `.git-blame-ignore-revs` names the commit that only reformatted.
 - The owner hand-plays every build on desktop and phone. The headless bot is a regression check, not a judge of timing or feel.
 
 ## Decisions already made
@@ -44,7 +45,12 @@ The full set is in `docs/bible.md`, section 2. The ones that bite in code:
 - **Combat numbers:** `src/actors/data.js` (`ATK` for the player, `TYPES` for enemies, `LOOKS` for how everyone is dressed, `FACES`, `SQUAD`). Tune enemies there first.
 - **Poses** are flat `Float32Array`s (3 Euler angles per joint in `JN` order, then a hip offset). `P({...}, base)` builds one; `C(dur, [t, pose, ease], ...)` builds a clip; named ones live in `PZ` and `CL`.
 
-**Stages** (`src/story/mission.js`) are async scripts on the `Director` (`src/story/director.js`):
+**Stages** are async scripts on the `Director` (`src/story/director.js`). Since 22 Dec 2026 each chapter has its own file:
+- `src/story/chapters/<stage>.js` holds one chapter (its `stage('<name>', { ... })` and the helpers only it uses); `later.js` holds the unplayed first night.
+- `src/story/helpers.js` holds what chapters share (everything under "Stage helpers" below). A helper that a second chapter comes to need moves there, with `export`.
+- `src/story/mission.js` only loads the chapters and sorts `STAGES` by its `ORDER` list: a new chapter is a new file, an import there and a name in `ORDER`.
+
+What a stage script has:
 - `talk`, `wait`, `until`, `tween`, `every`, `chronicle`.
 - `wait` and `tween` run in **real time**. Under slow motion, use a game-time wait (`gw` / `slowly` in the stages that have them).
 - `setup()` runs only when a stage is started directly (first load, retry, chapter pick), so it must build the whole world for the stage.
@@ -103,7 +109,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - life: `idle` / `live` (breathing), `work` (chores: `crank`, `lift`, `carry`, `toss`, `reach`, `doze`, `press`, `shake`);
   - gestures: `sneak`, `plead`, `point`, `pant`, `voice`.
 
-**Stage helpers** (`mission.js`).
+**Stage helpers** (`src/story/helpers.js`; a chapter imports the ones it uses).
 - Taking and giving control: `take()` / `give()` (per stage), `settled(d)`.
 - Lines: `pass(d, who, text, f)` (a timed line, with `f` as the cut).
 - Shots:
@@ -147,8 +153,8 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 
 Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 
-1. **Never put code after a `//` comment on the same line.** Comments go at the end of a line, never before code. This has swallowed code at least three times (the frontier's scrub, the shard on the ground, a stage's setup loop).
-2. **Keep LF line endings.** A Python edit must write with `newline=''` (or run `sed -i 's/\r$//'` afterwards).
+1. **Never put code after a `//` comment on the same line.** Comments go at the end of a line, never before code. This has swallowed code at least seven times (the frontier's scrub, the shard on the ground, a stage's setup loop, two pieces of armour in the rig, two steps of the playtest). `npm run lint` checks for it (`test/comments.mjs`); code quoted in a comment goes in backticks, which the check passes.
+2. **Keep LF line endings.** A Python edit must write with `newline=''` (or run `sed -i 's/\r$//'` afterwards). The code is formatted by Prettier (`npm run format`; one statement to a line): format what you changed before committing.
 3. **A stage's `d.every` loops end with the stage.** Don't write one meant to outlive it; hand things on through `G.carry`.
 4. **Clean up after a beat.** A script that sets `mark`, `hold`, `layer`, `guard`, `lookY`, `stepRound` or a mode clears it when the beat is over.
 5. **A figure placed inside an obstacle laid for it must be `unbound`,** or `confine` pushes it out.
@@ -173,7 +179,8 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 ## Working rules
 
 **Build and test.**
-- After changes, run `npm run build && npm test`.
+- After changes, run `npm run format && npm run lint && npm run build && npm test`. Lint must have no errors (its warnings are names never used).
+- After a change to who walks where, `npm run moves` (or `FROM=<stage> TO=<stage> node test/moves.mjs`) plays it with the movement check on: jumps without a cut, walking in place, sliding, going backward or sideways, snapped turns, by chapter, in `test/shots/moves.txt`. A note is a place to look, not a verdict; a fight's notes are mostly fighting.
 - Then look at the screenshots in `test/shots/`; don't just check for errors.
 - On this machine the browser is Edge: `CHROME="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" npm test`.
 - `FROM=<stage> TO=<stage>` plays only part of the game.

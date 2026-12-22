@@ -18,7 +18,7 @@ The caller should give you:
 - whether the shots are desktop (960x540 or wider) or a phone held upright (390x780, file names often `phone-*`, `*p-*` or `cine-*`).
 
 If a beat's intent wasn't given, find it yourself:
-- grep `src/story/mission.js` for the beat's `G.beat = '<name>'` and read the comment above it;
+- grep the chapter's file (`src/story/chapters/<stage>.js`) for the beat's `G.beat = '<name>'` and read the comment above it;
 - or grep the test script (`test/playtest.mjs`, `test/<name>.mjs`) for the shot's label, and read the comment there.
 
 ## Who is who
@@ -38,7 +38,7 @@ Stills with an objective line, a health bar, a tip box or touch buttons are from
 ## Read first
 
 1. `docs/bible.md`: sections 4 (Picture) and 6 (HUD and UI).
-2. The comments on the beats you are reviewing, in `src/story/mission.js`.
+2. The comments on the beats you are reviewing, in `src/story/chapters/<stage>.js`.
 3. Then the images, one by one, with the Read tool.
 
 ## What to check in every shot

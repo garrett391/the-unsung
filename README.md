@@ -18,7 +18,7 @@ A man nobody knows saves the realm, and nobody sees it. Years later he is a guar
 
 **The Western Watch.** The patrol and the beacon, the well picket, the lost caravan, the black tents, and the tracks north, where Book One ends.
 
-The first night at the ruins (the spar, the raid, the Narrows, Vessa, dawn) was the proof of concept. Its stages are kept in `src/story/mission.js` (`LATER`) but are not played: they are to be rewritten for Book Two.
+The first night at the ruins (the spar, the raid, the Narrows, Vessa, dawn) was the proof of concept. Its stages are kept in `src/story/chapters/later.js` (`LATER`) but are not played: they are to be rewritten for Book Two.
 
 Still to come: Book Two, and gamepad support.
 
@@ -65,6 +65,9 @@ npm run build && npm test
 CHROME=/path/to/chrome npm test     # if Chrome is somewhere else
 FROM=muster npm test                # start at a stage (forecourt, halls, door, waystation, muster, patrol, beacon, picket, lesson, caravan, tents, tracks)
 TO=door npm test                    # stop once that stage is played (TO=door: after the prologue)
+npm run moves                       # the same play with the movement check on: who slides, walks in place, jumps or faces the wrong way (test/shots/moves.txt)
+npm run lint                        # ESLint, then a check for code swallowed by a // comment (test/comments.mjs)
+npm run format                      # Prettier over src/ and test/
 node test/playtest.mjs phone        # phone-sized touch layout
 node test/look.mjs                  # close-up turnarounds of the opening foe and the captain
 node test/cast.mjs                  # every look and enemy type, in daylight
@@ -88,7 +91,9 @@ node test/gpu.mjs                   # graphics tiers: picked in the menu, a slow
 | `src/actors/player.js`, `enemy.js`, `ally.js`, `extra.js`, `missile.js` | The captain, raiders and Vessa, Corin and the soldiers of the line, scripted bystanders, thrown javelins |
 | `src/world/` | Level geometry (the ruins and vault in `level.js`, the halls in `halls.js`, the forecourt in `forecourt.js`, the waystation in `waystation.js`, the open frontier in `front.js`, the hollow of the glass drivers in `hollow.js`, the wash of the lost caravan in `wash.js`, the clan's camp of the black tents in `tents.js`), collision, sky and lighting; camera |
 | `src/story/director.js` | Awaitable waits, tweens and dialogue for stage scripts |
-| `src/story/mission.js` | The stages, written as straight-line scripts |
+| `src/story/chapters/` | The stages, one chapter to a file, written as straight-line scripts (`later.js`: the unplayed first night) |
+| `src/story/helpers.js` | What the chapters share: the stage list, shots, lines, moving people, props, the shard, the squad |
+| `src/story/mission.js` | Loads the chapters and sets the order they are played in (`ORDER`) |
 | `src/story/stretchers.js` | The stretcher bearers crossing the Narrows during the hold |
 | `src/ui/hud.js`, `index.html` | HUD, dialogue and the chronicle screens |
 
