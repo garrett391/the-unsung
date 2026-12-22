@@ -153,7 +153,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 
 Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 
-1. **Never put code after a `//` comment on the same line.** Comments go at the end of a line, never before code. This has swallowed code at least seven times (the frontier's scrub, the shard on the ground, a stage's setup loop, two pieces of armour in the rig, two steps of the playtest). `npm run lint` checks for it (`test/comments.mjs`); code quoted in a comment goes in backticks, which the check passes.
+1. **Never put code after a `//` comment on the same line.** Comments go at the end of a line, never before code. This has swallowed code at least seven times (the frontier's scrub, the shard on the ground, a stage's setup loop, two pieces of armour in the rig, never drawn and since removed, two steps of the playtest). `npm run lint` checks for it (`test/comments.mjs`); code quoted in a comment goes in backticks, which the check passes.
 2. **Keep LF line endings.** A Python edit must write with `newline=''` (or run `sed -i 's/\r$//'` afterwards). The code is formatted by Prettier (`npm run format`; one statement to a line): format what you changed before committing.
 3. **A stage's `d.every` loops end with the stage.** Don't write one meant to outlive it; hand things on through `G.carry`.
 4. **Clean up after a beat.** A script that sets `mark`, `hold`, `layer`, `guard`, `lookY`, `stepRound` or a mode clears it when the beat is over.

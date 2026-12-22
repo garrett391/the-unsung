@@ -897,3 +897,7 @@ Built:
 **Checks.** The whole playtest before anything (`npm test`: no page errors) and again on the final formatted build: no page errors, and the same steps in the same order as before. Each chapter alone after its move. `node test/dev.mjs`, `npm run lint`, `npm run format:check`. The owner has not played this build; no stills were reviewed beyond the two restored ones and the armour sheet, since no picture was meant to change.
 
 **Review.** `rules-reviewer` on the split's joins (stage order, what loads when, read-only imports, the side effects in `helpers.js`): no problems. Its one caution, a stage left out of `ORDER` sorting to the front, is now an error at load. No shot review: no camera or staging changed.
+
+### 22 Dec 2026 (twenty-third batch): the rig's dead pieces removed
+
+**The owner**, shown the two armour pieces that had sat behind comments since 13 Nov (the toe cap, the bar along the cape's top): "Remove the dead code, then push main". The two notes that kept that code are gone from `src/actors/rig.js`; the figures look as they always have. Checked: `npm run format:check`, `npm run lint`, `npm run build`, `node test/dev.mjs`, `FROM=forecourt TO=halls npm test`. Then `main` was pushed with the whole tidy-up.

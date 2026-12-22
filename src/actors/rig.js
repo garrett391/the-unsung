@@ -1338,7 +1338,7 @@ export function buildHumanoid(o) {
       mk(rbox(0.1 * LG, 0.018, 0.27 * LG, 0.008), mT, an, 0, -0.06, 0.058);
     } // a soft shoe on a leather sole, not a block
     else mk(rbox(0.115 * LG, 0.09 * LG, 0.27 * LG, 0.04 * LG), mD, an, 0, -0.025, 0.055);
-    if (!PLN) mk(rbox(0.1 * LG, 0.03, 0.15 * LG, 0.013), mA, an, 0, 0.022 * LG, 0.06).rotation.x = 0.2; // sabaton plate (a toe cap in the trim colour, `mk(new T.BoxGeometry(0.12 * LG, 0.06 * LG, 0.09), mT, an, 0, -0.04, 0.16 * LG)`, was written after this comment on 13 Nov 2026 and so has never been drawn: the owner's call whether to add it)
+    if (!PLN) mk(rbox(0.1 * LG, 0.03, 0.15 * LG, 0.013), mA, an, 0, 0.022 * LG, 0.06).rotation.x = 0.2; // sabaton plate
   };
   leg(1, 'thL', 'knL', 'anL');
   leg(-1, 'thR', 'knR', 'anR');
@@ -1437,7 +1437,7 @@ export function buildHumanoid(o) {
     const mC = M(o.cape, { side: T.DoubleSide, map: clothTex });
     cape = [];
     const mH = M(o.trim, { side: T.DoubleSide });
-    let p = joint(chest, 0, 0.35, -0.212); // hung clear of the backplate (a trim bar along the cape's top, `mk(rbox(0.4, 0.04, 0.03, 0.012), mT, p, 0, -0.01, 0)`, was written after this comment on 13 Nov 2026 and so has never been drawn: the owner's call whether to add it)
+    let p = joint(chest, 0, 0.35, -0.212); // hung clear of the backplate
     const n = o.capeLen || 3; // o.tatter: the last length hangs in torn strips, with no hem
     for (let i = 0; i < n; i++) {
       const wd = 0.44 + Math.min(i, 3) * 0.04,
