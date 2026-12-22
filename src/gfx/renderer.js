@@ -11,7 +11,16 @@ import { gfx, startGfx, applyGfx, capGfx } from './quality.js';
 // a red pulse at the frame edge when the captain is cut (uHurt), and fine noise that
 // breaks up banding in the night sky and fog.
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.85 }, uWarm: { value: 0 }, uHurt: { value: 0 }, uTime: { value: 0 }, uFocus: { value: 0 }, uBlur: { value: 0.0055 }, uAsp: { value: 1 } },
+  uniforms: {
+    tDiffuse: { value: null },
+    uVig: { value: 0.85 },
+    uWarm: { value: 0 },
+    uHurt: { value: 0 },
+    uTime: { value: 0 },
+    uFocus: { value: 0 },
+    uBlur: { value: 0.0055 },
+    uAsp: { value: 1 },
+  },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `uniform sampler2D tDiffuse;uniform float uVig,uWarm,uHurt,uTime,uFocus,uBlur,uAsp;varying vec2 vUv;
     void main(){vec4 c=texture2D(tDiffuse,vUv);
@@ -31,26 +40,50 @@ const GradeShader = {
 };
 
 function gpuName(gl) {
-  try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return [gl.getParameter(gl.RENDERER), x && gl.getParameter(x.UNMASKED_VENDOR_WEBGL), x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)].filter(Boolean).join(' / '); } catch (_) { return ''; }
+  try {
+    const x = gl.getExtension('WEBGL_debug_renderer_info');
+    return [
+      gl.getParameter(gl.RENDERER),
+      x && gl.getParameter(x.UNMASKED_VENDOR_WEBGL),
+      x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL),
+    ]
+      .filter(Boolean)
+      .join(' / ');
+  } catch (_) {
+    return '';
+  }
 }
 // A notice over the canvas when the graphics are gone (#gpu in index.html), instead of a white screen or a title stuck on LOADING.
 function notice(on, head, text) {
-  const n = document.getElementById('gpu'); if (!n) return;
-  if (on) { n.querySelector('h2').textContent = head; n.querySelector('p').textContent = text; }
+  const n = document.getElementById('gpu');
+  if (!n) return;
+  if (on) {
+    n.querySelector('h2').textContent = head;
+    n.querySelector('p').textContent = text;
+  }
   n.style.display = on ? 'flex' : 'none';
 }
-const AGAIN = 'If the screen stays blank, wait half a minute and reload again. If it still won’t start, close the browser completely and open it again.';
+const AGAIN =
+  'If the screen stays blank, wait half a minute and reload again. If it still won’t start, close the browser completely and open it again.';
 
 export function initRenderer(canvas) {
   let renderer;
-  try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) {
-    notice(true, 'NO 3D GRAPHICS', 'The browser wouldn’t start the game’s 3D graphics. If the game crashed a moment ago, the browser may be holding them back for a while: wait half a minute and reload. If it still won’t start, close the browser completely and open it again.');
+  try {
+    renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    notice(
+      true,
+      'NO 3D GRAPHICS',
+      'The browser wouldn’t start the game’s 3D graphics. If the game crashed a moment ago, the browser may be holding them back for a while: wait half a minute and reload. If it still won’t start, close the browser completely and open it again.',
+    );
     throw e;
   }
   // How heavy the picture is (shadow maps, antialiasing, pixel ratio) is decided in quality.js, from the GPU's name, what the
   // player picked and what this device has shown it can't run.
-  const gpu = gpuName(renderer.getContext()); startGfx(gpu);
-  renderer.shadowMap.enabled = gfx.shadow > 0; renderer.shadowMap.type = gfx.soft ? T.PCFSoftShadowMap : T.PCFShadowMap;
+  const gpu = gpuName(renderer.getContext());
+  startGfx(gpu);
+  renderer.shadowMap.enabled = gfx.shadow > 0;
+  renderer.shadowMap.type = gfx.soft ? T.PCFSoftShadowMap : T.PCFShadowMap;
   // Lost: pause, hide the canvas (Chrome paints a lost one white) and say so. Some phones' drivers drop the context when many
   // draws sample a shadow map (see KNOWN in quality.js), and after a few losses the browser refuses WebGL to the site until
   // it is restarted: so a context lost with shadows on, while the page was in view, caps this device at LOW from now on.
@@ -61,26 +94,55 @@ export function initRenderer(canvas) {
     if (drop) capGfx('low', 'lost');
     if (G.pause) G.pause(true);
     canvas.style.visibility = 'hidden';
-    notice(true, 'THE GRAPHICS STOPPED', (drop ? 'This device’s graphics driver dropped the game. Shadows are now off on this device, which usually stops it.' : 'This device’s graphics driver dropped the game.') + ' Reload to carry on from your last checkpoint. ' + AGAIN);
+    notice(
+      true,
+      'THE GRAPHICS STOPPED',
+      (drop
+        ? 'This device’s graphics driver dropped the game. Shadows are now off on this device, which usually stops it.'
+        : 'This device’s graphics driver dropped the game.') +
+        ' Reload to carry on from your last checkpoint. ' +
+        AGAIN,
+    );
   });
-  canvas.addEventListener('webglcontextrestored', () => { applyGfx(false); canvas.style.visibility = ''; notice(false); }); // (after three.js's own handler, which rebuilds its state)
-  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  canvas.addEventListener('webglcontextrestored', () => {
+    applyGfx(false);
+    canvas.style.visibility = '';
+    notice(false);
+  }); // (after three.js's own handler, which rebuilds its state)
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(54, 1, 0.1, 900);
   // The scene is drawn into the composer's own target, which is not antialiased unless asked:
   // without samples every thin edge (door leading, gilt fillets, blade) crawls as the camera moves.
-  const composer = new EffectComposer(renderer, new T.WebGLRenderTarget(innerWidth, innerHeight, { type: T.HalfFloatType, samples: gfx.msaa }));
+  const composer = new EffectComposer(
+    renderer,
+    new T.WebGLRenderTarget(innerWidth, innerHeight, { type: T.HalfFloatType, samples: gfx.msaa }),
+  );
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.42, 0.55, 0.9);
   composer.addPass(bloom);
-  const grade = new ShaderPass(GradeShader); composer.addPass(grade);
+  const grade = new ShaderPass(GradeShader);
+  composer.addPass(grade);
   composer.addPass(new OutputPass());
   function resize() {
-    const W = innerWidth, H = innerHeight, pr = Math.min(devicePixelRatio || 1, gfx.pr);
-    renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H); grade.uniforms.uAsp.value = W / H;
-    camera.aspect = W / H; camera.fov = W < H ? 66 : 54; camera.updateProjectionMatrix();
+    const W = innerWidth,
+      H = innerHeight,
+      pr = Math.min(devicePixelRatio || 1, gfx.pr);
+    renderer.setPixelRatio(pr);
+    renderer.setSize(W, H, false);
+    composer.setPixelRatio(pr);
+    composer.setSize(W, H);
+    grade.uniforms.uAsp.value = W / H;
+    camera.aspect = W / H;
+    camera.fov = W < H ? 66 : 54;
+    camera.updateProjectionMatrix();
   }
-  addEventListener('resize', resize); resize(); G.on((kind) => { if (kind === 'gfx') resize(); });
+  addEventListener('resize', resize);
+  resize();
+  G.on((kind) => {
+    if (kind === 'gfx') resize();
+  });
   Object.assign(G, { renderer, scene, camera, composer, grade, bloom, gpu });
   return { renderer, scene, camera, composer };
 }

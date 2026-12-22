@@ -10,23 +10,38 @@ import { SFX } from '../core/audio.js';
 import { nextFace } from './data.js';
 let toneN = 0;
 
-const tmpA = new T.Vector3(), tmpB = new T.Vector3(), GORE = new T.Color(0x470a0d);
+const tmpA = new T.Vector3(),
+  tmpB = new T.Vector3(),
+  GORE = new T.Color(0x470a0d);
 // A look that names an authored model wears it once it has loaded (actors/model.js); until then, and otherwise, the figure is built in code.
 const build = (look) => (look.model && MODELS[look.model] ? buildModel(look) : buildHumanoid(look));
 
 // Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and
 // not at all past STEP_FAR, and only so many at once (a crowd on a phone). Levels are first guesses: the owner's ear decides.
-const STEP_VOL = 0.2, STEP_RUN = 0.27, STEP_OTHER = 0.7, STEP_FAR = 12; // (owner, 30 Nov 2026: the first levels, 0.5 / 0.68 / 0.55 / 16, were too loud and distracting; then others' at 0.4 / 10 m could not be heard)
-let stepBusy = 0, stepT = 0;
+const STEP_VOL = 0.2,
+  STEP_RUN = 0.27,
+  STEP_OTHER = 0.7,
+  STEP_FAR = 12; // (owner, 30 Nov 2026: the first levels, 0.5 / 0.68 / 0.55 / 16, were too loud and distracting; then others' at 0.4 / 10 m could not be heard)
+let stepBusy = 0,
+  stepT = 0;
 function footstep(c) {
   if (!c.root.visible || G.paused || c.quietFeet) return;
-  const L = G.level, site = L && L.site, hard = site === 'way' || site === 'halls' || site === 'fore' || (site === 'ruins' && L.doorMode); // packed earth and stone (gravel stands in for stone)
-  const run = c.speedN > 0.72, kind = hard ? 'gravel' : run ? 'run' : 'sand';
+  const L = G.level,
+    site = L && L.site,
+    hard = site === 'way' || site === 'halls' || site === 'fore' || (site === 'ruins' && L.doorMode); // packed earth and stone (gravel stands in for stone)
+  const run = c.speedN > 0.72,
+    kind = hard ? 'gravel' : run ? 'run' : 'sand';
   let vol = (run ? STEP_RUN : STEP_VOL) * Math.min(1, 0.45 + c.speedN * 0.7);
   if (c !== G.player) {
-    const p = G.player; if (!p) return;
-    const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d > STEP_FAR) return;
-    if (G.time - stepT > 0.2) { stepT = G.time; stepBusy = 0; } if (++stepBusy > 2) return; // at most two others' steps in a fifth of a second
+    const p = G.player;
+    if (!p) return;
+    const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z);
+    if (d > STEP_FAR) return;
+    if (G.time - stepT > 0.2) {
+      stepT = G.time;
+      stepBusy = 0;
+    }
+    if (++stepBusy > 2) return; // at most two others' steps in a fifth of a second
     vol *= STEP_OTHER * (1 - d / STEP_FAR);
   }
   if (hard && run) vol *= 1.1;
@@ -36,45 +51,129 @@ function footstep(c) {
 // Shared body: transform, pose blending, locomotion phase, trail and hit flash.
 export class Char {
   constructor(look, scale) {
-    this.rig = build(this._crowd(look)); this.root = this.rig.root; this.scale = scale || 1; this.root.scale.setScalar(this.scale); G.scene.add(this.root);
-    this.pos = new T.Vector3(); this.vel = new T.Vector3(); this.face = 0; this.yoff = 0; this.radius = 0.44 * this.scale;
-    this.cur = new Float32Array(PL); this.snap = new Float32Array(PL); this.tgt = new Float32Array(PL);
-    this.blend = 1; this.blendDur = 0.1; this.clip = null; this.ct = 0;
-    this.phase = Math.random() * 6; this.speedN = 0; this.strafe = 0; this.strafeS = 0; this.guard = 0; this.blockW = 0; this.recoil = 0; this.turnLean = 0; this.seed = Math.random() * 9;
-    this.pvx = 0; this.pvz = 0; this.pface = 0; this.accF = 0; this.accS = 0; this.twist = 0;
-    this.flash = 0; this.flashCol = [1, 1, 1]; this.trail = null; this.trailOn = false; this.dead = false; this.open = false; this.state = 'loco';
-    this.shadow = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), new T.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false, opacity: 0.5 }));
-    this.shadow.rotation.x = -PI / 2; G.scene.add(this.shadow);
-    this.wet = 0; this._wet = false; this.bladeBase = this.rig.bladeMat.color.clone(); // wet: blood on the blade, 0..1, set by blood() in fx.js
+    this.rig = build(this._crowd(look));
+    this.root = this.rig.root;
+    this.scale = scale || 1;
+    this.root.scale.setScalar(this.scale);
+    G.scene.add(this.root);
+    this.pos = new T.Vector3();
+    this.vel = new T.Vector3();
+    this.face = 0;
+    this.yoff = 0;
+    this.radius = 0.44 * this.scale;
+    this.cur = new Float32Array(PL);
+    this.snap = new Float32Array(PL);
+    this.tgt = new Float32Array(PL);
+    this.blend = 1;
+    this.blendDur = 0.1;
+    this.clip = null;
+    this.ct = 0;
+    this.phase = Math.random() * 6;
+    this.speedN = 0;
+    this.strafe = 0;
+    this.strafeS = 0;
+    this.guard = 0;
+    this.blockW = 0;
+    this.recoil = 0;
+    this.turnLean = 0;
+    this.seed = Math.random() * 9;
+    this.pvx = 0;
+    this.pvz = 0;
+    this.pface = 0;
+    this.accF = 0;
+    this.accS = 0;
+    this.twist = 0;
+    this.flash = 0;
+    this.flashCol = [1, 1, 1];
+    this.trail = null;
+    this.trailOn = false;
+    this.dead = false;
+    this.open = false;
+    this.state = 'loco';
+    this.shadow = new T.Mesh(
+      new T.PlaneGeometry(1.5, 1.5),
+      new T.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false, opacity: 0.5 }),
+    );
+    this.shadow.rotation.x = -PI / 2;
+    G.scene.add(this.shadow);
+    this.wet = 0;
+    this._wet = false;
+    this.bladeBase = this.rig.bladeMat.color.clone(); // wet: blood on the blade, 0..1, set by blood() in fx.js
     locoPose(this.cur, this, 0);
   }
   // Change what the figure wears: a new rig in the same place and pose.
   dress(look) {
-    const vis = this.root.visible; G.scene.remove(this.root); for (const m of this.rig.mats) m.dispose(); if (this.rig.skel) this.rig.skel.dispose();
-    this.rig = build(this._crowd(look)); this.root = this.rig.root; this.root.scale.setScalar(this.scale); this.root.visible = vis; G.scene.add(this.root);
-    this.bladeBase = this.rig.bladeMat.color.clone(); this._wet = this._fl = true; this.apply(G.time); this.root.position.set(this.pos.x, this.pos.y + this.yoff, this.pos.z); this.root.rotation.y = this.face;
+    const vis = this.root.visible;
+    G.scene.remove(this.root);
+    for (const m of this.rig.mats) m.dispose();
+    if (this.rig.skel) this.rig.skel.dispose();
+    this.rig = build(this._crowd(look));
+    this.root = this.rig.root;
+    this.root.scale.setScalar(this.scale);
+    this.root.visible = vis;
+    G.scene.add(this.root);
+    this.bladeBase = this.rig.bladeMat.color.clone();
+    this._wet = this._fl = true;
+    this.apply(G.time);
+    this.root.position.set(this.pos.x, this.pos.y + this.yoff, this.pos.z);
+    this.root.rotation.y = this.face;
   }
   // A soldier of the line with no face of his own gets the next of FACES, and keeps it if he is dressed again.
   _crowd(look) {
-    if (look && look.tones) { if (this._tone == null) this._tone = look.tones[toneN++ % look.tones.length]; return { ...look, skin: this._tone }; } // (a raider: see RAIDER)
-    if (!look || !look.crowd || look.skin != null) return look; if (!this._faceL) this._faceL = nextFace(); return { ...look, ...this._faceL };
+    if (look && look.tones) {
+      if (this._tone == null) this._tone = look.tones[toneN++ % look.tones.length];
+      return { ...look, skin: this._tone };
+    } // (a raider: see RAIDER)
+    if (!look || !look.crowd || look.skin != null) return look;
+    if (!this._faceL) this._faceL = nextFace();
+    return { ...look, ...this._faceL };
   }
-  _snap() { for (let i = 0; i < PL; i++) { let v = this.cur[i]; if (i < NJ * 3) v = wrap(v); this.snap[i] = v; } this.blend = 0; }
-  play(clip, blend, t0) { this._snap(); this.blendDur = blend == null ? clip.keys[0].t || 0.08 : blend; this.clip = clip; this.ct = t0 || 0; }
-  stop(blend) { if (!this.clip) return; this._snap(); this.blendDur = blend || 0.16; this.clip = null; }
+  _snap() {
+    for (let i = 0; i < PL; i++) {
+      let v = this.cur[i];
+      if (i < NJ * 3) v = wrap(v);
+      this.snap[i] = v;
+    }
+    this.blend = 0;
+  }
+  play(clip, blend, t0) {
+    this._snap();
+    this.blendDur = blend == null ? clip.keys[0].t || 0.08 : blend;
+    this.clip = clip;
+    this.ct = t0 || 0;
+  }
+  stop(blend) {
+    if (!this.clip) return;
+    this._snap();
+    this.blendDur = blend || 0.16;
+    this.clip = null;
+  }
   // Feed locomotion from current velocity: stride phase, strafe angle, inertia leans.
   setLoco(maxSp, dt) {
-    const sp = Math.hypot(this.vel.x, this.vel.z); this.speedN = sp / maxSp;
-    const sa = sp > 0.4 ? wrap(Math.atan2(this.vel.x, this.vel.z) - this.face) : 0; let f = sa, bk = 1;
-    if (Math.abs(sa) > 1.9) { f = wrap(sa - PI); bk = -1; }
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    this.speedN = sp / maxSp;
+    const sa = sp > 0.4 ? wrap(Math.atan2(this.vel.x, this.vel.z) - this.face) : 0;
+    let f = sa,
+      bk = 1;
+    if (Math.abs(sa) > 1.9) {
+      f = wrap(sa - PI);
+      bk = -1;
+    }
     if (dt > 0) {
-      const sf = Math.sin(this.face), cf = Math.cos(this.face), ax = (this.vel.x - this.pvx) / dt, az = (this.vel.z - this.pvz) / dt;
+      const sf = Math.sin(this.face),
+        cf = Math.cos(this.face),
+        ax = (this.vel.x - this.pvx) / dt,
+        az = (this.vel.z - this.pvz) / dt;
       this.accF = damp(this.accF, clamp((ax * sf + az * cf) * 0.007, -0.2, 0.2), 8, dt);
       this.accS = damp(this.accS, clamp((ax * cf - az * sf) * 0.007, -0.16, 0.16), 8, dt);
       this.twist = damp(this.twist, clamp((-wrap(this.face - this.pface) / dt) * 0.04, -0.32, 0.32), 10, dt);
-      this.pvx = this.vel.x; this.pvz = this.vel.z; this.pface = this.face;
+      this.pvx = this.vel.x;
+      this.pvz = this.vel.z;
+      this.pface = this.face;
     }
-    this.strafe = sa; this.strafeS = damp(this.strafeS, f, 12, dt); this.phase += (sp * 1.72 * dt * bk * (this.gait || 1)) / this.scale; // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
+    this.strafe = sa;
+    this.strafeS = damp(this.strafeS, f, 12, dt);
+    this.phase += (sp * 1.72 * dt * bk * (this.gait || 1)) / this.scale; // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
     // A foot lands at each end of the stride (sin(phase) at +1 or -1): that is when a step sounds.
     const k = Math.floor((this.phase - PI / 2) / PI);
     if (k !== this.footK && this.footK != null && this.speedN > 0.12) footstep(this); // (footK, not stepK: Extra has a stepK of its own)
@@ -82,69 +181,163 @@ export class Char {
   }
   animate(dt, time) {
     this.pos.y = G.level && G.level.ground ? G.level.ground(this.pos.x, this.pos.z) : 0; // pos.y is the ground under him: zero everywhere but in open country
-    this.root.position.set(this.pos.x, this.pos.y + this.yoff, this.pos.z); this.root.rotation.y = this.face;
-    const n = this.trailOn && this.trail && this.clip ? 3 : 1, t0 = this.ct;
-    this.blend = Math.min(1, this.blend + dt / this.blendDur); const w = sstep(this.blend);
+    this.root.position.set(this.pos.x, this.pos.y + this.yoff, this.pos.z);
+    this.root.rotation.y = this.face;
+    const n = this.trailOn && this.trail && this.clip ? 3 : 1,
+      t0 = this.ct;
+    this.blend = Math.min(1, this.blend + dt / this.blendDur);
+    const w = sstep(this.blend);
     for (let k = 1; k <= n; k++) {
-      if (this.clip) sample(this.clip, t0 + (dt * k) / n, this.tgt); else locoPose(this.tgt, this, time);
+      if (this.clip) sample(this.clip, t0 + (dt * k) / n, this.tgt);
+      else locoPose(this.tgt, this, time);
       for (let i = 0; i < PL; i++) this.cur[i] = w >= 1 ? this.tgt[i] : lerp(this.snap[i], this.tgt[i], w);
       this.apply(time);
-      if (this.trailOn && this.trail) { this.root.updateMatrixWorld(true); this.trail.add(this.rig.wBase.getWorldPosition(tmpA), this.rig.wTip.getWorldPosition(tmpB)); }
+      if (this.trailOn && this.trail) {
+        this.root.updateMatrixWorld(true);
+        this.trail.add(this.rig.wBase.getWorldPosition(tmpA), this.rig.wTip.getWorldPosition(tmpB));
+      }
     }
     this.ct += dt;
     if (this.trail) this.trail.update(dt);
-    this.recoil = damp(this.recoil, 0, 9, dt); this.pinK = damp(this.pinK || 0, this.snared ? 1 : 0, 12, dt); this.strainK = Math.max(0, (this.strainK || 0) - dt * 4.5); // (pinK: held on a tallyman's line, his arms pinned; strainK: a heave against it)
+    this.recoil = damp(this.recoil, 0, 9, dt);
+    this.pinK = damp(this.pinK || 0, this.snared ? 1 : 0, 12, dt);
+    this.strainK = Math.max(0, (this.strainK || 0) - dt * 4.5); // (pinK: held on a tallyman's line, his arms pinned; strainK: a heave against it)
     if (this.flash > 0 || this._fl) {
-      this.flash = Math.max(0, this.flash - dt * 7); this._fl = this.flash > 0; const f = this.flash * 1.4;
-      for (const m of this.rig.mats) m.emissive.setRGB(f * this.flashCol[0], f * this.flashCol[1], f * this.flashCol[2]);
+      this.flash = Math.max(0, this.flash - dt * 7);
+      this._fl = this.flash > 0;
+      const f = this.flash * 1.4;
+      for (const m of this.rig.mats)
+        m.emissive.setRGB(f * this.flashCol[0], f * this.flashCol[1], f * this.flashCol[2]);
     }
     // A raised shield catches the light (Player.update sets shGlow): a flash as it comes up, a faint glow while it is held, a flare when it stops a blow.
-    if ((this.shGlow > 0.004 || this._sg) && this.rig.shieldMat) { const g = this.shGlow > 0.004 ? this.shGlow : 0; this._sg = g > 0; if (g > this.flash * 1.4) this.rig.shieldMat.emissive.setRGB(g, g * 0.84, g * 0.5); else if (!this._fl) this.rig.shieldMat.emissive.setRGB(0, 0, 0); }
-    if (this.wet > 0 || this._wet) { // a blade that has cut stays red for a while and drips
-      this.wet = Math.max(0, this.wet - dt / 16); this._wet = this.wet > 0;
+    if ((this.shGlow > 0.004 || this._sg) && this.rig.shieldMat) {
+      const g = this.shGlow > 0.004 ? this.shGlow : 0;
+      this._sg = g > 0;
+      if (g > this.flash * 1.4) this.rig.shieldMat.emissive.setRGB(g, g * 0.84, g * 0.5);
+      else if (!this._fl) this.rig.shieldMat.emissive.setRGB(0, 0, 0);
+    }
+    if (this.wet > 0 || this._wet) {
+      // a blade that has cut stays red for a while and drips
+      this.wet = Math.max(0, this.wet - dt / 16);
+      this._wet = this.wet > 0;
       this.rig.bladeMat.color.copy(this.bladeBase).lerp(GORE, Math.min(1, this.wet * 1.6) * 0.78);
-      if (this.wet > 0.25 && !this.dead && Math.random() < dt * this.wet * 5) drip(this.rig.wBase.getWorldPosition(tmpA).lerp(this.rig.wTip.getWorldPosition(tmpB), 0.3 + Math.random() * 0.7));
+      if (this.wet > 0.25 && !this.dead && Math.random() < dt * this.wet * 5)
+        drip(
+          this.rig.wBase.getWorldPosition(tmpA).lerp(this.rig.wTip.getWorldPosition(tmpB), 0.3 + Math.random() * 0.7),
+        );
     }
     const ss = clamp(1 - this.yoff * 0.25, 0.3, 1) * this.scale;
-    if (G.level) G.level.lay(this.shadow, this.pos.x, this.pos.z, 0.045); else this.shadow.position.set(this.pos.x, 0.045, this.pos.z); // flat on the ground, along its slope
-    this.shadow.scale.setScalar(ss); this.shadow.visible = this.yoff > -0.5 && this.root.visible;
+    if (G.level) G.level.lay(this.shadow, this.pos.x, this.pos.z, 0.045);
+    else this.shadow.position.set(this.pos.x, 0.045, this.pos.z); // flat on the ground, along its slope
+    this.shadow.scale.setScalar(ss);
+    this.shadow.visible = this.yoff > -0.5 && this.root.visible;
   }
   apply(time) {
-    const J = this.rig.J; let c = this.layer ? this.layer(this.cur) : this.cur;
-    if (this.pinK > 0.004) { // held on a line (actors/snare.js): the upper arms clamped to his sides under the loop, the forearms across him, leaning back against it; a heave twists him
-      const o = this._pin || (this._pin = new Float32Array(PL)), k = this.pinK, s = this.strainK || 0, w = Math.sin(time * 26) * s; o.set(c); c = o;
-      const st = (n, x, y, z) => { const i = PIN[n] * 3; o[i] = lerp(o[i], x, k); o[i + 1] = lerp(o[i + 1], y, k); o[i + 2] = lerp(o[i + 2], z, k); };
-      st('shR', -0.3, 0, 0.3); st('elR', -0.55, 0, 0); st('shL', -0.3, 0, -0.3); st('elL', -0.55, 0, 0);
-      o[PIN.spine * 3] -= (0.14 + 0.16 * s) * k; o[PIN.spine * 3 + 1] += 0.22 * w * k; o[PIN.chest * 3 + 1] += 0.3 * w * k; o[PIN.neck * 3] += 0.1 * k; }
+    const J = this.rig.J;
+    let c = this.layer ? this.layer(this.cur) : this.cur;
+    if (this.pinK > 0.004) {
+      // held on a line (actors/snare.js): the upper arms clamped to his sides under the loop, the forearms across him, leaning back against it; a heave twists him
+      const o = this._pin || (this._pin = new Float32Array(PL)),
+        k = this.pinK,
+        s = this.strainK || 0,
+        w = Math.sin(time * 26) * s;
+      o.set(c);
+      c = o;
+      const st = (n, x, y, z) => {
+        const i = PIN[n] * 3;
+        o[i] = lerp(o[i], x, k);
+        o[i + 1] = lerp(o[i + 1], y, k);
+        o[i + 2] = lerp(o[i + 2], z, k);
+      };
+      st('shR', -0.3, 0, 0.3);
+      st('elR', -0.55, 0, 0);
+      st('shL', -0.3, 0, -0.3);
+      st('elL', -0.55, 0, 0);
+      o[PIN.spine * 3] -= (0.14 + 0.16 * s) * k;
+      o[PIN.spine * 3 + 1] += 0.22 * w * k;
+      o[PIN.chest * 3 + 1] += 0.3 * w * k;
+      o[PIN.neck * 3] += 0.1 * k;
+    }
     for (let i = 0; i < NJ; i++) J[JN[i]].rotation.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
     J.hips.position.set(c[NJ * 3], HIP + c[NJ * 3 + 1], c[NJ * 3 + 2]);
     if (this.rig.update) this.rig.update(); // an authored model's parts that follow a joint only in part
     const cp = this.rig.cape;
     if (cp) {
-      const s = Math.min(1.2, this.speedN), lean = c[0], long = cp.length > 3, pitch = c[0] + c[3] + c[6];
-      const lie = long ? clamp((pitch - 0.9) / 0.5, 0, 1) : 0, up = 1 - lie; // face down on the floor: a long cape settles along the back and legs, and stops stirring
-      cp[0].rotation.x = clamp(0.1 * up + s * 0.6 - lean * 0.6 + Math.sin(time * 3.1) * 0.04 * (1 + s * 2) * up, -0.2 * up, 1.4);
+      const s = Math.min(1.2, this.speedN),
+        lean = c[0],
+        long = cp.length > 3,
+        pitch = c[0] + c[3] + c[6];
+      const lie = long ? clamp((pitch - 0.9) / 0.5, 0, 1) : 0,
+        up = 1 - lie; // face down on the floor: a long cape settles along the back and legs, and stops stirring
+      cp[0].rotation.x = clamp(
+        0.1 * up + s * 0.6 - lean * 0.6 + Math.sin(time * 3.1) * 0.04 * (1 + s * 2) * up,
+        -0.2 * up,
+        1.4,
+      );
       cp[1].rotation.x = 0.08 * up + s * 0.3 + Math.sin(time * 3.1 - 1.1) * 0.06 * (1 + s * 2) * up;
       const droop = long ? Math.max(0, pitch) * 0.55 * up : 0; // a long cape on a bent back lies along it, then falls from the hips
-      for (let k = 2; k < cp.length; k++) cp[k].rotation.x = 0.06 * up + s * 0.22 + Math.sin(time * 3.1 - 1.1 * k) * 0.08 * (1 + s * 2) * up - (k > 2 ? droop + lie * 0.12 : 0);
-      if (long) { // and it is kept off the floor: a length that would dip under it is bent back to trail along it (higher when he is down, over his own legs)
-        const ch = cp[0].parent, q = cp[0].position; ch.updateWorldMatrix(true, false);
-        const e = ch.matrixWorld.elements, uy = e[5], uz = e[9], R = Math.hypot(uy, uz), ph = Math.atan2(uz, uy), L = 0.3;
+      for (let k = 2; k < cp.length; k++)
+        cp[k].rotation.x =
+          0.06 * up +
+          s * 0.22 +
+          Math.sin(time * 3.1 - 1.1 * k) * 0.08 * (1 + s * 2) * up -
+          (k > 2 ? droop + lie * 0.12 : 0);
+      if (long) {
+        // and it is kept off the floor: a length that would dip under it is bent back to trail along it (higher when he is down, over his own legs)
+        const ch = cp[0].parent,
+          q = cp[0].position;
+        ch.updateWorldMatrix(true, false);
+        const e = ch.matrixWorld.elements,
+          uy = e[5],
+          uz = e[9],
+          R = Math.hypot(uy, uz),
+          ph = Math.atan2(uz, uy),
+          L = 0.3;
         const fl = (0.05 + 0.15 * clamp(-c[NJ * 3 + 1] / 0.4, 0, 1)) * this.scale + this.pos.y;
-        let h = e[1] * q.x + uy * q.y + uz * q.z + e[13], a = 0;
-        if (h > fl) for (let k = 0; k < cp.length; k++) {
-          a += cp[k].rotation.x; let dy = -(Math.cos(a) * uy + Math.sin(a) * uz) * L;
-          if (h + dy < fl) { let a2 = ph + Math.acos(clamp((h - fl) / (L * R), -1, 1)); a2 += PI * 2 * Math.ceil((a - a2) / (PI * 2)); cp[k].rotation.x += a2 - a; a = a2; dy = fl - h; }
-          h += dy;
-        }
+        let h = e[1] * q.x + uy * q.y + uz * q.z + e[13],
+          a = 0;
+        if (h > fl)
+          for (let k = 0; k < cp.length; k++) {
+            a += cp[k].rotation.x;
+            let dy = -(Math.cos(a) * uy + Math.sin(a) * uz) * L;
+            if (h + dy < fl) {
+              let a2 = ph + Math.acos(clamp((h - fl) / (L * R), -1, 1));
+              a2 += PI * 2 * Math.ceil((a - a2) / (PI * 2));
+              cp[k].rotation.x += a2 - a;
+              a = a2;
+              dy = fl - h;
+            }
+            h += dy;
+          }
       }
     }
   }
-  fwd(v) { return (v || new T.Vector3()).set(Math.sin(this.face), 0, Math.cos(this.face)); }
-  turnTo(a, rate, dt) { const d = wrap(a - this.face); this.face = wrap(this.face + clamp(d, -rate * dt, rate * dt)); return d; }
-  angleTo(o) { return Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z); }
-  dist(o) { return Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z); }
-  place(x, z, face) { this.pos.set(x, 0, z); this.vel.set(0, 0, 0); if (face != null) this.face = this.pface = face; this.yoff = 0; }
-  setVisible(v) { this.root.visible = v; }
-  dispose() { G.scene.remove(this.root); G.scene.remove(this.shadow); if (this.trail) G.scene.remove(this.trail.mesh); }
+  fwd(v) {
+    return (v || new T.Vector3()).set(Math.sin(this.face), 0, Math.cos(this.face));
+  }
+  turnTo(a, rate, dt) {
+    const d = wrap(a - this.face);
+    this.face = wrap(this.face + clamp(d, -rate * dt, rate * dt));
+    return d;
+  }
+  angleTo(o) {
+    return Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z);
+  }
+  dist(o) {
+    return Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z);
+  }
+  place(x, z, face) {
+    this.pos.set(x, 0, z);
+    this.vel.set(0, 0, 0);
+    if (face != null) this.face = this.pface = face;
+    this.yoff = 0;
+  }
+  setVisible(v) {
+    this.root.visible = v;
+  }
+  dispose() {
+    G.scene.remove(this.root);
+    G.scene.remove(this.shadow);
+    if (this.trail) G.scene.remove(this.trail.mesh);
+  }
 }

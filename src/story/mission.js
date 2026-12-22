@@ -18,6 +18,21 @@ import './chapters/tracks.js';
 import './chapters/later.js';
 
 // The order the chapters are played in (saves store these names: never rename a checkpoint stage).
-const ORDER = ['forecourt', 'halls', 'door', 'ascent', 'road', 'waystation', 'muster', 'patrol', 'beacon', 'picket', 'lesson', 'caravan', 'tents', 'tracks'];
+const ORDER = [
+  'forecourt',
+  'halls',
+  'door',
+  'ascent',
+  'road',
+  'waystation',
+  'muster',
+  'patrol',
+  'beacon',
+  'picket',
+  'lesson',
+  'caravan',
+  'tents',
+  'tracks',
+];
 STAGES.sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
 export { STAGES, LATER };
