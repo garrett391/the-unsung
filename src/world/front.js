@@ -756,7 +756,7 @@ export function buildFront(scene, kit) {
   // stores under a shade; a whetstone by the palms; a lookout of piled stone at the east end of the stakes; washing behind the
   // tents; the ground worn where people walk. All of it stands in the two circles added to DISCS for it, outside the old hollow,
   // so the scenes shot round the well and the fire keep their cameras. Who is about is the stage's business (`camp` in
-  // mission.js); what belongs only to some chapters is in two groups a stage turns on with `camp({ night, grave })`: the
+  // story/helpers.js); what belongs only to some chapters is in two groups a stage turns on with `camp({ night, grave })`: the
   // sleepers by the tent doors, and the corporal's grave under the palms (from the morning after he dies).
   const night = new T.Group(),
     grave = new T.Group();

@@ -187,7 +187,7 @@ function chore(o, kind, s, k, hy) {
 //                       begging; the right arm thrown out straight ahead at shoulder height (turn him with watch to aim it, and
 //                       his head back with lookY); short fast breaths, shoulders heaving. Tween them: they are applied as set.
 //   sneak (0 to 1)      crouched: bent over on bent knees, standing or walking (keep his speed down: about 1.5)
-//   work = { kind, t0 } a chore laid over standing or walking (see chore() above; chores() in mission.js runs a round of them)
+//   work = { kind, t0 } a chore laid over standing or walking (see chore() above; chores() in story/helpers.js runs a round of them)
 //   idle                every Extra not lying dead breathes and shifts a little by default (owner, 6 Dec 2026: NPCs stood like
 //                       statues as scenes opened); set idle = null for one who must stay stock-still, or live to override it
 //   live = { k, seed }  someone sitting or standing about while a scene plays: he breathes, shifts a little now and then,

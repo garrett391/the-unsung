@@ -1,4 +1,4 @@
-// Stills of the glass shard he carries (makeBead in mission.js): in his hand, unlit and lit, in the yard at the muster's light.
+// Stills of the glass shard he carries (makeBead in story/helpers.js): in his hand, unlit and lit, in the yard at the muster's light.
 //   npm run build && node test/bead.mjs            (writes test/shots/bead-*.png)
 import { chromium } from 'playwright-core';
 import http from 'node:http';

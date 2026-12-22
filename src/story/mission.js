@@ -34,5 +34,7 @@ const ORDER = [
   'tents',
   'tracks',
 ];
+for (const s of STAGES)
+  if (!ORDER.includes(s.name)) throw new Error(`stage '${s.name}' is not in ORDER (story/mission.js)`);
 STAGES.sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
 export { STAGES, LATER };

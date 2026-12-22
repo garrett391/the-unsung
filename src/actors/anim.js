@@ -471,7 +471,7 @@ PZ.down = P({
   elR: [-0.2],
   haR: [1],
 });
-// The false ending at the Glass Door (story/mission.js): beaten to his knees, cut down, and hauled back up by the glass in him.
+// The false ending at the Glass Door (story/chapters/door.js): beaten to his knees, cut down, and hauled back up by the glass in him.
 PZ.prone = P({ hips: [1.5, 0, 0], pos: [0, -0.56, 0.2], spine: [0.02], neck: [-0.3, 0.7, 0] }, PZ.d2); // face down on the floor, head turned: d2 raised so a big armoured body lies on the stone, not in it
 PZ.kneel = P(
   {
@@ -613,7 +613,7 @@ PZ.sp3 = B({
   shL: [-0.7, 0, 0.4],
   elL: [-1.0],
 });
-// The kick that puts the Usurper through the Door (story/mission.js, the sealing; owner, 3 Dec 2026): a skip in off the front
+// The kick that puts the Usurper through the Door (story/chapters/door.js, the sealing; owner, 3 Dec 2026): a skip in off the front
 // foot, the rear (right) knee drawn up high with the toes pulled back, and the heel driven straight out at his middle, the
 // trunk leaning away from it and both arms out for balance; held while he goes, then the foot comes down in front. Keyed to
 // stand on its own: the stage turns the body layer off for it (Player.noLayer), since its wide base would bend the kicking knee.
@@ -817,7 +817,7 @@ export const CL = {
   ),
   raise: C(0.3, [0.3, PZ.exw]),
   exec: C(1.5, [0, PZ.exw], [0.11, PZ.ex, 'i'], [0.3, PZ.ex2, 'o'], [1.5, PZ.ex2]), // the heavy overhead, held where it lands
-  kick: C(1.3, [0.1, PZ.k0], [0.2, PZ.kc, 'o'], [0.27, PZ.ks, 'o'], [0.8, PZ.ks2], [1.3, PZ.kf]), // the heel lands at .27 (KICK_AT in mission.js)
+  kick: C(1.3, [0.1, PZ.k0], [0.2, PZ.kc, 'o'], [0.27, PZ.ks, 'o'], [0.8, PZ.ks2], [1.3, PZ.kf]), // the heel lands at .27 (KICK_AT in story/chapters/door.js)
   ulast: C(0.55, [0.55, PZ.uLast]),
   kicked: C(0.5, [0.07, PZ.kicked, 'o'], [0.5, PZ.flung]),
 };

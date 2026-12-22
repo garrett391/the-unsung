@@ -1,4 +1,4 @@
-// Stills of the end of the lost caravan (the `caravan` stage in mission.js), in the order of 19 Dec 2026: the squad stopping in its
+// Stills of the end of the lost caravan (the `caravan` stage, story/chapters/caravan.js), in the order of 19 Dec 2026: the squad stopping in its
 // line and the duel with the one in white, the corporal walking back north through the line; then (briefly: test/snatch.mjs
 // shoots them closely) the old man's last words, the javelin and the boy taken; the rumble, the blade lighting, him springing up; the
 // rest coming down across the narrows' mouth; Wren taking up the piece of glass as they go on; and at the bend the drag, the buckler,

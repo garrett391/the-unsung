@@ -966,7 +966,7 @@ export function buildFore(scene, kit) {
   // (Owner, Nov 2026: more in it.) What a court at peace has that a battlefield has not: the realm's colours on every
   // buttress and on the gate towers, a runner laid out from the doors, an awning over the stores, a cart half unloaded,
   // the watch's post by the gate (spears racked, a table, a trough and rail for horses), beds of green along the front.
-  // Its own random numbers, so the war's layout stays as it was. Kept clear of where the watch and the clerk walk (mission.js).
+  // Its own random numbers, so the war's layout stays as it was. Kept clear of where the watch and the clerk walk (story/chapters/forecourt.js).
   only(whole, () => {
     const w = rng(977),
       WQ = (a, b) => a + w() * (b - a);

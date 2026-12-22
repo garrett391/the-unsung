@@ -1,4 +1,4 @@
-// Stills of the lost caravan's bend (the `caravan` stage in mission.js), at real timing: the drover, the raiders walking in from both
+// Stills of the lost caravan's bend (the `caravan` stage, story/chapters/caravan.js), at real timing: the drover, the raiders walking in from both
 // ends with their rope, the fight; then everyone getting their breath, the boy and the old man, the pale one pointed out on his rock
 // and coming down, "Stay with him" (the squad coming with him), the blade and the shard lit and "Stay back", the walk out to him and the duel's start; and (the duel ended for him) the walk
 // back, the old man's last words with the corporal far down the bed, the javelin, who threw it, the boy roped where he kneels and

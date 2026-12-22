@@ -1,4 +1,4 @@
-// Stills of the waystation's shard scene (findShard in mission.js): he is winded where the fight ended, sees the shard
+// Stills of the waystation's shard scene (findShard in story/helpers.js): he is winded where the fight ended, sees the shard
 // beating with light in the dirt by the raid leader's body, walks to it and takes it.
 //   npm run build && node test/shard.mjs            (writes test/shots/shard-*.png; AT='[x, z]' sets where he stands, yard coordinates)
 import { chromium } from 'playwright-core';

@@ -1,4 +1,4 @@
-// The well picket with its people (front.js for the tents and the rest, `camp` in mission.js for who is about):
+// The well picket with its people (front.js for the tents and the rest, `camp` in story/helpers.js for who is about):
 // plays a chapter up to where he is given control, then takes stills round the camp, and walks him up to one of them so a
 // passing line shows.   npm run build && node test/camp.mjs   (writes test/shots/camp-*.png; ONLY=patrol for one chapter)
 // It takes a few minutes.

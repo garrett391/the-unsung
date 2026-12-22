@@ -211,7 +211,7 @@ export function buildWash(scene, kit) {
   }
   rock.done();
   // Places up on the banks of the narrows where someone can stand against the sky and jump down into the bed (the Veiled, on
-  // the way back: mission.js). Each: where he stands [x, z], how far that is above the ground there (he may be standing on a
+  // the way back: story/chapters/caravan.js). Each: where he stands [x, z], how far that is above the ground there (he may be standing on a
   // rock: its top is found by a ray straight down), where he lands [x, z], and which bank (-1 west, 1 east); local. The top
   // must be level enough to stand on, and the jump (JUMP: its arc and the same curve as Enemy's vault) must clear every rock.
   const rims = [],
@@ -686,7 +686,7 @@ export function buildWash(scene, kit) {
       );
     } // bedrolls, one each, kicked open
     // ---- the night before: the fire low on its coals with the pot over it on a tripod, the drivers asleep round it, and a bale
-    // on its south side where the drover sits up keeping it in (SEAT in mission.js: hips at 0.53 m)
+    // on its south side where the drover sits up keeping it in (SEAT in story/helpers.js: hips at 0.53 m)
     into = partsB;
     {
       const co = new T.SphereGeometry(0.4, 10, 6);
