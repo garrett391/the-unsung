@@ -174,9 +174,9 @@ stage('caravan', {
       e.rig.J.haL.add(g);
       e.loop = g;
     };
-    // The first time a line takes the corporal, the fight slows on how to get out of it; the first time it takes one of the squad,
-    // somebody calls it (drafts). One listener for the chapter, replaced if the chapter is started again.
-    let called = false;
+    // The first time a line takes the corporal, the fight slows on how to get out of it. One listener for the chapter, replaced if
+    // the chapter is started again. (Owner, 22 Dec 2026: "let's cut the mid fight chatter". The call when a line took one of the
+    // squad, Brann's shout at the second lot and Hale's as they broke are gone: nobody speaks in the first fight.)
     if (G.offSnare) G.offSnare();
     G.offSnare = G.on((k, ev) => {
       if (k !== 'snared' || G.level.site !== 'wash') return;
@@ -188,14 +188,6 @@ stage('caravan', {
             () => {},
           );
         }
-      } else if (!called && S && ev.victim !== S.corin && !G.cinematic && ev.victim.dist(P) < 16) {
-        called = true;
-        /* (16 m: not from the bend, while he is at the duel far down the narrows) */ ui.say(
-          ev.victim === S.hale ? 'Brann' : 'Hale',
-          'Corporal! The one on the rope!',
-          2.4,
-        );
-        quiet = G.time + 2.8;
       }
     });
     // The first of the Veiled stands up on the rocks over the south end of the narrows, still and unlit, from the moment they set off
@@ -1909,7 +1901,6 @@ stage('caravan', {
       await d.until(() => left() <= 5 || G.time - t0 > 150);
       loose();
       if (G.time - t0 <= 150) {
-        say([['Brann', 'More of them! More rope!', 2.4]]); // (a draft)
         for (const [k, x, z] of [
           ['tallyman', 1.4, -12.5],
           ['raider', -0.2, -13.2],
@@ -1927,7 +1918,6 @@ stage('caravan', {
       Co.postR = null;
       Co.hp = Math.max(Co.hp, Co.maxHp * 0.6);
       for (const e of w1) e.flee();
-      if (left()) say([['Hale', "They're breaking! Look at them run!", 2.6]]);
       await d.until(() => !G.enemies.some((e) => !e.dead && e !== lead && e !== one) && G.time > quiet);
       goes();
       if (!lead.gone) {

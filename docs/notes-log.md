@@ -922,3 +922,13 @@ Built:
 
 **Reviews.** `rules-reviewer`: no rule broken; the sergeant had no `voice`, so he stood still through his lines (set). `shot-reviewer` (18 stills, desktop and phone): fixed after it and looked at by me, not sent back: on the phone Hale was a sliver at the edge of `sgt` (re-aimed) and the corporal left by the frame's edge in `out` (he passes nearer Wren); the sergeant stood hidden behind Wren's hat (the three's marks moved); the piece read as lit (its colour dulled, its bright edges turned down for this one). Left: the corporal's head turn back to the sergeant is slight; the flame fills the right of the log shot on desktop, as before; in `out` Wren faces the camera with the piece while he goes behind her, which is the picture the director asked for.
 
+
+## 22 Dec 2026 (twenty-fifth batch): the caravan's first fight, no chatter
+
+- **Owner:** "In the last caravan first battle let's cut the mid fight chatter".
+- **Cut** (`src/story/chapters/caravan.js`), the three passing lines said while the first fight at the bend is being played:
+  - the call the first time a line takes one of the squad ("Corporal! The one on the rope!", Hale or Brann; the listener still gives the corporal his "Roped" tip);
+  - Brann's "More of them! More rope!" as the second lot comes up out of the narrows;
+  - Hale's "They're breaking! Look at them run!" as the last of them run.
+- **Kept:** the lines of the cutscenes on either side of it (Brann's "Behind us too, Corporal.", the raiders' exchange and the order before; Corin's "Corporal." after), and the chatter on the way in, which is not in a fight.
+- **Checked:** format, lint, build; the caravan played by the bot on desktop with no page errors. Nothing to see in stills: the change is three lines no longer said.
