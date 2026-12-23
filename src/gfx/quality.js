@@ -20,10 +20,11 @@ import { coarse } from '../core/input.js';
 export const TIERS = ['low', 'medium', 'high', 'ultra'];
 const PRESET = {
   //        shadow map (px; 0: none)   in open country   soft edges   MSAA samples   pixel ratio at most
-  low: { shadow: 0, open: 0, soft: false, msaa: 0, pr: 1 },
-  medium: { shadow: 1024, open: 2048, soft: false, msaa: 2, pr: 1.25 },
-  high: { shadow: 2048, open: 2048, soft: true, msaa: 2, pr: 1.5 }, // what a phone ran before there were tiers
-  ultra: { shadow: 2048, open: 4096, soft: true, msaa: 4, pr: 1.75 }, // what a desktop ran
+  //        far: how small people are before they are drawn from the fewest points (selves.js: 3.4 is a quarter of the picture high, 6 a seventh)
+  low: { shadow: 0, open: 0, soft: false, msaa: 0, pr: 1, far: 3.4 },
+  medium: { shadow: 1024, open: 2048, soft: false, msaa: 2, pr: 1.25, far: 4.4 },
+  high: { shadow: 2048, open: 2048, soft: true, msaa: 2, pr: 1.5, far: 6 }, // what a phone ran before there were tiers
+  ultra: { shadow: 2048, open: 4096, soft: true, msaa: 4, pr: 1.75, far: 7.5 }, // what a desktop ran
 };
 // Chips whose drivers fail above a tier. PowerVR (Pixel 10, D-Series DXT-48-1536; Nov 2026, the owner's brother): the driver
 // loses the WebGL context within the first frames once many draws a frame sample a shadow map. Other three.js projects saw

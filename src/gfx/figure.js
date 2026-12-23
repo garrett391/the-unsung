@@ -3,6 +3,7 @@ import { softRamp } from '../actors/wraps.js';
 import { COATS as WORN } from './coats.js';
 import { FACE_KINDS, paintEye, paintFace, paintHair, paintSteel } from './faces.js';
 import { SHINE } from './materials.js';
+import { FAR } from './selves.js';
 
 // The one material everybody is drawn with (Dec 2026, the graphics audit: figures were 120 to 150 separate pieces each, in a dozen
 // materials, and four in five of the draw calls of the whole game were pieces of people). A figure is joined into one shape
@@ -62,8 +63,7 @@ const sheets = () => {
 export const SLOTS = 40; // (how many colours a figure can have)
 // From a long way off he is drawn from rougher shapes (join.js), and two rough shapes laid one on the other go through each other: the
 // sleeve came out through the plate on it. So there each thing counts as some millimetres nearer than it is, more the farther out it lies
-// on him, and the outer of two is the one that is seen. Where that begins: how far off he is, by how long the lens is.
-export const FAR = { value: 3.4 }; // (about seven metres in play, or five and a half on a phone held upright)
+// on him, and the outer of two is the one that is seen. Where that begins: `FAR` (selves.js).
 // ...and how far out things lie, in millimetres (`over` in what a piece is worn in, rig.js; his skin is 0)
 export const ON = {
   cloth: 8, // his shirt, his sleeves, his hose
@@ -138,6 +138,7 @@ export class FigureMaterial extends T.MeshToonMaterial {
     this.uRim = { value: new T.Color(rim || 0) };
     this.glow = new Float32Array(4);
     this.lit = lit;
+    this.far = FAR; // (where his third self begins)
   }
   copy(m) {
     super.copy(m);
@@ -145,6 +146,7 @@ export class FigureMaterial extends T.MeshToonMaterial {
     this.uRim = { value: m.uRim.value.clone() };
     this.glow = m.glow.slice();
     this.lit = m.lit;
+    this.far = m.far;
     return this;
   }
   // (Never thrown away: when the last material that uses a shader is, the shader goes with it, and the next figure stops the game while
@@ -158,7 +160,7 @@ export class FigureMaterial extends T.MeshToonMaterial {
     sh.uniforms.uPal = { value: this.pal };
     sh.uniforms.uGlow = { value: this.glow };
     sh.uniforms.uLit = { value: this.lit };
-    sh.uniforms.uFar = FAR;
+    sh.uniforms.uFar = this.far;
     sh.uniforms.uSheets = { value: sheets() };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>' + HEAD)

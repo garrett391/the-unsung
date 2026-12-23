@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { measures, place, refit } from './build.js';
-import { FAR, FigureMaterial, figureShadow } from '../gfx/figure.js';
+import { FigureMaterial, figureShadow } from '../gfx/figure.js';
+import { CLOSE, FAR, LOW, selfOf } from '../gfx/selves.js';
 
 // One figure, one shape (Dec 2026, the graphics audit). The rig (rig.js) still says what somebody is made of piece by piece: a shape, a
 // colour, a joint, a place on it. Here the pieces are joined: everything he wears becomes one skinned mesh that goes with all his joints
@@ -16,19 +17,17 @@ import { FAR, FigureMaterial, figureShadow } from '../gfx/figure.js';
 // figure's own palette. So a raider who jumps down in the middle of a fight costs next to nothing to make.
 const PLANS = new Map(),
   KEEP = 14; // (how many that nobody is wearing are held on to, between one place and the next)
-const CLOSE = 1.3; // (how far off the first gives way to the second, times the lens: under three metres in play; the second to the third: `FAR`)
 const TINY = 0.014,
   SMALL = 0.045; // (how big across, in metres, a piece must be to be seen from afar, and to matter to a shadow)
 
 const I = new T.Matrix4(),
   m4 = new T.Matrix4(),
   n3 = new T.Matrix3(),
-  v = new T.Vector3(),
-  at = new T.Vector3(),
-  eye = new T.Vector3();
+  v = new T.Vector3();
 
-// A mesh that draws the right self of its shape: by how big it is in the picture, whatever the lens; and for its shadow always the third.
+// A mesh that draws the right self of its shape: by how big it is in the picture (gfx/selves.js); and for its shadow always the third.
 // (Two classes and not two functions put on a mesh, so that a copy of a sword, laid on a grave, does the same.)
+const lines = [CLOSE, FAR.value];
 export class Held extends T.Mesh {}
 export class Worn extends T.SkinnedMesh {}
 for (const { prototype: p } of [Held, Worn]) {
@@ -37,11 +36,9 @@ for (const { prototype: p } of [Held, Worn]) {
   };
   p.onBeforeRender = function (_r, _s, cam) {
     const g = this.geometry,
-      { close, near, far } = g.userData.range,
-      d =
-        at.setFromMatrixPosition(this.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) /
-        cam.projectionMatrix.elements[5];
-    g.setDrawRange(...(d > FAR.value ? far : d > CLOSE ? near : close));
+      { close, near, far } = g.userData.range;
+    lines[1] = FAR.value;
+    g.setDrawRange(...[close, near, far][selfOf(this, cam, lines)]);
   };
 }
 
@@ -367,8 +364,8 @@ const lean = (g) => {
 
 // A joined figure as it stands now, as shapes that will never move again: every point put where its joints have it. One mesh to each of
 // his, in the space of `root`. `afar`: he is only ever seen from as far as people are in play, or farther (the dead on a floor): he has no
-// self for a close shot, which is most of what there is to hold of him.
-export function setStill(root, afar) {
+// self for a close shot, which is most of what there is to hold of him. `stands`: he is on his feet, and does not lie on the ground.
+export function setStill(root, afar, stands) {
   root.updateMatrixWorld(true);
   const out = [],
     inv = new T.Matrix4().copy(root.matrixWorld).invert(),
@@ -401,6 +398,10 @@ export function setStill(root, afar) {
       g.deleteAttribute('skinWeight');
     } else g.applyMatrix4(m4.multiplyMatrices(inv, m.matrixWorld));
     g.computeBoundingSphere();
+    if (!stands) {
+      g.userData = { ...g.userData, low: true }; // (its own: a shape that is cloned shares what it notes with the first, who may be up and about)
+      m.material.far = LOW; // (gfx/selves.js)
+    }
     out.push(new (g.userData.range ? Held : T.Mesh)(g, m.material));
   });
   return out;

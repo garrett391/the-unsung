@@ -2,6 +2,7 @@ import * as T from 'three';
 import { PI, clamp, damp, lerp, rng } from '../core/util.js';
 import { G } from '../core/game.js';
 import { toon } from '../gfx/materials.js';
+import { selfOf } from '../gfx/selves.js';
 import { bootG, fistG, glassBladeG, hiltG, openG } from './hands.js';
 import {
   boundG,
@@ -2010,7 +2011,7 @@ const kit = () =>
 // Make it all ahead of time: a fifth of a second's work on a desktop, more on a phone, so where nothing is on the screen.
 export const readyHalf = () => void kit();
 
-const at2 = new T.Vector3();
+const ROUGH = [2.6];
 // How each piece of him is hung: on `to`, its material put with the rig's (`mats`), so that a blow lights it with the rest.
 const hanger = (mats) => (to, geo, mat, cloth) => {
   const m = geo.attributes.skinWeight ? new T.SkinnedMesh(geo, mat) : new T.Mesh(geo, mat);
@@ -2019,16 +2020,14 @@ const hanger = (mats) => (to, geo, mat, cloth) => {
   // his close-up he covers half of that, and it was all worked out and then painted over. (The same picture, a fifth sooner.)
   m.renderOrder = -1;
   // A few metres off, and for its shadow, its lighter self is drawn (wraps.js, `twoWays`): a quarter of the triangles, and no eye can
-  // tell. (How far off is by how big he is in the picture, whatever the lens: five metres, in play.)
+  // tell. (How far off is by how big he is in the picture, whatever the lens: five metres, in play; gfx/selves.js.)
   // (`near` by its name, never as `geo.index`: every one of him shares these shapes, and one made after another had been drawn far off
   // took the rough one for the fine, and wore it in his close-up.)
   const { near, far } = geo.userData;
   if (far) {
-    const at = new T.Vector3();
     m.onBeforeShadow = () => (geo.index = far);
     m.onBeforeRender = (r, s, cam) => {
-      const d = at.setFromMatrixPosition(m.matrixWorld).distanceTo(at2.setFromMatrixPosition(cam.matrixWorld));
-      geo.index = d > 2.6 * cam.projectionMatrix.elements[5] ? far : near;
+      geo.index = selfOf(m, cam, ROUGH) ? far : near;
     };
   }
   to.add(m);

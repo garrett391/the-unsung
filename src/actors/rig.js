@@ -210,7 +210,7 @@ export function bakeFigure(look, pose, { scale = 1, shut = 0, afar } = {}) {
   const at = new T.Group();
   at.add(rig.root);
   rig.root.scale.setScalar(scale);
-  for (const mesh of setStill(at, afar)) {
+  for (const mesh of setStill(at, afar, !afar)) {
     mesh.castShadow = !!mesh.material.isMeshToonMaterial;
     mesh.receiveShadow = true;
     out.add(mesh);

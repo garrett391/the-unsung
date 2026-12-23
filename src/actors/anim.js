@@ -999,6 +999,36 @@ export function locoPose(o, c, t) {
   S(o, 'anL', -0.06 + 0.28 * sn * A, -yaw);
   S(o, 'anR', -0.06 - 0.28 * sn * A, -yaw);
   arms(o, c, t, sn, A, run, idle);
+  if (c.loose) loosen(o, c, A * run * (1 - 0.5 * c.guard));
+}
+// The captain at a run (`loose`, player.js): his trunk is not a block that rides on his legs. Each part of him goes a little after the one
+// under it: the pelvis with the legs, then the ribs, wound the other way, then the arms, which are thrown by the ribs. His shoulders dip
+// over the foot he is on, and as it takes his weight he gives at the waist and comes up out of it. His head stays where it was.
+function loosen(o, c, k) {
+  if (k < 0.01) return;
+  const p = c.phase,
+    legs = Math.sin(p),
+    ribs = Math.sin(p - 0.4),
+    hands = Math.sin(p - 0.7),
+    side = Math.cos(p - 0.25),
+    give = Math.cos(p * 2 - 0.5),
+    hp = NJ * 3,
+    add = (j, x, y = 0, z = 0) => {
+      const i = JI[j] * 3;
+      o[i] += x * k;
+      o[i + 1] += y * k;
+      o[i + 2] += z * k;
+    };
+  o[hp] -= side * 0.014 * k; // (over the foot he is on)
+  add('hips', 0, -legs * 0.055, -side * 0.026);
+  for (const j of ['thL', 'thR']) add(j, 0, legs * 0.05);
+  add('spine', give * 0.03, ribs * 0.12, side * 0.036);
+  add('chest', give * 0.02, ribs * 0.12, side * 0.036);
+  add('neck', -give * 0.04, -ribs * 0.2 + legs * 0.02, -side * 0.05);
+  add('shR', -hands * 0.16, 0, -0.03 - give * 0.03);
+  add('elR', hands * 0.16);
+  add('shL', hands * 0.1, 0, 0.03 + give * 0.03);
+  add('elL', -hands * 0.12);
 }
 // his arms as he goes, his guard laid over them, and over all of him where he stands, and his shield held up
 function arms(o, c, t, sn, A, run, idle) {

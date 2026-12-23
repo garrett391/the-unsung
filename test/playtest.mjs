@@ -130,7 +130,33 @@ const weighReport = async (rows) => {
   await writeFile(join(shots, tag + '.json'), JSON.stringify(rows));
   console.log(text);
 };
-const shot = (n) => page.screenshot({ timeout: 120000, path: join(shots, (phone ? 'phone-' : '') + n + '.png') });
+// SWAPS=1 (node test/swaps.mjs): who changes his detail while he is looked at (test/swaps-probe.js). It takes no stills (STILLS=1: it does).
+const SWAPS = !!process.env.SWAPS;
+if (SWAPS) await page.addScriptTag({ path: join(root, 'test/swaps-probe.js') });
+const swapsReport = async ({ frames, notes, shown }) => {
+  const tag = (phone ? 'phone-' : '') + 'swaps' + (process.env.TAG ? '-' + process.env.TAG : ''),
+    pct = (a) => a.map((n) => String(Math.round((100 * n) / (a[0] + a[1] + a[2] || 1))).padStart(3) + '%').join(' '),
+    out = [
+      `People changing their detail in view${phone ? ', on a phone' : ''}: ${frames} frames.`,
+      'chapter      cutscenes: in shot, at a cut   play: in shot   selves in cutscenes (close near far)   in play',
+    ];
+  for (const stage of ORDER) {
+    if (!shown[stage]) continue;
+    const mine = notes.filter((n) => n.stage === stage),
+      count = (cine, how) => String(mine.filter((n) => n.cine === cine && n.how === how).length).padStart(5);
+    out.push(
+      `${stage.padEnd(12)} ${count(true, 'in shot').padStart(18)}${count(true, 'at a cut').padStart(10)}` +
+        `${count(false, 'in shot').padStart(16)}          ${pct(shown[stage].cine)}                      ${pct(shown[stage].play)}`,
+    );
+  }
+  const text = out.join('\n') + '\n';
+  await writeFile(join(shots, tag + '.txt'), text);
+  await writeFile(join(shots, tag + '.json'), JSON.stringify({ notes, shown }));
+  console.log(text);
+};
+const shot = (n) =>
+  (SWAPS && !process.env.STILLS) ||
+  page.screenshot({ timeout: 120000, path: join(shots, (phone ? 'phone-' : '') + n + '.png') });
 await shot('00-title');
 
 // Simulate `sec` seconds. The bot locks the nearest foe, closes in and swings; `god` keeps it alive.
@@ -228,6 +254,7 @@ const play0 = (sec, o = {}) =>
         G.step(1 / 60, true);
         if (window.moveProbe) window.moveProbe.step(); // MOVES=1 (test/moves.mjs): the movement check looks at every frame
         if (window.weighProbe) window.weighProbe.step(); // WEIGH=1 (test/weigh.mjs)
+        if (window.swapProbe) window.swapProbe.step(); // SWAPS=1 (test/swaps.mjs)
         for (let k = 0; k < 24; k++) await null; // let the stage script's awaits run
         if (o.until && eval(o.until)) break;
       }
@@ -248,6 +275,7 @@ const play0 = (sec, o = {}) =>
 const finish = async () => {
   if (MOVES) await movesReport(await page.evaluate(() => window.moveProbe.report()));
   if (WEIGH) await weighReport(await page.evaluate(() => window.weighProbe.report()));
+  if (SWAPS) await swapsReport(await page.evaluate(() => window.swapProbe.report()));
   console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors');
   await browser.close();
   server.close();

@@ -138,6 +138,7 @@ Following from these:
 **People.**
 - Bare faces can carry a scene since the graphics audit (23 Dec 2026; owner: "The faces are looking cool and hyper realistic"). Until then helms were preferred, because faces were too plain for it.
 - Anyone who appears in more than one scene keeps one fixed face.
+- **Nobody changes while he is looked at** (owner, 23 Dec 2026: people's detail changing, "especially in cut scenes", looked like "something isn't properly loading right"). What a phone saves by drawing people plainer is saved where they are small.
 - The line and the raiders are mixed in skin tone, and the line has women in it (`FACES`).
 
 **Camera.**
