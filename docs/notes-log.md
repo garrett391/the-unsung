@@ -1188,5 +1188,9 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 - **Shoulders farther out are hands farther apart:** bound wrists went from 7 cm to 12, and came out through their rope. The arms now come in again from the shoulder to the wrist, so that two hands that meet still do (7.3 cm), and a grip is where it was.
 - A pair of boots taken off is as large as the ones he wears (`bootOf`); a helm hung on a stake, and the shard on its cord at the raid leader's throat, were laid again.
 
-**Checked:** see the end of this entry.
+**What it costs.** Nothing, by the count: the whole game at phone size (`test/weigh.mjs`), the last build against this one, 189 things to draw and 192 in the usual frame, 414,000 triangles and 415,000, 725,471 and 725,471 at the worst; chapter by chapter the same but for how a fight happened to go. People are made in the same time (ten of them, 1.4 s and 1.4 s on this machine).
+
+**Checked:** the whole game on both screens, ten parts, "no page errors" (before the hood was drawn in; then the caravan, the tents and the tracks on a desktop and the picket and the lesson on a phone with it, the same); `test/broken.mjs` clean; `test/selves.mjs` on eleven of them, near and far as alike as before; `snare`, `shard`, `snatch` (both screens), `narrows`, `veil`, `column`, `beaten`, `halls`, `squad`, `camp`, `kick` looked through. `shot-reviewer`: nothing through anything, nobody blown up; the hood. Lint with no errors. **Not checked:** a real phone, the game played by hand.
+
+**Tests that fail as they did before this batch** (each run on the build before as well): `held.mjs` ("the wall never came": it still takes its stills), `kick.mjs` (`talk`: the scene after it opens without a line now), and `snare.mjs` about one time in four ("no second throw").
 
