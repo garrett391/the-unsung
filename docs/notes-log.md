@@ -1293,11 +1293,20 @@ Triangles are the same but for what a played game differs by from one run to the
 - on an upright phone the play camera stands at that line, and the hero went over it at every turn.
 
 **What was built** (`src/gfx/selves.js`, new; it is the one place that says which self is drawn, and `join.js` and `halfface.js` both ask it):
-- As a shot begins, or a move of the camera in it, everybody gets the self he will need at his nearest: where the camera is, or where it is on its way to (`cam.cine`).
-- While a shot lasts, nobody gets a rougher one in a cutscene, and in play only when he is a quarter farther off than the line. In a cutscene one who only walks nearer does not get the finest either, unless he fills the picture.
+- As a shot begins, or a move of the camera in it, everybody gets the self he will need at his nearest: where the camera is, or where it is on its way to (`cam.cine`; `cam.blend` as a scene glides back to play).
+- While a shot lasts, nobody gets a rougher one in a cutscene, and in play only when he is a third farther off than the line. In a cutscene one who only walks nearer does not get the finest either, unless he fills the picture.
 - The third self begins where he is small: `far` in the rows of `quality.js` (LOW 3.4, as it was for everybody; MEDIUM 4.4; HIGH, a phone, 6: a seventh of the picture's height; ULTRA 7.5), and in a cutscene a third farther off again. So the hero is in the self made for play on a phone held upright too, which was the first thing the thirty-sixth batch left for the owner.
 - What lies on the ground (the dead, people asleep, a helm) is not half as tall in the picture, and keeps the line where it was (`LOW`, `userData.low`): the fifty dead of the forecourt and the halls were most of what it cost there.
 
 **The captain at a run** (`loosen` in `anim.js`; the hero in all his clothes, and nobody else). His hips turned 5 degrees each way and his chest 13, his shoulders were level, and all of it went with the legs to the frame: a block that rides on a pair of legs, and broader since the thirtieth batch. Now the hips turn 8 and the chest 22 the other way; the ribs go a little after the legs, and the arms after the ribs; his shoulders dip over the foot he is on; he gives at the waist as it takes his weight, and comes up out of it; and his head stays where it was. It grows with his speed (nothing of it at a walk), and half of it is left with his guard up. No clip, no blow, no timing, and nothing of how fast he goes: it is laid on the generated run and is blended with it, so a blow begun at a run starts as it did (the most a joint turns in a frame is the same, 3.2 degrees).
 
-**Checked so far:** the whole game at phone size on the build before the last correction ("no page errors"); the run from behind, the side and the front, beside the build before. The whole game on both screens, `broken` and the weighing of the final build are still running.
+**What is left of it**, over the whole game, counting those who are big enough in the picture for it to be seen (a sixth of its height; every change counted in the build before was of that size or over):
+- in the middle of a cutscene's shot: 84 to 3 on an upright phone, 177 to 7 on a desktop. All of them go to the finest self as somebody comes right up to the lens;
+- in play: 261 to 5, and 988 to 9;
+- from one shot to the next: 147 and 151, 284 and 218. That is a cut, and the picture is another one.
+
+**What it costs, on a phone** (`test/weigh.mjs phone`, against the build before): the usual frame 414,000 triangles to 448,000 (8% more), nine in ten under 542,000 to 593,000, the worst the same (726,000), the draw calls the same (174). Before the graphics audit the usual frame was about 733,000. Timed at three busy moments at a phone's settings, a frame takes as long as it did, to 1 or 2% (a software renderer: it says nothing of a phone's own time).
+
+**What the `rules-reviewer` found, and was put right:** a move of the camera begun in the middle of a shot did not look ahead to where it was going, and neither did the glide back to play after a scene (`cam.behind` with a time to it); somebody just past the line could change and change back as a `glance` began and ended without a cut; and the new count did not see the bare Veiled.
+
+**Checked:** the final build played through on both screens with stills ("no page errors", all ten parts); `broken` (nothing in 1488 pictures); contact sheets of eighty stills on each screen, looked at here and by the `shot-reviewer` (nothing broken, nobody cruder than those beside him); the run from behind, the side and the front, beside the build before, and into a blow, a stop, a turn and a raised guard. **Not checked:** a real phone, and the run in the hand.
