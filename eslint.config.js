@@ -19,7 +19,7 @@ export default [
     rules: untidy,
   },
   {
-    files: ['test/**/*.mjs', 'test/**/*.js', '*.js'],
+    files: ['{test,tools}/**/*.mjs', 'test/**/*.js', '*.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
     rules: { ...untidy, 'no-undef': 'off' },
   },

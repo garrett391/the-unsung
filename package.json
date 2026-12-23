@@ -8,11 +8,12 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "classic": "node tools/classic.mjs",
     "test": "node test/playtest.mjs",
     "moves": "node test/moves.mjs",
-    "lint": "eslint src test && node test/comments.mjs",
-    "format": "prettier --write \"src/**/*.js\" \"test/**/*.{js,mjs}\" \"*.js\"",
-    "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.{js,mjs}\" \"*.js\""
+    "lint": "eslint src test tools && node test/comments.mjs",
+    "format": "prettier --write \"src/**/*.js\" \"{test,tools}/**/*.{js,mjs}\" \"*.js\"",
+    "format:check": "prettier --check \"src/**/*.js\" \"{test,tools}/**/*.{js,mjs}\" \"*.js\""
   },
   "license": "UNLICENSED",
   "dependencies": {

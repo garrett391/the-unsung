@@ -162,7 +162,7 @@ const POWERVR = () => {
   r = await page.evaluate(() => {
     let k = 0;
     while (k < 2000 && !G.gfx.watch(1 / 15)) k++;
-    return { k, tier: G.gfx.tier, why: G.gfx.why, cap: localStorage.getItem('the-unsung.gfxcap') };
+    return { k, tier: G.gfx.tier, why: G.gfx.why, cap: localStorage.getItem('the-unsung.gfxcap.2') };
   });
   check(
     r.tier !== t0 && r.why === 'slow' && !!r.cap,
@@ -232,7 +232,7 @@ const POWERVR = () => {
   });
   await page.waitForTimeout(500);
   let r = await page.evaluate(
-    `({ notice: (${notice})(), hidden: document.getElementById('c').style.visibility, flag: localStorage.getItem('the-unsung.gfxcap') })`,
+    `({ notice: (${notice})(), hidden: document.getElementById('c').style.visibility, flag: localStorage.getItem('the-unsung.gfxcap.2') })`,
   );
   check(
     r.notice === 'THE GRAPHICS STOPPED' && r.hidden === 'hidden' && !!r.flag,

@@ -2,7 +2,6 @@ import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, clamp, lerp, sstep, wrap, damp } from '../core/util.js';
 import { buildHumanoid, layScabbard, JN, NJ, PL, HIP, JI as PIN } from './rig.js';
-import { buildModel, MODELS } from './model.js';
 import { sample, locoPose } from './anim.js';
 import { TEX } from '../gfx/materials.js';
 import { drip } from '../gfx/fx.js';
@@ -13,8 +12,6 @@ let toneN = 0;
 const tmpA = new T.Vector3(),
   tmpB = new T.Vector3(),
   GORE = new T.Color(0x470a0d);
-// A look that names an authored model wears it once it has loaded (actors/model.js); until then, and otherwise, the figure is built in code.
-const build = (look) => (look.model && MODELS[look.model] ? buildModel(look) : buildHumanoid(look));
 // Drawn while the screen is black, and gone: a phone stops for whatever is new to its graphics card the first time it is drawn (his
 // shapes, and the shader of anything on him that nobody has worn yet). He stands deep under the ground, all of him showing, for the two
 // frames that a fade up draws before it begins (G.warm). The playtest steps without drawing, and has no need of it.
@@ -42,7 +39,7 @@ export const drawOnce = ({ root, skel }) => {
 // up. A face, its painting and all of somebody joined into one shape are 30 to 60 ms of work, four times that on a phone, and are kept
 // once made.
 export const ready = (...looks) => {
-  for (const l of looks) drawOnce(build(l));
+  for (const l of looks) drawOnce(buildHumanoid(l));
 };
 
 // Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and
@@ -80,7 +77,7 @@ function footstep(c) {
 // Shared body: transform, pose blending, locomotion phase, trail and hit flash.
 export class Char {
   constructor(look, scale) {
-    this.rig = build(this._crowd(look));
+    this.rig = buildHumanoid(this._crowd(look));
     this.root = this.rig.root;
     this.scale = scale || 1;
     this.root.scale.setScalar(this.scale);
@@ -137,7 +134,7 @@ export class Char {
     G.scene.remove(this.root);
     for (const m of this.rig.mats) m.dispose();
     if (this.rig.skel) this.rig.skel.dispose();
-    this.rig = build(this._crowd(look));
+    this.rig = buildHumanoid(this._crowd(look));
     this.root = this.rig.root;
     this.root.scale.setScalar(this.scale);
     this.root.visible = vis;
@@ -291,7 +288,7 @@ export class Char {
     for (let i = 0; i < NJ; i++) J[JN[i]].rotation.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
     J.hips.position.set(c[NJ * 3], HIP + c[NJ * 3 + 1], c[NJ * 3 + 2]);
     layScabbard(this.rig, c[0]);
-    if (this.rig.update) this.rig.update(); // what follows no joint, or one only in part: an authored model's, a bare face's eye
+    if (this.rig.update) this.rig.update(); // what follows no joint, or one only in part: a bare face's eye
     if (this.rig.face) this.rig.face.live(time, this.work?.kind === 'doze' ? 0.8 : this.lids);
     const cp = this.rig.cape;
     if (cp) {

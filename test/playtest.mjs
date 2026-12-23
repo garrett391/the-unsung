@@ -66,7 +66,6 @@ page.on('console', (m) => {
 await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
 await page.goto(`http://localhost:${port}/`);
 await page.waitForTimeout(800);
-if (process.env.MODEL) await page.evaluate(() => G.setModel(true)); // MODEL=1: the captain wears the authored knight model (actors/model.js)
 // MOVES=1 (node test/moves.mjs): the movement check. The probe (test/moves-probe.js) looks at everyone in view after every
 // frame and notes jumps, walking in place, sliding, going backward or sideways, and snapped turns; the report is printed
 // at the end and written to test/shots/moves.txt. It does not fail the run: a fight's notes are mostly not faults.

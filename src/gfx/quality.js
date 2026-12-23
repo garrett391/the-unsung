@@ -31,7 +31,8 @@ const PRESET = {
 const KNOWN = [{ re: /PowerVR|Imagination/i, tier: 'low' }];
 
 const PICK = 'the-unsung.gfx',
-  CAP = 'the-unsung.gfxcap',
+  CAP = 'the-unsung.gfxcap.2', // (of its own since the people were made again, 23 Dec 2026: what the old ones ran too slowly at says nothing of these)
+  CAP1 = 'the-unsung.gfxcap', // the old people's, who are still played (ui/people.js): only a driver that failed is heeded
   MONTH = 30 * 864e5;
 const rank = (t) => TIERS.indexOf(t);
 const load = (k) => {
@@ -65,11 +66,11 @@ function resolve() {
       tier = k.tier;
       why = 'gpu';
     }
-  const c = load(CAP);
-  if (c && c.gpu === gfx.gpu && rank(c.tier) >= 0 && Date.now() - c.at < MONTH && rank(c.tier) < rank(tier)) {
-    tier = c.tier;
-    why = c.why;
-  }
+  for (const c of [load(CAP), load(CAP1)].filter((c, i) => c && (!i || c.why === 'lost')))
+    if (c.gpu === gfx.gpu && rank(c.tier) >= 0 && Date.now() - c.at < MONTH && rank(c.tier) < rank(tier)) {
+      tier = c.tier;
+      why = c.why;
+    }
   return [tier, why];
 }
 function settle() {
@@ -122,7 +123,7 @@ export function pickGfx(p) {
 export function capGfx(tier, why) {
   const c = load(CAP);
   if (!(c && c.gpu === gfx.gpu && Date.now() - c.at < MONTH && rank(c.tier) <= rank(tier)))
-    save(CAP, { gpu: gfx.gpu, tier, why, at: Date.now() });
+    for (const k of why === 'lost' ? [CAP, CAP1] : [CAP]) save(k, { gpu: gfx.gpu, tier, why, at: Date.now() }); // (a driver that failed fails the old people too)
   if (why === 'lost' && gfx.pick !== 'auto') {
     gfx.pick = 'auto';
     save(PICK, 'auto');

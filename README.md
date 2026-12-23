@@ -67,7 +67,9 @@ FROM=muster npm test                # start at a stage (forecourt, halls, door, 
 TO=door npm test                    # stop once that stage is played (TO=door: after the prologue)
 npm run moves                       # the same play with the movement check on: who slides, walks in place, jumps or faces the wrong way (test/shots/moves.txt)
 npm run lint                        # ESLint, then a check for code swallowed by a // comment (test/comments.mjs)
-npm run format                      # Prettier over src/ and test/
+npm run format                      # Prettier over src/, test/ and tools/
+npm run classic                     # makes the old game again, for the CHARACTERS switch in Trials (public/classic*; tools/classic.mjs)
+node test/people.mjs                # that switch, from the new people to the old and back, on both screens (`desktop` or `phone` for one)
 node test/playtest.mjs phone        # phone-sized touch layout
 node test/look.mjs                  # close-up turnarounds of the opening foe and the captain
 node test/cast.mjs                  # every look and enemy type, in daylight

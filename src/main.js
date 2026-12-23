@@ -13,7 +13,6 @@ import {
   opts,
   setSens,
   setBlood,
-  setModel,
   releaseAll,
 } from './core/input.js';
 import { initRenderer } from './gfx/renderer.js';
@@ -31,9 +30,9 @@ import { Ally } from './actors/ally.js';
 import { ATK, LOOKS, FACES, SQUAD, TYPES } from './actors/data.js';
 import { Extra } from './actors/extra.js';
 import { trimFigures } from './actors/join.js';
-import { loadModel } from './actors/model.js';
 import { CL, PZ, C } from './actors/anim.js';
 import { ui } from './ui/hud.js';
+import { peopleSwitch } from './ui/people.js';
 import { Director } from './story/director.js';
 import { STAGES, LATER } from './story/mission.js';
 import { makeBead } from './story/helpers.js';
@@ -661,25 +660,7 @@ bloodBtn.addEventListener('click', () => {
   setBlood(!opts.blood);
   bloodLabel();
 });
-// A trial of authored models (actors/model.js): the captain as a downloaded, textured knight
-// in place of the figure built in code. The file is only fetched when this is on.
-const modelBtn = $('pmodel'),
-  modelLabel = () => (modelBtn.textContent = `CAPTAIN: ${opts.model ? 'KNIGHT MODEL' : 'BUILT IN CODE'}`);
-G.setModel = async (on) => {
-  setModel(on);
-  modelLabel();
-  LOOKS.captain.model = on ? 'knight' : undefined;
-  if (on)
-    try {
-      await loadModel('knight');
-    } catch (e) {
-      console.warn('model not loaded', e);
-    }
-  if (player.look === 'captain') player.dress(LOOKS.captain);
-};
-modelLabel();
-modelBtn.addEventListener('click', () => G.setModel(!opts.model));
-if (opts.model) G.setModel(true);
+peopleSwitch($('ppeople'));
 // Graphics tier (gfx/quality.js): AUTO, or one the player picks. The button steps through them and the pick takes effect
 // half a second after the last press, so stepping past a tier doesn't run it. The note says what AUTO is running, and why if it is lower than usual.
 const gfxBtn = $('pgfx'),

@@ -8,7 +8,7 @@ A third-person sword-combat game for the browser, in three.js. It is a story cam
 - **`docs/story.md`**: the story outline. It is solid up to the sergeant's death in the tracks north, and only pointers after that.
 - **`docs/notes-log.md`**: the dated log of every batch of notes since November 2026 and what was built for it. It is not loaded automatically. Before changing a stage, a system or a helper, grep the log for its name: most entries say why a thing is as it is, what was tried and dropped, and which test shoots it.
 - `docs/music.md`: tracks, prompts, sound sources and credits.
-- `docs/models.md`: model credits.
+- `docs/models.md`: models downloaded and not used, with their credits.
 - `docs/director-audit.md`: the December brief, now built; its "What to protect" is copied into the bible.
 - `docs/direction.md`: an older brief, overruled by the audit where they differ.
 
@@ -24,7 +24,8 @@ A third-person sword-combat game for the browser, in three.js. It is a story cam
 - The first night at the ruins (`intro` to `dawn`) is the proof of concept. It is in `LATER`, unreachable; old saves inside it map to `tracks`.
 - Latest work (Dec 2026): the Tallymen and their rope (19 Dec), the lost caravan (`caravan`) and the black tents (`tents`, the rescue of Corin); every move is taught in the one `lesson` chapter, to Corin, who only looks on. The end of `caravan` runs in order since 19 Dec (fifth batch): the quiet, the one on the rocks, the duel with the squad standing by (his blade lights, then the corporal's shard, and he keeps them back: 'hold'), the walk back, the javelin and the boy taken north, the wall at the narrows' mouth, the end at the bend; retries by `G.seenCaravan` 1 to 4. The tail of `docs/notes-log.md` has the detail.
 - The caravan's duel ends in a short scene since 22 Dec 2026: the first Veiled is `spare`, and at 1 hp the corporal cuts his veil off, his half-glass face is shown, and a heavy blow puts him down (beats `bare`, `face`, `blow`; `test/veil.mjs` shoots it at real timing). His head and his cloth were made again on 23 Dec, before everybody else's (`halfface.js`, `wraps.js`, `hands.js`: "The bare Veiled" in the toolbox).
-- The graphics audit (23 Dec 2026) made everybody again: joined into one shape each (the notes log's twenty-eighth batch), then the faces (twenty-ninth), then the bodies (thirtieth), then how all of them look from farther off (thirty-first), each weighed against the build before. It goes to `main` when the owner says so.
+- The graphics audit (23 Dec 2026) made everybody again: joined into one shape each (the notes log's twenty-eighth batch), then the faces (twenty-ninth), then the bodies (thirtieth), then how all of them look from farther off (thirty-first), each weighed against the build before. On `main` since 23 Dec 2026.
+- **The old people can be switched back to** (Trials, CHARACTERS: NEW / OLD; owner, 23 Dec 2026, to compare them on his phone). OLD is the whole game as it was at `a156e0e`, before the first detailed face, built once and committed: `public/classic.html` and `public/classic/`. Never edit those by hand; `npm run classic` makes them again (`tools/classic.mjs`, `tools/classic.patch`). It is frozen: new chapters do not go into it, and for a checkpoint it does not know it has no CONTINUE, so take the switch away (the head of `tools/classic.mjs` says how) before a new chapter ships. `src/ui/people.js` is in both games. `test/people.mjs` checks it.
 - The black tents were reworked whole on 21 Dec 2026 (a short fire; the camp asleep under a moon, skies `moon` and `grey` in `level.js`; the way in played alone; the boy hauled for the big tent on a Tallyman's rope; the chief with the clan looking on; a shorter elder). The notes log's last entry has it.
 - The code was tidied on 22 Dec 2026 with no change to the game: `mission.js` split into a file per chapter, a scan for code swallowed by comments, Prettier and ESLint, and the movement check saved as a test. The build before it is commit `ffeec29` (tag `pre-cleanup-2026-12-21`). `.git-blame-ignore-revs` names the commit that only reformatted.
 - The owner hand-plays every build on desktop and phone. The headless bot is a regression check, not a judge of timing or feel.
@@ -37,7 +38,7 @@ The full set is in `docs/bible.md`, section 2. The ones that bite in code:
 - **Combat feel is the core asset.** Don't touch `ATK` in `data.js`, the player's clips, or gameplay hitstop and shake as a side effect. Changes to feel are the owner's call, in small steps.
 - **Browser only, phones included.** Every feature needs touch controls and must run acceptably on a phone.
 - **Graphics quality** is decided only in `src/gfx/quality.js` (`PRESET` rows per tier, read as `G.gfx.<field>`; bad drivers go in `KNOWN`). No `coarse` or screen-size checks for quality anywhere else.
-- **Characters are built in code** (`src/actors/rig.js`) with keyed poses and generated locomotion (`src/actors/anim.js`). An authored glTF can hang on the same joints (`src/actors/model.js`, opt-in trial).
+- **Characters are built in code** (`src/actors/rig.js`) with keyed poses and generated locomotion (`src/actors/anim.js`).
 - **Collision is simple:** walkable areas (rectangles; circles on open sites) plus round obstacles (`confine` in `level.js`); open sites have a heightfield. Add Rapier only when levels need stairs or overhangs.
 
 ## How the code fits together

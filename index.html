@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>The Unsung</title>
+<!-- which people were asked for (Trials: src/ui/people.js) -->
+<script>try { if (localStorage.getItem('the-unsung.people') === 'old') location.replace('classic.html' + location.search) } catch (_) {}</script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -206,6 +208,7 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
 @media (pointer:coarse){#hint{bottom:auto;top:122px}#hint.tip{top:176px;font-size:18px;padding:13px 16px}#tgt.boss~#hint{top:176px}#dlg{bottom:auto;top:96px}#tgt.boss~#dlg.say{bottom:auto;top:176px}
   @keyframes objin{0%{transform:translateX(-12px) scale(1.05);color:#ffe7a0;text-shadow:0 0 16px #e9c15a,0 1px 3px #000}12%,55%{transform:scale(1.05);color:#ffe7a0;text-shadow:0 0 16px #e9c15a,0 1px 3px #000}} /* long objectives ran off a phone's edge at 1.16 */
   #thought{font-size:15px;max-width:min(74vw,320px)}}
+#title #ptrial .note{color:#e4dac4;text-shadow:0 0 4px #070913,0 0 10px #070913,0 1px 2px #070913} /* over the lit Door */
 </style>
 </head>
 <body>
@@ -280,7 +283,8 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
   <details name="pgrp"><summary>Controls</summary><dl id="phelp"></dl></details>
   <details name="pgrp" id="ptrial"><summary>Trials</summary>
     <p class="note">Things being tried out. They may look unfinished.</p>
-    <button class="btn small" id="pmodel"></button>
+    <button class="btn small" id="ppeople"></button>
+    <p class="note">OLD is the characters before their new faces and bodies. Switching reloads the game; CONTINUE takes you back to your last checkpoint.</p>
   </details>
   <details name="pgrp" id="pchapg"><summary>Chapters</summary><div class="chaps" id="pchap"></div></details>
 </div>
