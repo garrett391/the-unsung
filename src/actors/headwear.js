@@ -371,29 +371,41 @@ const THICK = [
   [-0.0295, 0.42],
   [-0.0192, -0.06],
 ];
+// (it stood out all round like a cockatoo's, and over his brow. It begins as a point on the comb now, its hair lies back, and what is past
+// the bowl hangs down behind him)
+const CREST = { from: 0.15, to: 0.95, lie: 0.13, hang: 0.1 }; // (along the bowl; how far back its tips lie; how far down it hangs, m)
 export const crestG = () =>
-  sheet('crest', [34, 6], [12, 2], (u, v) => {
+  sheet('crest', [40, 6], [14, 2], (u, v) => {
     const [d0, k] = THICK[Math.round(v * 6)],
-      d = d0 * lerp(0.72, 1, sm(0, 0.25, u)) * (0.95 + 0.1 * rag(u * 1.3 + (v > 0.5 ? 0.37 : 0))),
-      q = Math.min(u * 1.12 + 0.1, 0.93), // (along the bowl from over the brow, and what is past its end hangs)
-      on = Math.max(0, u * 1.12 + 0.1 - 0.93) / 0.29,
+      { from, to, lie, hang } = CREST,
+      up = Math.max(0, k),
+      along = from + u * (to - from + hang * 2.2),
+      q = Math.min(along, to),
+      on = Math.max(0, along - to) / (hang * 2.2), // (how far down what hangs of it: 0 to 1)
+      d =
+        d0 *
+        lerp(0.4, 1, sm(0, 0.2, u) ** 0.7) *
+        lerp(1, 0.8, sm(0.7, 1, u)) *
+        (0.95 + 0.1 * rag(u * 1.3 + (v > 0.5 ? 0.37 : 0))),
+      t = Math.min(q + lie * up * lerp(0.35, 1, sm(0, 0.3, u)), 1), // (where on the bowl the hair has got to, so high up)
       [z, y] = crest(q),
-      [z0, y0] = crest(q - 0.03),
-      [z1, y1] = crest(q + 0.03),
+      [zt, yt] = crest(t),
+      s = Math.min(t, 0.97),
+      [z0, y0] = crest(s - 0.03),
+      [z1, y1] = crest(s + 0.03),
       l = Math.hypot(z1 - z0, y1 - y0),
       h =
         k *
-        lerp(0.05, 0.086, sm(0, 0.4, u)) *
-        lerp(1, 0.36, sm(0.55, 1, u)) * // (longest over the crown, and down to little at the nape)
-        lerp(1, 0.9 + 0.17 * rag(u), sm(0.6, 1, k)),
-      back = Math.max(0, k) ** 1.6 * 0.03 * sm(0, 0.3, u); // (swept back)
+        lerp(lerp(0.02, 0.088, sm(0, 0.42, u)), 0.054, sm(0.5, 1, u)) *
+        lerp(1, 0.93 + 0.12 * rag(u), sm(0.6, 1, k)) *
+        lerp(1, 0.25, sm(0.6, 1, on));
     return {
       at: [
-        d * lerp(1, 0.55, on),
-        y - ((z1 - z0) / l) * h - 0.085 * on - back * sm(0.3, 0.9, u) * 0.6,
-        z + ((y1 - y0) / l) * h - back * (1 - on) - 0.004 * on,
+        d * lerp(1, 0.6, on),
+        lerp(y, yt, up) - ((z1 - z0) / l) * h - hang * on * (1 + 0.25 * up) - 0.03 * up * sm(0.55, 0.9, u) * (1 - on),
+        lerp(z, zt, up) + ((y1 - y0) / l) * h - 0.012 * on,
       ],
-      uv: [u * 0.44 * HU + d * 9, -h * HV],
+      uv: [u * 0.5 * HU + d * 9, -h * HV],
       c: lerp(0.6, 1.12, sm(-0.06, 1, k)) * (0.86 + 0.24 * rag(u * 1.7)),
     };
   });

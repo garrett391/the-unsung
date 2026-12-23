@@ -1213,3 +1213,23 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 **Checked:** the whole game on both screens, ten parts, "no page errors"; `test/circle.mjs` on seven kinds; the captain's walk against the build before (20,000 poses, no difference); `test/broken.mjs` clean; `test/selves.mjs` on the captain, a knight, the chief, the Usurper and a glass guard; `test/moves.mjs` in the prologue and the beacon, no more notes than before; `rules-reviewer` (the turn about), `shot-reviewer` on 48 stills (nothing), and a second pass at the code, which found that the low stance was on every walk. Lint with no errors. **Not checked:** a real phone, sound (footsteps come more often as they circle), the game played by hand.
 
 **Left for the owner:** locked on and going sideways, the captain's own hips still turn as the soldiers' did; his low base hides some of it. He can have the same steps (`steps`, and his `layer` looked at with it) if it is asked for.
+
+## 23 Dec 2026 (thirty-fifth batch): the closed helm from the side
+
+**Asked.** The owner, having played the thirty-fourth batch on `main`: "Looks better! I still think the side head profile looks a little odd. Almost bird like."
+
+**What made a bird of him.** Four things at once: the bar over the nose ended half way down and stood out as a beak; he had no chin (the face sloped into the neck from the slit down); the crest stood out all round like a cockatoo's, and over his brow; and the slit, seen from the side, was a small box at the front of his face, as a bird's eye is.
+
+**What was built** (`helm.js`, `crestG` in `headwear.js`):
+- **A chin and a jaw.** The face comes straight down and ends in an edge that runs from under the ear (`jaw`) to the chin, with a band of the trim along it; what goes round his neck is narrower and inside of it (`inside`). The rows of `ROWS` say which of the two they are (`n`, `f`).
+- **The bar goes down the whole of the face**, flat on it, and meets the band along the jaw. (It could not before: with no chin, its end stood off him like a stick.)
+- **The slit** goes a little farther round and narrows toward the temples.
+- **The crest** begins as a point on the comb above the brow, its hair lies back, and what is past the bowl hangs down behind him (`CREST`). It is as thick as the owner chose (`THICK`), and as tall over the crown.
+- The rim is lined inside: with his head thrown back one looked out through the helm (it was so before too).
+- **Everybody in the closed helm has it**: the knights, the glass soldiers, the clan chief, the Usurper, the hero in the line's steel (the scarf hides his chin); and the lieutenant has the crest.
+
+**Found on the way.** From far off the gold along the jaw ran up over the cheeks, a yellow beak again: the far self needs the row just above a band of another colour (`selves.mjs` showed it).
+
+**Tried and not taken:** a mane down to the shoulders, and a low even brush.
+
+**Checked so far:** `selves.mjs` on eight of them, eleven poses close to, and in play from the side beside the build before. The playthroughs, `broken` and `weigh` are still running.

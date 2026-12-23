@@ -1,18 +1,20 @@
 import { at, bell, curves, edged, even, fine, form, lerp, oval, PI, several, sm, TURN } from './form.js';
 
 // The closed helm (Dec 2026, the graphics audit): the captain's before he is one, and anybody's whose face is not seen. One shape beaten
-// out of steel, drawn forward to a keel down the face, with a slit for the eyes, a band round the brow, a bar down over the nose, a comb
-// over the crown, breaths in the cheeks and lames down the nape. Metres from the neck's joint. Its colours: the steel, what it is trimmed
-// with, the dark in the slit (or what looks out of it), and the bare metal where its paint is worn through.
+// out of steel, drawn forward to a keel down the face and in under a chin, with a slit for the eyes, a band round the brow, a bar down the
+// face, a comb over the crown, breaths in the cheeks and lames down the nape. Metres from the neck's joint. Its colours: the steel, what it
+// is trimmed with, the dark in the slit (or what looks out of it), and the bare metal where its paint is worn through.
+// (Owner, 23 Dec 2026, of the captain from the side: a mushroom's head on a stalk; then "almost bird like". What made a bird of him: a short
+// bar that stood out as a beak, no chin, a crest that stood out over his brow, and a slit that was a small box at the front of his face.)
 const [W, F, B] = curves([
   // (half its width, how far it comes forward and goes back; by height)
-  // (hardly drawn in at the neck: from the side he had a mushroom's head on a stalk. Owner, 23 Dec 2026)
-  [-0.03, 0.109, 0.118, 0.123],
-  [-0.012, 0.1025, 0.114, 0.117],
-  [0.012, 0.1005, 0.117, 0.1175],
-  [0.036, 0.1025, 0.1285, 0.1215],
-  [0.06, 0.105, 0.138, 0.126],
-  [0.1, 0.109, 0.1455, 0.132],
+  // (it comes straight down to a chin, and hardly draws in at the neck)
+  [-0.03, 0.109, 0.136, 0.123],
+  [-0.012, 0.1035, 0.137, 0.117],
+  [0.012, 0.1025, 0.139, 0.1175],
+  [0.036, 0.104, 0.1425, 0.1215],
+  [0.06, 0.106, 0.1455, 0.126],
+  [0.1, 0.109, 0.1475, 0.132],
   [0.15, 0.1115, 0.1445, 0.137],
   [0.2, 0.111, 0.1375, 0.1425],
   [0.245, 0.109, 0.129, 0.143],
@@ -22,27 +24,40 @@ const [W, F, B] = curves([
   [0.337, 0.038, 0.044, 0.05],
   [0.3445, 0.003, 0.003, 0.003],
 ]);
-const SLIT = [0.1525, 0.1805, 1.06]; // (from, to; and how far round to each side)
+const SLIT = [0.1525, 0.1805, 1.2]; // (from, to; and how far round to each side)
 export const helmR = (a, y, h = 0) => {
-  const keel = 0.0105 * Math.exp(-Math.abs(a) / 0.14) * sm(0.24, 0.17, y) * sm(0.0, 0.06, y);
+  const keel = 0.0105 * Math.exp(-Math.abs(a) / 0.14) * sm(0.24, 0.17, y) * sm(-0.03, 0.03, y);
   return oval(a, W(y) + h, F(y) + h, B(y) + h, 2.2) + keel;
 };
 const on = (a, y, h = 0) => {
   const r = helmR(a, y, h);
   return [Math.sin(a) * r, y, Math.cos(a) * r];
 };
+const SLIT_AT = (SLIT[0] + SLIT[1]) / 2;
+// where his face ends below, to a chin before and up to his ears; and what comes down inside of it round his neck
+const jaw = (s) => lerp(0.004, 0.066, sm(0.25, 1.5, s) ** 1.3);
+const inside = (a, y) => {
+  const s = Math.abs(a);
+  return lerp(oval(a, W(y), lerp(0.109, 0.118, sm(0.004, -0.024, y)), B(y), 2.2), helmR(a, y), sm(1.15, 1.6, s));
+};
 const ROWS = [
-  // (height, off it, shade; `s`: in the slit)
+  // (height, off it, shade; `s`: in the slit; then `n`: round his neck, from its rim up to his jaw, or `f`: his face, from the jaw to the slit;
+  // and the band along his jaw)
+  [0.02, -0.032, 0.2], // (up inside of its rim, or with his head thrown back one looks out through it)
   [-0.0255, -0.006, 0.4],
   [-0.03, 0.001, 0.9],
   [-0.028, 0.0045, 1.15],
   [-0.022, 0.0038, 1.05],
   [-0.017, 0.0002, 0.7],
-  [0.004, 0, 0.8],
-  [0.022, 0, 0.86],
-  [0.042, 0, 0.96],
-  [0.066, 0, 1],
-  [0.1, 0, 1],
+  [0.5, 0, 0.7, 0, 'n'],
+  [1, 0, 0.45, 0, 'n'],
+  [0, 0.0002, 0.6, 0, 'f', 1],
+  [0.012, 0.0042, 1.12, 0, 'f', 1],
+  [0.07, 0.0046, 1.1, 0, 'f', 1],
+  [0.085, 0.0008, 0.72, 0, 'f'],
+  [0.3, 0, 0.93, 0, 'f'],
+  [0.52, 0, 1, 0, 'f'],
+  [0.76, 0, 1, 0, 'f'],
   [0.139, 0, 0.98],
   [0.148, 0.0036, 1.14],
   [0.1522, 0.0032, 1.02],
@@ -61,6 +76,7 @@ const ROWS = [
   [0.34, 0, 1.05],
   [0.3445, 0, 1],
 ];
+const NECK_ROWS = 8; // (the first of them, that lie round his neck)
 // round it: close together at the ends of the slit and at the keel
 const ROUND = (() => {
   const half = [
@@ -104,23 +120,36 @@ export const helmG = () =>
     ROUND,
     at(
       ROWS.map((_, i) => i),
-      [0, 2, 4, 6, 8, 9, 11, 12, 13, 15, 16, 17, 19, 21, 23, 24, 26],
-      [1, 6, 9, 12, 13, 15, 16, 20, 23, 26],
+      [0, 1, 3, 5, 7, 8, 9, 10, 11, 13, 14, 16, 17, 18, 20, 21, 22, 24, 26, 28, 29, 31],
+      [2, 7, 8, 10, 11, 16, 17, 18, 20, 21, 25, 28, 31], // (11: without it the gold along his jaw runs up his cheeks)
     ),
     (a, j) => {
-      const [y0, h, c, s] = ROWS[j],
+      const [y0, h, c, s, part, gold] = ROWS[j],
         side = Math.abs(a),
         cut = side < SLIT[2] - 0.004 ? 1 : 0,
         inSlit = s && cut,
-        lip = j >= 11 && j <= 18 ? (side < SLIT[2] + 0.02 ? 1 : 0) : 1,
-        // (at the nape it is cut higher, for the lames; before, it comes to a point under the chin)
-        y = y0 + (0.034 * sm(1.6, 2.6, side) - 0.02 * bell(a, 0.5) - 0.014) * sm(0.05, -0.02, y0),
-        dent = 0.0005 * Math.sin(a * 5 + y * 80) + 0.0004 * Math.sin(a * 11 - y * 60);
+        lip = j >= 16 && j <= 23 ? (side < SLIT[2] + 0.02 ? 1 : 0) : 1,
+        band = gold && side < 1.52,
+        fade = gold ? sm(1.62, 1.45, side) : 1,
+        // (at the nape it is cut higher, for the lames)
+        foot = 0.034 * sm(1.6, 2.6, side) - 0.012 * bell(a, 0.5) - 0.014,
+        pinch = part ? 0 : sm(0.45, SLIT[2], side) * bell(y0 - SLIT_AT, 0.022), // (the slit: narrower toward his temples, and a little higher)
+        y =
+          part === 'n'
+            ? lerp(-0.017 + foot, jaw(side) + 0.003, y0)
+            : part === 'f'
+              ? lerp(jaw(side), 0.139, y0)
+              : y0 + foot * sm(0.05, -0.02, y0) - (y0 - SLIT_AT) * 0.42 * pinch + 0.004 * pinch,
+        dent = 0.0005 * Math.sin(a * 5 + y * 80) + 0.0004 * Math.sin(a * 11 - y * 60),
+        r = inside(a, y) + h;
       return {
-        at: on(a, y, s && !inSlit ? 0.0002 : h * lip + (inSlit ? 0 : dent)),
+        at:
+          j < NECK_ROWS
+            ? [Math.sin(a) * r, y, Math.cos(a) * r]
+            : on(a, y, s && !inSlit ? 0.0002 : h * lip * fade + (inSlit ? 0 : dent)),
         uv: [a * 0.42, y * 3.2],
-        a: inSlit ? 2 : 0,
-        b: inSlit ? 2 : 3,
+        a: inSlit ? 2 : band ? 1 : 0,
+        b: inSlit ? 2 : band ? 1 : 3,
         c: s && !inSlit ? 0.98 : inSlit ? 1 : lerp(1, c, lip) * lerp(1, 0.82, sm(0.02, -0.03, y)),
       };
     },
@@ -132,9 +161,11 @@ export const hollowG = () =>
     even(20, 2, 4),
     at([-0.02, 0.02, 0.08, 0.15, 0.22, 0.28, 0.32, 0.342], 2, 3),
     (u, y) => {
-      const a = (u * 2 - 1) * PI;
+      const a = (u * 2 - 1) * PI,
+        h = y + 0.034 * sm(1.6, 2.6, Math.abs(a)) * sm(0.05, -0.02, y),
+        r = (y < 0.05 ? inside(a, h) : helmR(a, h)) - 0.0085; // (inside his chin it is no wider than round his neck)
       return {
-        at: on(a, y + 0.034 * sm(1.6, 2.6, Math.abs(a)) * sm(0.05, -0.02, y), -0.0085),
+        at: [Math.sin(a) * r, h, Math.cos(a) * r],
         uv: [a * 0.6, y * 4],
         c: lerp(0.95, 0.25, sm(-0.02, 0.2, y)),
       };
@@ -160,14 +191,13 @@ export const helmTrimG = () =>
     form(
       'helm nasal',
       at([-1, -0.96, -0.6, 0, 0.6, 0.96, 1], [0, 1, 3, 5, 6], [0, 3, 6]),
-      at([0, 0.02, 0.06, 0.2, 0.4, 0.6, 0.8, 1], [0, 1, 3, 5, 7], [0, 3, 5, 6, 7]),
+      at([0, 0.12, 0.25, 0.4, 0.55, 0.68, 0.76, 0.86, 1], [0, 2, 4, 6, 7, 8], [0, 4, 6, 8]),
       (e, v, i, j) => {
-        const y = lerp(0.078, 0.224, v),
-          // (it spreads at the brow, narrows between the eyes, and ends in a point: well up the face, where the steel is still in view
-          // from above it. Any lower, and the end of it stood out past the edge of him like a stick)
-          w = lerp(0.002, 0.0125, sm(0, 0.16, v)) + 0.008 * sm(0.72, 1, v) - 0.0035 * bell(v - 0.58, 0.17),
+        const y = lerp(0.012, 0.224, v),
+          // (down the whole of his face, and flat on it, to the band along his jaw: one that ended half way stood out as a beak)
+          w = lerp(0.0078, 0.0105, sm(0.02, 0.15, y)) + 0.0085 * sm(0.185, 0.224, y) - 0.0025 * bell(y - 0.1665, 0.014),
           r = helmR(0, y),
-          h = [-0.006, 0.0055, 0.0085, 0.0115, 0.0085, 0.0055, -0.006][i] * (j ? 1 : 0.2);
+          h = [-0.006, 0.0035, 0.005, 0.0066, 0.005, 0.0035, -0.006][i];
         return {
           at: [e * w, y, r + h - 0.012 * (e * w * 20) ** 2],
           uv: [e * 0.05, y * 3],
