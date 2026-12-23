@@ -1232,4 +1232,6 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 
 **Tried and not taken:** a mane down to the shoulders, and a low even brush.
 
-**Checked so far:** `selves.mjs` on eight of them, eleven poses close to, and in play from the side beside the build before. The playthroughs, `broken` and `weigh` are still running.
+**What it costs.** A helm is 210 triangles more in play and 70 from far off, with its trim: at phone size the usual frame of the forecourt goes from 437,000 to 440,000, and the worst from 524,000 to 527,000 (`test/weigh.mjs`; no draw calls more for it).
+
+**Checked:** the whole game on both screens, ten parts, "no page errors"; `test/broken.mjs` clean; `test/selves.mjs` on eight who wear it; eleven poses close to, and in play from the side beside the build before; the prologue's stills and the later close ones looked at. `rules-reviewer` found a fold in the steel behind the ears (a speckled line, plain on the glass soldiers): gone. **Not checked:** a real phone, the game played by hand.
