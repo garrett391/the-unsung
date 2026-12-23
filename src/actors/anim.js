@@ -925,8 +925,9 @@ function stepPose(o, c, t) {
     -h * FOLLOW + 0.16 * q - tw * 0.8 - sw * 0.04 * idle,
     -cs * 0.05 * A,
   );
-  // (the low, wide base is for stepping round a man: it goes as he runs, and where he stands his guard has one of its own)
-  const low = 0.24 * c.guard * (1 - idle) * clamp(1.6 - 1.6 * run, 0, 1),
+  // (the low, wide base is for stepping round a man: straight ahead he walks upright, it goes as he runs, and where he stands his guard
+  // has one of its own)
+  const low = 0.24 * c.guard * Math.min(1, side * 1.3) * (1 - idle) * clamp(1.6 - 1.6 * run, 0, 1),
     drop = 0.8 * (1 - Math.cos(low));
   o[pi + 1] -= drop;
   const across = clamp((Math.abs(on) - 0.2) / 0.35, 0, 1); // (one foot goes across before the other: with no room for that, they only close up)

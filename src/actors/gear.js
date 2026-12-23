@@ -1081,7 +1081,9 @@ export const capeG = (n, torn, plated) => {
     at(
       lines,
       lines.map((_, i) => i).filter((i) => i % 2 === 0 || i > last - (torn ? 1 : 3)),
-      lines.map((_, i) => i).filter((i) => (i % 5 === 0 && (torn || i < last - 2)) || i > last - (torn ? 1 : 3)),
+      lines
+        .map((_, i) => i)
+        .filter((i) => (i % 5 === 0 && (torn || i < last - 2)) || i === 1 || i === 3 || i > last - (torn ? 1 : 3)),
     ),
     (u, v, i, j) => {
       const e = u * 2 - 1, // (from his right to his left)
