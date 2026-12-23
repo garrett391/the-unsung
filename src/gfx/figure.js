@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { softRamp } from '../actors/wraps.js';
+import { COATS as WORN } from './coats.js';
 import { FACE_KINDS, paintEye, paintFace, paintHair, paintSteel } from './faces.js';
-import { clothTex, mailTex, plateTex, SHINE, shieldTex, skirtTex, tabardTex, tunicTex, wrapTex } from './materials.js';
+import { SHINE } from './materials.js';
 
 // The one material everybody is drawn with (Dec 2026, the graphics audit: figures were 120 to 150 separate pieces each, in a dozen
 // materials, and four in five of the draw calls of the whole game were pieces of people). A figure is joined into one shape
@@ -13,46 +14,21 @@ import { clothTex, mailTex, plateTex, SHINE, shieldTex, skirtTex, tabardTex, tun
 //          much: hair, on skin.
 // So one draw call does for all of him, and every figure in the game shares one shader.
 
-// ==== the paintings: every texture a figure wears, as the layers of one (a figure can then wear all of them at once).
-// The small ones are laid several times over in their layer; `coatOf` says how a shape's own coordinates come to that.
+// ==== the paintings: every texture a figure wears, as the layers of one (a figure can then wear all of them at once). The first is plain
+// white; each of the others is painted the first time somebody wears it, since a face is a fair piece of work. A face is two layers, the
+// lower half of it and the upper: a shape says which each of its points is in (`aSheet`).
 const N = 256,
-  SHEETS = [
-    null, // (plain white)
-    plateTex,
-    mailTex,
-    clothTex,
-    tunicTex,
-    skirtTex,
-    wrapTex,
-    tabardTex('top'),
-    tabardTex('mid'),
-    tabardTex('low'),
-    shieldTex(0),
-    shieldTex(1),
-    shieldTex(2),
-  ];
-export const TABARD = { top: SHEETS[7], mid: SHEETS[8], low: SHEETS[9] },
-  SHIELDS = [SHEETS[10], SHEETS[11], SHEETS[12]];
-// Faces, eyes and hair: painted the first time somebody wears one, since each is a fair piece of work. A face is two layers, the lower
-// half of it and the upper: a shape says which each of its points is in (`aSheet`).
-const PAINTED = [
-  ...FACE_KINDS.flatMap((k) => [0, 1].map((half) => ({ name: 'face ' + k, paint: () => paintFace(k, half) }))),
-  { name: 'eye', paint: paintEye },
-  { name: 'hair', paint: paintHair },
-  { name: 'steel', paint: paintSteel },
-].map((p, i) => ({ ...p, layer: SHEETS.length + i }));
-const COATS = new Map(
-  SHEETS.map((t, i) => {
-    if (!t) return [undefined, { layer: 0, u: 0, v: 0, du: 0, dv: 0 }];
-    const k = t.image.width < N && t.wrapS === T.RepeatWrapping ? N / t.image.width : 1; // (one that is laid once fills its layer)
-    return [t, { layer: i, u: t.repeat.x / k, v: t.repeat.y / k, du: t.offset.x / k, dv: t.offset.y / k }];
-  }),
-);
-for (const t of Object.values(TABARD)) Object.assign(COATS.get(t), { u: 1, v: 1 });
-// `tex`: one of the textures above, or a name: 'face lad', 'eye', 'hair', 'steel'
-export const coatOf = (tex) => {
-  if (typeof tex !== 'string') return COATS.get(tex || undefined);
-  const all = PAINTED.filter((p) => p.name === tex);
+  PAINTED = [
+    { name: undefined, paint: () => new Uint8Array(N * N * 4).fill(255) },
+    ...FACE_KINDS.flatMap((k) => [0, 1].map((half) => ({ name: 'face ' + k, paint: () => paintFace(k, half) }))),
+    { name: 'eye', paint: paintEye },
+    { name: 'hair', paint: paintHair },
+    { name: 'steel', paint: paintSteel },
+    ...Object.entries(WORN).map(([name, paint]) => ({ name, paint })),
+  ].map((p, layer) => ({ ...p, layer }));
+// `name`: 'face lad', 'eye', 'hair', 'steel', or one of what is worn (coats.js): which layer it is (none: the white one)
+export const coatOf = (name) => {
+  const all = PAINTED.filter((p) => p.name === name);
   for (const p of all)
     if (!p.data) {
       p.data = p.paint();
@@ -62,27 +38,16 @@ export const coatOf = (tex) => {
         SHEET.needsUpdate = true;
       }
     }
-  return { layer: all[0].layer, u: 1, v: 1, du: 0, dv: 0 };
+  return { layer: all[0].layer };
 };
+// one of the named ones as it was painted, for something nobody wears (four numbers to a dot, `N` dots each way)
+export const paintingOf = (name) => (coatOf(name), PAINTED.find((p) => p.name === name).data);
 let SHEET = null;
 const sheets = () => {
   if (SHEET) return SHEET;
-  const c = document.createElement('canvas');
-  c.width = c.height = N;
-  const g = c.getContext('2d', { willReadFrequently: true }),
-    data = new Uint8Array(N * N * 4 * (SHEETS.length + PAINTED.length));
-  SHEETS.forEach((t, i) => {
-    g.fillStyle = t === TABARD.low ? '#2f4f8f' : '#fff'; // (this one is cut to a point: its edge, not white, beyond it)
-    g.fillRect(0, 0, N, N);
-    if (t) {
-      const w = N * COATS.get(t).u === N * t.repeat.x ? N : t.image.width;
-      for (let y = 0; y < N; y += w) for (let x = 0; x < N; x += w) g.drawImage(t.image, x, y, w, w);
-    }
-    const d = g.getImageData(0, 0, N, N).data;
-    for (let y = 0; y < N; y++) data.set(d.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), (i * N + y) * N * 4); // (a canvas has its first row at the top)
-  });
+  const data = new Uint8Array(N * N * 4 * PAINTED.length);
   for (const p of PAINTED) if (p.data) data.set(p.data, p.layer * N * N * 4);
-  SHEET = new T.DataArrayTexture(data, N, N, SHEETS.length + PAINTED.length);
+  SHEET = new T.DataArrayTexture(data, N, N, PAINTED.length);
   SHEET.wrapS = SHEET.wrapT = T.RepeatWrapping;
   SHEET.magFilter = T.LinearFilter;
   SHEET.minFilter = T.LinearMipmapLinearFilter;
@@ -94,15 +59,25 @@ const sheets = () => {
 };
 
 // ==== the material
-export const SLOTS = 32; // (how many colours a figure can have)
+export const SLOTS = 40; // (how many colours a figure can have)
 const HEAD = `
 attribute vec4 aTint;
 attribute float aMap;
 uniform vec4 uPal[ ${SLOTS} ];
 uniform float uLit;
-varying vec4 vTone;
-varying vec3 vOver;
+centroid varying vec4 vTone;
+centroid varying vec3 vOver;
 varying vec4 vCoat;
+`;
+// What steel shows of the place it is in: the sky over it, the ground under it, and the bright line between them. No picture of the place is
+// kept for it: the two colours are those of the light that comes from everywhere (HemisphereLight), so it is right at noon and in a cellar.
+const AIR = `#if NUM_HEMI_LIGHTS > 0
+	if ( uShine > 0.0 ) {
+		float up = dot( reflect( - normalize( vViewPosition ), normal ), hemisphereLights[ 0 ].direction );
+		vec3 air = mix( hemisphereLights[ 0 ].groundColor * ( 0.2 + 0.6 * smoothstep( - 0.9, 0.0, up ) ), hemisphereLights[ 0 ].skyColor * ( 1.4 - 1.0 * smoothstep( 0.05, 0.75, up ) ), smoothstep( - 0.08, 0.12, up ) );
+		outgoingLight = mix( outgoingLight, outgoingLight * 0.45 + air * diffuseColor.rgb * 0.5, min( uShine * 1.6, 1.0 ) );
+	}
+#endif
 `;
 // Most of a figure goes with one joint only: read no more of them than a point needs.
 const SKIN = `#ifdef USE_SKINNING
@@ -156,7 +131,7 @@ export class FigureMaterial extends T.MeshToonMaterial {
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <lights_toon_pars_fragment>',
-        'uniform sampler2DArray uSheets;\nuniform vec3 uRim;\nuniform vec4 uGlow;\nvarying vec4 vTone;\nvarying vec3 vOver;\nvarying vec4 vCoat;\nfloat shineK = 1.0;\nfloat uShine = 0.0;\n' +
+        'uniform sampler2DArray uSheets;\nuniform vec3 uRim;\nuniform vec4 uGlow;\ncentroid varying vec4 vTone;\ncentroid varying vec3 vOver;\nvarying vec4 vCoat;\nfloat shineK = 1.0;\nfloat uShine = 0.0;\n' +
           SHINE,
       )
       .replace(
@@ -172,7 +147,7 @@ export class FigureMaterial extends T.MeshToonMaterial {
       )
       .replace(
         '#include <opaque_fragment>',
-        'if ( vTone.a < 0.0 ) outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>',
+        AIR + '\tif ( vTone.a < 0.0 ) outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>',
       );
   }
 }

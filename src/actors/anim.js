@@ -472,7 +472,26 @@ PZ.down = P({
   haR: [1],
 });
 // The false ending at the Glass Door (story/chapters/door.js): beaten to his knees, cut down, and hauled back up by the glass in him.
-PZ.prone = P({ hips: [1.5, 0, 0], pos: [0, -0.56, 0.2], spine: [0.02], neck: [-0.3, 0.7, 0] }, PZ.d2); // face down on the floor, head turned: d2 raised so a big armoured body lies on the stone, not in it
+// Face down on the floor, his cheek on it: his chest and his toes touch it, the left arm is flung up beside his head with the back of the
+// hand (and the face of a shield) upward, the right lies along him, and a sword in it lies flat.
+PZ.prone = P({
+  hips: [1.555, 0, 0],
+  pos: [0, -0.712, 0.2],
+  spine: [0.02],
+  neck: [-0.1, 1.15, 0],
+  shL: [-1.158, -0.773, 1.373],
+  elL: [-0.364, -0.104, 0.531],
+  haL: [0.1],
+  shR: [-0.883, -0.434, -0.649],
+  elR: [0.538, -0.505, -0.063],
+  haR: [1.5],
+  thL: [-0.17, 0, 0.14],
+  knL: [0.14],
+  anL: [1, 0, 0.35],
+  thR: [-0.19, 0, -0.2],
+  knR: [0.2],
+  anR: [0.9, 0, -0.35],
+});
 PZ.kneel = P(
   {
     spine: [0.42],

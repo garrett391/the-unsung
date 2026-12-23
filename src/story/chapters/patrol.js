@@ -10,6 +10,7 @@ import { PZ, C, P as pose } from '../../actors/anim.js';
 import { ready } from '../../actors/char.js';
 import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
+import { javelinMesh } from '../../actors/missile.js';
 import { FACES, TYPES } from '../../actors/data.js';
 import {
   stage,
@@ -34,7 +35,7 @@ import {
   SEAT,
   ME,
   camp,
-  km,
+  lieOn,
 } from '../helpers.js';
 
 // Raiders getting up out of the sand at these points; `marks` sets some of them on the soldiers instead of on him.
@@ -306,21 +307,12 @@ stage('patrol', {
     const runner = new Extra(FALLEN, ...fr(...RUN), PI - 0.35, { scale: 0.98 });
     runner.idle = null;
     runner.lie(C(0.1, [0, PZ.prone]), true);
+    lieOn(runner);
     {
-      const g = new T.Group(),
-        wood = km(0x6e4e30),
-        sh = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 1.3, 6), wood);
-      sh.position.y = 0.6;
-      const fl = new T.Mesh(new T.BoxGeometry(0.006, 0.06, 0.16), km(0x8a3226));
-      fl.position.set(0, 1.15, 0.04);
-      g.add(sh, fl);
-      const [jx, jz] = fr(RUN[0] + Math.sin(PI - 0.35) * 0.62, RUN[1] + Math.cos(PI - 0.35) * 0.62);
-      g.position.set(jx, G.level.height(jx, jz) + 0.2, jz);
-      g.rotation.set(-0.7, PI - 0.35, 0, 'YXZ');
-      g.traverse((m) => {
-        m.castShadow = true;
-      });
-      G.prop(g);
+      const j = G.prop(javelinMesh()),
+        [jx, jz] = fr(RUN[0] + Math.sin(PI - 0.35) * 0.62, RUN[1] + Math.cos(PI - 0.35) * 0.62);
+      j.rotation.set(-0.7 + PI / 2, PI - 0.35, 0, 'YXZ');
+      j.position.set(jx, G.level.height(jx, jz) + 0.12, jz).add(new T.Vector3(0, 0, -0.4).applyEuler(j.rotation)); // (its tip in his chest)
     } // in his back, leaning back the way it came
     await d.until(
       () =>

@@ -5,7 +5,8 @@ import { toon, TEX } from '../gfx/materials.js';
 import { FX } from '../gfx/fx.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { openArea, openSheet, rockSet } from './front.js';
+import { asleep, openArea, openSheet, rockSet } from './front.js';
+import { DRIVERS } from '../actors/data.js';
 
 // The wash (Act I, excursion 1, "the lost caravan"): a sixth site, out past the frontier on the road in from the deep desert.
 // Coordinates are local: x east, z north, from WASH. Built the way the frontier is (circles of walkable ground, a heightfield,
@@ -710,48 +711,6 @@ export function buildWash(scene, kit) {
       for (const d of [-0.28, 0.28])
         at(new T.BoxGeometry(0.04, 0.46, 0.64), mRope, fx + d, hl(fx, fz - 1.3) + 0.2, fz - 1.3, 0.04, 0.08, 0);
     }
-    // asleep: on their sides under blankets on a mat, only a head showing at the pillow end (as at the picket, front.js)
-    {
-      const mBlk = [toon(0x5c4a3a), toon(0x3e4a5a), toon(0x6a3a2e), toon(0x4c4838)],
-        mSkin = toon(0xa87452),
-        HAIR = [0x1e1814, 0x2a1c14, 0x3a2a1c, 0x8a8478];
-      for (const [x, z, f, k] of [
-        [2.4, 12.2, 1.9, 0],
-        [1.6, 17.6, 1.2, 1],
-        [5.6, 18.6, 2.5, 2],
-        [0.9, 14.6, 1.5, 3],
-      ]) {
-        const Wm = new T.Matrix4().compose(
-            V(x, hl(x, z), z),
-            new T.Quaternion().setFromEuler(new T.Euler(0, f, 0)),
-            V(1, 1, 1),
-          ),
-          p = (geo, mat, lx, up, lz, rx = 0, ry = 0, rz = 0) => at(geo, mat, lx, up, lz, rx, ry, rz, Wm);
-        p(new T.BoxGeometry(2.0, 0.04, 0.8), mBale, 0, 0.02, 0);
-        for (const [lx, lz, sx, sy, sz] of [
-          [-0.5, 0, 0.36, 0.3, 0.3],
-          [0.02, 0.02, 0.36, 0.34, 0.31],
-          [0.52, 0.12, 0.42, 0.22, 0.27],
-          [0.86, 0.06, 0.18, 0.2, 0.22],
-        ]) {
-          const hb = new T.SphereGeometry(1, 14, 8, 0, PI * 2, 0, PI / 2);
-          hb.scale(sx, sy, sz);
-          p(hb, mBlk[k], lx, 0.03, lz);
-        }
-        p(new T.CylinderGeometry(0.13, 0.13, 0.62, 9), mLeather, -0.98, 0.13, 0, PI / 2, 0, PI / 2); // a pack for a pillow
-        p(new T.SphereGeometry(0.115, 12, 9), mSkin, -0.9, 0.3, 0.04);
-        p(
-          new T.SphereGeometry(0.125, 12, 9, 0, PI * 2, 0, PI * 0.62),
-          toon(HAIR[k]),
-          -0.92,
-          0.3,
-          0.03,
-          0,
-          0,
-          PI / 2 + 0.25,
-        );
-      }
-    }
     into = parts;
     block(fx, fz, 0.8);
     for (const [x, z, ry] of [
@@ -1016,9 +975,24 @@ export function buildWash(scene, kit) {
   const cfl = new T.PointLight(0xff8a3c, 0, 18, 1.6);
   cfl.position.set(3.4, hl(3.4, 15.2) + 1.1, 15.2);
   beforeG.add(cfl); // its light: at that hour what the camp is seen by
+  // the drivers asleep round it, but for the old man, who sits up (story/chapters/caravan.js); all of them on the flat of the bed: its bank
+  // begins at x 2, and there is a rock on it west of the fire
+  const bedG = new T.Group();
+  beforeG.add(bedG);
+  const beds = asleep(
+    bedG,
+    hl,
+    [
+      [3.5, 11.5, 1.7, 0x5c4a3a, 1],
+      [2.35, 17.95, 1.2, 0x4a525a, 1],
+      [5.6, 18.6, 2.5, 0x6a3a2e, -1],
+      [5.9, 14.4, 1.85, 0x4c4838, -1],
+    ].map(([x, z, f, wool, turn], i) => [x, z, f, DRIVERS[i], { wool, band: 0xb8a67e, mat: 0x8a6e48, turn, n: i % 3 }]),
+  );
   const before = (on) => {
     beforeG.visible = fireG.visible = !!on;
     afterG.visible = !on;
+    beds(on);
   };
 
   // sand on the wind, low, across wherever he is; and now and then a gust lifts it off the dune's crest

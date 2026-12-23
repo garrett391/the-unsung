@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { PI, rng } from '../core/util.js';
-import { toon, TEX, canvasTex, plateTex, shieldTex } from '../gfx/materials.js';
-import { bakeFigure } from '../actors/rig.js';
+import { toon, TEX, canvasTex } from '../gfx/materials.js';
+import { bakeFigure, bakeGear } from '../actors/rig.js';
 import { PZ, P } from '../actors/anim.js';
 import { LOOKS } from '../actors/data.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -42,48 +42,93 @@ PZ.sit = P({
   shield: [-1.3],
 }); // slumped against a column, a hand pressed to the wound
 PZ.sitUp = P({ neck: [-0.12, 0.5, 0], spine: [0.1], chest: [0.05] }, PZ.sit); // the head lifted to speak
-// More ways to lie dead, so the fallen don't all look alike (the first three are PZ.d2, PZ.down and PZ.prone).
+// Ways to lie dead, so the fallen don't all look alike (PZ.prone is another). Each lies on the floor, not over it or in it, and his sword
+// lies flat. (PZ.down and PZ.d2, which people fall into in a fight, have the blade in the air and an arm in the stone.)
+PZ.back = P(
+  {
+    hips: [-1.565, 0, 0],
+    pos: [0, -0.7, -0.15],
+    spine: [0],
+    neck: [-0.02, 0.35, 0],
+    thL: [0.1, 0, 0.2],
+    knL: [0.04],
+    anL: [0.35, 0, 0.3],
+    thR: [0.12, 0, -0.2],
+    knR: [0],
+    anR: [0.4, 0, -0.35],
+    shL: [0.05, 0, 1.1],
+    elL: [-0.2],
+    shR: [0.2, 0, -1.2],
+    elR: [-0.02],
+    haR: [1.5],
+  },
+  PZ.down,
+); // flat on his back, his sword arm thrown wide
+PZ.prone2 = P(
+  {
+    neck: [-0.1, -1.15, 0],
+    shR: [-1.158, 0.773, -1.373],
+    elR: [-0.364, 0.104, -0.531],
+    shL: [-0.883, 0.434, 0.649],
+    elL: [0.538, 0.505, 0.063],
+    thL: [-0.3, 0, 0.6],
+    knL: [0.85],
+  },
+  PZ.prone,
+); // face down the other way about: the sword arm up beside his head, a knee out
 PZ.side = P({
-  hips: [0.25, 0, 1.35],
-  pos: [0, -0.62, 0],
-  spine: [0.4],
-  chest: [0.15],
-  neck: [0.35, 0, 0.3],
-  thL: [-1.0, 0, 0.1],
+  hips: [0.2, 0, 1.5],
+  pos: [0, -0.675, 0],
+  spine: [0.38, 0, -0.1],
+  chest: [0.12, 0, -0.08],
+  neck: [0.3, 0.1, 0.4],
+  thL: [-1.05, 0, -0.12],
   knL: [1.45],
-  thR: [-0.45],
-  knR: [0.8],
-  shL: [-0.7, 0, 0.25],
-  elL: [-1.3],
-  shR: [-0.9, 0, -0.1],
-  elR: [-0.7],
-  haR: [1.2],
+  thR: [-0.4, 0, 0.1],
+  knR: [0.75],
+  anR: [0.4],
+  shL: [-1.05, 0, -0.35],
+  elL: [-0.75, 0, -0.35],
+  shR: [-1.15, 0, 0.12],
+  elR: [-0.55, 0, 0.1],
+  haR: [1.45],
 }); // curled on his sword side
 PZ.back2 = P(
-  { thL: [-1.05, 0, 0.2], knL: [1.6], shL: [-0.55, 0, 0.35], elL: [-1.7], shR: [-0.3, 0, -0.5], neck: [-0.1, 0.7, 0] },
-  PZ.down,
+  {
+    neck: [-0.02, 0.8, 0],
+    thL: [-1.05, 0, 0.2],
+    knL: [1.9],
+    anL: [-0.1],
+    shL: [-0.35, 0, 0.2],
+    elL: [-1.95],
+    shR: [0.2, 0, -0.5],
+  },
+  PZ.back,
 ); // on his back, a knee up and a hand on his chest
 PZ.crawl = P(
-  { shL: [-2.9, 0, 0.25], elL: [-0.25], shR: [-0.5, 0, -0.8], elR: [-1.3], neck: [-0.45, -0.6, 0] },
+  {
+    hips: [1.44, 0, 0],
+    pos: [0, -0.68, 0.2],
+    neck: [-0.5, -0.5, 0],
+    shL: [-1.989, -0.533, 0.243],
+    elL: [-0.47, -0.378, 0.486],
+    haL: [-0.171],
+    shR: [-1.496, -0.579, -0.631],
+    elR: [-1.591, 0.43, 0.104],
+    haR: [0.772, 0.373, -0.192],
+    thL: [-0.12, 0, 0.2],
+    thR: [-1.652, 0.301, -1.15],
+    knR: [1.993],
+    anR: [0.58, -0.162, 0],
+  },
   PZ.prone,
-); // face down, one arm reaching ahead: he was still going
+); // face down, up on one forearm, the other arm reaching ahead and a knee drawn up: he was still going
 PZ.sitDead = P({ neck: [0.75, -0.2, 0.25], spine: [0.3], shL: [0.25, 0, 0.3], elL: [-0.3] }, PZ.sit); // and gone: the head down, the hand fallen from the wound
 
 // What a fight leaves on a floor: dropped arms, helms knocked off, blood, and the dead (figures posed once and
 // baked). Placed in a site's own coordinates through X and Z; `Q` is the site's dressing rng. Shared with the
 // forecourt (world/forecourt.js).
 export function wreckage(scene, X, Z, Q) {
-  const add = (geo, mat, x, y, z, ry) => {
-    const m = new T.Mesh(geo, mat);
-    m.position.set(X(x), y, Z(z));
-    if (ry) m.rotation.y = ry;
-    m.castShadow = m.receiveShadow = !!mat.isMeshToonMaterial;
-    scene.add(m);
-    return m;
-  };
-  const mSteel = toon(0xc9ccd2, { shine: 0.9 }),
-    mGrip = toon(0x3a2c22),
-    mGl = new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.82, 0.74) });
   // Glass: a glass blade with nothing left in it breaks as its man dies (the rules of glass, docs/story.md, 15 Dec 2026), so no
   // dead glass soldier holds a whole one, and none lies whole on the floor. What is left in his hand is snapped short, and the
   // rest lies about him in shards, as the pieces of a blade broken in play lie (fx.js glassPiece). The shards draw on their own
@@ -115,94 +160,64 @@ export function wreckage(scene, X, Z, Q) {
     }
     shardM.instanceMatrix.needsUpdate = true;
   };
+  // What they had, lying about: the very helms, shields and swords people wear (bakeGear), turned to lie as they fell. Those alike share
+  // their shapes.
+  const made = new Map(),
+    turn = new T.Matrix4();
+  const lay = (look, what, lie, x, y, z, ry, tip = 0) => {
+    const key = [what, look.armor, look.shield, look.snap, look.blade, look.weapon, look.edge].join(' ');
+    if (!made.has(key)) {
+      const g = bakeGear(look, what);
+      for (const m of g.children) m.geometry.applyMatrix4(lie);
+      made.set(key, g);
+    }
+    const g = made.get(key).clone();
+    g.position.set(X(x), y, Z(z));
+    g.rotation.set(tip, ry, 0);
+    scene.add(g);
+  };
+  const FLAT = new T.Matrix4().makeRotationZ(PI / 2), // (a blade on its side)
+    FACE_UP = new T.Matrix4().makeBasis(new T.Vector3(0, 1, 0), new T.Vector3(1, 0, 0), new T.Vector3(0, 0, -1)), // (a shield on its back)
+    OVER = new T.Matrix4() // (a helm on one cheek)
+      .makeRotationFromEuler(new T.Euler(-0.7, 0, PI / 2))
+      .multiply(turn.makeTranslation(0, -0.15, 0));
+  const STEEL = LOOKS.line,
+    LIT = LOOKS.glass,
+    r2 = (v) => Math.round(v * 20) / 20;
   const sword = (x, z, ry, glass, len = 0.95) => {
     // len < 0.95: snapped; the rest of the blade lies somewhere near (`piece`)
     if (glass && len >= 0.95) {
       len = S(0.26, 0.42);
       shards(x + Math.sin(ry) * 0.75, z + Math.cos(ry) * 0.75, 5, 0.05, 0.45);
     } // (a glass blade is never whole on the floor)
-    const g = new T.Group();
-    g.position.set(X(x), 0.035, Z(z));
-    g.rotation.y = ry;
-    scene.add(g);
-    const b = new T.Mesh(new T.BoxGeometry(0.06, 0.016, len), glass ? mGl : mSteel);
-    b.position.z = 0.075 + len / 2;
-    const c = new T.Mesh(new T.BoxGeometry(0.26, 0.03, 0.04), mGrip);
-    c.position.z = 0.07;
-    const h = new T.Mesh(new T.BoxGeometry(0.035, 0.03, 0.2), mGrip);
-    h.position.z = -0.04;
-    g.add(b, c, h);
-    for (const m of [b, c, h]) m.castShadow = !glass;
+    const look = glass ? LIT : STEEL;
+    lay(len < 0.95 ? { ...look, snap: r2(len) } : look, 'sword', FLAT, x, 0.022, z, ry);
   };
   const piece = (x, z, ry, glass, len) =>
-    add(new T.BoxGeometry(0.06, 0.016, len), glass ? mGl : mSteel, x, 0.035, z, ry);
-  const spear = (x, z, ry, len, head = true) => {
-    const g = new T.Group();
-    g.position.set(X(x), 0.03, Z(z));
-    g.rotation.y = ry;
-    scene.add(g);
-    const sh = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, len, 6), mGrip);
-    sh.rotation.x = PI / 2;
-    sh.castShadow = true;
-    g.add(sh);
-    if (head) {
-      const h = new T.Mesh(new T.ConeGeometry(0.045, 0.32, 4), mSteel);
-      h.rotation.x = PI / 2;
-      h.position.z = len / 2 + 0.16;
-      h.scale.x = 0.4;
-      g.add(h);
-    }
-  };
-  const shieldG = (() => {
-    const sp = new T.Shape();
-    sp.moveTo(-0.22, 0.27);
-    sp.lineTo(0.22, 0.27);
-    sp.lineTo(0.22, -0.04);
-    sp.lineTo(0, -0.35);
-    sp.lineTo(-0.22, -0.04);
-    sp.closePath();
-    return new T.ExtrudeGeometry(sp, { depth: 0.035, bevelEnabled: false });
-  })();
-  const mShield = [0, 1, 2].map((k) => toon(0xffffff, { map: shieldTex(k) })); // 0 the knights', 1 the guard's iron, 2 the line's blue
+    lay(
+      { ...(glass ? LIT : STEEL), blade: r2(len - 0.12) },
+      'blade',
+      FLAT,
+      x - Math.sin(ry) * (0.126 + len / 2),
+      0.012,
+      z - Math.cos(ry) * (0.126 + len / 2),
+      ry,
+    );
+  const spear = (x, z, ry, len, head = true) =>
+    lay({ ...STEEL, weapon: 'spear', blade: len, snap: head ? 0 : 1 }, 'sword', FLAT, x, 0.022, z, ry);
+  // (`kind`: 0 the knights', 1 the guard's iron, 2 the line's blue; `tip` props one end on something)
   const shield = (x, z, ry, kind, tip = 0) =>
-    add(shieldG, mShield[kind], x, 0.02 + 0.36 * Math.sin(Math.abs(tip)), z).rotation.set(-PI / 2 + tip, 0, ry); // face up; `tip` props one end on something
-  // a helm knocked off, on its side: the shell, the comb over its crown, the dark of the slit and of the inside
-  const helmG = (() => {
-    const a = new T.CylinderGeometry(0.15, 0.16, 0.24, 16, 1, true),
-      b = new T.SphereGeometry(0.15, 16, 8, 0, PI * 2, 0, PI / 2);
-    a.translate(0, 0.12, 0);
-    b.scale(1, 0.75, 1);
-    b.translate(0, 0.24, 0);
-    return mergeGeometries([a, b]);
-  })();
-  const slitG = new T.CylinderGeometry(0.157, 0.157, 0.042, 10, 1, true, -0.95, 1.9),
-    combG = new T.TorusGeometry(0.152, 0.013, 4, 10, PI),
-    mHollow = new T.MeshBasicMaterial({ color: 0x08080c }),
-    mHelm = new Map();
-  const helm = (x, z, ry, look) => {
-    if (!mHelm.has(look))
-      mHelm.set(look, [toon(look.armor, { map: plateTex, shine: 0.55 }), toon(look.trim, { shine: 0.55 })]);
-    const [mA, mT] = mHelm.get(look);
-    const g = new T.Group(),
-      h = new T.Group();
-    g.position.set(X(x), 0.158, Z(z));
-    g.rotation.y = ry;
-    h.rotation.set(-0.7, 0, PI / 2);
-    g.add(h);
-    scene.add(g);
-    const sh = new T.Mesh(helmG, mA),
-      sl = new T.Mesh(slitG, mHollow),
-      cb = new T.Mesh(combG, mT),
-      bt = new T.Mesh(new T.CircleGeometry(0.158, 16), mHollow);
-    sh.castShadow = true;
-    sl.position.y = 0.165;
-    cb.position.y = 0.24;
-    cb.rotation.y = PI / 2;
-    cb.scale.y = 0.78;
-    bt.rotation.x = PI / 2;
-    bt.position.y = 0.004;
-    h.add(sh, sl, cb, bt);
-  };
+    lay(
+      { ...[LOOKS.captain, LIT, STEEL][kind], shield: kind },
+      'shield',
+      FACE_UP,
+      x,
+      0.016 + 0.36 * Math.sin(Math.abs(tip)),
+      z,
+      ry,
+      tip,
+    );
+  const helm = (x, z, ry, look) => lay(look, 'helm', OVER, x, 0.122, z, ry);
   const mBlood = new T.MeshBasicMaterial({ color: 0x2a0709, transparent: true, opacity: 0.86, depthWrite: false });
   const pool = (x, z, s) => {
     for (let k = 0; k < 3; k++) {
@@ -913,8 +928,8 @@ export function buildHalls(scene, kit) {
   const KNIGHT = LOOKS.captain,
     LINE = LOOKS.line,
     GLASS = LOOKS.glass;
-  const D = PZ.d2,
-    B = PZ.down,
+  const D = PZ.prone2,
+    B = PZ.back,
     PR = PZ.prone;
   [
     [KNIGHT, D, -2.3, -3.6, 2.2],

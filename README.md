@@ -90,8 +90,10 @@ node test/weigh.mjs phone           # draw calls and triangles over the whole ga
 | `src/gfx/` | Renderer and post-processing, toon materials and painted textures, particles and sword trails |
 | `src/actors/rig.js` | The procedural armored figure every character is built from |
 | `src/actors/join.js`, `src/gfx/figure.js` | The pieces of a figure joined into one shape, and the one material everybody is drawn in |
-| `src/actors/skull.js`, `head.js`, `headwear.js`, `straps.js`, `src/gfx/faces.js` | The head every bare face is made from; its skin, eyes, hair and beard; helms, hats and cloths; straps, sashes and ropes; and the paintings of all that |
-| `src/actors/halfface.js`, `wraps.js`, `hands.js` | The half-glass head under the first Veiled's veil, the cloth he wears, his hands and boots |
+| `src/actors/skull.js`, `head.js`, `headwear.js`, `helm.js`, `wrapped.js`, `src/gfx/faces.js` | The head every bare face is made from; its skin, eyes, hair and beard; open helms, hats and cloths; the closed helm; a head wrapped for the desert; and the paintings of faces |
+| `src/actors/dress.js`, `form.js`, `cloth.js`, `plate.js`, `gear.js`, `straps.js`, `hands.js`, `feet.js`, `src/gfx/coats.js` | Who wears what; the sheet all of it is made of; clothes, armour, what they carry, straps and ropes, hands, shoes; and the paintings of all that |
+| `src/actors/bed.js` | Somebody asleep on the ground: the blanket over him, his mat, his pack, his boots |
+| `src/actors/halfface.js`, `wraps.js` | The half-glass head under the first Veiled's veil, and the cloth he wears |
 | `src/actors/anim.js` | Poses, attack clips and generated locomotion |
 | `src/actors/data.js` | Attack and enemy numbers: tune combat here |
 | `src/actors/player.js`, `enemy.js`, `ally.js`, `extra.js`, `missile.js` | The captain, raiders and Vessa, Corin and the soldiers of the line, scripted bystanders, thrown javelins |

@@ -1307,8 +1307,8 @@ export function buildFore(scene, kit) {
       LINE = LOOKS.line,
       GLASS = LOOKS.glass,
       bare = (l) => ({ ...l, shield: undefined, weapon: 'none' });
-    const D = PZ.d2,
-      B = PZ.down,
+    const D = PZ.prone2,
+      B = PZ.back,
       PR = PZ.prone;
     [
       [LINE, D, -2.2, BZ + 1.3, 2.4],

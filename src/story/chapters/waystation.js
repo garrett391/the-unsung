@@ -13,6 +13,7 @@ import { ready } from '../../actors/char.js';
 import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
+import { coilOn, woundOn } from '../../actors/snare.js';
 import {
   stage,
   live,
@@ -41,21 +42,21 @@ const TOUGH = { hpMul: 1.3 };
 const overWall = (s, kind = 'raider') =>
   G.spawn(kind, ...wy(s * rnd(8, 10), 12.6), { ...TOUGH, vault: { to: wy(s * rnd(7.5, 9), 10.4), h: 4.6 } });
 
-// The waystation's people and the kick (owner, 5 Dec 2026). KEEPER: the man who keeps the stable. BOUND: on his knees, wrists
-// roped together before him. TIE: the raider bent to a kneeling man's wrists. HOLD: the yard hand's hands taken and held out.
-// RKICK: up off his knee into a front kick, the heel driven into the chest of the man tying him (the Door's chamber and
-// extension, PZ.kc / PZ.ks, risen into from a crouch instead of skipped into: an echo of that kick, not the kick itself).
+// The waystation's people and the kick (owner, 5 Dec 2026). KEEPER: the man who keeps the stable. BOUND: on his knees,
+// wrists together before him, and roped (woundOn, actors/snare.js: they are 8 cm apart, as in WRISTS). TIE: the raider bent
+// to a kneeling man's wrists. HOLD: the yard hand's hands taken and held out. RKICK: up off his knee into a front kick, the
+// heel driven into the chest of the man tying him (the Door's chamber and extension, PZ.kc / PZ.ks, risen into from a
+// crouch instead of skipped into: an echo of that kick, not the kick itself).
 const KEEPER = LOOKS.keeper;
-const ROPE = new T.MeshToonMaterial({ color: 0x8a7550 });
 const BOUND = pose(
   {
     spine: [0.2],
     chest: [0.06],
     neck: [0.34],
-    shL: [-0.5, 0, -0.3],
+    shL: [-0.5, -0.3, -0.3],
     elL: [-1.25],
     haL: [0],
-    shR: [-0.5, 0, 0.3],
+    shR: [-0.5, 0.3, 0.3],
     elR: [-1.25],
     haR: [0],
   },
@@ -107,7 +108,7 @@ const KNELT = pose(
   PZ.kneel,
 );
 const WRISTS = pose(
-  { shL: [-0.95, 0, -0.26], elL: [-0.5], shR: [-0.95, 0, 0.26], elR: [-0.5], spine: [0.3], chest: [0.12] },
+  { shL: [-0.95, -0.3, -0.29], elL: [-0.5], shR: [-0.95, 0.3, 0.29], elR: [-0.5], spine: [0.3], chest: [0.12] },
   BOUND,
 ); // the kneeler's hands pulled out to the man tying them
 const TIE_A = pose(
@@ -206,11 +207,7 @@ stage('waystation', {
     const bind = (c, dur = 0.01) => {
       if (c.bound) return;
       c.bound = true;
-      const r = new T.Mesh(new T.TorusGeometry(0.07, 0.016, 5, 12), ROPE);
-      r.position.set(0.04, -0.04, 0.02);
-      r.rotation.y = PI / 2;
-      c.rig.J.haL.add(r);
-      c.rope = r;
+      c.rope = woundOn(c);
       c.play(C(0.1, [0, BOUND]), dur);
     };
     const roped = (c, at) => {
@@ -644,9 +641,7 @@ stage('waystation', {
         P.play(CL.kneel, 0.3);
         await d.wait(0.9);
         // the rope: a coil in the raider's off hand
-        const coil = new T.Mesh(new T.TorusGeometry(0.11, 0.022, 5, 14), ROPE);
-        coil.position.set(0, -0.08, 0.02);
-        k.rig.J.haL.add(coil);
+        const coil = coilOn(k);
         // He comes round in front of him and bends to his wrists. Side on, low: the kneeling man, the one bending over him.
         const fx2 = P.pos.x,
           fz2 = P.pos.z - 1.05;
@@ -737,11 +732,7 @@ stage('waystation', {
         k.yv = 3.4;
         k.yoff = 0.02;
         k.vel.set(0, 0, -7.2);
-        coil.removeFromParent();
-        coil.position.set(k.pos.x + 0.3, 0.03, k.pos.z + 0.2);
-        coil.rotation.x = PI / 2;
-        G.scene.add(coil);
-        dropped = coil; // the rope falls where he stood
+        dropped = coil.put(k.pos.x + 0.3, k.pos.z + 0.2); // the rope falls where he stood
         FX.dust.emit(hitAt, 10, 1.6, 0xb8a37c, 0.5, { grav: -1 });
         FX.dust.emit(new T.Vector3(P.pos.x, 0.05, P.pos.z), 8, 1.6, 0xb8a37c, 0.5, { flat: 1, grav: -1 });
         await d.until(() => k.state === 'down');
@@ -1021,8 +1012,32 @@ stage('waystation', {
     G.spawn('runner', ...flank(-1), TOUGH);
     chief.keep = true;
     const worn = makeBead().lit(0.35);
-    worn.position.set(0, 0.3, 0.17);
-    chief.rig.J.chest.add(worn); // at his throat, a bead of pale glass, faintly lit (the bead: see takeOut). His body is left lying, for what follows
+    worn.position.set(0, 0.313, 0.142);
+    worn.rotation.set(-0.6, 0, PI);
+    // the cord it hangs on, round his neck: over the edge of his breastplate and in under his helm
+    const half = [
+        [0.022, 0.357, 0.116],
+        [0.066, 0.366, 0.09],
+        [0.1, 0.38, 0.03],
+        [0.102, 0.392, -0.03],
+        [0.07, 0.4, -0.09],
+      ],
+      round = [[0, 0.351, 0.121], ...half, [0, 0.402, -0.112], ...half.map(([x, y, z]) => [-x, y, z]).reverse()],
+      cord = new T.Mesh(
+        new T.TubeGeometry(
+          new T.CatmullRomCurve3(
+            round.map((q) => new T.Vector3(...q)),
+            true,
+          ),
+          36,
+          0.0036,
+          5,
+          true,
+        ),
+        km(0x2a1f18),
+      );
+    chief.rig.J.chest.add(worn, cord); // at his throat, a bead of pale glass, faintly lit (the bead: see takeOut). His body is left lying, for what follows
+    worn.attach(cord); // (it goes when the shard is taken from him: findShard)
     await d.wait(1.6);
     G.boss = chief;
     G.maxAtk = 3; // (no second look at the gate: owner, 2 Dec 2026, once is enough to know where they come from)

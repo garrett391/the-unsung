@@ -15,10 +15,34 @@ const tmpA = new T.Vector3(),
   GORE = new T.Color(0x470a0d);
 // A look that names an authored model wears it once it has loaded (actors/model.js); until then, and otherwise, the figure is built in code.
 const build = (look) => (look.model && MODELS[look.model] ? buildModel(look) : buildHumanoid(look));
-// People who come in later, in view, made ahead of time: a stage calls this with their looks while its screen is black. A face, its
-// painting and all of somebody joined into one shape are 30 to 60 ms of work, four times that on a phone, and are kept once made.
+// Drawn while the screen is black, and gone: a phone stops for whatever is new to its graphics card the first time it is drawn (his
+// shapes, and the shader of anything on him that nobody has worn yet). He stands deep under the ground, all of him showing, for the two
+// frames that a fade up draws before it begins (G.warm). The playtest steps without drawing, and has no need of it.
+export const drawOnce = ({ root, skel }) => {
+  if (G.auto) return void skel?.dispose();
+  const pieces = [];
+  let drawn = 0; // (how many of them have been, twice)
+  root.traverse((o) => {
+    o.visible = true;
+    o.frustumCulled = false;
+    if (!o.isMesh) return;
+    pieces.push(o);
+    let left = 2;
+    o.onAfterRender = () => {
+      o.visible = --left > 0;
+      if (left || ++drawn < pieces.length) return;
+      root.removeFromParent();
+      skel?.dispose(); // (each has a picture of its joints on the graphics card, and there would be more at every retry)
+    };
+  });
+  root.position.y = -60;
+  G.prop(root);
+};
+// People who come in later, in view, made ahead of time: a stage calls this with their looks while its screen is black, before it fades
+// up. A face, its painting and all of somebody joined into one shape are 30 to 60 ms of work, four times that on a phone, and are kept
+// once made.
 export const ready = (...looks) => {
-  for (const l of looks) build(l).skel?.dispose();
+  for (const l of looks) drawOnce(build(l));
 };
 
 // Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and

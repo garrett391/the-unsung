@@ -1,6 +1,11 @@
 // Broken pixels: a number in a picture that is not one (a point with no way it faces, a root of less than nothing). One of them is
 // enough: the glow spreads it into a black block right across the screen. This draws everybody in the game by himself, from all round,
 // in each of the selves a figure has for near and far (actors/join.js), large enough to see every part of it, and reads the pictures back.
+// It also says if anybody is dressed in more colours than a figure can have (rig.js; he is then drawn in the nearest of those he has), and
+// which of the shapes they are made from are inside out: one then sees the far wall of it from within, lit from the wrong side, and on a
+// thing as round as a hilt or a rope it is hard to say what is wrong (`form`, actors/form.js: give it `down: true`, or take that away).
+// And which have nothing left of them in one of the lighter selves they are drawn in from farther off, without being marked as too small
+// to be seen from there (`fine`): a thing that is there in a close look and gone at five metres.
 //   npm run build && node test/broken.mjs          (under a minute; ONLY=elder,raider for some; DIST=<dir> for another build)
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -33,7 +38,7 @@ await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
 await page.goto(`http://localhost:${server.address().port}/?gfx=high`);
 await page.waitForFunction(() => window.G && G.ui && G.LOOKS);
 await page.waitForTimeout(500);
-const { rows, looked } = await page.evaluate((only) => {
+const { rows, looked, most, shapes } = await page.evaluate((only) => {
   G.manual = true;
   G.director.abort();
   G.running = true;
@@ -57,11 +62,15 @@ const { rows, looked } = await page.evaluate((only) => {
   for (const c of seen) c.visible = false; // (nothing in the picture but the one figure)
   cam.aspect = T8.width / T8.height;
   const rows = [];
-  let looked = 0;
+  let looked = 0,
+    most = 0;
   for (const [name, w] of Object.entries(who)) {
     if (only && !only.includes(name)) continue;
     const c = w.kind ? G.spawn(w.kind, 0.5, 122, w.o) : new G.Extra(w.look, 0.5, 122, 0);
     if (c.state === 'spawn') c.set('circle');
+    const [has, over] = c.rig.colours;
+    most = Math.max(most, has);
+    if (over) rows.push(`${name}: ${over} colours more than a figure can have`);
     c.yoff = 0;
     for (let i = 0; i < 3; i++) c.animate(1 / 60, 10);
     const parts = [];
@@ -87,17 +96,45 @@ const { rows, looked } = await page.evaluate((only) => {
         looked++;
         let bad = 0;
         for (const x of px) if ((x & 0x7c00) === 0x7c00) bad++;
-        if (bad) rows.push(`${name}: ${bad} from ${side}, the '${self}' self`);
+        if (bad) rows.push(`${name}: ${bad} broken pixels from ${side}, the '${self}' self`);
       }
     }
     R.setRenderTarget(null);
     c.dispose();
     G.enemies.length = G.extras.length = 0;
   }
-  return { rows, looked };
+  // which way each shape faces: every triangle of it against the way from its middle (a hoop has a little more outside than inside)
+  const HOLLOW = ['form helm hollow', 'form shield back']; // (these are seen from within)
+  let shapes = 0;
+  for (const [name, g] of G.shapes) {
+    const p = g?.attributes?.position?.array,
+      ix = g?.index?.array;
+    if (!p || !ix) continue;
+    shapes++;
+    const mid = [0, 0, 0];
+    p.forEach((x, i) => (mid[i % 3] += (x * 3) / p.length));
+    let out = 0,
+      all = 0;
+    for (let i = 0; i < ix.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => [0, 1, 2].map((n) => p[ix[i + k] * 3 + n] - mid[n])),
+        d =
+          a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+      out += d;
+      all += Math.abs(d);
+    }
+    if (out / all < -0.02 && !HOLLOW.includes(name)) rows.push(`the shape '${name}' is inside out`);
+    for (const self of ['mid', 'far'])
+      if (g.userData[self]?.length === 0 && !g.userData.fine)
+        rows.push(`there is nothing left of the shape '${name}' in its '${self}' self`);
+  }
+  return { rows, looked, most, shapes };
 }, process.env.ONLY?.split(','));
 for (const e of errors) console.log('PAGE ERROR', e.slice(0, 600));
-console.log(rows.length ? 'BROKEN PIXELS\n  ' + rows.join('\n  ') : `no broken pixels, in ${looked} pictures`);
+console.log(
+  rows.length
+    ? 'BROKEN\n  ' + rows.join('\n  ')
+    : `no broken pixels, in ${looked} pictures; ${most} colours at most on one figure; ${shapes} shapes, none inside out and none gone from farther off`,
+);
 await browser.close();
 server.close();
 process.exit(rows.length || errors.length ? 1 : 0);

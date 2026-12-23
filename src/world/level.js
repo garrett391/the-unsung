@@ -2407,7 +2407,8 @@ export function buildLevel() {
     W.ground = site.ground || null;
     setGround(W.ground);
     setSand(name === 'wash' && [0xe6bf86, 0xdcb47c]); // (its red sand came up as white as steam)
-    front.reset();
+    front.reset(name === 'front');
+    tents.asleep(name === 'tents');
     wash.before(name === 'wash' && !!o.before);
     wash.still(false);
     wash.sweep();
@@ -2547,11 +2548,13 @@ export function buildLevel() {
       blending: T.AdditiveBlending,
       depthWrite: false,
       side: T.DoubleSide,
+      forceSinglePass: true, // (its far side and its near one add up the same either way, and are one draw)
       fog: false,
     }),
   );
   mk.visible = false;
   scene.add(mk);
+  W.mark = mk; // (G.warm)
   // `W.way` is where the HUD's pointer leads (hud.js, wayPoint): the marker sets it, and `W.goal(x, z)` sets it without the beam,
   // for places where the beam was taken out on purpose but a player may still need to be told which way. Either cleared by `marker(null)`.
   W.way = null;

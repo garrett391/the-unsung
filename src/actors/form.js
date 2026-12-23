@@ -1,0 +1,272 @@
+import * as T from 'three';
+import { PI, clamp, lerp } from '../core/util.js';
+import { keep, shapeOf } from './head.js';
+import { sm, spline } from './wraps.js';
+
+// What a body is made with (Dec 2026, the graphics audit: the faces had been made again, and under them were the old bodies, balls and
+// tubes). Everything anybody wears is now a sheet laid on the shape of a man, and bends with him: the cloth in cloth.js, the armour in
+// plate.js, the hands and boots in hands.js, and what they carry in gear.js. Here is what those share: the sheet itself, the shape of the
+// trunk under it all, and the joints between the joints.
+export const TURN = PI * 2;
+
+// ==== a sheet
+// The lines of a net one way: `at`, where each lies (0 to 1), and which of them its lighter selves keep (`near`, in play; `far`, from a
+// long way off, and for the shadow): one in so many, or a list of them.
+const every = (n, by) =>
+  Array.isArray(by) ? by : Array.from({ length: Math.ceil(n / by) }, (_, i) => i * by).concat(n);
+const fewer = (near) => (Array.isArray(near) ? near : near * 2);
+export const even = (n, near = 2, far = fewer(near)) => ({
+  at: Array.from({ length: n + 1 }, (_, i) => i / n),
+  near: every(n, near),
+  far: every(n, far),
+});
+// ...at places given by hand
+export const at = (list, near = 2, far = fewer(near)) => ({
+  at: list,
+  near: every(list.length - 1, near),
+  far: every(list.length - 1, far),
+});
+// ...or across a plate `len` metres wide, close together at an edge that is rolled (`from`, `to`: which of the two are), with `n` squares
+// between
+const LIP = [0, 0.0022, 0.005, 0.0082, 0.0125];
+export const edged = (len, n, { from = true, to = true, near = 2, far = n } = {}) => {
+  const a = from ? LIP.map((x) => x / len) : [0],
+    b = to ? LIP.map((x) => 1 - x / len).reverse() : [1],
+    lo = a[a.length - 1],
+    hi = b[0],
+    list = [...a, ...Array.from({ length: n - 1 }, (_, i) => lerp(lo, hi, (i + 1) / n)), ...b],
+    N = list.length - 1,
+    // (a lighter self keeps the edge, the top of its roll and the foot of it)
+    ends = (from ? [0, 2] : [0]).concat(to ? [N - 2, N] : [N]),
+    inner = every(n, near).map((i) => i + a.length - 1),
+    keepers = (l) => [...new Set(l)].sort((x, y) => x - y);
+  return {
+    at: list,
+    near: keepers([...ends, ...inner]),
+    far: keepers([0, N, ...every(n, far).map((i) => i + a.length - 1)]),
+  };
+};
+// `f(u, v, i, j)`: a point of it (shapeOf, head.js): `u` goes round toward his left and `v` up, and then it faces outward (`down`: `v` goes
+// down). Where its two ends meet they are lit as one.
+export const form = (key, U, V, f, { down } = {}) =>
+  keep('form ' + key, () => {
+    const A = U.at.length,
+      B = V.at.length,
+      P = [],
+      net = (I, J) => {
+        const ix = [];
+        for (let i = 1; i < I.length; i++)
+          for (let j = 1; j < J.length; j++) {
+            const a = I[i - 1] * B + J[j - 1],
+              b = I[i] * B + J[j - 1],
+              c = I[i] * B + J[j],
+              d = I[i - 1] * B + J[j];
+            // (cut the shorter way across)
+            const p = (k) => P[k].at,
+              gap = (m, n) => Math.hypot(p(m)[0] - p(n)[0], p(m)[1] - p(n)[1], p(m)[2] - p(n)[2]),
+              ways =
+                gap(a, c) < gap(b, d)
+                  ? [
+                      [a, b, c],
+                      [a, c, d],
+                    ]
+                  : [
+                      [a, b, d],
+                      [b, c, d],
+                    ];
+            for (const [x, y, z] of ways) {
+              if (gap(x, y) < 1e-6 || gap(y, z) < 1e-6 || gap(x, z) < 1e-6) continue; // (drawn together to a point)
+              if (down) ix.push(x, z, y);
+              else ix.push(x, y, z);
+            }
+          }
+        return ix;
+      },
+      whole = (n) => Array.from({ length: n }, (_, i) => i);
+    for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) P.push(f(U.at[i], V.at[j], i, j));
+    const g = shapeOf(P, net(whole(A), whole(B)), { mid: net(U.near, V.near), far: net(U.far, V.far) });
+    return seamless(g, A, B);
+  });
+const seamless = (g, A, B) => {
+  const { position: p, normal: n } = g.attributes,
+    meet = (i, k) => {
+      if (Math.hypot(p.getX(i) - p.getX(k), p.getY(i) - p.getY(k), p.getZ(i) - p.getZ(k)) > 1e-5) return;
+      const x = n.getX(i) + n.getX(k),
+        y = n.getY(i) + n.getY(k),
+        z = n.getZ(i) + n.getZ(k),
+        l = Math.hypot(x, y, z) || 1;
+      for (const m of [i, k]) n.setXYZ(m, x / l, y / l, z / l);
+    };
+  for (let j = 0; j < B; j++) meet(j, (A - 1) * B + j);
+  for (let i = 0; i < A; i++) meet(i * B, i * B + B - 1);
+  return g;
+};
+// Several shapes as one, each with its own lighter selves
+export const several = (key, list) =>
+  keep('forms ' + key, () => {
+    const L = list(),
+      g = new T.BufferGeometry(),
+      n = L.reduce((s, l) => s + l.attributes.position.count, 0),
+      add = (of) => {
+        const out = [];
+        let k = 0;
+        for (const l of L) {
+          for (const i of of(l) || []) out.push(i + k);
+          k += l.attributes.position.count;
+        }
+        return out;
+      };
+    for (const [name, a] of Object.entries(L[0].attributes)) {
+      const to = new a.array.constructor(n * a.itemSize);
+      let k = 0;
+      for (const l of L) {
+        const b = l.attributes[name];
+        if (b) to.set(b.array, k);
+        k += l.attributes.position.count * a.itemSize;
+      }
+      g.setAttribute(name, new T.BufferAttribute(to, a.itemSize, a.normalized));
+    }
+    g.setIndex(add((l) => l.index.array));
+    g.userData.mid = add((l) => l.userData.mid || l.index.array);
+    g.userData.far = add((l) => l.userData.far || l.index.array);
+    g.userData.fine = L.every((l) => l.userData.fine);
+    return g;
+  });
+// A shape that is only there close to: a rivet, a stitch, a buckle's tongue (`mid`: in play too, and not from a long way off)
+export const fine = (g, { mid } = {}) => {
+  if (!mid) g.userData.mid = [];
+  g.userData.far = [];
+  g.userData.fine = true;
+  return g;
+};
+
+// ==== the shape of a man
+// how far out an oval is at angle `a` (0 the front, a quarter turn his left): half its width, how far it comes forward and goes back, and
+// how square it is
+export const oval = (a, w, f, b, n = 2.3) =>
+  1 /
+  Math.pow(
+    Math.pow(Math.abs(Math.sin(a)) / w, n) + Math.pow(Math.abs(Math.cos(a)) / (Math.cos(a) > 0 ? f : b), n),
+    1 / n,
+  );
+// places given as numbers, by the first of them, to a curve for each of the others
+export const curves = (rows) => rows[0].slice(1).map((_, c) => spline(rows.map((r) => [r[0], r[c + 1]])));
+
+// The trunk: metres from the hips' joint. By height: half its width, how far it comes forward, how far back. (The rig's joints are the
+// spine's at 0.07, the chest's at 0.27 and the neck's at 0.67; a shoulder is at 0.562.)
+export const SPINE = 0.07,
+  CHEST = 0.27,
+  NECK = 0.67;
+const MAN = curves([
+    [-0.2, 0.166, 0.1, 0.118],
+    [-0.14, 0.174, 0.108, 0.13],
+    [-0.08, 0.182, 0.117, 0.14],
+    [-0.02, 0.179, 0.12, 0.136],
+    [0.05, 0.167, 0.119, 0.118],
+    [0.12, 0.157, 0.117, 0.105],
+    [0.19, 0.156, 0.119, 0.104],
+    [0.27, 0.164, 0.127, 0.114],
+    [0.34, 0.175, 0.138, 0.127],
+    [0.41, 0.183, 0.146, 0.136],
+    [0.47, 0.186, 0.144, 0.139],
+    [0.52, 0.184, 0.132, 0.137],
+    [0.56, 0.175, 0.115, 0.129],
+    [0.595, 0.155, 0.094, 0.114],
+    [0.625, 0.121, 0.074, 0.097],
+    [0.65, 0.087, 0.061, 0.085],
+    [0.67, 0.067, 0.055, 0.078],
+    [0.7, 0.062, 0.052, 0.076],
+  ]),
+  WOMAN = curves([
+    [-0.2, 0.17, 0.1, 0.122],
+    [-0.14, 0.18, 0.108, 0.135],
+    [-0.08, 0.185, 0.114, 0.144],
+    [-0.02, 0.177, 0.114, 0.137],
+    [0.05, 0.156, 0.11, 0.113],
+    [0.12, 0.139, 0.104, 0.097],
+    [0.19, 0.136, 0.104, 0.095],
+    [0.27, 0.143, 0.113, 0.103],
+    [0.34, 0.151, 0.133, 0.113],
+    [0.41, 0.156, 0.147, 0.12],
+    [0.47, 0.158, 0.138, 0.123],
+    [0.52, 0.157, 0.118, 0.122],
+    [0.56, 0.15, 0.1, 0.115],
+    [0.595, 0.133, 0.084, 0.103],
+    [0.625, 0.105, 0.067, 0.088],
+    [0.65, 0.075, 0.055, 0.077],
+    [0.67, 0.057, 0.048, 0.07],
+    [0.7, 0.052, 0.045, 0.068],
+  ]);
+// how far out he is at angle `a` and height `y`, with `h` of cloth on him
+export const trunkR = (fem, a, y, h = 0) => {
+  const [w, f, b] = fem ? WOMAN : MAN;
+  return oval(a, w(y) + h, f(y) + h, b(y) + h);
+};
+export const onTrunk = (fem, a, y, h = 0) => {
+  const r = trunkR(fem, a, y, h);
+  return [Math.sin(a) * r, y, Math.cos(a) * r];
+};
+// How much of a place on it goes with his hips, his spine and his chest
+export const bendsTrunk = (y) => {
+  const s = sm(-0.02, 0.16, y),
+    c = sm(0.17, 0.37, y);
+  return [1 - s, s * (1 - c), s * c];
+};
+
+// ==== joints between the joints
+// One that goes `k` of the way with another: the cop of an elbow, a knee's, the plate over a shoulder, the cloth round any of them. It
+// follows by itself, whenever the figure's places are worked out.
+class Between extends T.Object3D {
+  constructor(of, k) {
+    super();
+    this.isBetween = true;
+    this.of = of;
+    this.k = k;
+    this.position.copy(of.position);
+    of.parent.add(this);
+  }
+  updateMatrix() {
+    const r = this.of.rotation;
+    this.rotation.set(r.x * this.k, r.y * this.k, r.z * this.k, r.order);
+    super.updateMatrix();
+  }
+}
+export const between = (of, k = 0.5) => new Between(of, k);
+// The loose of a cloth: a joint at `on` that goes `by` metres toward the ground as `on` lies level, and nowhere as it stands: so a skirt lies
+// on his back and hangs from his front as he stoops, and lies flat on him when he is down. `prone`: how far if it lies with its front down.
+// `lap`: he sits on the ground with a knee drawn up, and it has slipped down off that leg into his lap: how far forward it still goes there.
+class Loose extends T.Object3D {
+  constructor(on, by, prone, lap) {
+    super();
+    this.isBetween = true;
+    this.by = by;
+    this.prone = prone;
+    this.lap = lap;
+    on.add(this);
+  }
+  updateMatrix() {
+    const e = this.parent.matrixWorld.elements,
+      k = -1 / (Math.hypot(e[4], e[5], e[6]) || 1),
+      by = lerp(this.by, this.prone, 0.5 + 0.5 * e[9] * k);
+    this.position.x = e[1] * k * by;
+    this.position.z = e[9] * k * by;
+    if (this.lap) {
+      const hips = this.parent.parent,
+        h = hips.matrixWorld.elements,
+        up = h[5] / (Math.hypot(h[4], h[5], h[6]) || 1),
+        a = -this.parent.rotation.x;
+      this.rotation.x = (a - this.lap) * sm(1.3, 1.9, a) * sm(0.5, 0.2, hips.position.y) * sm(0.6, 0.9, up);
+    }
+    super.updateMatrix();
+  }
+}
+export const loose = (on, by, { prone = by, lap = 0 } = {}) => new Loose(on, by, prone, lap);
+
+// ==== small things about a surface
+// a soft pleat, sharp where two meet: 1 on its back, 0 in the crease, one to every unit of x
+export const pleat = (x) => Math.pow(Math.abs(Math.cos(PI * x)), 0.75);
+// the road's dust, in patches: 0 to 1 by place
+export const dust = (x, y, z) =>
+  0.5 + 0.5 * Math.sin(x * 33 + 1.6 * Math.sin(z * 26 + 1)) * Math.sin(y * 29 + z * 11 + 1.8 * Math.sin(x * 21));
+export const bell = (x, w) => Math.exp(-((x / w) ** 2));
+export { PI, clamp, lerp, sm, spline, keep, shapeOf };

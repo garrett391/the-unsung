@@ -893,6 +893,23 @@ export const FACES = [
     },
   },
 ];
+// The caravan's drivers, the night before it is taken: four heads asleep by the fire (world/wash.js), and nobody sees them again.
+export const DRIVERS = [
+  {
+    skin: 0xa87452,
+    hair: 0x1e1814,
+    beard: 1,
+    face: { kind: 'beard', brow: 0.9, nose: 1.05, hump: 0.8, beard: { len: 0.016, thick: 0.0125, point: 0.3 } },
+  },
+  { skin: 0x9a6a48, hair: 0x2a1c14, face: { kind: 'lad', jaw: 0.95, brow: 0.5, full: 0.4, nose: 0.92 } },
+  { skin: 0xb07e58, hair: 0x3a2a1c, tache: 1, face: { kind: 'man', cheek: 0.9, hollow: 0.5, nose: 1.08, hump: 0.6 } },
+  {
+    skin: 0xa06e4e,
+    hair: 0x8a8478,
+    beard: 1,
+    face: { kind: 'old', hollow: 0.8, bag: 0.9, nose: 1.1, beard: { len: 0.02, thick: 0.013, point: 0.35 } },
+  },
+];
 let faceN = 0;
 export const nextFace = () => FACES[faceN++ % FACES.length];
 export const face = (i) => FACES[i % FACES.length];
@@ -1014,7 +1031,7 @@ export const LOOKS = {
     weapon: 'none',
     pads: 0.45,
   }, // a caravan man: head-cloth and cord, beard, indigo sash, satchel
-  // The halls above the vault: one of the realm's knights, in his colours with her face bare; and the Usurper's guard, pale plate with glass grown into it.
+  // The halls above the vault: one of the realm's knights, in his colours; and the Usurper's guard, pale plate with glass grown into it.
   knight: {
     armor: 0xb3242a,
     trim: 0xdcae45,
@@ -1025,6 +1042,7 @@ export const LOOKS = {
     rim: 0x2c3f86,
     legs: 1.1,
     pads: 0.9,
+    fem: 1,
     weapon: 'none',
   }, // helmed, like him (owner: the bare faces are too plain to carry a scene yet)
   line: { armor: 0x8f96a2, trim: 0x4a5a8a, under: 0x2a3050, dark: 0x25262e, steel: 0xdfe3ea, rim: 0x23305a, shield: 2 }, // the realm's line soldiers, in plain steel
@@ -1183,6 +1201,13 @@ export const LOOKS = {
     strap: 1,
   }, // the guard's clerk: a long robe and sleeves, a short shoulder cape, a felt cap, a grey beard, his papers in a satchel
 };
+// The clan of the black tents: its three women, each her own face. (With the elder and the child they are who is asleep in the tents,
+// world/tents.js, and each comes out of the tent they slept in: story/chapters/tents.js.)
+export const CLAN = [
+  LOOKS.clanwoman,
+  { ...LOOKS.clanwoman, skin: 0x6e4630, cloth: 0x2a2320, face: FACE.clanOld },
+  { ...LOOKS.clanwoman, skin: 0xb07a52, sash: 0x3a4a6a, face: FACE.clanYoung },
+];
 
 // Raiders are desert people, not knights: leather over loose cloth, bare forearms, a dark head-wrap
 // with only the eyes showing, and rust-red cloth hanging from the belt. PLATED keeps the wrap and
@@ -1215,7 +1240,7 @@ export const TYPES = {
     speed: 3.6,
     poise: 1,
     scale: 1,
-    look: RAIDER,
+    look: { ...RAIDER, jerkin: 0x54392a },
     moves: [
       { style: 'slash', wind: 0.58, rec: 0.7, dmg: 16, range: 2.35, lunge: 6.5, chain: 0.3, then: 1 },
       { style: 'over', wind: 0.62, rec: 0.9, dmg: 17, range: 2.5, lunge: 6, follow: true },
@@ -1367,6 +1392,7 @@ export const TYPES = {
       under: 0x343a56,
       wrap: 0x161a30,
       skirt: 0x1c2240,
+      tally: 7,
       weapon: 'none',
     },
     moves: [

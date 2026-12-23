@@ -5,6 +5,8 @@ import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
 import { FX } from '../gfx/fx.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bakeGear, bakeSleeper } from '../actors/rig.js';
+import { LOOKS, face } from '../actors/data.js';
 
 // The frontier beyond the last wells (owner, Nov 2026: not another walled box with one way in, but open,
 // varied country). A fifth site, far from the others. Coordinates here are local: x east, z north, from FRONT.
@@ -258,6 +260,7 @@ export function openSheet(g, land, colour, o = {}) {
   ramp.minFilter = ramp.magFilter = T.LinearFilter;
   ramp.needsUpdate = true;
   mat.gradientMap = ramp; // a soft ramp: on broad smooth slopes the four hard toon bands showed as polygons the size of the grid
+  g.userData.sand = mat; // (for what is heaped up of it)
   const m = new T.Mesh(geo, mat);
   m.receiveShadow = true;
   g.add(m);
@@ -436,8 +439,53 @@ export function rockSet(g, hl, q, block) {
     g.add(im);
     return im;
   };
+  // stones somebody has laid (a grave's), all in one mesh: a matrix for each, and `flat` for a slab of it and not a lump
+  rock.laid = (list) => {
+    const m = new T.Mesh(
+      mergeGeometries(
+        list.map(([mat, flat], i) => (flat ? ROCKS[2 + (i % 2)].toNonIndexed() : STONE.clone()).applyMatrix4(mat)),
+      ),
+      mRock,
+    );
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  };
   return rock;
 }
+
+// Who is asleep in a camp at night (actors/bed.js), each laid on the ground where he is, as it goes up and down under him. They are made the
+// first time they are shown, behind that chapter's black screen, and kept. `list`: [x, z, which way he lies, whose look, his bed, and how high
+// a floor he is on if it is not the ground]; `on(x, z)`: the ground. His bed is as big as he is (`size`), and casts no shadow in a
+// place that is dark already (`dim`).
+export const asleep = (to, on, list) => (show) => {
+  to.visible = !!show;
+  if (!show || to.children.length) return;
+  for (const [x, z, f, look, bed, floor] of list) {
+    const b = bakeSleeper(look, bed),
+      size = bed.size || 1,
+      c = Math.cos(f) * size,
+      s = Math.sin(f) * size,
+      h = (lx, lz) => floor ?? on(x + lx * c + lz * s, z - lx * s + lz * c),
+      y0 = h(0, 0),
+      head = h(-0.93, 0) - y0;
+    for (const m of b.children) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count && on; i++) {
+        const lx = p.getX(i),
+          y = p.getY(i),
+          lz = p.getZ(i),
+          k = sm(0.08, 0.2, y) * sm(-0.7, -0.82, lx); // (his head keeps its shape)
+        p.setY(i, y + lerp(h(lx, lz) - y0, head, k) / size);
+      }
+      m.geometry.computeBoundingSphere();
+      m.castShadow = !bed.dim;
+    }
+    b.position.set(x, y0, z);
+    b.rotation.y = f;
+    b.scale.setScalar(size);
+    to.add(b);
+  }
+};
 
 export function buildFront(scene, kit) {
   const g = new T.Group();
@@ -458,7 +506,7 @@ export function buildFront(scene, kit) {
     DAMP = new T.Color(0x9a9c74),
     PALE = new T.Color(0xfff0d2),
     c2 = new T.Color();
-  const hl = openSheet(g, land, (x, z, sl, c) => {
+  const tint = (x, z, sl, c) => {
     const [wd, ws] = nearLine(WADI, x, z),
       e = outside(x, z);
     const bed = sm(2, 13, ws) * (1 - sm(3.6, 6.2, wd)),
@@ -470,7 +518,8 @@ export function buildFront(scene, kit) {
     ); // gravel in the riverbed, and stony patches on the pans
     c.lerp(ROCK, clamp((sl - 0.42) * 2.6, 0, 0.8) * (1 - sm(10, 30, e))); // bared rock where a bank is steep
     c.lerp(DAMP, 0.6 * gauss(x, z, 0, -44, 6.5)); // darker and greener round the well
-  });
+  };
+  const hl = openSheet(g, land, tint);
   const height = (wx, wz) => hl(wx - FRONT.x, wz - FRONT.z);
 
   // ---- rock
@@ -774,7 +823,9 @@ export function buildFront(scene, kit) {
   // story/helpers.js); what belongs only to some chapters is in two groups a stage turns on with `camp({ night, grave })`: the
   // sleepers by the tent doors, and the corporal's grave under the palms (from the morning after he dies).
   const night = new T.Group(),
-    grave = new T.Group();
+    grave = new T.Group(),
+    later = []; // (what is made when he first comes here, and not as the game loads)
+  let nights; // (the sleepers)
   g.add(night, grave);
   const lines = {}; // where the stage's people go: { hearth, wheel, dice, lookout, ... } in local terms
   {
@@ -802,10 +853,8 @@ export function buildFront(scene, kit) {
       mBread = toon(0xb98a4e),
       mMap = toon(0xd8c8a0, { side: T.DoubleSide }),
       mHelm = toon(0x8e949c, { shine: 0.6 }),
-      mNavy = toon(0x2a3560),
       mBarrel = toon(0xffffff, { map: TEX.barrel }),
-      mBone = toon(0xe8e0cc),
-      mEarth = toon(0x8a6a4c);
+      mBone = toon(0xe8e0cc);
     // A frame turned to face `f` at (x, z): w() turns local x, z into the site's; p() a point at a height over y0 (the frame's floor),
     // gp() one on the ground itself; put() and gput() place a piece on the floor or on the ground there.
     const frame = (x, z, f, y0 = on(x, z)) => {
@@ -915,16 +964,24 @@ export function buildFront(scene, kit) {
     const keg = (x, z, h = 0.43) =>
       put(new T.CylinderGeometry(0.21, 0.23, h, 12), mBarrel, x, on(x, z) + h / 2, z, D(0, 3));
     const crate = (x, z, s, ry, up = 0) => put(new T.BoxGeometry(s, s, s), mCrate, x, on(x, z) + up + s / 2, z, ry);
-    const shield = (x, z, f, lean = 0.32) => {
-      const geo = new T.CylinderGeometry(0.4, 0.4, 0.05, 16);
-      put(geo, mNavy, x, on(x, z) + 0.38, z, f, PI / 2 - lean);
-      put(new T.TorusGeometry(0.4, 0.025, 5, 16), mIron, x, on(x, z) + 0.38, z, f, -lean);
-      put(new T.SphereGeometry(0.07, 8, 5), mIron, x + Math.sin(f) * 0.03, on(x, z) + 0.39, z + Math.cos(f) * 0.03);
-    };
-    const helm = (pt, ry = 0, tip = 0) => {
-      put(new T.SphereGeometry(0.16, 12, 7, 0, PI * 2, 0, PI / 2), mHelm, pt.x, pt.y, pt.z, ry, tip);
-      put(new T.CylinderGeometry(0.25, 0.25, 0.015, 16), mHelm, pt.x, pt.y + 0.005, pt.z, ry, tip);
-    };
+    // What a soldier of the line has, laid by (the very helm, shield and sword they wear: rig.js), made when the frontier is first come to
+    const LINE = LOOKS.soldier,
+      had = {},
+      gear = (what, x, y, z, turn, to = g) =>
+        later.push(() => {
+          const o = (had[what] ||= bakeGear(LINE, what)).clone();
+          o.position.set(x, y, z);
+          o.quaternion.copy(turn);
+          to.add(o);
+        }),
+      turned = (y, x = 0, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
+    // (in its joint a shield faces along x, with its top toward z)
+    const STOOD = new T.Quaternion().setFromRotationMatrix(
+      new T.Matrix4().makeBasis(V(0, 0, 1), V(1, 0, 0), V(0, 1, 0)),
+    );
+    const shield = (x, z, f, lean) =>
+      gear('shield', x, on(x, z) + 0.36 * Math.cos(lean), z, turned(f, -lean).multiply(STOOD));
+    const helm = (pt, ry = 0, tip = 0) => gear('hat', pt.x, pt.y - 0.31, pt.z, turned(ry, tip));
 
     // a ridge tent for four: sagging canvas, a closed back, the door's flaps rolled and tied, poles, ropes and pegs, kit inside
     const tent = (x, z, f, mat, o = {}) => {
@@ -970,16 +1027,17 @@ export function buildFront(scene, kit) {
         sack(a, b, 0.9);
       }
       if (o.shield) {
-        const [a, b] = F.w(hw + 0.25, 0.4);
-        shield(a, b, f + PI / 2 + 0.2);
+        const [a, b] = F.w(hw - 0.12, 0.4);
+        shield(a, b, f + PI / 2, 0.62); // (against the canvas, which leans as far)
       }
       if (o.helm) {
         stick(F.gp(0.95, L / 2 + 0.75, -0.05), F.gp(0.95, L / 2 + 0.75, 1.15), 0.03, mWood);
         helm(F.gp(0.95, L / 2 + 0.75, 1.14), D(0, 3), 0.1);
       } // hung up to air on a stake
-      if (o.boots)
-        for (const s of [-1, 1])
-          F.gput(new T.BoxGeometry(0.11, 0.2, 0.26), mLeather, -0.3 + s * 0.08, 0.1, L / 2 + 0.55, 0.15 * s);
+      if (o.boots) {
+        const p = F.gp(-0.3, L / 2 + 0.55, 0);
+        gear('boots', p.x, p.y, p.z, turned(f + 0.2));
+      }
       block(x, z, Math.max(hw, L / 2) + 0.2);
       return F;
     };
@@ -1432,15 +1490,22 @@ export function buildFront(scene, kit) {
       put(new T.BoxGeometry(0.5, 0.16, 0.36), mWoodD, x, y + 0.3, z);
       put(new T.BoxGeometry(0.44, 0.02, 0.3), mWater, x, y + 0.37, z);
       put(new T.CylinderGeometry(0.19, 0.17, 0.43, 10), mWood, x, y + 0.215, z - 0.82); // the stool
+      // swords leaning on the end of its axle, waiting their turn: each from its point on the ground to there, and on past it
       for (let k = 0; k < 3; k++) {
-        const bx2 = x + 0.6 + k * 0.1,
-          bz2 = z + 0.3 - k * 0.06,
-          rz = -0.3 + k * 0.06,
-          ca = Math.cos(rz),
-          sa = Math.sin(rz); // swords leaning on the frame, waiting their turn
-        put(new T.BoxGeometry(0.04, 0.72, 0.006), mHelm, bx2 + sa * -0.1, y + 0.36 * ca + 0.02, bz2, 0.3, 0, rz);
-        put(new T.BoxGeometry(0.16, 0.025, 0.025), mIron, bx2 - sa * 0.74, y + 0.74 * ca, bz2, 0.3, 0, rz);
-        put(new T.CylinderGeometry(0.018, 0.018, 0.16, 5), mLeather, bx2 - sa * 0.84, y + 0.84 * ca, bz2, 0.3, 0, rz);
+        const px = x + 0.72 + k * 0.06,
+          pz = z + 0.34 - k * 0.26,
+          tip = V(px, on(px, pz) - 0.01, pz),
+          down = tip
+            .clone()
+            .sub(V(x + 0.41, y + 0.8, z + 0.03 - k * 0.03))
+            .normalize(),
+          side = V(0, 1, 0)
+            .cross(down)
+            .normalize()
+            .applyAxisAngle(down, 0.5 + k * 0.7),
+          at = tip.clone().addScaledVector(down, -1.05),
+          m = new T.Matrix4().makeBasis(side, down.clone().cross(side), down);
+        gear('sword', at.x, at.y, at.z, new T.Quaternion().setFromRotationMatrix(m));
       }
       block(x, z, 0.55);
     }
@@ -1579,50 +1644,17 @@ export function buildFront(scene, kit) {
       for (const d of [path0, worn, damp, ash, straw, pr]) d.done(g);
     }
 
-    // ---- the night: three of the line asleep by their doors on their bedrolls, on their sides under blankets, only a head of hair
-    // showing at the pillow end (a whole figure in plate lying there read as a heap of armour); boots and a helm set by
-    const mSkin = toon(0xc99872);
-    for (const [x, z, f, hair, bl] of [
-      [11.2, -36.4, 1.75, 0x4a3424, mBlanket],
-      [15.4, -40.3, 0.35, 0x1e1814, mBlanket2],
-      [12.4, -48.4, 2.3, 0x2a1c14, mRug],
-    ]) {
-      const c = Math.cos(f),
-        s2 = Math.sin(f),
-        wl = (lx, lz) => [x + lx * c + lz * s2, z - lx * s2 + lz * c];
-      const add = (geo, mat, lx, up, lz, ry = 0, rx = 0, rz = 0) => {
-        const [a2, b2] = wl(lx, lz),
-          m = new T.Mesh(geo, mat);
-        m.position.set(a2, on(a2, b2) + up, b2);
-        m.rotation.set(rx, f + ry, rz, 'YXZ');
-        m.castShadow = m.receiveShadow = true;
-        night.add(m);
-        return m;
-      };
-      add(new T.BoxGeometry(2.05, 0.04, 0.82), mBlanket2, 0, 0.02, 0);
-      for (const [lx, lz, sx, sy, sz] of [
-        [-0.5, 0, 0.36, 0.3, 0.3],
-        [0.02, 0.02, 0.36, 0.34, 0.31],
-        [0.52, 0.12, 0.42, 0.22, 0.27],
-        [0.86, 0.06, 0.18, 0.2, 0.22],
-      ])
-        add(new T.SphereGeometry(1, 14, 8, 0, PI * 2, 0, PI / 2), bl, lx, 0.03, lz).scale.set(sx, sy, sz);
-      add(new T.CylinderGeometry(0.13, 0.13, 0.62, 9), mLeather, -0.98, 0.13, 0, PI / 2, 0, PI / 2); // a pack for a pillow
-      add(new T.SphereGeometry(0.115, 12, 9), mSkin, -0.9, 0.3, 0.04);
-      add(
-        new T.SphereGeometry(0.125, 12, 9, 0, PI * 2, 0, PI * 0.62),
-        toon(hair),
-        -0.92,
-        0.3,
-        0.03,
-        0,
-        0,
-        PI / 2 + 0.25,
-      ); // the back of his head, toward the tent
-      for (const s3 of [-1, 1])
-        add(new T.BoxGeometry(0.22, 0.16, 0.09), mLeather, 1.22, 0.08, s3 * 0.08 + 0.58, 0.1 * s3);
-      add(new T.SphereGeometry(0.16, 12, 7, 0, PI * 2, 0, PI / 2), mHelm, -0.75, 0.02, 0.62, 0, 0.3);
-    }
+    // ---- the night: three of the line asleep by their doors on their bedrolls, boots and a helm set by. (They are the two at the dice and
+    // the one at the wheel by day: `camp`, story/helpers.js.)
+    nights = asleep(
+      night,
+      on,
+      [
+        [11.2, -36.4, 1.75, 0, { wool: 0x6e5c44, band: 0xb09a70, turn: -1, n: 0 }],
+        [15.4, -40.3, 0.35, 5, { wool: 0x4c5058, band: 0xb8ac88, turn: 1, n: 1 }],
+        [12.4, -48.4, 2.3, 6, { wool: 0x7a3a2c, band: 0xb09a70, turn: -1, n: 2 }],
+      ].map(([x, z, f, who, bed]) => [x, z, f, { ...LINE, ...face(who) }, { mat: 0x4a4438, kit: 1, ...bed }]),
+    );
 
     // ---- the corporal's grave, under the palms: a long mound edged with stones, a cairn at its head, his helm on it, a cup of water
     {
@@ -1632,41 +1664,117 @@ export function buildFront(scene, kit) {
         c = Math.cos(f),
         s = Math.sin(f),
         wl = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c],
-        add = (geo, mat, a, b, up, ry = 0, rx = 0) => {
-          const m = new T.Mesh(geo, mat);
-          m.position.set(a, on(a, b) + up, b);
-          m.rotation.set(rx, ry, 0, 'YXZ');
-          m.castShadow = m.receiveShadow = true;
-          grave.add(m);
-          return m;
+        r = rng(311),
+        E = (a, b) => a + r() * (b - a);
+      // The mound: the ground itself, heaped, with what came up from below on it darker, and running out into the sand round it. (Its top is
+      // level for the length of a sword, which lies there: `graveSword`, story/helpers.js.)
+      const NX = 44,
+        NZ = 26,
+        pos = [],
+        uv = [],
+        col = [],
+        ix = [],
+        k0 = new T.Color(),
+        DUG = new T.Color(0xa8825e),
+        lump = (a, b) =>
+          0.5 +
+          0.5 * Math.sin(a * 9 + 2.1 * Math.sin(b * 7 + 1)) * Math.sin(b * 12 + 1.7 * Math.sin(a * 6)) +
+          0.35 * Math.sin(a * 27 + b * 19) * Math.sin(b * 31 - a * 11);
+      for (let i = 0; i <= NX; i++)
+        for (let j = 0; j <= NZ; j++) {
+          const lx = lerp(-1.5, 1.5, i / NX),
+            lz = lerp(-0.86, 0.86, j / NZ),
+            [a, b] = wl(lx, lz),
+            along = 1 - sm(0.42, 1.24, Math.abs(lx)),
+            up = along * (1 - sm(0.02, 0.7 * lerp(0.6, 1, along), Math.abs(lz))),
+            h = 0.335 * up ** 0.8;
+          pos.push(
+            a,
+            on(a, b) + h - 0.02 * (1 - lump(lx, lz)) * sm(0.02, 0.4, up) * sm(0.0, 0.2, Math.abs(lz)) - 0.006,
+            b,
+          );
+          uv.push(a / 7, b / 7);
+          tint(a, b, 0, k0);
+          k0.lerp(DUG, sm(0.04, 0.5, up) * lerp(0.62, 1, lump(lx, lz)));
+          col.push(k0.r, k0.g, k0.b);
+          if (i < NX && j < NZ) {
+            const n = i * (NZ + 1) + j;
+            ix.push(n, n + 1, n + NZ + 1, n + 1, n + NZ + 2, n + NZ + 1);
+          }
+        }
+      const mg = new T.BufferGeometry();
+      mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      mg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      mg.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+      mg.setIndex(ix);
+      mg.computeVertexNormals();
+      const mound = new T.Mesh(mg, g.userData.sand);
+      mound.castShadow = mound.receiveShadow = true;
+      grave.add(mound);
+      // its stones: along its edge, a few on it, and the cairn, flat ones on one another
+      const laid = [],
+        lay = (lx, lz, up, w, h, flat, tip = 0.14) => {
+          const [a, b] = wl(lx, lz);
+          laid.push([
+            new T.Matrix4().compose(
+              V(a, on(a, b) + up, b),
+              new T.Quaternion().setFromEuler(new T.Euler(E(-tip, tip), E(0, 6.3), E(-tip, tip))),
+              V(w * E(0.85, 1.2), h, w * E(0.85, 1.15)),
+            ),
+            flat,
+          ]);
         };
-      const mound = add(new T.SphereGeometry(1, 16, 8, 0, PI * 2, 0, PI / 2), mEarth, x, z, -0.04, f);
-      mound.scale.set(1.05, 0.38, 0.5);
-      for (let k = 0; k < 6; k++) {
-        const [a2, b2] = wl(D(-0.7, 0.7), D(-0.2, 0.2)),
-          st = new T.SphereGeometry(D(0.07, 0.11), 6, 4);
-        add(st, mStoneD, a2, b2, 0.25, D(0, 3));
-      } // stones laid on it
-      for (let k = 0; k < 14; k++) {
-        const a = (k / 14) * PI * 2,
-          [a2, b2] = wl(Math.cos(a) * 1.15, Math.sin(a) * 0.56),
-          sz = D(0.09, 0.15),
-          st = new T.SphereGeometry(sz, 6, 4);
-        st.scale(1.2, 0.7, 1);
-        add(st, mStoneD, a2, b2, sz * 0.3, D(0, 3));
+      for (let k = 0; k < 17; k++) {
+        const a = ((k + E(-0.25, 0.25)) / 17) * PI * 2,
+          w = E(0.09, 0.16);
+        lay(Math.cos(a) * 1.2, Math.sin(a) * 0.6, -0.02, w, w * E(0.6, 0.85));
       }
+      for (const [lx, lz] of [
+        [0.72, 0.16],
+        [0.62, -0.2],
+        [-0.76, 0.2],
+        [-0.62, -0.24],
+        [0.1, 0.3],
+      ])
+        lay(
+          lx,
+          lz,
+          lerp(0.3, 0.12, Math.abs(lz) / 0.4) * (1 - sm(0.5, 1.3, Math.abs(lx))),
+          E(0.06, 0.09),
+          E(0.06, 0.08),
+        );
+      const CAIRN = [0.25, 0.225, 0.2, 0.185, 0.165, 0.15];
+      let top = -0.03;
+      CAIRN.forEach((w, k) => {
+        const h = w * (k % 2 ? 0.72 : 0.92);
+        lay(-1.42 + E(-0.025, 0.025), E(-0.025, 0.025), top, w * 0.86, h, true, 0.05);
+        top += h * 0.6;
+      });
+      grave.add(rock0.laid(laid));
       const [hx, hz] = wl(-1.42, 0);
-      for (let k = 0; k < 6; k++) {
-        const sz = 0.22 - k * 0.025,
-          st = new T.SphereGeometry(sz, 7, 5);
-        st.scale(1.2, 0.6, 1);
-        add(st, k % 2 ? mStone : mStoneD, hx + D(-0.05, 0.05), hz + D(-0.05, 0.05), 0.08 + k * 0.13, D(0, 3));
-      }
-      const hy = 0.08 + 5 * 0.13 + 0.05;
-      add(new T.SphereGeometry(0.16, 12, 7, 0, PI * 2, 0, PI / 2), mHelm, hx, hz, hy, f, 0.1);
-      add(new T.CylinderGeometry(0.25, 0.25, 0.015, 16), mHelm, hx, hz, hy + 0.005, f, 0.1);
-      const [cx, cz] = wl(-1.1, 0.42);
-      add(new T.CylinderGeometry(0.05, 0.04, 0.09, 8), mClay, cx, cz, 0.045);
+      gear('hat', hx, on(hx, hz) + top - 0.12, hz, turned(PI / 2 + f - 0.2, 0.1, 0.06), grave);
+      const [cx, cz] = wl(-1.02, 0.5),
+        cup = new T.Mesh(
+          new T.LatheGeometry(
+            [
+              [0.0, 0.004],
+              [0.03, 0],
+              [0.036, 0.012],
+              [0.047, 0.05],
+              [0.046, 0.085],
+              [0.05, 0.092],
+              [0.045, 0.094],
+              [0.04, 0.084],
+              [0.041, 0.068],
+              [0.0, 0.066],
+            ].map(([a, b]) => new T.Vector2(a, b)),
+            18,
+          ),
+          mClay,
+        );
+      cup.position.set(cx, on(cx, cz) - 0.004, cz);
+      cup.castShadow = cup.receiveShadow = true;
+      grave.add(cup);
     }
   }
   // the beacon: a round watchtower on the butte, its head broken on one side, an iron basket for the fire, and at the rock's
@@ -1836,12 +1944,14 @@ export function buildFront(scene, kit) {
     if (!on2) bl.intensity = 0;
   };
   const camp = (o) => {
-    if (o.night != null) night.visible = !!o.night;
+    if (o.night != null) nights(o.night);
     if (o.grave != null) grave.visible = !!o.grave;
   }; // what is set is changed; the rest is left
-  const reset = () => {
+  // (`here`: it is this place he comes to, behind a black screen)
+  const reset = (here) => {
     light(false);
     camp({ night: false, grave: false });
+    if (here) for (const f of later.splice(0)) f();
   };
   const tmp = V(0, 0, 0);
   const update = (t, dt) => {

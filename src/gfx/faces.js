@@ -840,18 +840,24 @@ export function paintHair() {
 export function paintSteel() {
   const n = FN,
     g = sheetOf(),
+    m = sheetOf(), // (where paint on it is worn to the bare metal)
     r = rng(31),
     all = (f) => {
       for (const x of [-n, 0, n])
         for (const y of [-n, 0, n]) {
-          g.save();
-          g.translate(x, y);
+          for (const c of [g, m]) {
+            c.save();
+            c.translate(x, y);
+          }
           f();
           g.restore();
+          m.restore();
         }
     };
   g.fillStyle = '#d2d2d4';
   g.fillRect(0, 0, n, n);
+  m.fillStyle = '#000';
+  m.fillRect(0, 0, n, n);
   for (let i = 0; i < 46; i++) {
     // where it has been hammered, and where it is dull
     const x = r() * n,
@@ -908,5 +914,37 @@ export function paintSteel() {
       }
     });
   }
-  return joinedUp(g);
+  m.strokeStyle = m.fillStyle = '#fff';
+  for (let i = 0; i < 40; i++) {
+    // scratches, most of them short
+    const x = r() * n,
+      y = r() * n,
+      a = 0.5 + (r() - 0.5) * 1.6,
+      l = 4 + r() * r() * 34,
+      k = 0.25 + r() * 0.6,
+      w = 0.45 + r() * 0.7;
+    all(() => {
+      m.globalAlpha = k;
+      m.lineWidth = w;
+      m.beginPath();
+      m.moveTo(x, y);
+      m.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      m.stroke();
+    });
+  }
+  for (let i = 0; i < 9; i++) {
+    // chips
+    const x = r() * n,
+      y = r() * n,
+      a = 1 + r() * r() * 4.5,
+      p = Array.from({ length: 7 }, (_, q) => [(q / 7) * PI * 2, a * (0.5 + r() * 0.6)]);
+    all(() => {
+      m.globalAlpha = 0.7;
+      m.beginPath();
+      for (const [t, q] of p) m.lineTo(x + Math.cos(t) * q * 1.5, y + Math.sin(t) * q);
+      m.closePath();
+      m.fill();
+    });
+  }
+  return joinedUp(g, m);
 }

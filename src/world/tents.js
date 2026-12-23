@@ -5,7 +5,8 @@ import { toon } from '../gfx/materials.js';
 import { FX } from '../gfx/fx.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { openArea, openSheet, rockSet } from './front.js';
+import { CLAN, LOOKS } from '../actors/data.js';
+import { asleep, openArea, openSheet, rockSet } from './front.js';
 
 // The black tents (Act I, chapter `tents`, between the lost caravan and the tracks north): an eighth site, at the mouth of the
 // wash, where the clan that took Corin is camped. Coordinates are local: x east, z north, from TENTS. Open country, built as the
@@ -226,6 +227,18 @@ export function buildTents(scene, kit) {
     geo.computeVertexNormals();
     return geo;
   };
+  // Who sleeps where: how far across the tent, turned how much, who, and the bed. They come out of these tents when it is over (the
+  // chapter's `kin`, the child, the elder).
+  const ABED = [
+      [[0.18, 0.12, CLAN[0], { wool: 0x4a2a24, turn: 1, n: 0, size: 0.92 }]],
+      [
+        [-0.22, -0.1, LOOKS.elder, { wool: 0x4a4438, turn: 1, n: 1, size: 0.96 }],
+        [0.17, 0.14, LOOKS.clanchild, { wool: 0x6a3026, turn: -1, n: 2, size: 0.58 }],
+      ],
+      [[0.18, 0.1, CLAN[1], { wool: 0x33343e, turn: -1, n: 2, size: 0.92 }]],
+      [[-0.2, -0.12, CLAN[2], { wool: 0x5a4630, turn: 1, n: 0, size: 0.92 }]],
+    ].map((l) => l.map(([s, a, look, bed]) => [s, a, look, { band: 0x8a7a5c, mat: 0x3a2c22, dim: 1, ...bed }])),
+    beds = [];
   const tent = (x, z, f, w, k) => {
     const D = 3.1,
       YF = 1.5,
@@ -365,22 +378,10 @@ export function buildTents(scene, kit) {
       const st = new T.CylinderGeometry(0.006, 0.006, 0.45, 4);
       at(st, mIron, 0, t.y - 0.25, t.z, 0, 0, 0, base);
     }
-    // someone asleep in there, under a blanket: a long low shape on the rug, a head of dark hair at one end
-    for (const s of k % 2 ? [-0.22, 0.2] : [0.18]) {
-      const b = new T.SphereGeometry(0.3, 10, 7);
-      b.scale(0.85, 0.55, 2.6);
-      at(
-        b,
-        [mRug3, mWool, mRug2][(k + (s > 0 ? 1 : 0)) % 3],
-        s * w,
-        gy(s * w, 0.15) + 0.14,
-        0.15,
-        0,
-        0.12 * s,
-        0,
-        base,
-      );
-      at(new T.SphereGeometry(0.12, 8, 6), mDark, s * w + 0.02, gy(s * w, 0.98) + 0.14, 0.98, 0, 0, 0, base);
+    // who is asleep in there, on the rug, heads to the mouth (the end of the mat a hand's breadth inside the rug's edge)
+    for (const [s, a, look, bed] of ABED[k]) {
+      const p = P3(s * w, 0, 1.2 - 1.17 * bed.size);
+      beds.push([p.x, p.z, f + PI / 2 + a, look, bed, base.elements[13] + gy(0, 0.1) + 0.04]);
     }
     for (const s of [-0.33, 0, 0.33]) {
       const p = P3(s * w, 0, -0.1);
@@ -388,6 +389,8 @@ export function buildTents(scene, kit) {
     }
   };
   TENT.forEach(([x, z, f, w], i) => tent(x, z, f, w, i));
+  const bedG = new T.Group();
+  g.add(bedG);
 
   // ---- the fires: the clan's, a ring of stones with a pot on three stones and a skin bag hung on a tripod beside it; and the
   // guard's, smaller, by the stake
@@ -675,5 +678,5 @@ export function buildTents(scene, kit) {
         { grav: -0.05, vx: -1.6, vz: 0.9, spread: 0.2, flat: 1 },
       );
   };
-  return { group: g, fires, obs, height, update, reset: () => {}, hl };
+  return { group: g, fires, obs, height, update, hl, asleep: asleep(bedG, null, beds) };
 }

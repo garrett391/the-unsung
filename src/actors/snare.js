@@ -3,6 +3,7 @@ import { G } from '../core/game.js';
 import { SFX } from '../core/audio.js';
 import { PI, clamp, lerp, rnd } from '../core/util.js';
 import { toon } from '../gfx/materials.js';
+import { paintingOf } from '../gfx/figure.js';
 import { FX } from '../gfx/fx.js';
 import { CL } from './anim.js';
 import { OBSTACLES } from '../world/level.js';
@@ -34,35 +35,67 @@ const SPEED = 15,
 let gLine = null,
   gLoop = null,
   gKnot = null,
+  gHank = null,
+  gCoil = null,
+  gWound = null,
+  lay = null,
   mCord = null,
-  mKnot = null;
-const mats = () => {
-  if (!mCord) {
-    mCord = toon(0xffffff, { vertexColors: true });
-    mKnot = toon(0xd9cfb4);
-  }
-};
-const band = (g, f) => {
-  const p = g.attributes.position,
-    n = p.count,
-    a = new Float32Array(n * 3),
-    c = new T.Color();
-  for (let i = 0; i < n; i++) {
-    c.set(f(p.getX(i), p.getY(i), p.getZ(i)) ? 0x4a3524 : 0x17130f).toArray(a, i * 3);
-  }
-  g.setAttribute('color', new T.BufferAttribute(a, 3));
-  g.deleteAttribute('uv');
+  mKnot = null,
+  mHemp = null;
+// (round it, and along it)
+const turned = (g, f) => {
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, ...f(uv.getX(i), uv.getY(i)));
   return g;
 };
-// A length of it between two points: one unit long along +y, scaled to the span (its bands stretch with it, as a rope's lay does)
-// with a pale knot at each third.
+// one turn of a rope `r` thick, `R` round, its lay `turns` times along it: where it is, how it is turned, how it is drawn out
+const ring = (R, r, turns, at, n = 20) =>
+  turned(new T.TorusGeometry(1, r / R, 6, n), (u, v) => [u * turns, v]).applyMatrix4(
+    new T.Matrix4().compose(
+      new T.Vector3(...at[0]),
+      new T.Quaternion().setFromEuler(new T.Euler(...at[1])),
+      new T.Vector3(...at[2]).multiplyScalar(R),
+    ),
+  );
+// It is a black goat-hair cord, and its knots are pale: both are the painting of a rope that the figures have (gfx/coats.js), which has the lay
+// of it, one turn to each time it is laid along.
+const mats = () => {
+  if (mCord) return;
+  const n = 256;
+  lay = new T.DataTexture(paintingOf('rope'), n, n);
+  lay.wrapS = lay.wrapT = T.RepeatWrapping;
+  lay.magFilter = T.LinearFilter;
+  lay.minFilter = T.LinearMipmapLinearFilter;
+  lay.generateMipmaps = true;
+  lay.anisotropy = 4;
+  lay.colorSpace = T.SRGBColorSpace;
+  lay.needsUpdate = true;
+  mCord = toon(0x40332a, { map: lay });
+  mKnot = toon(0xe0d6ba, { map: lay });
+  gLine = turned(new T.CylinderGeometry(1, 1, 1, 7, 1, true).translate(0, 0.5, 0), (u, v) => [v * 22, u]);
+  gLoop = turned(new T.TorusGeometry(1, 0.085, 7, 28).rotateX(PI / 2), (u, v) => [u * 14, v]);
+  gKnot = turned(new T.SphereGeometry(1, 12, 8).scale(1, 1.12, 0.94), (u, v) => [u * 3 + v * 2, v * 3]);
+  // a hank of it: four long turns side by side, and the last of it wound round them near the top
+  gHank = mergeGeometries([
+    ...[0, 1, 2, 3].map((i) =>
+      ring(0.15, 0.0125, 11, [
+        [0.006 * Math.sin(i * 2.1), -0.012 * i, 0.017 * i],
+        [0.05 * Math.sin(i * 1.7), 0, 0.09 * Math.sin(i * 2.6 + 1)],
+        [0.66 + 0.05 * Math.sin(i * 1.3), 1.06, 1],
+      ]),
+    ),
+    ...[0, 1, 2].map((i) =>
+      ring(0.034, 0.0125, 3, [
+        [0, 0.112 - 0.024 * i, 0.026],
+        [PI / 2, 0.12, 0],
+        [1.9 - 0.25 * i, 1.15, 1.05],
+      ]),
+    ),
+  ]);
+};
+// A length of it between two points: one unit long along +y, scaled to the span (its turns stretch with it), with a pale knot at each third.
 export function cord(r = 0.026) {
   mats();
-  gLine ||= band(
-    new T.CylinderGeometry(1, 1, 1, 6, 16).translate(0, 0.5, 0),
-    (x, y) => Math.floor(y * 16 + 0.5) % 2 === 0,
-  );
-  gKnot ||= new T.IcosahedronGeometry(1, 0);
   const g = new T.Group(),
     m = new T.Mesh(gLine, mCord);
   m.scale.set(r, 1, r);
@@ -91,18 +124,13 @@ export function cord(r = 0.026) {
 // The loop at its end: a ring of the same cord with the weighted knot on it. Lying flat it is in the xz plane.
 export function loopOf(R = 0.3, r = 0.026) {
   mats();
-  gLoop ||= band(
-    new T.TorusGeometry(1, 0.085, 6, 22).rotateX(PI / 2),
-    (x, y, z) => Math.floor((Math.atan2(z, x) / PI + 1) * 9) % 2 === 0,
-  );
-  gKnot ||= new T.IcosahedronGeometry(1, 0);
   const g = new T.Group(),
     m = new T.Mesh(gLoop, mCord);
   m.scale.setScalar(R);
   m.castShadow = true;
   g.add(m);
   const w = new T.Mesh(gKnot, mKnot);
-  w.scale.setScalar(r * 2.6);
+  w.scale.setScalar(r * 2.1);
   w.position.set(R, 0, 0);
   g.add(w);
   return g;
@@ -158,38 +186,150 @@ export function whirlOf(c, R = 0.52) {
   return w;
 }
 // What marks a tallyman: a hank of the cord at his hip, and across his chest a cord strung with pale knots, one for each person
-// he has taken. Nobody says what it is. (Any figure: an Enemy of the type gets it as he is built, a stage's Extra by hand.)
+// he has taken (that one is part of what he wears: `tally` in his look, straps.js). Nobody says what it is. (Any figure: an Enemy of the
+// type gets the hank as he is built, a stage's Extra by hand.)
 export function tally(c) {
   mats();
-  const J = c.rig.J,
-    hank = new T.Group();
-  for (let i = 0; i < 4; i++) {
-    const l = loopOf(0.15, 0.022);
-    l.children[1].visible = i === 3;
-    l.rotation.set(PI / 2 + rnd(-0.12, 0.12), 0, rnd(-0.1, 0.1));
-    l.position.set(0, -0.02 * i, 0.012 * i);
-    hank.add(l);
-  }
-  hank.position.set(0.21, -0.1, 0.04);
-  hank.rotation.y = PI / 2;
-  J.hips.add(hank);
-  const a = new T.Vector3(0.17, 0.22, 0.13),
-    b = new T.Vector3(-0.16, -0.12, 0.15),
-    s = cord(0.014);
-  s.span(a, b);
-  s.children[1].visible = s.children[2].visible = false;
-  J.chest.add(s);
-  gKnot ||= new T.IcosahedronGeometry(1, 0);
-  for (let i = 0; i < 7; i++) {
-    const k = new T.Mesh(gKnot, mKnot);
-    k.scale.setScalar(0.026);
-    k.position.lerpVectors(a, b, (i + 0.6) / 7.4);
-    k.position.z += 0.012;
-    J.chest.add(k);
-  }
+  const hank = new T.Group(),
+    m = new T.Mesh(gHank, mCord),
+    w = new T.Mesh(gKnot, mKnot);
+  m.castShadow = true;
+  w.scale.setScalar(0.042);
+  w.position.set(0.035, -0.2, 0.03);
+  hank.add(m, w);
+  hank.position.set(0.205, -0.1, 0.035);
+  hank.rotation.set(0, PI / 2, 0);
+  c.rig.J.hips.add(hank);
   c.hank = hank;
   return c;
 }
+// ==== plain rope, of hemp: what raiders tie people with who are no tallymen (the waystation)
+const hemp = () => {
+  if (mHemp) return;
+  mats();
+  mHemp = toon(0xc4a56c, { map: lay });
+  // a coil of it, its top at the origin, hanging: six long turns, together where the hand is and apart below
+  gCoil = mergeGeometries(
+    Array.from({ length: 6 }, (_, i) => {
+      const long = 1.04 + 0.1 * Math.sin(i * 2.3 + 0.6);
+      return ring(
+        0.14,
+        0.0115,
+        11,
+        [
+          [0.005 * Math.sin(i * 2.1), -0.14 * long + 0.004 * Math.sin(i * 1.3), (i - 2.5) * 0.0165],
+          [0.035 * (i - 2.5), 0.07 * Math.sin(i * 1.7), 0.05 * Math.sin(i * 2.6)],
+          [0.66 + 0.07 * Math.sin(i * 1.9 + 1), long, 1],
+        ],
+        26,
+      );
+    }),
+  );
+  // turns of it round two wrists held together, side by side along his arms (z), a knot on top and the two ends of it
+  const r = 0.0098,
+    round = (z, lean) => {
+      const g = new T.TorusGeometry(1, 0.5, 6, 24),
+        p = g.attributes.position,
+        n = g.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        // (where it is round them, and how far it faces out from them and how far along)
+        const t = Math.atan2(p.getY(i), p.getX(i)),
+          out = (Math.hypot(p.getX(i), p.getY(i)) - 1) * 2,
+          along = p.getZ(i) * 2,
+          c = Math.cos(t),
+          s = Math.sin(t),
+          l = Math.hypot(c * WRIST[1], s * WRIST[0]),
+          x = ((c * WRIST[1]) / l) * out,
+          y = ((s * WRIST[0]) / l) * out,
+          sq = (k) => Math.sign(k) * Math.abs(k) ** 0.8;
+        p.setXYZ(i, sq(c) * WRIST[0] + x * r, sq(s) * WRIST[1] + y * r, z + lean * c + along * r);
+        n.setXYZ(i, x, y, along);
+      }
+      return turned(g, (u, v) => [u * 4, v]);
+    },
+    end = (x, z, turn) =>
+      turned(new T.CylinderGeometry(r * 0.9, r * 0.8, 0.07, 6, 1).translate(0, -0.035, 0), (u, v) => [v * 1.2, u])
+        .rotateX(-1.15)
+        .rotateY(turn)
+        .translate(x, WRIST[1] + 0.02, z);
+  gWound = mergeGeometries([
+    round(-0.029, 0.004),
+    round(-0.0095, -0.005),
+    round(0.0095, 0.004),
+    round(0.028, -0.003),
+    gKnot
+      .clone()
+      .scale(0.017, 0.015, 0.019)
+      .translate(0.006, WRIST[1] + 0.014, 0),
+    end(0.012, 0.01, 0.7),
+    end(-0.004, 0.008, -0.6),
+  ]);
+};
+const WRIST = [0.078, 0.044]; // (half as wide, and as high, as the two together)
+// A coil over his left hand: it hangs straight down, whatever the hand does. `put(x, z)`: he has let go of it, and there it lies.
+class Coil extends T.Group {
+  constructor(c) {
+    super();
+    hemp();
+    this.of = c;
+    this.turns = new T.Mesh(gCoil, mHemp);
+    this.turns.castShadow = true;
+    this.add(this.turns);
+    c.rig.J.haL.add(this);
+  }
+  updateMatrixWorld(force) {
+    if (!this.of) return super.updateMatrixWorld(force);
+    const e = this.parent.matrixWorld.elements,
+      f = this.of.face,
+      // (the way his hand points, level: the coil is across that; and a little of the way to his left, for a hand that hangs straight down)
+      x = -e[4] + 0.3 * Math.cos(f),
+      z = -e[6] - 0.3 * Math.sin(f);
+    this.matrixWorld.makeRotationY(Math.atan2(x, z));
+    this.matrixWorld.setPosition(e[12] - 0.05 * e[4], e[13] - 0.05 * e[5] + 0.024, e[14] - 0.05 * e[6]);
+    this.turns.updateMatrixWorld(true);
+  }
+  put(x, z) {
+    this.of = null;
+    this.removeFromParent();
+    this.position.set(x, G.level.height(x, z) + 0.03, z);
+    this.rotation.y = 0.7;
+    this.turns.position.z = -0.14;
+    this.turns.rotation.x = -PI / 2;
+    this.turns.scale.set(1.15, 1, 0.42);
+    return G.prop(this);
+  }
+}
+export const coilOn = (c) => new Coil(c);
+// It wound round both his wrists, wherever he holds them together: it is placed from the two hands, so it hangs on his chest, after his arms.
+class Wound extends T.Group {
+  constructor(c) {
+    super();
+    hemp();
+    this.J = c.rig.J;
+    const m = new T.Mesh(gWound, mHemp);
+    m.castShadow = true;
+    this.add(m);
+    this.J.chest.add(this);
+  }
+  updateMatrixWorld() {
+    const { haL, haR, elL, elR } = this.J;
+    tA.setFromMatrixPosition(haL.matrixWorld);
+    tB.setFromMatrixPosition(haR.matrixWorld);
+    // (along his two arms, and across from one wrist to the other)
+    const a = elL.matrixWorld.elements,
+      b = elR.matrixWorld.elements,
+      along = tC.set(-a[4] - b[4], -a[5] - b[5], -a[6] - b[6]),
+      across = tD.subVectors(tA, tB).normalize();
+    along.addScaledVector(across, -along.dot(across)).normalize();
+    const up = tE.crossVectors(along, across);
+    this.matrixWorld.makeBasis(across, up, along);
+    tA.add(tB).multiplyScalar(0.5).addScaledVector(along, -0.028);
+    this.matrixWorld.setPosition(tA);
+    this.children[0].updateMatrixWorld(true);
+  }
+}
+export const woundOn = (c) => new Wound(c);
+
 // His cord on the sand by him when he is down: a few dark turns of it, lying where it fell (a G.prop: gone at the next reset).
 export function lying(c) {
   const g = G.prop(new T.Group()),
@@ -208,7 +348,9 @@ export function lying(c) {
 }
 const tA = new T.Vector3(),
   tB = new T.Vector3(),
-  tC = new T.Vector3();
+  tC = new T.Vector3(),
+  tD = new T.Vector3(),
+  tE = new T.Vector3();
 const handOf = (c, v) => {
   c.root.updateMatrixWorld(true);
   return c.rig.J.haR.getWorldPosition(v);

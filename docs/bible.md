@@ -136,7 +136,7 @@ Following from these:
 - **Hitstop and shake** in play belong to the blows the player strikes or takes. In cutscenes, slow motion and hitstop may be used where the scene wants them.
 
 **People.**
-- Prefer helms until face art is better, since bare faces are still too plain to carry a scene. The one that can is the first Veiled's, half glass (23 Dec 2026, `src/actors/halfface.js`).
+- Bare faces can carry a scene since the graphics audit (23 Dec 2026; owner: "The faces are looking cool and hyper realistic"). Until then helms were preferred, because faces were too plain for it.
 - Anyone who appears in more than one scene keeps one fixed face.
 - The line and the raiders are mixed in skin tone, and the line has women in it (`FACES`).
 

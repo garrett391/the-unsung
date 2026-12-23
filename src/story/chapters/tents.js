@@ -14,7 +14,7 @@ import { ready } from '../../actors/char.js';
 import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { JI } from '../../actors/rig.js';
-import { FACE, LOOKS, TYPES } from '../../actors/data.js';
+import { CLAN, LOOKS, TYPES } from '../../actors/data.js';
 import {
   stage,
   stroll,
@@ -35,12 +35,6 @@ import {
   makeBead,
 } from '../helpers.js';
 
-// Three women of the clan, each her own face.
-const CLAN = [
-  LOOKS.clanwoman,
-  { ...LOOKS.clanwoman, skin: 0x6e4630, cloth: 0x2a2320, face: FACE.clanOld },
-  { ...LOOKS.clanwoman, skin: 0xb07a52, sash: 0x3a4a6a, face: FACE.clanYoung },
-];
 stage('tents', {
   checkpoint: true,
   cards: true,
@@ -505,7 +499,8 @@ stage('tents', {
     await d.wait(1.25);
     ui.hideDialogue();
     // (behind the cut back: the four at the fire are foes now, where they stand; the boy's guard has him on his feet and on the
-    // rope, and is off with him for the big tent, round the east side of the fire)
+    // rope, and is off with him for the big tent, round the east side of the fire; and nobody is asleep in the tents any more)
+    L.tents.asleep(false);
     for (const e of [...sleepers, sentry]) {
       e.setVisible(false);
       e.to = null;

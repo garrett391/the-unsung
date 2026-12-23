@@ -14,7 +14,7 @@ import { PZ, C, P as pose } from '../../actors/anim.js';
 import { FX, clearBlood, blood, glassPiece, clearGlass, poof } from '../../gfx/fx.js';
 import { opts } from '../../core/input.js';
 import { CL } from '../../actors/anim.js';
-import { ready } from '../../actors/char.js';
+import { drawOnce, ready } from '../../actors/char.js';
 import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { JI, JN, buildHumanoid } from '../../actors/rig.js';
@@ -32,6 +32,7 @@ import {
   glow,
   stroll,
   passes,
+  lieOn,
   turnTo,
   settled,
   panting,
@@ -56,27 +57,13 @@ const cutVeil = (e) => {
   m.scale.setScalar(e.scale);
   return m;
 };
-// The first Veiled, made and drawn once while the screen is black: his shapes take some making, and a phone stops for whatever is new to
-// its graphics card the first time it is drawn. One of him stands a long way off, all of him showing (his veil and what is under it,
-// the veil cut from him, the glass on his hand), for the two frames that a fade up draws before it begins (G.warm), and is gone.
+// The first Veiled, made and drawn once while the screen is black (`drawOnce`): his shapes take some making. All of him: his veil and what
+// is under it, the veil cut from him, the glass on his hand.
 const readyLone = () => {
   readyHalf();
-  const { root, skel } = buildHumanoid({ ...TYPES.lone.look, crust: 1 });
-  root.add(cutVeil(TYPES.lone));
-  let drawn = 0; // (the pieces of him that have been drawn twice)
-  const pieces = [];
-  root.traverse((o) => {
-    o.visible = true;
-    o.frustumCulled = false;
-    if (!o.isMesh) return;
-    pieces.push(o);
-    let left = 2;
-    o.onAfterRender = () => {
-      o.visible = --left > 0;
-      if (!left && ++drawn === pieces.length) skel.dispose(); // (each has a picture of its joints on the graphics card, and there would be more at every retry)
-    };
-  });
-  G.prop(root);
+  const lone = buildHumanoid({ ...TYPES.lone.look, crust: 1 });
+  lone.root.add(cutVeil(TYPES.lone));
+  drawOnce(lone);
 };
 let glintTex = null; // a soft dot of light for a lit blade seen from far off (the caravan's crest: at forty metres the blade itself is a few pixels)
 function bladeGlint(e) {
@@ -738,6 +725,7 @@ stage('caravan', {
       // ---- the old road, the next day, and down into the wash
       G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null });
       readyLone(); // (drawn here, in the black, not when he steps out)
+      ready(LOOKS.drover); // (nor the old man, when the boy finds him under the wagon)
       G.beat = 'road';
       S = squad();
       G.maxAtk = 2; // each already in his place, so they set off as he does instead of running out to it
@@ -1079,6 +1067,7 @@ stage('caravan', {
       drover = new Extra(LOOKS.drover, ...wa(Bx + bx * 0.3, Bz + bz * 0.3), sitF);
       drover.unbound = true;
       drover.play(C(0.1, [0, PZ.crawl]), 0.01);
+      lieOn(drover);
       say([['Corin', "There's someone under that wagon!", 3.0]]);
       ui.objective('Look under the wagon');
       L.marker(...wa(SIT[0] + bx * 0.6, SIT[1] + bz * 0.6));
@@ -1140,6 +1129,7 @@ stage('caravan', {
       tall = innerWidth < innerHeight; // (p: along the wagon's side, toward its front: the side every shot of him is from)
     drover.unbound = true;
     drover.place(...wa(...SIT), sitF);
+    lieOn(drover, 0);
     drover.play(C(0.1, [0, PZ.sitUp]), 0.01);
     drover.voice = 'Drover';
     P.place(...wa(...H), 0);
@@ -1198,11 +1188,15 @@ stage('caravan', {
         drover.root.updateMatrixWorld(true);
         return drover.rig.J.chest.getWorldPosition(new T.Vector3());
       };
+    // where the javelin comes to rest: its head all in him (its tip is 40 cm before its origin)
+    const restOf = (c, from) => {
+      jDir.copy(c).sub(from).setY(0).normalize().setY(-0.14).normalize();
+      return c.clone().addScaledVector(jDir, -0.34);
+    };
     const strike = (j, from) => {
       const c = chest();
-      jDir.copy(c).sub(from).setY(0).normalize().setY(-0.14).normalize();
       j.visible = true;
-      j.position.copy(c).addScaledVector(jDir, -0.5);
+      j.position.copy(restOf(c, from));
       j.lookAt(c.clone().addScaledVector(jDir, 2));
       j.updateMatrixWorld(true);
       drover.rig.J.chest.attach(j); // in him, to stay
@@ -3597,7 +3591,7 @@ stage('caravan', {
       await d.wait(3.0); // (owner, 19 Dec 2026: "He couldn't lift his own cup." cut with the cup; draft)
       {
         const j = G.prop(javelinMesh()),
-          end = chest(),
+          end = restOf(chest(), from),
           pv = new T.Vector3(),
           nx = new T.Vector3(),
           at = (u, v) => v.lerpVectors(from, end, u).setY(lerp(from.y, end.y, u) + Math.sin(PI * u) * 0.4);

@@ -71,8 +71,10 @@ const plain = (g) =>
 function weld(list, skin, raw) {
   let n = 0;
   for (const q of list) {
-    const b = q.geo.userData.rough;
-    n += (plain(q.geo).n + (b ? plain(b).n : 0)) * (q.mat.two ? 2 : 1);
+    const a = plain(q.geo).n,
+      { rough } = q.geo.userData,
+      { two } = q.mat;
+    n += (a + (rough ? plain(rough).n : 0)) * (two && two !== 'in' ? 2 : 1) + (two === 'in' ? a : 0);
   }
   const pos = new Float32Array(n * 3),
     nor = new Int16Array(n * 4),
@@ -88,8 +90,8 @@ function weld(list, skin, raw) {
     far = [],
     cast = [];
   let k = 0;
-  // the points of shape `s`, as part `q` has them; `back`: facing the other way
-  const lay = (s, q, back) => {
+  // the points of shape `s`, as part `q` has them; `back`: facing the other way, and `dim`: so much in shade
+  const lay = (s, q, back, dim = 1) => {
     const e = q.m.elements,
       f = n3.getNormalMatrix(q.m).elements,
       from = k,
@@ -114,19 +116,19 @@ function weld(list, skin, raw) {
       if (raw) {
         if (s.col) for (let j = 0; j < 3; j++) col[k * 4 + j] = Math.min(255, Math.round(s.col[i * 3 + j] * 255));
       } else {
-        if (s.uv) {
-          uv[k * 2] = s.uv[i * 2] * coat.u + coat.du;
-          uv[k * 2 + 1] = s.uv[i * 2 + 1] * coat.v + coat.dv;
+        if (s.uv && coat.layer) {
+          uv[k * 2] = s.uv[i * 2];
+          uv[k * 2 + 1] = s.uv[i * 2 + 1];
         }
         map[k * 4] = coat.layer + (s.sheet ? s.sheet[i] : 0);
         if (s.tint) {
           tint[k * 4] = slots[s.tint[i * 4]];
           tint[k * 4 + 1] = slots[s.tint[i * 4 + 1]];
           tint[k * 4 + 2] = s.tint[i * 4 + 2];
-          tint[k * 4 + 3] = s.tint[i * 4 + 3];
+          tint[k * 4 + 3] = s.tint[i * 4 + 3] * dim;
         } else {
           tint[k * 4] = tint[k * 4 + 1] = slot;
-          tint[k * 4 + 3] = 200;
+          tint[k * 4 + 3] = 200 * dim;
         }
       }
       if (!skin) continue;
@@ -160,13 +162,16 @@ function weld(list, skin, raw) {
       r = a.r * q.m.getMaxScaleOnAxis(),
       turned = q.m.determinant() < 0; // (a piece mirrored is turned inside out: face it outward again)
     for (const back of q.mat.two ? [false, true] : [false]) {
-      // (cloth is seen from both sides: a second one, facing the other way, so that all of him can be drawn one-sided)
-      const from = lay(a, q, back),
-        rough = b ? lay(b, q, back) : from,
+      // (cloth is seen from both sides: a second one, facing the other way, so that all of him can be drawn one-sided; and the inside of a
+      // plate, which stands in shade, from near by only)
+      const inner = back && q.mat.two === 'in',
+        from = lay(a, q, back, inner ? 0.42 : 1),
+        rough = b && !inner ? lay(b, q, back) : from,
         ix = b ? b.ix : f || a.ix,
         turn = back !== turned;
       tris(m ? close : near, a.ix, from, turn);
       if (m) tris(mid, m, from, turn);
+      if (inner) continue;
       if (r > TINY) tris(far, ix, rough, turn);
       if (r > SMALL) tris(cast, ix, rough, turn);
     }
@@ -218,7 +223,7 @@ const mixer = () => {
 // `bones`: what moves; `held`: the joints a sword and a shield hang from, by name (each is a mesh of its own: scripts take them out of
 // his hands and copy them). `parts`: the pieces, in order:
 //   geo, o     the shape, and where it lies on the joint it hangs from: an Object3D, `on` that joint
-//   mat        its colour: { slot, two (both its sides are seen), coat (its painting) }; `slots` for a shape that says which of several
+//   mat        its colour: { slot, two (both its sides are seen; 'in': its inside is, from near by), coat (its painting) }; `slots` for a shape that says which of several
 //              each point is (one shaded point by point, in one colour, needs none), and `bones` for one that bends with several joints
 //   set        (or none) the name of a mesh of its own to be in; `raw` the material of that mesh, if it has one
 // `lit`: for a mesh, by name, the one colour of it that can be lit by itself (figure.js).
@@ -242,7 +247,8 @@ export function joinFigure({ root, bones, held, parts, pal, rim, lit = {} }) {
     p.m = new T.Matrix4().multiplyMatrices(p.on.matrixWorld, p.o.matrix);
     if (!sets.has(name)) sets.set(name, { name, on: hand ? j : null, raw: p.raw, list: [], n: sets.size });
     sets.get(name).list.push(p);
-    for (const x of [p.geo.id, p.bone, sets.get(name).n, slot, two ? 1 : 0, coat ? coat.layer : -1]) mix.in(x);
+    for (const x of [p.geo.id, p.bone, sets.get(name).n, slot, two === 'in' ? 2 : two ? 1 : 0, coat ? coat.layer : -1])
+      mix.in(x);
     for (let i = 0; i < 16; i++) if ((i & 3) !== 3) mix.in(p.m.elements[i]);
     for (const x of slots || []) mix.in(x);
     for (const x of p.bones || []) mix.in(x);

@@ -4,6 +4,7 @@ import { SFX } from '../core/audio.js';
 import { rnd } from '../core/util.js';
 import { toon } from '../gfx/materials.js';
 import { FX } from '../gfx/fx.js';
+import { javelinG, spearheadG } from './gear.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Javelins (owner, Nov 2026: the swarms needed something besides more blades; projectiles were on his list).
@@ -36,37 +37,73 @@ export const JAV = { key: 'jav', dmg: 46, knock: 9, poise: 9, stop: 0.09, heavy:
 let geo = null,
   mat = null,
   held = null;
-const make = () => {
-  if (!geo) {
-    const shaft = new T.CylinderGeometry(0.016, 0.016, 1.6, 6);
-    shaft.rotateX(Math.PI / 2);
-    shaft.translate(0, 0, -0.55);
-    const head = new T.ConeGeometry(0.034, 0.2, 4);
-    head.rotateX(Math.PI / 2);
-    head.translate(0, 0, 0.32);
-    const fl = new T.BoxGeometry(0.006, 0.05, 0.14);
-    fl.translate(0, 0, -1.28);
-    const fl2 = fl.clone();
-    fl2.rotateZ(Math.PI / 2);
-    for (const g of [shaft, head, fl, fl2]) g.deleteAttribute('uv');
-    // vertex colours: wood, iron head, rag fletching
-    const tint = (g, c) => {
-      const n = g.attributes.position.count,
-        a = new Float32Array(n * 3),
-        col = new T.Color(c);
-      for (let i = 0; i < n; i++) col.toArray(a, i * 3);
-      g.setAttribute('color', new T.BufferAttribute(a, 3));
-      return g;
-    };
-    geo = mergeGeometries([tint(shaft, 0x7a5634), tint(head, 0xc9ccd2), tint(fl, 0x8a3226), tint(fl2, 0x8a3226)]);
-    mat = toon(0xffffff, { vertexColors: true });
-  }
-  const m = new T.Mesh(geo, mat);
+// The same javelin a skirmisher has in his hand (gear.js), in one plain mesh: its colours are laid on its points (wood, hide, iron, and
+// the rag at its tail). Its point is +z, its origin 40 cm behind the tip, and it is bound at its middle, where he takes hold of it (Player).
+const COLOURS = { wood: 0x7a5634, hide: 0x3a2c22, iron: 0xc9ccd2, rag: 0x8a3226 };
+const bare = (g, colours) => {
+  const n = g.attributes.position.count,
+    t = g.attributes.aTint,
+    c = new Float32Array(n * 3),
+    col = new T.Color(),
+    b = new T.BufferGeometry();
+  for (let i = 0; i < n; i++)
+    col
+      .set(colours[t ? t.getX(i) : 0])
+      .multiplyScalar(t ? t.getW(i) / 200 : 1)
+      .toArray(c, i * 3);
+  b.setAttribute('position', g.attributes.position.clone());
+  b.setAttribute('normal', g.attributes.normal.clone());
+  b.setAttribute('color', new T.BufferAttribute(c, 3));
+  b.setIndex([...g.index.array]);
+  return b;
+};
+const shaftOf = ({ wood, hide }) => bare(javelinG(-0.88, 0.705), [wood, hide]),
+  headOf = ({ iron }) => bare(spearheadG(0.705), [iron]),
+  ragOf = ({ rag }) => {
+    const g = new T.BoxGeometry(0.006, 0.05, 0.14).translate(0, 0, -0.8);
+    return mergeGeometries([bare(g, [rag]), bare(g.clone().rotateZ(Math.PI / 2), [rag])]);
+  };
+const plain = (g) => {
+  mat ??= toon(0xffffff, { vertexColors: true });
+  const m = new T.Mesh(g, mat);
   m.castShadow = true;
+  return m;
+};
+const make = () => {
+  geo ??= mergeGeometries([shaftOf(COLOURS), headOf(COLOURS), ragOf(COLOURS)]).translate(0, 0, -0.5);
+  const m = plain(geo);
   G.scene.add(m);
   return m;
 };
-export const javelinMesh = () => make(); // (a stage's own: one stuck in a wagon's side; its point is +z)
+export const javelinMesh = () => make(); // (a stage's own: one stuck in a man or in a wagon's side; its point is +z, its tip 40 cm from its origin)
+// One snapped in two behind his hand, its halves lying as they were let fall (`blood`: it has been pulled out of somebody). The front half
+// is at the origin with its point toward +z, and each half ends in a splinter.
+export function brokenJavelin(blood) {
+  const g = new T.Group(),
+    colours = blood ? { ...COLOURS, iron: 0x5a201a } : COLOURS;
+  const half = (side, ...more) => {
+    const s = shaftOf(colours),
+      p = s.attributes.position,
+      at = -0.12,
+      over = (i) => (at - p.getZ(i)) * side, // (how far past the break it is)
+      past = Array.from({ length: p.count }, (_, i) => over(i)),
+      first = Math.min(...past.filter((d) => d > 0)) + 1e-4;
+    // (the first ring past the break is brought back to it, ragged; the rest of it goes to the end of a splinter)
+    past.forEach((d, i) => {
+      if (d <= 0) return;
+      if (d < first) p.setZ(i, at - side * (0.012 + 0.012 * Math.sin(3 * Math.atan2(p.getY(i), p.getX(i)))));
+      else p.setXYZ(i, 0.006 * side, 0.005, at - 0.055 * side);
+    });
+    s.computeVertexNormals();
+    return plain(mergeGeometries([s, ...more]).translate(0, 0, -at));
+  };
+  const front = half(1, headOf(colours)),
+    back = half(-1, ragOf(colours));
+  back.position.set(0.2, 0, -0.12);
+  back.rotation.y = -0.5;
+  g.add(front, back);
+  return g;
+}
 const tmp = new T.Vector3(),
   tmp2 = new T.Vector3(),
   tmp3 = new T.Vector3(),

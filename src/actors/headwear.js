@@ -1,5 +1,5 @@
+import * as T from 'three';
 import { PI, clamp, lerp } from '../core/util.js';
-import { clothTex } from '../gfx/materials.js';
 import { bent, HU, HV, keep, shapeOf } from './head.js';
 import { ring, scalp, scalpOf } from './skull.js';
 import { sm, spline } from './wraps.js';
@@ -92,6 +92,7 @@ const TAIL = [
     [0.2, 0.07, -0.128],
   ],
 ].map((rows) => ({ foot: rows[0][0], at: curves(rows) }));
+// (its joints: the neck, the chest, and the loose of it at each, which lies down on his nape and his back when he is on his face)
 export const wrapTail = (long) =>
   sheet('wrap tail' + !!long, [12, long ? 16 : 12], [4, 4], (u, v) => {
     const {
@@ -104,9 +105,17 @@ export const wrapTail = (long) =>
       deep = lerp(0.011, 0.004, v);
     return {
       at: [k * wide(y) + 0.012 * (1 - v), y + 0.022 * k * sm(0.5, 0, v), back(y) + deep * fold + 0.01 * k * k * v],
-      uv: [k * 0.9, y * 5],
-      c: lerp(1, 0.84, (fold + 1) / 2) * lerp(1, 0.6, sm(0.86, 1, v)),
-      much: rests(y),
+      uv: [k * 1.4, y * 12],
+      c: lerp(1, 0.78, (fold + 1) / 2) * lerp(1, 0.6, sm(0.86, 1, v)),
+      // (`r`: how far it goes with his chest and not his head; `l`, `h`: how much of its loose it has at each. A long one lies on his mantle,
+      // and comes down over the hem of that onto his back)
+      on: ((r, l, h) => [(1 - r) * (1 - h), r * (1 - l), (1 - r) * h, r * l])(
+        rests(y),
+        long
+          ? 0.62 * sm(0.05, -0.06, y) + 0.06 * sm(-0.12, -0.28, y) + 0.32 * sm(-0.31, -0.4, y)
+          : 0.66 * sm(0.05, -0.06, y) + 0.34 * sm(-0.12, -0.4, y),
+        sm(0.17, 0.06, y),
+      ),
     };
   });
 
@@ -256,25 +265,30 @@ const studG = () =>
   });
 // the mail round his neck: over the yoke of the breastplate, and standing up under the jaw
 const MAIL = [
-  [0.21, -0.046],
-  [0.2165, -0.034],
-  [0.195, -0.02],
-  [0.168, -0.0055],
-  [0.133, 0.0205],
-  [0.112, 0.03],
-  [0.088, 0.0355],
-  [0.0715, 0.047],
-  [0.06, 0.047],
+  [0.139, -0.05],
+  [0.1435, -0.041],
+  [0.133, -0.031],
+  [0.119, -0.018],
+  [0.104, -0.001],
+  [0.092, 0.014],
+  [0.081, 0.026],
+  [0.0715, 0.036],
+  [0.06, 0.034],
 ];
 const mailG = () =>
   sheet('standard', [28, 8], [10, 4], (u, v) => {
     const a = (u - 0.5) * TURN,
       [r, y] = MAIL[Math.round(v * 8)],
-      near = sm(0.115, 0.075, r); // (close about the neck, whose middle is a little further back)
+      near = sm(0.112, 0.075, r); // (close about the neck, whose middle is a little further back)
     return {
-      at: round(a, r * lerp(oval(a, 1, 0.86, 0.86, 2), 1, near), y, -0.016 * near),
-      uv: [u * 6, r * 9],
-      c: v === 0 ? 0.6 : v < 0.2 ? 1.12 : lerp(1.02, 0.62, sm(0.13, 0.065, r)),
+      at: round(
+        a,
+        r * lerp(oval(a, 1, 0.87, 0.92, 2), 1, near),
+        y - 0.012 * (1 - near) * Math.sin(a) ** 2,
+        -0.016 * near,
+      ),
+      uv: [u * 10, r * 14],
+      c: v === 0 ? 0.5 : v < 0.2 ? 1.12 : lerp(1.02, 0.6, sm(0.105, 0.062, r)),
       much: rests(y, 0.05, -0.005),
     };
   });
@@ -307,7 +321,7 @@ const fanG = () =>
       c: lerp(0.56, 1.1, sm(-0.06, 1, k)) * (0.84 + 0.26 * rag(u * 1.7)),
     };
   });
-const crestG = () =>
+export const crestG = () =>
   sheet('crest', [34, 6], [12, 2], (u, v) => {
     const [d, k] = BRUSH[Math.round(v * 6)],
       q = Math.min(u * 1.12 + 0.1, 0.93), // (along the bowl from over the brow, and what is past its end hangs)
@@ -399,44 +413,62 @@ const COIF = [
   [0.268, 0, 0.071, 0.079, 0.098],
   [0.301, 0, 0.004, 0.004, 0.004],
 ];
-// `R`: rows as above; `fold(a, y)`: what its folds add; `lie`: how close its edge comes to the skin (m); `H`: whose head it is cut to
-// (or the first one's).
-const hoodG = (key, R, A, far, fold, lie = 0.004, by = 6, H) =>
+// (under a cloth wound round his neck it goes straight in)
+const TUCKED = COIF.map((r) =>
+  r[0] < 0.02 ? [r[0], r[1], ...[0.09, 0.092, 0.104].map((x, i) => Math.min(x, r[i + 2]))] : r,
+);
+// `R`: rows as above, and how much lower the row is before and behind than at his sides, where it lies on his shoulders; `fold(a, y)`: what its
+// folds add; `lie`: how close its edge comes to the skin (m); `H`: whose head it is cut to (or the first one's).
+const hoodG = (key, R, A, far, fold, lie = 0.004, H) =>
   sheet(H ? `${key} ${H.key}` : key, [A, R.length - 1], far, (u, v) => {
     const s = v * (R.length - 1),
       j = Math.min(R.length - 2, s | 0),
-      [y, e, w, f, b] = R[j].map((x, c) => lerp(x, R[j + 1][c], s - j)),
+      [y0, e, w, f, b, before = 0, behind = 0] = R[j].map((x, c) => lerp(x, R[j + 1][c] ?? 0, s - j)),
       // (round from one edge to the other, by way of the back; closer together at the edges)
       q = u * 2 - 1,
       a = PI + Math.sign(q) * Math.pow(Math.abs(q), 0.9) * (PI - e),
       off = Math.min(u, 1 - u) * A, // (how many squares in from its edge)
       open = sm(0, 0.12, e),
       th = a > PI ? a - TURN : a,
+      y = y0 - (Math.cos(a) > 0 ? before : behind) * Math.min(1, 1.7 * Math.cos(a) ** 2),
       at = clamp(y, 0.02, 0.285),
       skin = (H ? scalpOf(H, th, at) : scalp(th, at)) + lie,
       full = oval(a, w, f, b) + fold(a, y),
-      r = lerp(full, Math.min(full, skin), open * clamp(1 - off, 0, 1)),
+      r = lerp(full, Math.min(full, skin), open * clamp(1 - off, 0, 1) * sm(-0.02, 0.03, y)),
       edge = open * clamp(1 - off, 0, 1);
     return {
       at: round(a, r, y - (H ? H.F.long * sm(0.13, 0.03, y) * sm(-0.035, 0.015, y) : 0)), // (closed under a chin so long)
-      uv: [a * 0.1 * by, y * by],
+      uv: [a * 1.6, y * 12.5], // (the weave, a repeat to 8 cm)
       c:
         lerp(lerp(0.9, 1.03, 0.5 + 0.5 * Math.sin(a * 14)), 0.62, edge) *
+        (v === 0 ? 0.6 : 1) *
         (y < 0.02 && Math.cos(a) > 0.3 ? lerp(0.72, 1, sm(0.02, -0.04, y)) : 1),
       much: rests(y),
     };
   });
-const coifG = (H) =>
-  hoodG('coif', COIF, 36, [14, 8], (a, y) => 0.0016 * Math.abs(Math.sin(a * 11)) * sm(0.29, 0.26, y), -0.003, 6, H);
-// a head-cloth: close over the crown, its edge level across the brow, and open below it: hanging from the temples to the shoulders in folds
+const coifG = (H, tucked) =>
+  hoodG(
+    tucked ? 'tucked coif' : 'coif',
+    tucked ? TUCKED : COIF,
+    36,
+    [14, 8],
+    (a, y) => 0.0016 * Math.abs(Math.sin(a * 11)) * sm(0.29, 0.26, y),
+    -0.003,
+    H,
+  );
+// a head-cloth: close over the crown, its edge level across the brow, and open below it: it falls from the temples beside his neck, lies on
+// the slope of his shoulders, and hangs from there before and behind, in folds. `over`: how much wider what he has on his shoulders is.
 const CLOTH = [
-  [-0.12, 0.95, 0.242, 0.176, 0.24],
-  [-0.085, 0.98, 0.225, 0.168, 0.224],
-  [-0.045, 1.02, 0.2, 0.154, 0.202],
-  [0, 1.08, 0.17, 0.138, 0.178],
-  [0.05, 1.12, 0.135, 0.125, 0.159],
-  [0.1, 1.13, 0.114, 0.12, 0.147],
-  [0.15, 1.1, 0.107, 0.119, 0.141],
+  [-0.132, 0.96, 0.244, 0.158, 0.172, 0.105, 0.14],
+  [-0.128, 0.965, 0.243, 0.16, 0.174, 0.09, 0.12],
+  [-0.112, 0.98, 0.232, 0.162, 0.178, 0.055, 0.075],
+  [-0.09, 1.02, 0.205, 0.158, 0.178, 0.022, 0.035],
+  [-0.064, 1.06, 0.171, 0.147, 0.172, 0.005, 0.01],
+  [-0.03, 1.1, 0.141, 0.136, 0.164],
+  [0.01, 1.13, 0.122, 0.128, 0.155],
+  [0.05, 1.14, 0.114, 0.123, 0.149],
+  [0.1, 1.13, 0.109, 0.12, 0.144],
+  [0.15, 1.1, 0.1055, 0.119, 0.1405],
   [0.19, 0.99, 0.102, 0.12, 0.138],
   [0.2125, 0.72, 0.0995, 0.119, 0.137],
   [0.2185, 0.3, 0.0985, 0.1175, 0.1365],
@@ -446,27 +478,33 @@ const CLOTH = [
   [0.293, 0, 0.0475, 0.053, 0.066],
   [0.303, 0, 0.004, 0.004, 0.004],
 ];
-const clothG = () =>
+const wider = (rows, over) =>
+  rows.map(([y, e, w, f, b, ...r]) => {
+    const k = over * sm(0, -0.07, y);
+    return [y + 0.25 * k, e, w + k, f + 0.7 * k, b + 0.7 * k, ...r];
+  });
+const clothG = (over = 0) =>
   hoodG(
-    'headcloth',
-    CLOTH,
+    'headcloth' + over,
+    wider(CLOTH, over),
     44,
     [14, 7],
     (a, y) =>
-      sm(0.19, 0.02, y) * (0.009 * Math.sin(a * 9 + 14 * (0.2 - y)) + 0.005 * Math.sin(a * 17 + 2)) +
+      sm(0.16, -0.02, y) * (0.007 * Math.sin(a * 9 + 1 + 5 * (0.2 - y)) + 0.004 * Math.sin(a * 17 + 2)) +
       0.0014 * Math.sin(a * 6 + y * 130) * sm(0.2, 0.25, y),
     0.012,
-    5,
   );
 // a woman's shawl, laid over her hair and crossed under the chin
 const SHAWL = [
-  [-0.12, 0, 0.235, 0.2, 0.225],
-  [-0.075, 0, 0.21, 0.185, 0.212],
-  [-0.035, 0, 0.168, 0.158, 0.186],
-  [-0.004, 0, 0.13, 0.132, 0.16],
-  [0.012, 0.2, 0.113, 0.121, 0.147],
-  [0.03, 0.62, 0.108, 0.119, 0.141],
-  [0.07, 0.94, 0.107, 0.118, 0.14],
+  [-0.125, 0, 0.226, 0.145, 0.158, 0.06, 0.1],
+  [-0.105, 0, 0.212, 0.146, 0.16, 0.035, 0.06],
+  [-0.08, 0, 0.186, 0.142, 0.159, 0.014, 0.025],
+  [-0.05, 0, 0.154, 0.132, 0.153, 0.004, 0.006],
+  [-0.02, 0, 0.128, 0.121, 0.147],
+  [0.002, 0, 0.115, 0.116, 0.143],
+  [0.014, 0.2, 0.109, 0.117, 0.141],
+  [0.03, 0.62, 0.107, 0.118, 0.14],
+  [0.07, 0.94, 0.106, 0.118, 0.14],
   [0.12, 1.06, 0.106, 0.118, 0.142],
   [0.17, 1.06, 0.105, 0.119, 0.143],
   [0.215, 0.98, 0.1035, 0.119, 0.142],
@@ -477,17 +515,16 @@ const SHAWL = [
   [0.302, 0, 0.0365, 0.041, 0.05],
   [0.308, 0, 0.004, 0.004, 0.004],
 ];
-const shawlG = () =>
+const shawlG = (over = 0) =>
   hoodG(
-    'shawl',
-    SHAWL,
+    'shawl' + over,
+    wider(SHAWL, over),
     40,
     [14, 8],
     (a, y) =>
       0.0035 * Math.sin(a * 7 + 40 * y) * sm(0.28, 0.2, y) +
       sm(0.05, -0.08, y) * 0.007 * Math.sin(a * 5 + y * 60 + 1.4 * Math.sin(a * 2)),
     0.017,
-    5,
   );
 // the cord that holds a head-cloth: two turns of it
 const cordG = (n) =>
@@ -531,7 +568,7 @@ const capG = () =>
         y - k * (0.1 * z + 0.12 * x) * 0.5 - 0.02 * k * sm(0, 0.1, -z) + 0.05 * (z < 0 ? z : 0) * (1 - k),
         z - 0.012 * k,
       ],
-      uv: [u * 4, y * 8],
+      uv: [u * 9, y * 12.5],
       c: v === 0 ? 0.5 : lerp(0.8, 1.06, sm(0.245, 0.28, y)) * (v < 0.36 ? 1.15 : 1),
     };
   });
@@ -547,19 +584,21 @@ const bandageG = () =>
         r + 0.0125 + 0.0022 * Math.abs(Math.sin(v * PI * 3 + a * 0.5)) - (v === 0 || v === 1 ? 0.007 : 0),
         y,
       ),
-      uv: [u * 7, v * 1.2],
+      uv: [u * 8, v * 0.7],
       c: v === 0 || v === 1 ? 0.6 : lerp(0.84, 1.08, Math.abs(Math.sin(v * PI * 3 + a * 0.5))),
     };
   });
 
 // ==== a braid down the back: three strands plaited, from the nape to the shoulder blades, and a tuft under the tie. `n`: which strand.
 const braidG = (from, n) =>
-  sheet(`braid ${from} ${n}`, [n < 3 ? 40 : 6, 4], n < 3 ? [10, 2] : [3, 2], (u, v) => {
+  sheet(`braid ${from} ${n}`, n < 3 ? [40, 4] : [8, 6], n < 3 ? [10, 2] : [3, 3], (u, v) => {
     const end = 0.94,
       t = n < 3 ? u * end : lerp(end - 0.02, 1.1, u),
       at = (q) => bent(BRAID[from], clamp(q, 0, 1)),
       p = at(t),
-      d = at(Math.min(1, t + 0.02)).map((x, i) => x - at(Math.max(0, t - 0.02))[i]),
+      // (which way it goes there; past its end, as at its end)
+      q = Math.min(t, 1),
+      d = at(Math.min(1, q + 0.02)).map((x, i) => x - at(Math.max(0, q - 0.02))[i]),
       l = Math.hypot(...d) || 1,
       // (its own ways: along it, across it, and out from the back)
       T_ = d.map((x) => x / l),
@@ -609,11 +648,15 @@ const tieG = () =>
   });
 
 // ==== all of it on a rig. `R`: what the rig has to build with (rig.js), and its colours; `all`: the head (headOf).
-export function headwear(o, { mk, M, also, neck, chest, mA, mT, mU, mD, mHair, plate, mail }, { all, H }) {
+// (rings of iron, a little of the colour of what is under them)
+export const MAILED = (under) => new T.Color(0x767c86).lerp(new T.Color(under), 0.3);
+// `o.empty`: with nobody in it, so that the inside of it is seen.
+export function headwear(o, { mk, M, also, neck, chest, mA, mT, mD, mHair }, { all, H }) {
   const two = 2, // (T.DoubleSide)
     F = H.F,
     hung = (m) => ({ ...m, bones: [neck, chest] }); // (for what lies on his shoulders: `rests`)
-  if (!o.plain && (o.helm === 'open' || o.helm === 'none')) mk(mailG(), hung(also(mU, { map: mail })), all);
+  if (!o.plain && (o.helm === 'open' || o.helm === 'none'))
+    mk(mailG(), hung(M(MAILED(o.under), { map: 'mail', shine: 0.4 })), all);
   if (o.braid && !o.cloth) {
     const m = typeof o.braid === 'number' && o.braid > 1 ? M(o.braid) : mHair,
       from = o.helm === 'none' ? 'bare' : 'helm';
@@ -623,17 +666,18 @@ export function headwear(o, { mk, M, also, neck, chest, mA, mT, mU, mD, mHair, p
   }
   if (o.helm === 'none') {
     if (o.cloth) {
-      const m = M(o.cloth, { map: clothTex, side: two });
-      mk(o.fem ? shawlG() : clothG(), hung(m), all);
+      const m = M(o.cloth, { map: 'weave', side: two });
+      // (clear of his shoulders: any closer, and his sleeve came out through it as he lifted an arm)
+      mk((o.fem ? shawlG : clothG)(o.mantle ? 0.032 : o.fem ? 0.014 : 0.022), hung(m), all);
       if (!o.fem) for (const n of [0, 1]) mk(cordG(n), mD, all);
-    } else if (o.hat) mk(capG(), M(o.hat, { map: clothTex }), all).scale.set(F.wide, 1, 1);
-    if (o.bandage) mk(bandageG(), M(0xd8d0bc, { map: clothTex }), all).scale.set(F.wide, 1, 1);
+    } else if (o.hat) mk(capG(), M(o.hat, { map: 'weave' }), all).scale.set(F.wide, 1, 1);
+    if (o.bandage) mk(bandageG(), M(0xd8d0bc, { map: 'weave' }), all).scale.set(F.wide, 1, 1);
     return;
   }
   if (o.kettle) {
-    const mI = M(o.kettle, { map: plate, shine: 0.5 }),
-      hat = mk(kettleG(), also(mI, { map: 'steel' }), all);
-    mk(coifG(H), hung(M(o.coif || o.under, { map: clothTex })), all);
+    const mI = M(o.kettle, { map: 'steel', shine: 0.5 }),
+      hat = mk(kettleG(), o.empty ? { ...mI, two: 'in' } : mI, all);
+    mk(coifG(H, !!o.scarf), hung(M(o.coif || o.under, { map: 'weave' })), all);
     hat.rotation.set(-0.09, 0, 0.045); // (worn pushed back a little, and not quite straight)
     hat.position.set(0.009, 0.003, 0.02);
     hat.updateMatrix();
@@ -647,7 +691,7 @@ export function headwear(o, { mk, M, also, neck, chest, mA, mT, mU, mD, mHair, p
     return;
   }
   // (over a woman's hair, or a boy's, it is the same helm)
-  mk(bowlG(), mA, all);
+  mk(bowlG(), o.empty ? { ...mA, two: 'in' } : mA, all);
   mk(brimG(), also(mA, { map: 'steel' }), all);
   mk(bandG(), mT, all);
   if (!o.rank && !o.plume) mk(combG(), mT, all);

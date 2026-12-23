@@ -1059,3 +1059,53 @@ So the faces cost nothing over the saving of the twenty-eighth batch (they took 
 - The glass figure of the sergeant is made under the black now; it stopped the picture for a moment.
 
 **Checked:** format, lint, build; the whole game on a desktop and a phone, no page errors; `broken.mjs` (none in 1,488 pictures); a still of every close shot of a bare face on both screens, and the `shot-reviewer` over four sheets of them ("minor issues, none certain"; the uncertain ones enlarged and settled); the `rules-reviewer` (three things, mended). **Not checked:** no real phone was tried, and nobody has played it by hand. **Left:** a thin white sliver at the outer corner of a woman's shut eye.
+
+
+## 23 Dec 2026 (thirtieth batch): the graphics audit, step 2: bodies to match the faces
+
+**The owner**, shown the new faces: "The faces are looking cool and hyper realistic but their bodies don't match the theme".
+
+**What was wrong.** Under a sculpted face was the old body: capsules for arms and legs, boxes for hands and boots, a tabard and a cape that were flat boards, mail and folds that were only painted on. In a close shot the man ended at his chin.
+
+**What was built.** Everything anybody wears is made again, in code, from one idea: **a sheet laid on the shape of a man** (`src/actors/form.js`), which bends with him as skin does and has its folds, its seams and its own shade in it.
+- **Cloth** (`cloth.js`): tunics open at the throat, sleeves with rolled cuffs, trousers that bag over the boot, robes, sashes, capelets, leather coats, bound shins. What hangs settles on a man who is down, whichever way he lies, and slips off a drawn-up knee into his lap when he sits (`loose`).
+- **Plate** (`plate.js`, `helm.js`): breast and back, hoops at the waist, shoulders in three lames, elbows and knees with a wing, greaves, a gorget, each with a rolled edge and dark where it goes in under the next, the paint worn through on the corners. The closed helm the hero wears is one shape with a keel down the face, a slit, breaths and lames down the nape.
+- **Hands and feet** (`hands.js`, `feet.js`): fingers, bare or in finger plates; shoes, boots and iron shoes.
+- **What they carry** (`gear.js`, `straps.js`): bent shields with boards and straps behind, a sword with a ground edge and a hollow, scabbards that swing, mauls, javelins with bound grips (and the one snapped in two that lies by the wounded man at the beacon and the picket), belts with buckles, pouches, satchels, quivers, the company's tabard, capes that swing on joints of their own, a sergeant's sash, the Tallymen's coil and knots.
+- **A wrapped head** (`wrapped.js`): the raiders' and the Veiled's, wound round, with real eyes between.
+- **Paintings** for all of it (`src/gfx/coats.js`): steel, mail, leather, two weaves, wood.
+- **`dress.js`** says who wears what, from the look he already had: colours, ranks and who is who are as they were. Wren, the officer in the halls (`knight`) and the clan's women are built as women.
+- **How they lie:** the new bodies are slimmer, so the dead floated or sank. The lying poses are solved again (`PZ.prone`, `back`, `prone2`, `side`, `back2`, `crawl`), and on a slope a man lies along it (`lieOn`). `PZ.d2` and `PZ.down`, which the player's clips use, are untouched.
+- **What lies about**: the swords, shields and helms on the floors of the halls and the forecourt are the very ones people wear (`bakeGear`).
+- **People asleep in the camps** (`src/actors/bed.js`, `asleep` in `front.js`): they were a row of half balls with a ball for a head. Now each is a real head under a real blanket, on a mat, with his boots and helm set by: the three at the well picket (they are the dice players and the man at the wheel), the caravan's four drivers (moved onto the flat of the wash: three lay up its bank), and in the black tents the elder, the child and the three women, each in the tent they later come out of; they are gone once the camp is up. The brother's grave at the picket is a real mound with a cairn, his helm and a cup; the shield by the tent, the helm on its stake, the swords at the whetstone and the boots at the door are real too.
+- **The rope at the waystation** is rope: a coil that hangs over the raider's hand and is let fall (`coilOn`), and turns, a knot and two ends round the captives' wrists (`woundOn`, `src/actors/snare.js`). Their wrists were never together (17 to 21 cm apart, with rings hung between them): `BOUND` and `WRISTS` bring them to 8 cm.
+- Not touched: `ATK`, the clips, hitstop, shake, reach. A blade is as long as it was, and a figure as tall.
+
+**What it costs.** Phone size, the whole game, the live build against this one (counts, so exact):
+
+| | usual | one frame in ten is over | worst |
+| --- | --- | --- | --- |
+| things to draw | 1,564 to **187** | 2,482 to **649** | 3,822 to **1,239** |
+| triangles | 733,600 to **404,500** | 994,700 to **528,700** | 1,454,100 to **716,300** |
+
+Lighter than the live build in every chapter, in the usual frame and in the worst. The dearest that are left are places and not people: the yards of the waystation and the muster for things to draw (596 and 634 usual), the frontier's rock and sand for triangles (about 490,000 usual).
+
+A person is about 60,000 triangles in a close shot, 17,000 in play, 4,000 from afar and for his shadow, in two or three draw calls. One asleep is one draw call where there were eleven.
+
+**What loads in view.** A phone stops for whatever is new to its graphics card the first time it is drawn. `ready()` made people ahead of time but did not draw them; now each is drawn once in the dark, deep under the ground, in the frames a fade up draws first (`drawOnce`, `char.js`), and with every new place so is what comes into view later in nearly all of them: a marker's beam, a shard of glass, a javelin (`G.warm`). The drover under the wagon is made before the road and not as the boy finds him, and the cut to the Door at the end of the tracks no longer changes the corporal's clothes.
+
+**Found on the way.**
+- **A shape can be inside out without its being plain what is wrong.** Of a round thing one then sees the far wall from within, lit from the wrong side. Sword grips, guards, pommels, shield rims, buckles, the maul, javelins, a quiver, Wren's rope and the Tallymen's cord had all been made so, and had passed every look at them. `test/broken.mjs` now asks every shape which way it faces (a hoop has a little more outside than inside); the hollow of a helm and the back of a shield are meant to be seen from within.
+- What hangs must go with his legs exactly as what is under it does, or that comes out through it: over a tunic as the tunic, over plate as the hoops and then, lower down, as his thigh (`hangingG`). What is hidden is better drawn in than trusted: the tunic under a leather coat, the mail under a hanging cloth, the top of a thigh plate under the mail. Plates over the thighs (tassets) lay under the mail all along, and showed only as slivers through it: taken out.
+- A cape bends over the whole length of a link, not the middle half of it: bent over less it broke at its last joint like card.
+- The tuft of a plait had no direction past the plait's end, and was a flat stub.
+- A point of a shape goes with joints of the figure's own list and no others: a skirt hung on a joint that was not in it stayed standing in the air (`on` and `bones`).
+- A crisp band of colour needs two rows of points at its edge, or it runs.
+- A shape could be there close to and gone at four metres: the Tallymen's knots gave `even` a list, which only `at` took, and their lighter selves had nothing in them. Both take lists now, and `test/broken.mjs` says which shapes have nothing left of them from farther off (`fine` marks those meant to).
+- An open sheet laid the wrong way round is not there at all, and a round one is seen from within (above). Which way it faces is (the way `u` goes) by (the way `v` goes).
+- A figure has 40 colours. The guard at the waystation wears 31 (`test/broken.mjs` counts them).
+- What lies over a man's shoulders needs 2 cm of room there, or a sleeve comes out through it as he lifts an arm (the drover's head-cloth, under the wagon). Letting it follow the arm was tried and dropped: the back of it sank into him.
+
+**Checked:** the whole game on both screens (every part "no page errors"); `test/broken.mjs` clean; everybody from four sides, standing, on guard, striking, kneeling and running; the weighing above. shot-reviewer, two passes over 46 stills: no body broken, five faults, all mended. rules-reviewer: clean. **Not checked:** a real phone, the sound, the game played by hand.
+
+**Left:** the plain grey steps at the foot of the beacon's rock, in view behind the wounded man (the place, not the people; as they were); a thin white sliver at the outer corner of a woman's shut eye; dust puffs that are hard and bright; the pale, round loose stones on the frontier, and the lookout's piled stones and the sacks there; the draw calls of the waystation's yard and the muster's, which are the place and not the people; the forecourt's triangles.

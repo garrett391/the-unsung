@@ -18,6 +18,7 @@ import { shock } from '../gfx/fx.js';
 import { coarse } from '../core/input.js';
 import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
+import { brokenJavelin } from '../actors/missile.js';
 import { JI } from '../actors/rig.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { LOOKS, TYPES, SQUAD, FACES, FACE } from '../actors/data.js';
@@ -615,6 +616,16 @@ export function march(d, e, x, z, sp = 4.2) {
       throw err;
     });
 }
+// One who lies on open ground laid along the slope of it: `k` from 0 (level, as everybody stands) to 1. Level on a slope he has one side in
+// the sand and the other in the air. (Nothing sets him level again by itself: whoever gets up is set level as he does.)
+export const lieOn = (c, k = 1) => {
+  const s = Math.sin(c.face),
+    q = Math.cos(c.face),
+    h = (left, ahead) => G.level.height(c.pos.x + q * left + s * ahead, c.pos.z - s * left + q * ahead);
+  c.root.rotation.order = 'YXZ';
+  c.root.rotation.x = -k * Math.atan((h(0, 0.9) - h(0, -0.9)) / 1.8);
+  c.root.rotation.z = k * Math.atan((h(0.4, 0) - h(-0.4, 0)) / 0.8);
+};
 // A man lying face down has his sword under him and in the sand: lay a copy of it out flat by his hand (sharing his blade's
 // material, so it lights with it), along whichever way lies clearest of everyone in `who`, and find a low camera side on to
 // it with nobody's boots in the frame. Give it back with `wj.visible = true; sw.removeFromParent()`.
@@ -649,11 +660,17 @@ export const layBlade = (V, who) => {
         dir = c;
       }
     }
-    const up = new T.Vector3(0, 1, 0);
+    const run = 1.4 * k, // (along the slope of the ground from there)
+      rise = L.height(hand.x + dir.x * run, hand.z + dir.z * run) - L.height(hand.x, hand.z),
+      lie = dir
+        .clone()
+        .setY(rise / run)
+        .normalize(),
+      up = new T.Vector3(0, 1, 0).addScaledVector(lie, -lie.y).normalize();
     for (const ch of wj.children) if (ch.isMesh) sw.add(ch.clone());
     wj.visible = false;
     sw.scale.setScalar(k);
-    sw.setRotationFromMatrix(new T.Matrix4().makeBasis(up, new T.Vector3().crossVectors(dir, up), dir));
+    sw.setRotationFromMatrix(new T.Matrix4().makeBasis(up, new T.Vector3().crossVectors(lie, up), lie));
     sw.position.set(hand.x + dir.x * 0.1, L.height(hand.x, hand.z) + 0.03, hand.z + dir.z * 0.1);
     G.prop(sw);
     const tall = innerWidth < innerHeight,
@@ -1355,28 +1372,9 @@ const onJoint = (j, o) => {
 };
 // A javelin snapped in two, lying where it was pulled out of him (the beacon, and by the trough the night he dies).
 export function snapped(x, z, yaw, blood = false) {
-  const g = new T.Group(),
-    wood = km(0x6e4e30),
-    y = G.level.height(x, z) + 0.025;
-  const a = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 0.62, 6), wood);
-  a.rotation.x = PI / 2;
-  a.position.z = 0.31;
-  const head = new T.Mesh(new T.ConeGeometry(0.034, 0.2, 4), km(blood ? 0x4a1a16 : 0x8a8c92));
-  head.rotation.x = PI / 2;
-  head.position.z = 0.72;
-  const b = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 0.9, 6), wood);
-  b.rotation.x = PI / 2;
-  b.position.set(0.16, 0, -0.62);
-  b.rotation.y = 0.5;
-  const fl = new T.Mesh(new T.BoxGeometry(0.006, 0.05, 0.14), km(0x8a3226));
-  fl.position.set(0.39, 0, -0.99);
-  fl.rotation.y = 0.5;
-  g.add(a, head, b, fl);
-  g.position.set(x, y, z);
+  const g = brokenJavelin(blood);
+  g.position.set(x, G.level.height(x, z) + 0.022, z);
   g.rotation.y = yaw;
-  g.traverse((m) => {
-    m.castShadow = true;
-  });
   return G.prop(g);
 }
 

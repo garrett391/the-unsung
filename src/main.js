@@ -20,9 +20,11 @@ import { initRenderer } from './gfx/renderer.js';
 import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
 import { initFx, updateFx, clearBlood, clearBeams, clearGlass, FX } from './gfx/fx.js';
 import { buildLevel, confine } from './world/level.js';
-import { updateMissiles, clearMissiles, throwJavelin } from './actors/missile.js';
+import { updateMissiles, clearMissiles, throwJavelin, javelinMesh } from './actors/missile.js';
 import { updateSnares, clearSnares } from './actors/snare.js';
 import { cam, updateCamera } from './world/camera.js';
+import { drawOnce } from './actors/char.js';
+import { kept } from './actors/head.js';
 import { Player } from './actors/player.js';
 import { Enemy } from './actors/enemy.js';
 import { Ally } from './actors/ally.js';
@@ -34,6 +36,7 @@ import { CL, PZ, C } from './actors/anim.js';
 import { ui } from './ui/hud.js';
 import { Director } from './story/director.js';
 import { STAGES, LATER } from './story/mission.js';
+import { makeBead } from './story/helpers.js';
 
 let last = 0; // the time of the last frame (set again whenever a long pause should not count as one)
 const canvas = $('c');
@@ -397,7 +400,8 @@ function step(rdt, noRender) {
 // drawn (the camera wherever it was before) and then jump (owner, Nov 2026, on the hosted build). After the world has
 // changed (`stale`) everything showing is drawn whether or not it is in view, so turning round later finds it ready; and it is drawn
 // twice, because three.js makes a shadow's shader for the lights of the frame before: made for the last place's, they were all made
-// again on the first frame to be seen.
+// again on the first frame to be seen. With it goes what is not there yet, but comes into view sooner or later in nearly every place: the
+// beam of a marker (in the first of the two frames only: at a cut, the second is seen), a shard of glass, a javelin in the air.
 let stale = true;
 for (const f of ['setSite', 'setAfter', 'setGate']) {
   const fn = level[f];
@@ -409,10 +413,14 @@ for (const f of ['setSite', 'setAfter', 'setGate']) {
 G.warm = () => {
   if (G.auto) return; // the playtest steps without drawing
   const off = [];
-  let times = 1;
+  let times = 1,
+    beam = false;
   if (stale) {
     stale = false;
     times = 2;
+    for (const root of [makeBead(), javelinMesh()]) drawOnce({ root });
+    beam = !level.mark.visible;
+    if (beam) level.mark.visible = true;
     G.scene.traverseVisible((o) => {
       if (o.frustumCulled) {
         o.frustumCulled = false;
@@ -423,7 +431,10 @@ G.warm = () => {
   try {
     updateCamera(0, false);
     level.skyAt(G.camera.position);
-    while (times--) G.composer.render();
+    while (times--) {
+      G.composer.render();
+      if (beam) level.mark.visible = beam = false;
+    }
     const gl = G.renderer.getContext();
     G.renderer.setRenderTarget(null);
     gl.readPixels(
@@ -438,6 +449,7 @@ G.warm = () => {
   } catch (_) {
     /* a lost context: carry on */
   }
+  if (beam) level.mark.visible = false;
   for (const o of off) o.frustumCulled = true;
   last = performance.now();
 };
@@ -875,3 +887,4 @@ window.G = G;
 G.ui = ui;
 G.fx = FX;
 G.sfx = SFX; // (FX and SFX for tests: stills of particles and stains, test/sfx.mjs)
+G.shapes = kept; // (every shape that figures are made from, by name, for test/broken.mjs)

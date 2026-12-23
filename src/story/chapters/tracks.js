@@ -21,6 +21,7 @@ import {
   stroll,
   turnTo,
   layBlade,
+  lieOn,
   settled,
   rallyAll,
   CPL,
@@ -320,6 +321,7 @@ stage('tracks', {
     const V = new Extra(LOOKS.veiled, ...ho(-1.5, -2.2), 0.3, { scale: TYPES.veiled.scale });
     V.dead = true;
     V.play(C(0.1, [0, PZ.prone]), 0.01);
+    lieOn(V);
     // (what he is by the end of it, made now, behind the black: the glass in his wound, and then all of him glass)
     ready({ ...SGT, glass: 1, wound: 1 });
     const st = glassMan({ ...SGT, glass: 1 }, pose({ spine: [0.2], chest: [0.05], neck: [-0.2] }, PZ.kneel), SSC);
@@ -357,6 +359,7 @@ stage('tracks', {
     SFX.tele();
     V.dead = false;
     V.play(C(1.4, [0, PZ.prone], [0.55, PZ.kneel], [1.1, PZ.rise3, 'i'], [1.4, PZ.guard]), 0.2);
+    d.tween(0.5, (u) => lieOn(V, 1 - u)).catch(() => {});
     wj.visible = true;
     sw.removeFromParent(); // (his sword back in his hand)
     {
@@ -431,6 +434,7 @@ stage('tracks', {
       });
     }
     V.lie(C(0.8, [0, PZ.hit], [0.8, PZ.prone, 'i']));
+    d.tween(0.8, (u) => lieOn(V, u * u)).catch(() => {});
     await d.wait(1.1);
     turnTo(d, sg, sg.angleTo(P), 0.6).catch(() => {});
     sg.play(C(1.0, [0.35, PZ.d1], [1.0, pose({ spine: [0.2], chest: [0.05], neck: [0.12] }, PZ.kneel)]), 0.3); // to his knees, but upright: he is still looking at him
@@ -591,8 +595,8 @@ stage('tracks', {
     await d.wait(1.5);
     await d.tween(1.3, (u) => RB.sword(u));
     await d.wait(2.4);
-    // the Door, far away: shut, sealed, and behind its glass, him, looking out
-    G.resetWorld({ player: [0, -17, PI], corin: null, gate: 'door' });
+    // the Door, far away: shut, sealed, and behind its glass, him, looking out (the corporal is not in it, and is not changed for it)
+    G.resetWorld({ player: [0, -17, PI], look: 'corporal', corin: null, gate: 'door' });
     P.setVisible(false);
     P.controlEnabled = false;
     G.cinematic = true;

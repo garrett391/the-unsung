@@ -81,7 +81,7 @@ const facing = (g, ...nets) => {
     }
   for (const [i, s] of sum) n.setXYZ(i, ...s.normalize());
 };
-const kept = new Map();
+export const kept = new Map();
 export const keep = (k, f) => {
   let g = kept.get(k);
   if (!g) kept.set(k, (g = f()));
@@ -89,8 +89,9 @@ export const keep = (k, f) => {
 };
 
 // ==== the skin. Its colours: 0 the skin, 1 his hair, 2 his beard.
-const skinG = (F) =>
-  keep(`skin ${person(F).key}`, () => {
+// `part`: only what shows between the turns of a head-cloth ('eyes'), or that with a dark band painted across it ('painted', the Veiled)
+const skinG = (F, part = '') =>
+  keep(`skin ${person(F).key} ${part}`, () => {
     const G = template(),
       H = person(F),
       { list, q, iS } = G,
@@ -103,23 +104,38 @@ const skinG = (F) =>
       const th = q.th[k],
         v = q.v[k],
         y = H.pos[k * 3 + 1],
-        down = v < 0 ? lerp(1, 0.84, sm(0, -0.75, v)) : 1;
+        down = v < 0 ? lerp(1, 0.84, sm(0, -0.75, v)) : 1,
+        // (paint: from temple to temple, ragged at its edges, and thinner toward them)
+        wing = Math.abs(th),
+        paint =
+          part === 'painted'
+            ? sm(
+                0.0215,
+                0.0165,
+                Math.abs(y - 0.167 - 0.006 * wing + 0.0016 * Math.sin(th * 31)) + 0.006 * sm(0.8, 1.3, wing),
+              )
+            : 0;
       P.push({
         at: [H.pos[k * 3], y, H.pos[k * 3 + 2]],
         n: [H.nor[k * 3], H.nor[k * 3 + 1], H.nor[k * 3 + 2]],
         uv: uvOf(th, v, half),
         sheet: half,
         b: half || Math.abs(th) > 1.55 ? 1 : 2,
-        c: H.shade[k] * down,
+        c: H.shade[k] * down * lerp(1, 0.13, paint),
         much: q.lid[k],
       });
       return i;
+    };
+    const shows = (k) => {
+      const y = H.pos[k * 3 + 1];
+      return y > 0.126 && y < 0.208 && Math.abs(q.th[k]) < 1.32;
     };
     const lay = (ix) => {
         const out = [];
         for (let t = 0; t < ix.length; t += 3) {
           const three = [ix[t], ix[t + 1], ix[t + 2]],
             half = three.every((k) => list[k][0] <= iS) ? 0 : 1;
+          if (part && !three.some(shows)) continue;
           for (const k of three) out.push(point(k, half));
         }
         return out;
@@ -736,7 +752,7 @@ function lively(lids, eyes, shut) {
 
 // ==== all of it on a rig. `R`: what the rig has to build with: `mk` and `M` (rig.js), its `neck`, `joint`; `o` the look.
 // Returns what moves in it, `lids` and `eyes` (his left, his right), and `live`, which moves them.
-export function headOf(o, { mk, M, also, joint, neck, mSkin, mHair, hairOf }) {
+export function headOf(o, { mk, M, also, joint, neck, mSkin, mHair, mEye, hairOf }) {
   const f = o.face || {},
     kind = f.kind || 'man',
     H = person(f),
@@ -749,21 +765,30 @@ export function headOf(o, { mk, M, also, joint, neck, mSkin, mHair, hairOf }) {
   const lids = joint(all, 0, H.eye.y, H.eye.z),
     eyes = [1, -1].map((d) => joint(all, d * H.eye.x, H.eye.y, H.eye.z)),
     slots = [lit.slot, mHair.slot, beard.slot];
-  mk(skinG(f), { ...also(lit, { map: 'face ' + kind }), slots, bones: [neck, lids] }, all);
+  const wrap = o.helm === 'wrap';
+  mk(
+    skinG(f, wrap ? (o.paint ? 'painted' : 'eyes') : ''),
+    { ...also(lit, { map: 'face ' + kind }), slots, bones: [neck, lids] },
+    all,
+  );
   // (`o.eye`: something looks out of him, and his eyes are lit with it, the white less than the iris)
   const lamp = new T.Color(o.eye || 0),
-    lamped = lamp.getHSL({}).l > 0.2,
+    lamped = !wrap && lamp.getHSL({}).l > 0.2,
     white = lamped ? M(col(o.eye, 0.5), { flat: true }) : M(f.white || 0xf2e8dc),
-    iris = lamped ? M(col(o.eye, 2.2), { flat: true }) : M(f.iris || 0x5a3a22),
+    // (a raider's are only bright; they flare as he winds up to strike: `mEye`, which the game lights)
+    iris = lamped ? M(col(o.eye, 2.2), { flat: true }) : wrap ? mEye : M(f.iris || 0x5a3a22),
     ball = { ...also(white, { map: 'eye' }), slots: [white.slot, iris.slot] };
   for (const e of eyes) mk(eyeG(), ball, e);
   // hair
   const hair = also(mHair, { map: 'hair' }),
     chin = { ...also(beard, { map: 'hair' }), slots: [beard.slot, mHair.slot] };
-  if (o.beard) mk(beardG(f, f.beard || {}), chin, all);
-  if (o.beard || o.tache)
+  if (o.beard && !wrap) mk(beardG(f, f.beard || {}), chin, all);
+  if ((o.beard || o.tache) && !wrap)
     mk(tuftG(f, f.tache || (o.beard ? 'short' : 'long'), TACHE[f.tache || (o.beard ? 'short' : 'long')]), chin, all);
-  if (f.brows) mk(tuftG(f, 'brow', BROW), hair, all);
+  if (f.brows || wrap) mk(tuftG(f, 'brow', BROW), hair, all);
+  const shut = 0.73 * H.F.eyes; // (how far the lids turn to close)
+  const whole = () => ({ lids, eyes, all, H, shut, live: lively(lids, eyes, shut) });
+  if (wrap) return whole(); // (the rest of him is under it: wrapped.js)
   if (o.helm === 'none' && !(o.cloth && !o.fem)) mk(hairG(f.hair || 'crop', H), hair, all);
   else if (!o.kettle && !o.cloth) mk(hairG(o.fem ? 'under drawn' : 'under', H), hair, all);
   const covered = o.kettle || (o.cloth && o.helm === 'none') || (o.helm === 'open' && !o.kettle);
@@ -772,6 +797,5 @@ export function headOf(o, { mk, M, also, joint, neck, mSkin, mHair, hairOf }) {
     e.rotation.set(-0.12, d * (PI / 2 - 0.42), 0, 'YXZ');
     e.scale.set(d, 1, 1);
   }
-  const shut = 0.73 * H.F.eyes; // (how far the lids turn to close)
-  return { lids, eyes, all, H, shut, live: lively(lids, eyes, shut) };
+  return whole();
 }
