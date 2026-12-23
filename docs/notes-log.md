@@ -1214,7 +1214,29 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 
 **Left for the owner:** locked on and going sideways, the captain's own hips still turn as the soldiers' did; his low base hides some of it. He can have the same steps (`steps`, and his `layer` looked at with it) if it is asked for.
 
-## 23 Dec 2026 (thirty-fifth batch): the code of the graphics audit, looked over
+## 23 Dec 2026 (thirty-fifth batch): the closed helm from the side
+
+**Asked.** The owner, having played the thirty-fourth batch on `main`: "Looks better! I still think the side head profile looks a little odd. Almost bird like."
+
+**What made a bird of him.** Four things at once: the bar over the nose ended half way down and stood out as a beak; he had no chin (the face sloped into the neck from the slit down); the crest stood out all round like a cockatoo's, and over his brow; and the slit, seen from the side, was a small box at the front of his face, as a bird's eye is.
+
+**What was built** (`helm.js`, `crestG` in `headwear.js`):
+- **A chin and a jaw.** The face comes straight down and ends in an edge that runs from under the ear (`jaw`) to the chin, with a band of the trim along it; what goes round his neck is narrower and inside of it (`inside`). The rows of `ROWS` say which of the two they are (`n`, `f`).
+- **The bar goes down the whole of the face**, flat on it, and meets the band along the jaw. (It could not before: with no chin, its end stood off him like a stick.)
+- **The slit** goes a little farther round and narrows toward the temples.
+- **The crest** begins as a point on the comb above the brow, its hair lies back, and what is past the bowl hangs down behind him (`CREST`). It is as thick as the owner chose (`THICK`), and as tall over the crown.
+- The rim is lined inside: with his head thrown back one looked out through the helm (it was so before too).
+- **Everybody in the closed helm has it**: the knights, the glass soldiers, the clan chief, the Usurper, the hero in the line's steel (the scarf hides his chin); and the lieutenant has the crest.
+
+**Found on the way.** From far off the gold along the jaw ran up over the cheeks, a yellow beak again: the far self needs the row just above a band of another colour (`selves.mjs` showed it).
+
+**Tried and not taken:** a mane down to the shoulders, and a low even brush.
+
+**What it costs.** A helm is 210 triangles more in play and 70 from far off, with its trim: at phone size the usual frame of the forecourt goes from 437,000 to 440,000, and the worst from 524,000 to 527,000 (`test/weigh.mjs`; no draw calls more for it).
+
+**Checked:** the whole game on both screens, ten parts, "no page errors"; `test/broken.mjs` clean; `test/selves.mjs` on eight who wear it; eleven poses close to, and in play from the side beside the build before; the prologue's stills and the later close ones looked at. `rules-reviewer` found a fold in the steel behind the ears (a speckled line, plain on the glass soldiers): gone. **Not checked:** a real phone, the game played by hand.
+
+## 23 Dec 2026 (thirty-sixth batch): the code of the graphics audit, looked over
 
 **Asked.** The owner: "We have done some major thousand + line changes in the last few commits purely in graphics. I want you to do a comprehensive code audit to make sure things are set up well and performance is optimal."
 
@@ -1232,7 +1254,7 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 - **The places he is not in were worked out every frame.** Three.js went through all eight sites to say where each thing of theirs is, every frame, shown or not: 1,700 things of 2,950 at the waystation, about a third of a millisecond of the 0.9 it spent (desktop; four times that on a phone). A place not shown is left out (`PLACES` in `level.js`), worked out once as it is made and again in the first frame it is shown.
 - **Joining somebody took twice as long as it need.** `weld` (`join.js`) made its five lists of triangles as plain lists and then copied them into one: it counts first now and writes each where it goes. About 120 ms of the waystation's first start is about 62 ms. Every joined shape is the same, number for number, as before (a hash of all 65 looks, kinds, things lying about and people baked, before and after).
 
-**What it gives.** Phone size, the whole game (`test/weigh.mjs phone`), the build before against this one, the usual frame (the build before is `7af59fd`; this one has the owner's side steps of the thirty-fourth batch in it as well, which add nothing that can be told):
+**What it gives.** Phone size, the whole game (`test/weigh.mjs phone`), the build before against this one, the usual frame (the build before is `7af59fd`; this one has the owner's side steps of the thirty-fourth batch in it as well, which add nothing that can be told, and not yet the helm of the thirty-fifth):
 
 | chapter | draw calls before | now | triangles before | now |
 |---|---|---|---|---|
@@ -1259,4 +1281,4 @@ Triangles are the same but for what a played game differs by from one run to the
 3. **What is held in memory is mostly places, not people.** All eight sites are made as the page loads: about 81 MB of the 135 MB of numbers held at the title belong to places he is not in. People are about 5 MB there. If a phone ever shuts the page, that is where to look first (a place made when it is first gone to).
 4. Smaller: the fifty dead of the halls and the forecourt are a draw call each into the shadow as well (they could be in the one shape of 2); a sword and a shield are a draw call each beside their man (two more in the shadow), which is what lets them be put down and taken up; how far off the selves change is not a row of `quality.js`, so a weak phone cannot be given nearer ones.
 
-**Checked:** the whole game on a desktop screen (`npm test`) and at phone size (`test/weigh.mjs phone`), "no page errors" in both; `test/broken.mjs` clean ("no broken pixels, in 1488 pictures; 599 shapes, none inside out and none gone from farther off"); `test/memory.mjs`; every joined shape against the build before; the leak counted before and after; that no shader is made when a trail first shows (54 before it and 54 after; 53 and 54 without the spare one); format, lint with no errors, build. `rules-reviewer` read the five files: the trail's shader (put right), nothing else. The first weigh, the desktop game, the memory and the hash were of the fixes alone on `7af59fd`; after the owner's side steps were taken in, the whole game at phone size again (the table above), `test/broken.mjs` and the leak count, on what is committed. **Not checked:** a real phone, the game played by hand. Times are a desktop's with a software graphics card: the counts are exact, the milliseconds only say which of two is more.
+**Checked:** the whole game on a desktop screen (`npm test`) and at phone size (`test/weigh.mjs phone`), "no page errors" in both; `test/broken.mjs` clean ("no broken pixels, in 1488 pictures; 599 shapes, none inside out and none gone from farther off"); `test/memory.mjs`; every joined shape against the build before; the leak counted before and after; that no shader is made when a trail first shows (54 before it and 54 after; 53 and 54 without the spare one); format, lint with no errors, build. `rules-reviewer` read the five files: the trail's shader (put right), nothing else. The first weigh, the desktop game, the memory and the hash were of the fixes alone on `7af59fd`; after the owner's side steps were taken in, the whole game at phone size again (the table above), `test/broken.mjs` and the leak count, on what is committed. And once more with the helm of the thirty-fifth batch merged in: the whole game at phone size ("no page errors"; the forecourt's usual frame 326 draw calls and 440,000 triangles, as that batch says), `test/broken.mjs` and the leak count. **Not checked:** a real phone, the game played by hand. Times are a desktop's with a software graphics card: the counts are exact, the milliseconds only say which of two is more.
