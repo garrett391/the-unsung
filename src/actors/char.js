@@ -12,6 +12,16 @@ let toneN = 0;
 const tmpA = new T.Vector3(),
   tmpB = new T.Vector3(),
   GORE = new T.Color(0x470a0d);
+// The soft dark under everybody's feet: one shape and one material for all of them. (Each had his own, and they were never let go: ten
+// shapes more on the graphics card at every retry of a chapter.)
+let BLOB = null;
+const blob = () =>
+  new T.Mesh(
+    ...(BLOB ||= [
+      new T.PlaneGeometry(1.5, 1.5),
+      new T.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false, opacity: 0.5 }),
+    ]),
+  );
 // Drawn while the screen is black, and gone: a phone stops for whatever is new to its graphics card the first time it is drawn (his
 // shapes, and the shader of anything on him that nobody has worn yet). He stands deep under the ground, all of him showing, for the two
 // frames that a fade up draws before it begins (G.warm). The playtest steps without drawing, and has no need of it.
@@ -119,10 +129,7 @@ export class Char {
     this.dead = false;
     this.open = false;
     this.state = 'loco';
-    this.shadow = new T.Mesh(
-      new T.PlaneGeometry(1.5, 1.5),
-      new T.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false, opacity: 0.5 }),
-    );
+    this.shadow = blob();
     this.shadow.rotation.x = -PI / 2;
     G.scene.add(this.shadow);
     this.lids = 0; // how far something holds his eyes shut (1: asleep, or dead); he blinks by himself
@@ -377,7 +384,7 @@ export class Char {
   dispose() {
     G.scene.remove(this.root);
     G.scene.remove(this.shadow);
-    if (this.trail) G.scene.remove(this.trail.mesh);
+    if (this.trail) this.trail.dispose();
     if (this.rig.skel) this.rig.skel.dispose();
   }
 }

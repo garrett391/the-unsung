@@ -2390,6 +2390,15 @@ export function buildLevel() {
     hollow: hollowG,
     tents: tentsG,
   };
+  // A place he is not in is left out as three.js works out, frame after frame, where everything is: they are more than half of all there
+  // is (1,700 things of 2,950 at the waystation). Each is worked out once here, so that whatever asks where a thing of one is finds it
+  // there; and all of it again in the first frame it is shown.
+  for (const g of Object.values(PLACES)) {
+    g.updateMatrixWorld(true);
+    g.updateMatrixWorld = function (force) {
+      if (this.visible) T.Object3D.prototype.updateMatrixWorld.call(this, force);
+    };
+  }
   W.setSite = (name, o = {}) => {
     // The place he leaves is let go from the graphics chip (its shapes are kept, and are sent there again if he comes back). It used to
     // hold every place he had been in to the end of the game, and the first two are fifty megabytes each.

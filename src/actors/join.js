@@ -70,12 +70,24 @@ const plain = (g) =>
 // Joined, from a list of parts (their `m`: where each lies) into one BufferGeometry. `skin`: it goes with joints; `raw`: it has a
 // material of its own, and only its vertex colours are kept.
 function weld(list, skin, raw) {
+  // (counted first, the points and the corners of each self's triangles, so that every one of them is written straight to its place: put
+  // in lists and joined afterwards, this was a third of the time it takes to make somebody)
   let n = 0;
+  const many = { close: 0, near: 0, mid: 0, far: 0, cast: 0 };
   for (const q of list) {
-    const a = plain(q.geo).n,
-      { rough } = q.geo.userData,
-      { two } = q.mat;
-    n += (a + (rough ? plain(rough).n : 0)) * (two && two !== 'in' ? 2 : 1) + (two === 'in' ? a : 0);
+    const a = plain(q.geo),
+      { mid: m, far: f, rough } = q.geo.userData,
+      b = rough && plain(rough),
+      { two } = q.mat,
+      r = a.r * q.m.getMaxScaleOnAxis(),
+      both = two && two !== 'in' ? 2 : 1, // (the sides of it that are seen from far off too)
+      sides = two ? 2 : 1,
+      rougher = (b ? b.ix : f || a.ix).length;
+    n += (a.n + (b ? b.n : 0)) * both + (two === 'in' ? a.n : 0);
+    many[m ? 'close' : 'near'] += a.ix.length * sides;
+    if (m) many.mid += m.length * sides;
+    if (r > TINY) many.far += rougher * both;
+    if (r > SMALL) many.cast += rougher * both;
   }
   const pos = new Float32Array(n * 3),
     nor = new Int16Array(n * 4),
@@ -85,11 +97,11 @@ function weld(list, skin, raw) {
     col = raw ? new Uint8Array(n * 4).fill(255) : null,
     bone = skin ? new Uint8Array(n * 4) : null,
     much = skin ? new Uint8Array(n * 4) : null,
-    close = [], // (what only the first self has,
-    near = [], // what it and the second share,
-    mid = [], // and what only the second has)
-    far = [],
-    cast = [];
+    // one after another: what only the first self has, what it and the second share, what only the second has, the third, the shadow's
+    c = many.close,
+    e = c + many.near + many.mid,
+    all = new (n > 65535 ? Uint32Array : Uint16Array)(e + many.far + many.cast),
+    next = { close: 0, near: c, mid: c + many.near, far: e, cast: e + many.far }; // (where each goes on from)
   let k = 0;
   // the points of shape `s`, as part `q` has them; `back`: facing the other way, and `dim`: so much in shade
   const lay = (s, q, back, dim = 1) => {
@@ -150,12 +162,14 @@ function weld(list, skin, raw) {
     }
     return from;
   };
-  const tris = (l, ix, from, turn) => {
-    for (let i = 0; i < ix.length; i += 3) {
-      const b = ix[i + 1] + from,
-        c = ix[i + 2] + from;
-      l.push(ix[i] + from, turn ? c : b, turn ? b : c);
+  const tris = (self, ix, from, turn) => {
+    let o = next[self];
+    for (let i = 0; i < ix.length; i += 3, o += 3) {
+      all[o] = ix[i] + from;
+      all[o + 1] = ix[i + (turn ? 2 : 1)] + from;
+      all[o + 2] = ix[i + (turn ? 1 : 2)] + from;
     }
+    next[self] = o;
   };
   for (const q of list) {
     const a = plain(q.geo),
@@ -171,11 +185,11 @@ function weld(list, skin, raw) {
         rough = b && !inner ? lay(b, q, back) : from,
         ix = b ? b.ix : f || a.ix,
         turn = back !== turned;
-      tris(m ? close : near, a.ix, from, turn);
-      if (m) tris(mid, m, from, turn);
+      tris(m ? 'close' : 'near', a.ix, from, turn);
+      if (m) tris('mid', m, from, turn);
       if (inner) continue;
-      if (r > TINY) tris(far, ix, rough, turn);
-      if (r > SMALL) tris(cast, ix, rough, turn);
+      if (r > TINY) tris('far', ix, rough, turn);
+      if (r > SMALL) tris('cast', ix, rough, turn);
     }
   }
   const g = new T.BufferGeometry(),
@@ -188,15 +202,12 @@ function weld(list, skin, raw) {
   set('color', col, 4, true);
   set('skinIndex', bone, 4);
   set('skinWeight', much, 4, true);
-  const all = close.concat(near, mid, far, cast),
-    c = close.length,
-    e = c + near.length + mid.length;
-  g.setIndex(new T.BufferAttribute(n > 65535 ? new Uint32Array(all) : new Uint16Array(all), 1));
+  g.setIndex(new T.BufferAttribute(all, 1));
   g.userData.range = {
-    close: [0, c + near.length],
-    near: [c, near.length + mid.length],
-    far: [e, far.length],
-    cast: [e + far.length, cast.length],
+    close: [0, c + many.near],
+    near: [c, many.near + many.mid],
+    far: [e, many.far],
+    cast: [e + many.far, many.cast],
   };
   g.setDrawRange(...g.userData.range.near);
   if (skin)

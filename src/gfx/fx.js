@@ -184,10 +184,16 @@ export class Trail {
         transparent: true,
         depthWrite: false,
         fog: false,
+        forceSinglePass: true, // (light added to light: back and front in one go is the same picture, in one draw call for two)
       }),
     );
     this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
     G.scene.add(this.mesh);
+  }
+  dispose() {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
   }
   add(a, b) {
     this.pts.unshift({ a: a.clone(), b: b.clone(), age: 0 });
@@ -197,6 +203,10 @@ export class Trail {
     for (const q of this.pts) q.age += dt;
     while (this.pts.length && this.pts[this.pts.length - 1].age > this.life) this.pts.pop();
     const n = this.pts.length;
+    // Nothing of it in the air, nothing to draw: everybody who has a sword has one of these, and with none of its triangles showing each
+    // was still two draw calls a frame (forty of some two hundred, in the caravan's fight).
+    this.mesh.visible = n > 1;
+    if (n < 2) return;
     for (let i = 0; i < n; i++) {
       const q = this.pts[i],
         f = Math.pow(1 - q.age / this.life, 1.4) * 1.6,
@@ -215,11 +225,18 @@ export class Trail {
       this.cl[j + 5] = this.c.b * f;
     }
     const g = this.mesh.geometry;
-    g.setDrawRange(0, Math.max(0, n - 1) * 6);
+    g.setDrawRange(0, (n - 1) * 6);
     g.attributes.position.needsUpdate = true;
     g.attributes.color.needsUpdate = true;
   }
 }
+// One that nobody swings, to be drawn under a black screen (G.warm, main.js): a trail is not drawn until there is something of it in the air,
+// and a phone would stop to make its shader at the first blow of a fight.
+let SPARE = null;
+export const spareTrail = () => {
+  SPARE ||= new Trail(0);
+  return new T.Group().add(SPARE.mesh);
+};
 
 // Painted blood shapes, white on clear so the instance tint colours them. Three splats (a
 // ragged pool with fingers and satellite drops) and one streak (cast-off: a thin tail that

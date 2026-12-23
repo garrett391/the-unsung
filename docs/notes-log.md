@@ -1213,3 +1213,50 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 **Checked:** the whole game on both screens, ten parts, "no page errors"; `test/circle.mjs` on seven kinds; the captain's walk against the build before (20,000 poses, no difference); `test/broken.mjs` clean; `test/selves.mjs` on the captain, a knight, the chief, the Usurper and a glass guard; `test/moves.mjs` in the prologue and the beacon, no more notes than before; `rules-reviewer` (the turn about), `shot-reviewer` on 48 stills (nothing), and a second pass at the code, which found that the low stance was on every walk. Lint with no errors. **Not checked:** a real phone, sound (footsteps come more often as they circle), the game played by hand.
 
 **Left for the owner:** locked on and going sideways, the captain's own hips still turn as the soldiers' did; his low base hides some of it. He can have the same steps (`steps`, and his `layer` looked at with it) if it is asked for.
+
+## 23 Dec 2026 (thirty-fifth batch): the code of the graphics audit, looked over
+
+**Asked.** The owner: "We have done some major thousand + line changes in the last few commits purely in graphics. I want you to do a comprehensive code audit to make sure things are set up well and performance is optimal."
+
+**What was looked at.** Everything the graphics audit made or changed since `a156e0e` (about 16,000 lines: `join.js`, `figure.js`, `rig.js`, `form.js`, `build.js`, `head.js`, `skull.js`, `dress.js`, the shapes, `renderer.js`, `quality.js`), read, and then measured in a headless browser: what a chapter's start costs and where (a CPU profile), what a frame costs in script and in draw calls and who asks for them, what is held in memory and by what, what piles up when a chapter is started again and again, and which self of a figure is drawn in ordinary play on each screen.
+
+**What is well set up (nothing changed).**
+- *Shapes are made once.* Every look built a second time makes no new shape and takes 1 to 3 ms; another skin or face of the same build shares the joined plan. The waystation's first start spends about 370 ms of script on its people (unslowed desktop), its second 25 ms.
+- *Nothing in a frame is dear in script.* The muster's twelve people: 0.56 ms a frame for all of the game's own work, no one function standing out, 14 ms of garbage collection in 600 frames.
+- *One material, one shader, two or three draw calls a person,* as the notes say; `test/broken.mjs` clean; lint with no errors.
+- *The selves are chosen by one number* (distance over the lens) in one place, for the picture and the shadow.
+
+**What was wrong, and is put right** (none of it can be seen).
+- **Ten shapes more on the graphics card at every retry of a chapter** (37 buffers), for good: the soft dark under each figure's feet was a shape and a material of his own, and the trail of his blade a shape of its own, and neither was ever let go. Older than the graphics audit. Now the dark is one shape and one material for everybody (`blob` in `char.js`), and a trail is let go with its figure (`Trail.dispose`). Counted by starting the waystation four times, the halls three and the caravan three: the same numbers each time now.
+- **Forty draw calls of nothing in a fight.** Everybody with a sword has a trail, and with no triangle of it showing it was still drawn, twice (back and front). It is hidden while nothing of it is in the air, and drawn in one go (`forceSinglePass`: light added to light, the same picture). So that its shader is not made at the first blow of a fight, one is drawn under the black screen with the shard, the javelin and the rope (`spareTrail`, in `G.warm`; `rules-reviewer` found that it would have been).
+- **The places he is not in were worked out every frame.** Three.js went through all eight sites to say where each thing of theirs is, every frame, shown or not: 1,700 things of 2,950 at the waystation, about a third of a millisecond of the 0.9 it spent (desktop; four times that on a phone). A place not shown is left out (`PLACES` in `level.js`), worked out once as it is made and again in the first frame it is shown.
+- **Joining somebody took twice as long as it need.** `weld` (`join.js`) made its five lists of triangles as plain lists and then copied them into one: it counts first now and writes each where it goes. About 120 ms of the waystation's first start is about 62 ms. Every joined shape is the same, number for number, as before (a hash of all 65 looks, kinds, things lying about and people baked, before and after).
+
+**What it gives.** Phone size, the whole game (`test/weigh.mjs phone`), the build before against this one, the usual frame (the build before is `7af59fd`; this one has the owner's side steps of the thirty-fourth batch in it as well, which add nothing that can be told):
+
+| chapter | draw calls before | now | triangles before | now |
+|---|---|---|---|---|
+| forecourt | 336 | 327 | 437k | 437k |
+| halls | 381 | 374 | 229k | 224k |
+| door | 370 | 363 | 115k | 112k |
+| ascent | 150 | 147 | 37k | 39k |
+| road | 130 | 126 | 368k | 368k |
+| waystation | 594 | 586 | 141k | 141k |
+| muster | 638 | 622 | 178k | 180k |
+| patrol | 181 | 162 | 506k | 501k |
+| beacon | 128 | 114 | 506k | 504k |
+| picket | 163 | 158 | 516k | 516k |
+| lesson | 176 | 168 | 495k | 495k |
+| caravan | 181 | 155 | 476k | 470k |
+| tents | 172 | 154 | 326k | 326k |
+| tracks | 186 | 177 | 267k | 267k |
+
+Triangles are the same but for what a played game differs by from one run to the next. Memory as each chapter starts (`test/memory.mjs`) is the same to a megabyte.
+
+**Found and left for the owner** (each is his to say; none is built).
+1. **On a phone held upright, everybody is drawn in the roughest self all through play, the hero too.** The play camera stands 5.6 m behind him there (4.6 m on a wide screen), and with the wider lens the rough self begins at about 5.2 m: he is just past it. On a desktop and on a phone held sideways he is in the self made for play (`mid`), as the toolbox says he should be. So what the owner sees on his phone, upright, is 4,200 triangles of the hero where the wide screens get 16,400: the crest from behind is a thin spike, the cape flat, the helm and plates without their edges. What the finer self would cost there was weighed with a build made for it (the whole game at phone size): people's triangles in play go up by 10,000 to 28,000 a frame (the caravan's 95,000 to 109,000, the tents' 69,000 to 97,000), and all of a frame in play by 2 to 14 per cent (the caravan 447,000 to 463,000, the muster 172,000 to 192,000, the tents 250,000 to 285,000); draw calls the same. A sheet to look at was made for him (the hero from behind, the side and the front, both selves, at the distance of play on an upright phone). It is one number to change (`FAR` in `figure.js`, or the lens left out of it when the screen is upright).
+2. **The shadow of a place is most of what a frame asks for.** In the yard 448 of 551 draw calls are still things of the place drawn one by one into the shadow, and about half of the script time of drawing a frame goes on them. A trial, in the page only: everything of a place that stands still made into one shape that only the shadow draws. The yard at the muster went from 545 draw calls to 119, the start of the patrol from 609 to 136, the halls from 411 to 319, the forecourt from 294 to 235; the picture was the same to the pixel in the yard and the halls, and within two shades of a colour in a few hundred pixels in the other two. It costs about 20,000 triangles more in the shadow (nothing of it is left out for being off the screen) and a megabyte or two a place. It needs care a place at a time (what a chapter moves, hides or opens must stay out of it), which is why it is not built without being asked for.
+3. **What is held in memory is mostly places, not people.** All eight sites are made as the page loads: about 81 MB of the 135 MB of numbers held at the title belong to places he is not in. People are about 5 MB there. If a phone ever shuts the page, that is where to look first (a place made when it is first gone to).
+4. Smaller: the fifty dead of the halls and the forecourt are a draw call each into the shadow as well (they could be in the one shape of 2); a sword and a shield are a draw call each beside their man (two more in the shadow), which is what lets them be put down and taken up; how far off the selves change is not a row of `quality.js`, so a weak phone cannot be given nearer ones.
+
+**Checked:** the whole game on a desktop screen (`npm test`) and at phone size (`test/weigh.mjs phone`), "no page errors" in both; `test/broken.mjs` clean ("no broken pixels, in 1488 pictures; 599 shapes, none inside out and none gone from farther off"); `test/memory.mjs`; every joined shape against the build before; the leak counted before and after; that no shader is made when a trail first shows (54 before it and 54 after; 53 and 54 without the spare one); format, lint with no errors, build. `rules-reviewer` read the five files: the trail's shader (put right), nothing else. The first weigh, the desktop game, the memory and the hash were of the fixes alone on `7af59fd`; after the owner's side steps were taken in, the whole game at phone size again (the table above), `test/broken.mjs` and the leak count, on what is committed. **Not checked:** a real phone, the game played by hand. Times are a desktop's with a software graphics card: the counts are exact, the milliseconds only say which of two is more.
