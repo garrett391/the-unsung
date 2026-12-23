@@ -12,16 +12,18 @@ import { G } from '../core/game.js';
 //   cutscene, until he fills the picture (`FACE`: one who only walks nearer stays as he was);
 //   and in a cutscene the lines lie farther off.
 // `test/swaps.mjs` counts who is still seen to change, over the whole game.
-export const CLOSE = 1.3; // (the first self gives way to the second: under three metres in play)
+const CLOSE = 1.3; // (the first self gives way to the second: under three metres in play)
 // The second to the third (its value is G.gfx.far: quality.js). It is what the shader goes by too (figure.js): from here on what is worn over
 // a thing is drawn over it, so nobody is ever in his third self nearer than this.
 export const FAR = { value: 3.4 };
+// The two of them, for anybody made in join.js.
+export const LINES = [CLOSE, FAR.value];
 // The same for what lies on the ground (the dead, people asleep, a helm; `userData.low` of its shape): it is less than half as tall in the
 // picture as somebody who stands there.
 export const LOW = { value: 2, k: 0.6 };
 const SCENE = 1.3, // (how much farther off the lines lie in a cutscene,
   FINEST = 1.15, // and the first of them, which is the dear one)
-  BACK = 1.25, // (how far past a line one must be, in play, to go back over it)
+  BACK = 1.35, // (how far past a line one must be, in play, to go back over it: more than SCENE, or a scene that begins and ends without a cut would change him and change him back)
   GONE = 2.2, // (and in a cutscene past the last of them: he is a dot by then)
   FACE = 0.8;
 
@@ -36,12 +38,13 @@ let shot = 0,
   lens = 0;
 
 // A new shot: the camera has jumped, or has turned or changed its lens as no camera that moves would. A new move: a script has sent it on its
-// way from where it is (cam.shot with a time to it), in the middle of a shot.
+// way from where it is (cam.shot with a time to it; cam.behind with one, back to play), in the middle of a shot.
 function watch(cam) {
   const e = cam.matrixWorld.elements,
     k = cam.projectionMatrix.elements[5];
-  if (G.cam.cine !== move) {
-    move = G.cam.cine;
+  const m = G.cam.cine || G.cam.blend;
+  if (m !== move) {
+    move = m;
     moves++;
   }
   here.set(e[12], e[13], e[14]);
@@ -51,7 +54,7 @@ function watch(cam) {
   was.copy(here);
   wasLook.copy(look);
   lens = k;
-  FAR.value = G.gfx.far;
+  LINES[1] = FAR.value = G.gfx.far;
   LOW.value = FAR.value * LOW.k;
 }
 
@@ -73,9 +76,10 @@ export function selfOf(m, cam, lines) {
       rougher = !scene ? want(d, k * BACK, BACK) : d > lines[lines.length - 1] * k * GONE ? lines.length : 0;
     return (m.self = finer < m.self ? finer : Math.max(m.self, rougher));
   }
-  const c = scene && G.cam.cine,
-    to = c && c.t < c.dur ? (at.distanceTo(c.p1) / lens) * (c.k1 / G.cam.lens) : d; // (a lens twice as wide makes him about half as big)
-  const self = want(Math.min(d, to), k, first);
+  // (how far off he will be when it is there; a lens twice as wide makes him about half as big)
+  const { cine: c, blend: b, pos, lens: now } = G.cam,
+    to = c ? (c.t < c.dur ? (at.distanceTo(c.p1) * c.k1) / now : Infinity) : b ? at.distanceTo(pos) / b.k0 : Infinity,
+    self = want(Math.min(d, to / lens), k, first);
   m.self = m.shot === shot ? Math.min(m.self, self) : self; // (as a move begins, and not as it goes by: he is smallest then)
   m.shot = shot;
   m.moves = moves;

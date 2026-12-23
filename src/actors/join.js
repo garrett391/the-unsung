@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { measures, place, refit } from './build.js';
 import { FigureMaterial, figureShadow } from '../gfx/figure.js';
-import { CLOSE, FAR, LOW, selfOf } from '../gfx/selves.js';
+import { LINES, LOW, selfOf } from '../gfx/selves.js';
 
 // One figure, one shape (Dec 2026, the graphics audit). The rig (rig.js) still says what somebody is made of piece by piece: a shape, a
 // colour, a joint, a place on it. Here the pieces are joined: everything he wears becomes one skinned mesh that goes with all his joints
@@ -27,7 +27,6 @@ const I = new T.Matrix4(),
 
 // A mesh that draws the right self of its shape: by how big it is in the picture (gfx/selves.js); and for its shadow always the third.
 // (Two classes and not two functions put on a mesh, so that a copy of a sword, laid on a grave, does the same.)
-const lines = [CLOSE, FAR.value];
 export class Held extends T.Mesh {}
 export class Worn extends T.SkinnedMesh {}
 for (const { prototype: p } of [Held, Worn]) {
@@ -37,8 +36,7 @@ for (const { prototype: p } of [Held, Worn]) {
   p.onBeforeRender = function (_r, _s, cam) {
     const g = this.geometry,
       { close, near, far } = g.userData.range;
-    lines[1] = FAR.value;
-    g.setDrawRange(...[close, near, far][selfOf(this, cam, lines)]);
+    g.setDrawRange(...[close, near, far][selfOf(this, cam, LINES)]);
   };
 }
 
