@@ -3,7 +3,7 @@ import { G } from '../core/game.js';
 import { PI, clamp, lerp, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck, shieldTex } from '../gfx/materials.js';
 import { DECAL, decals } from '../gfx/decals.js';
-import { FX, setGround } from '../gfx/fx.js';
+import { FX, setGround, setSand } from '../gfx/fx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildWaystation, roadOff, lineOff } from './waystation.js';
 import { buildHalls, HALLS, GALLERY, ROTUNDA, DESCENT, PASS_E, PASS_W } from './halls.js';
@@ -2406,9 +2406,11 @@ export function buildLevel() {
       );
     W.ground = site.ground || null;
     setGround(W.ground);
+    setSand(name === 'wash' && [0xe6bf86, 0xdcb47c]); // (its red sand came up as white as steam)
     front.reset();
     wash.before(name === 'wash' && !!o.before);
     wash.still(false);
+    wash.sweep();
     /* before: the caravan's camp the night it was taken (wash.js) */ W.after = !!o.after;
     warG.visible = fore.war.visible = !W.after;
     fore.whole.visible = W.after; // after: the halls as they are once the Usurper is sealed and his years never happened

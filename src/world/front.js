@@ -328,8 +328,8 @@ function rockKit() {
       c.fill();
     }
   });
-  const rockGeo = (seed, slab) => {
-    let geo = new T.IcosahedronGeometry(1, 4);
+  const rockGeo = (seed, slab, fine = 4) => {
+    let geo = new T.IcosahedronGeometry(1, fine);
     geo.deleteAttribute('normal');
     geo.deleteAttribute('uv');
     geo = mergeVertices(geo, 1e-4);
@@ -372,9 +372,16 @@ function rockKit() {
     geo.setAttribute('color', new T.BufferAttribute(col, 3));
     return geo;
   };
+  // (a loose stone: a small piece of the same, its faces flat)
+  const chipped = (geo) => {
+    const g = geo.toNonIndexed();
+    g.computeVertexNormals();
+    return g;
+  };
   ROCKKIT = {
     mRock: toon(0xffffff, { map: rockTex, vertexColors: true }),
     ROCKS: [rockGeo(1), rockGeo(2), rockGeo(3, true), rockGeo(4, true)],
+    STONE: chipped(rockGeo(6, false, 1)),
   };
   return ROCKKIT;
 }
@@ -384,7 +391,7 @@ function rockKit() {
 // takes its random numbers, so the rocks after it stay where they were; o.shade false keeps it from
 // casting a shadow: the sand casts none, so under a low sun a rock high on a dune throws a dark blob through the dune onto the ground below); rock.done() draws them all.
 export function rockSet(g, hl, q, block) {
-  const { mRock, ROCKS } = rockKit(),
+  const { mRock, ROCKS, STONE } = rockKit(),
     rockAt = ROCKS.map(() => []),
     flatAt = ROCKS.map(() => []),
     Q = (a, b) => a + q() * (b - a);
@@ -421,6 +428,14 @@ export function rockSet(g, hl, q, block) {
         g.add(im);
       }
     });
+  // loose stones, a matrix for each: small pieces of the same rock
+  rock.stones = (list) => {
+    const im = new T.InstancedMesh(STONE, mRock, list.length);
+    list.forEach((m, i) => im.setMatrixAt(i, m));
+    im.receiveShadow = true;
+    g.add(im);
+    return im;
+  };
   return rock;
 }
 

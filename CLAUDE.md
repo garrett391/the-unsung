@@ -23,7 +23,7 @@ A third-person sword-combat game for the browser, in three.js. It is a story cam
   - patrol, beacon, picket, lesson, caravan, tents, tracks.
 - The first night at the ruins (`intro` to `dawn`) is the proof of concept. It is in `LATER`, unreachable; old saves inside it map to `tracks`.
 - Latest work (Dec 2026): the Tallymen and their rope (19 Dec), the lost caravan (`caravan`) and the black tents (`tents`, the rescue of Corin); every move is taught in the one `lesson` chapter, to Corin, who only looks on. The end of `caravan` runs in order since 19 Dec (fifth batch): the quiet, the one on the rocks, the duel with the squad standing by (his blade lights, then the corporal's shard, and he keeps them back: 'hold'), the walk back, the javelin and the boy taken north, the wall at the narrows' mouth, the end at the bend; retries by `G.seenCaravan` 1 to 4. The tail of `docs/notes-log.md` has the detail.
-- The caravan's duel ends in a short scene since 22 Dec 2026: the first Veiled is `spare`, and at 1 hp the corporal cuts his veil off, his half-glass face is shown, and a heavy blow puts him down (beats `bare`, `face`, `blow`; `rig.unveil()` on a look with `half`; `test/veil.mjs` shoots it at real timing).
+- The caravan's duel ends in a short scene since 22 Dec 2026: the first Veiled is `spare`, and at 1 hp the corporal cuts his veil off, his half-glass face is shown, and a heavy blow puts him down (beats `bare`, `face`, `blow`; `test/veil.mjs` shoots it at real timing). His head and his cloth were made again on 23 Dec, and are far finer than anyone else's (`halfface.js`, `wraps.js`, `hands.js`: "The bare Veiled" in the toolbox).
 - The black tents were reworked whole on 21 Dec 2026 (a short fire; the camp asleep under a moon, skies `moon` and `grey` in `level.js`; the way in played alone; the boy hauled for the big tent on a Tallyman's rope; the chief with the clan looking on; a shorter elder). The notes log's last entry has it.
 - The code was tidied on 22 Dec 2026 with no change to the game: `mission.js` split into a file per chapter, a scan for code swallowed by comments, Prettier and ESLint, and the movement check saved as a test. The build before it is commit `ffeec29` (tag `pre-cleanup-2026-12-21`). `.git-blame-ignore-revs` names the commit that only reformatted.
 - The owner hand-plays every build on desktop and phone. The headless bot is a regression check, not a judge of timing or feel.
@@ -101,6 +101,12 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - `c.snared` is set on whoever is held (the player or an Ally): arms pinned, no guard, slowed. The player breaks it with `NEED` strike presses; a blow on the holder cuts it; any cutscene lets go.
   - `G.snareMax` (lines out at once, 2 by default); events `cast`, `snared`, `loosed`; `cord()`, `loopOf()`, `tally()` build the rope for a scene.
   - `test/snare.mjs` plays it. `P.inv` makes every cast miss, so a shot script that keeps the hero unhurt never sees him roped (`ROPE=1` in `bend.mjs`).
+- **The bare Veiled** (`src/actors/halfface.js`; a look with `half: true`, which only `TYPES.lone` has): one head cut from one shape, `faceAt(th, v)`; the skin, the glass, the lips and the teeth are all laid on it by the same two numbers.
+  - `readyHalf()` makes it ahead of time (0.3 s on a desktop, 1.5 s with the CPU slowed four times): the caravan calls it while its card "The next day." is read, when nothing moves. A stage calls `readyLone()` (`caravan.js`) where the screen is black: it makes one of him and has him drawn there, bare and veiled, so that no shader loads in view.
+  - `rig.unveil(on)`; `rig.half.at` (where he looks; null: at the hero), `rig.half.lids` (0 open, 1 shut), `rig.half.life` (the light in his eye; null: as the fight has it), `rig.half.sunk` (1: his glass a little back inside his head, for a look at him from the side that is a man's; edges of it stood past his brow and lip).
+  - **Cloth** (`src/actors/wraps.js`; `halfBody` puts it on him): a robe, a sleeve or a mantle is one sheet that bends with the joints, as skin does (`bends`, up to four a point), and hangs: an extra joint (`hung` in `halfface.js`) sinks toward the ground as its limb lies level. `clothMat` is the weave, `scrapOf` the rag his veil becomes, `shadeOf(w, h)` the dark laid close under something that rests on the ground, for a close shot. Hands, boots and hilt are in `src/actors/hands.js`.
+  - **Near and far:** every shape of his has a lighter self, about a quarter of the triangles (`twoWays`, `net`, `joined`, `rougher` in `wraps.js`), and `hanger` in `halfface.js` draws that one from about five metres off and always for his shadow. The two are kept by name (`geometry.userData.near` / `.far`), and every one of him shares them: never take `geometry.index` for the fine one, it is whichever was drawn last. Any figure made this fine needs the same.
+  - Its meshes have `renderOrder = -1`: drawn before the land, a close-up is a fifth quicker and looks the same.
 - **`Ally`** (`G.enlist({ soldier, name, look, scale, slot, at })`; `G.corin`):
   - placing: `slot`, `post` / `postSp` / `postR`, `fallIn(h, lag)`;
   - modes: `setMode('cine')` (nothing brakes it), `standBy`, `rally()`;
@@ -137,6 +143,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - Shots: `cam.shot(pos, look, dur, { ease, lens, hand })`, `cam.hold`, `cam.pan`, `cam.follow(fig, off, lookOff, o)`. A lens under 1 is long, over 1 is wide.
 - Handing back and recentring: `cam.behind(yaw, dur)`, `cam.recenter()`.
 - `clampCamera` does **not** see props.
+- From half a metre up, a loose stone fills the foot of the picture, and through a long lens one far off is as big as a fist. The wash's are listed in `L.wash.loose` (`stoneIn` in `caravan.js` asks); `L.wash.sweep((x, z) => ...)` leaves out those where it holds (world places), `L.wash.sweep()` puts them all back. `rock.stones(list)` (`front.js`) makes loose stones of a place's own rock.
 
 **UI** (`src/ui/hud.js`, `ui`).
 - Text: `ui.say` (a passing line), `ui.hint`, `ui.tip(text, done, min)` (the slowed tip), `ui.banner`.
@@ -148,7 +155,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - Beds: `SFX.amb(bed, vol, fade)`.
 - Recorded takes are counted in `TAKES`.
 
-**Effects** (`src/gfx/fx.js`): `blood`, `poof`, `beam`, `breakGlass`, `FX.glass`, `FX.stains`.
+**Effects** (`src/gfx/fx.js`): `blood`, `poof`, `beam`, `breakGlass`, `FX.glass`, `FX.stains` (`add`, and `wipe(x, z, r)` before something flat is laid down: a stain is drawn over it), `FX.grit.clear()` (thrown sand, at a cut to a close shot: a grain is up to 10 cm across), `setSand([lit, deep])` (the colour of the sand a place throws up; `setSite` sets it).
 
 ## Code rules
 
@@ -176,6 +183,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 16. **Lines.** Nobody asks the hero's name, no `ui.thought`, every new line is a draft. Name buttons in hints with placeholders (`{b}`, `{d}`, `{k}`, `{h}`, `{l}`, `{t}`).
 17. **`cam.behind()` and `clampCamera` don't see props.** Check where the camera lands near anything tall.
 18. **Never move the sun in view.** Change the sky behind a fade (`level.setSky`).
+19. **A chapter is one long function: grep it for a name before you declare one.** A `let from` in the duel hid the `from` the javelin is thrown from, five hundred lines on, and the chapter stopped there. Lint does not see it.
 
 ## Working rules
 
@@ -193,6 +201,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 
 **Test scripts.**
 - Most areas have their own scripts in `test/` (`snatch.mjs`, `bend.mjs`, `narrows.mjs`, `column.mjs`, `paths.mjs`, `cast.mjs`, `shot.mjs`, ...). Each one's header says what it shoots.
+- `test/cost.mjs` measures one moment on a phone's settings (time to draw, draw calls, triangles, memory, shaders loaded there), to compare with another build of the game (`DIST`). Run it when a figure or a place gets heavier.
 - `G.auto` shrinks waits, so the playtest can't judge timing. Scripts that play at real timing (`column.mjs`, `kick.mjs`, `opening.mjs`, ...) can.
 
 **The playtest.**

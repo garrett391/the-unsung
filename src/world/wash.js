@@ -882,7 +882,8 @@ export function buildWash(scene, kit) {
   } // (none of it the night before)
   // the caravans' road: old ruts up the plain and down the bed of the wash
   {
-    const ruts = decals(DECAL.ruts, 0x8a7a64, 0.45, hl);
+    // (the brown of the sand in its own shade: they were grey, and lay on it like chalk; close to a low lens, like a strip of film)
+    const ruts = decals(DECAL.ruts, 0x7a5a36, 0.45, hl);
     const pts = [[0.5, -64], [0.3, -50], [0, -40], ...LINE.slice(1, 5)];
     for (let i = 1; i < pts.length; i++) {
       const [ax, az] = pts[i - 1],
@@ -919,8 +920,10 @@ export function buildWash(scene, kit) {
     limb(V(x, y, z), V(R2(-0.25, 0.25), 1, R2(-0.25, 0.25)).normalize(), h * 0.4, h * 0.045, 3);
     block(x, z, 0.35);
   };
-  thorn(-9.5, -44, 4.0, 41);
-  thorn(10, -46, 3.4, 43);
+  // (these two are where neither stands on a head in the end of the duel, his or the corporal's, wherever down here he is beaten:
+  // nearer in on the west, one of them was behind one man or the other in every shot of it)
+  thorn(-31, -64, 4.4, 41);
+  thorn(15, -44, 3.4, 43);
   thorn(-9.8, 4.5, 3.6, 47);
   thorn(17.5, 12.5, 4.2, 53);
   {
@@ -958,24 +961,37 @@ export function buildWash(scene, kit) {
     im.receiveShadow = im2.receiveShadow = true;
     g.add(im, im2);
   }
+  // Loose stones, pieces of the rock of its banks, sitting on the slope they are on and a little sunk in it. (They were plain pale balls.)
+  // (loose: the ones big enough to fill the foot of a shot from low down, [x, z, size], local; nothing stops at them)
+  const loose = [],
+    bits = [];
   {
-    const n = 560,
-      im = new T.InstancedMesh(new T.DodecahedronGeometry(1, 1), toon(0x9c8670), n),
+    const up = V(0, 1, 0),
+      nm = V(0, 1, 0),
       pv = V(0, 0, 0),
-      sv = V(1, 1, 1);
-    for (let i = 0; i < n; i++) {
+      sv = V(1, 1, 1),
+      lean = new T.Quaternion();
+    for (let i = 0; i < 560; i++) {
       const x = Q(-55, 55),
         z = Q(-70, 60),
         [wd] = nearLine(x, z),
         s = wd < 7 ? Q(0.06, 0.32) : Q(0.04, 0.16);
-      pv.set(x, hl(x, z) + s * 0.2, z);
-      qt.setFromEuler(eu.set(Q(0, 3), Q(0, 3), Q(0, 3)));
-      sv.set(s, s * Q(0.5, 0.8), s * Q(0.7, 1.2));
-      im.setMatrixAt(i, M4.compose(pv, qt, sv));
+      if (s > 0.12) loose.push([x, z, s]);
+      nm.set(hl(x - 0.2, z) - hl(x + 0.2, z), 0.4, hl(x, z - 0.2) - hl(x, z + 0.2)).normalize();
+      lean.setFromUnitVectors(up, nm);
+      qt.setFromEuler(eu.set(Q(-0.25, 0.25), Q(0, 6.3), Q(-0.25, 0.25))).premultiply(lean);
+      sv.set(s, s * Q(0.55, 0.9), s * Q(0.7, 1.2));
+      pv.set(x, hl(x, z), z).addScaledVector(nm, -0.14 * s);
+      bits.push([x, z, M4.compose(pv, qt, sv).clone()]);
     }
-    im.receiveShadow = true;
-    g.add(im);
   }
+  const stoneIM = rock0.stones(bits.map(([, , m]) => m));
+  // Those of them at the places `out(x, z)` holds for (the world's) are not drawn; with nothing given, they all are. (For a close shot
+  // through a long lens: one ten metres behind a man was as big as his fist, and hung beside his face.)
+  const sweep = (out) => {
+    bits.forEach(([x, z, m], i) => stoneIM.setMatrixAt(i, out?.(WASH.x + x, WASH.z + z) ? M4.makeScale(0, 0, 0) : m));
+    stoneIM.instanceMatrix.needsUpdate = true;
+  };
   for (const [map, to] of [
     [parts, g],
     [partsA, afterG],
@@ -1048,5 +1064,7 @@ export function buildWash(scene, kit) {
     rims,
     hl,
     top,
+    loose,
+    sweep,
   };
 }

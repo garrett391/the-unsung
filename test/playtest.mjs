@@ -1179,6 +1179,19 @@ if (at('caravan')) {
   await shot('1l1b-the-veil-gone');
   await play(1.4);
   await shot('1l1c-his-face');
+  // (23 Dec 2026: every one of him shares his shapes, and played from the start of the chapter he once came to this shot in the rough ones)
+  if (
+    await page.evaluate(() => {
+      let rough = 0;
+      for (const e of G.enemies)
+        if (e.rig.half)
+          e.rig.J.neck.traverse((m) => {
+            if (m.visible && m.geometry?.userData.near && m.geometry.index !== m.geometry.userData.near) rough++;
+          });
+      return rough;
+    })
+  )
+    errors.push('the bare Veiled is drawn rough in his close shot');
   await play(20, { until: "G.beat==='blow'" });
   await play(0.15);
   await shot('1l1d-the-blow');

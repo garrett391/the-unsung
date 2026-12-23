@@ -14,7 +14,7 @@ const EASE_OUT = (u) => 1 - Math.pow(1 - u, 3);
 // Pooled point sprites. Additive ones fade by dimming; with `fade` the rest thin out as they go (through a per-point alpha);
 // otherwise they just expire.
 export class Parts {
-  constructor(n, size, add, opacity = 0.5, map = TEX.glow, fade = false) {
+  constructor(n, size, add, opacity = 0.5, map = TEX.glow, { fade = false, mixed = false } = {}) {
     this.n = n;
     this.add = add;
     this.i = 0;
@@ -34,7 +34,9 @@ export class Parts {
     if (fade) {
       this.rgba = new Float32Array(n * 4);
       g.setAttribute('color', new T.BufferAttribute(this.rgba, 4));
-    } // (a four-part colour: three draws it with alpha)
+      this.low = new Float32Array(n);
+      g.setAttribute('low', new T.BufferAttribute(this.low, 1));
+    } // (a four-part colour: three draws it with alpha; and the height of the ground each one stands on)
     this.pts = new T.Points(
       g,
       new T.PointsMaterial({
@@ -48,6 +50,37 @@ export class Parts {
         opacity: add ? 1 : opacity,
       }),
     );
+    // A billow thins out toward the ground: the ground cut it off in a straight line, plain to see from low down (22 Dec 2026).
+    if (fade)
+      this.pts.material.onBeforeCompile = (s) => {
+        s.vertexShader = s.vertexShader.replace(
+          'void main() {',
+          'attribute float low;\nvarying float vUp;\nvoid main() {\nvUp = position.y - low;',
+        );
+        s.fragmentShader = s.fragmentShader
+          .replace('void main() {', 'varying float vUp;\nvoid main() {')
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>\ndiffuseColor.a *= smoothstep(0.0, 0.35, vUp + (0.5 - gl_PointCoord.y) * ${size.toFixed(2)});`,
+          );
+      };
+    // `mixed`: no two of them are of one size, nor lie the same way round. (Thrown grit was all alike, and close to it was polka dots.)
+    if (mixed) {
+      const own = new Float32Array(n * 2).map((_, i) => (i % 2 ? rnd(0, PI * 2) : 0.3 + 0.7 * Math.random() ** 2));
+      g.setAttribute('own', new T.BufferAttribute(own, 2));
+      this.pts.material.onBeforeCompile = (s) => {
+        s.vertexShader = s.vertexShader
+          .replace('void main() {', 'attribute vec2 own;\nvarying float vTurn;\nvoid main() {\nvTurn = own.y;')
+          .replace('gl_PointSize = size;', 'gl_PointSize = size * own.x;');
+        s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vTurn;\nvoid main() {').replace(
+          '#include <map_particle_fragment>',
+          `vec2 q = gl_PointCoord - 0.5;
+            if (dot(q, q) > 0.25) discard;
+            float c = cos(vTurn), s = sin(vTurn);
+            diffuseColor *= texture2D(map, vec2(c * q.x - s * q.y, s * q.x + c * q.y) + 0.5);`,
+        );
+      };
+    }
     this.pts.frustumCulled = false;
     G.scene.add(this.pts);
   }
@@ -72,7 +105,13 @@ export class Parts {
       this.base[i * 3 + 2] = c.b * v * b;
       this.life[i] = this.max[i] = life * (0.6 + Math.random() * 0.4);
       this.grav[i] = o.grav == null ? 9 : o.grav;
+      if (this.fade) this.low[i] = o.low ?? (GY ? GY(p.x, p.z) : 0);
     }
+    if (this.fade) this.pts.geometry.attributes.low.needsUpdate = true;
+  }
+  // All of them gone, at a cut to a shot that comes close to where they are.
+  clear() {
+    this.life.fill(1e-6);
   }
   update(dt) {
     for (let i = 0; i < this.n; i++) {
@@ -330,6 +369,21 @@ class Stains {
   clear() {
     for (const s of this.sets) for (const d of s.d) if (d.age <= d.life) d.age = d.life;
   }
+  // Take away what reaches within `r` of a place where something flat is to lie (out of sight: it is gone at once). Stains are drawn last
+  // and a few centimetres up, so one shows over a rag thrown down on it.
+  wipe(x, z, r) {
+    for (const s of this.sets)
+      for (const d of s.d) {
+        if (d.age > d.life) continue;
+        const c = Math.cos(d.r),
+          n = Math.sin(d.r),
+          dx = x - d.x,
+          dz = z - d.z,
+          u = Math.max(0, Math.abs(dx * c - dz * n) - d.sx),
+          v = Math.max(0, Math.abs(dx * n + dz * c) - d.sz);
+        if (Math.hypot(u, v) < r) d.age = d.life;
+      }
+  }
   // Where the blood lies now, and fading it all out over `sec` (the seal draws it into the Door: taken, not run backwards).
   spots() {
     const o = [];
@@ -417,7 +471,7 @@ export function initFx() {
   G.scene.add(FX.glass);
   FX.sparks = new Parts(500, 0.22, true);
   FX.dust = new Parts(320, 0.5, false);
-  FX.puff = new Parts(200, 2.5, false, 0.9, TEX.glow, true); // big soft billows that thin out (a raider bursting up out of the sand)
+  FX.puff = new Parts(200, 2.5, false, 0.9, TEX.glow, { fade: true }); // big soft billows that thin out (a raider bursting up out of the sand)
   // drops are small hard-edged beads, not soft glows, so they read as paint with the cel look
   const drop = canvasTex(
     32,
@@ -436,7 +490,24 @@ export function initFx() {
   FX.blood.pts.material.alphaTest = 0.5;
   FX.gouts = new Parts(90, 0.11, false, 1, drop);
   FX.gouts.pts.material.alphaTest = 0.5;
-  FX.grit = new Parts(260, 0.09, false, 1, drop);
+  // (a clod of sand, no two edges of it alike)
+  const clod = canvasTex(
+    32,
+    (g, n) => {
+      g.clearRect(0, 0, n, n);
+      g.fillStyle = '#fff';
+      g.beginPath();
+      [14, 9.5, 12.5, 8, 13.5, 10, 12].forEach((r, i) => {
+        const a = (i / 7) * PI * 2;
+        g.lineTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r);
+      });
+      g.fill();
+    },
+    0,
+    0,
+    255,
+  );
+  FX.grit = new Parts(260, 0.1, false, 1, clod, { mixed: true });
   FX.grit.pts.material.alphaTest = 0.5;
   FX.grit.onLand = () => {}; // thrown sand: hard grains that fall and are gone
   FX.stains = new Stains(40);
@@ -517,33 +588,40 @@ export function shock(p, r, color = 0xffe2a0) {
   FX.dust.emit(new V3(p.x, gy + 0.1, p.z), 12, r * 1.2, 0xb8a37c, 0.5, { flat: 1, grav: -1, up: 0.5 });
 }
 // Sand bursting up where something gets up out of it (owner, Nov 2026: so the player sees where a raider is rising). A ring
-// of dust rolling out low, a column of billows, and grains thrown up that fall back. `k` scales it (the figure's size).
-const SAND = 0xf0e2c4,
-  SAND_D = 0xd6c19a,
+// of dust rolling out low, a column of billows, and grains thrown up that fall back. `k` scales it (the figure's size); `up`: how much
+// of a column there is.
+const SAND = [0xf0e2c4, 0xd6c19a], // lit and deep (paler than the ground, or it does not read against it)
   GRIT = 0x8a6f4a,
-  tmpP = new V3(); // (paler than the ground, or it does not read against it)
+  tmpP = new V3();
+// What a place throws up, where it is not the pale sand of the frontier (level.js, with the site).
+export const setSand = (c) => {
+  FX.sand = c || SAND;
+};
+setSand();
 // Sand thrown up is drawn unlit, so under a night sky (FX.dark, from level.js's setDawn: the sky's stars) it is dimmed toward the
 // dark ground; at full brightness it glowed like fog lamps.
 const NSAND = new T.Color(),
   NSAND_D = new T.Color(),
   NGRIT = new T.Color(),
   NIGHT_SAND = new T.Color(0x3a3a48);
-export function poof(p, k = 1) {
+export function poof(p, k = 1, up = 1) {
   const gy = GY ? GY(p.x, p.z) : p.y,
     n = clamp(FX.dark || 0, 0, 1) * 0.8;
-  NSAND.setHex(SAND).lerp(NIGHT_SAND, n);
-  NSAND_D.setHex(SAND_D).lerp(NIGHT_SAND, n);
+  NSAND.setHex(FX.sand[0]).lerp(NIGHT_SAND, n);
+  NSAND_D.setHex(FX.sand[1]).lerp(NIGHT_SAND, n);
   NGRIT.setHex(GRIT).lerp(NIGHT_SAND, n * 0.6);
   FX.puff.emit(tmpP.set(p.x, gy + 0.35, p.z), Math.round(12 * k), 2.2 * k, NSAND.getHex(), 1.6, {
     flat: 1,
     grav: -0.2,
     up: 0.3,
     spread: 0.4,
+    low: gy,
   }); // rolling out along the ground
-  FX.puff.emit(tmpP.set(p.x, gy + 0.8, p.z), Math.round(8 * k), 0.9 * k, NSAND_D.getHex(), 1.9, {
+  FX.puff.emit(tmpP.set(p.x, gy + 0.8, p.z), Math.round(8 * k * up), 0.9 * k, NSAND_D.getHex(), 1.9, {
     grav: -0.6,
     up: 1.5,
     spread: 0.35,
+    low: gy,
   }); // and up
   FX.dust.emit(tmpP.set(p.x, gy + 0.1, p.z), Math.round(16 * k), 3.4 * k, NSAND.getHex(), 0.7, {
     flat: 1,

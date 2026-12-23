@@ -778,7 +778,7 @@ export class Enemy extends Char {
           poof(this.pos, this.scale);
         }
         this.yoff = lerp(-1.9 * this.scale, 0, sstep(Math.min(1, this.st / 0.9)));
-        if (Math.random() < 0.8) FX.dust.emit(this.pos, 2, 1.5, 0xf0e2c4, 0.5, { flat: 1, spread: 0.45, grav: -1 });
+        if (Math.random() < 0.8) FX.dust.emit(this.pos, 2, 1.5, FX.sand[0], 0.5, { flat: 1, spread: 0.45, grav: -1 });
         if (Math.random() < 0.35)
           FX.grit.emit(
             tmpR.set(this.pos.x, this.pos.y + 0.3 + this.yoff * 0.3 + 1.2 * this.scale, this.pos.z),
@@ -957,7 +957,7 @@ export class Enemy extends Char {
         if (this.under) {
           brake(8);
           this.yoff -= dt * 2.6;
-          if (Math.random() < 0.6) FX.dust.emit(this.pos, 2, 1.4, 0xf0e2c4, 0.45, { flat: 1, spread: 0.4, grav: -1 });
+          if (Math.random() < 0.6) FX.dust.emit(this.pos, 2, 1.4, FX.sand[0], 0.45, { flat: 1, spread: 0.4, grav: -1 });
           if (this.yoff < -2.1 * this.scale || this.st > 1.6) this.gone = true;
           break;
         } // (back under the sand he was coming out of)

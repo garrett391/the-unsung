@@ -548,7 +548,9 @@ PZ.rise2 = P({
 PZ.rise3 = B({ neck: [0.42, 0.26, 0], spine: [0.2, 0.1, 0] });
 // The lone Veiled in the caravan's narrows (owner, 16 Dec 2026): his blade whipped across his front to turn a light strike aside
 // (Enemy.ward; CL.ward), and springing back up off the sand, face down to his feet in under a second (CL.spring): up on his hands,
-// his legs snapped in under him while Enemy.upHop lifts him off the ground, a low crouch, his guard.
+// his legs snapped in under him while Enemy.upHop lifts him off the ground, a low crouch, his guard. His sword lies ahead of him on the
+// sand as he starts (sp0), and comes up with him, level, his left hand doing the pushing: keyed at his side, it went a metre down into
+// the sand for half of the way up (22 Dec 2026).
 PZ.ward = B({
   spine: [0.05, 0.32, 0],
   chest: [0, 0.22, 0],
@@ -559,6 +561,7 @@ PZ.ward = B({
   shL: [-0.4, 0, 0.3],
   elL: [-1.1],
 });
+PZ.sp0 = P({ shR: [-1.64, 1.11, -1.2], elR: [-0.82, 0.05, 0], haR: [1.14, -0.06, -0.14] }, PZ.d2);
 PZ.sp1 = P(
   {
     hips: [1.2, 0, 0],
@@ -568,9 +571,9 @@ PZ.sp1 = P(
     neck: [-0.45],
     shL: [-0.25, 0, 0.3],
     elL: [-0.12],
-    shR: [-0.2, 0, -0.35],
-    elR: [-0.12],
-    haR: [1.4],
+    shR: [-0.99, 0.35, -0.16],
+    elR: [-0.08],
+    haR: [0.39],
     thL: [0.05, 0, 0.15],
     knL: [0.3],
     thR: [0.1, 0, -0.15],
@@ -593,9 +596,9 @@ PZ.sp2 = P(
     anR: [0.4],
     shL: [0.3, 0, 0.6],
     elL: [-0.5],
-    shR: [0.4, 0, -0.6],
-    elR: [-0.4],
-    haR: [1.2],
+    shR: [-0.4, -0.1, -0.2],
+    elR: [-1.3],
+    haR: [0.6],
   },
   PZ.guard,
 );
@@ -843,7 +846,7 @@ const sideRoll = (s) =>
 CL.sideL = sideRoll(-1);
 CL.sideR = sideRoll(1);
 CL.ward = C(0.34, [0.06, PZ.ward, 'o'], [0.34, PZ.guard]);
-CL.spring = C(0.85, [0, PZ.d2], [0.16, PZ.sp1, 'o'], [0.34, PZ.sp2], [0.52, PZ.sp3, 'o'], [0.85, PZ.guard]);
+CL.spring = C(0.85, [0, PZ.sp0], [0.16, PZ.sp1, 'o'], [0.34, PZ.sp2], [0.52, PZ.sp3, 'o'], [0.85, PZ.guard]);
 export function eClip(style, w, rec) {
   const W = style === 'bash' ? PZ.bw : style === 'over' ? PZ.hw : style === 'thrust' ? PZ.thw : PZ.l1w,
     Sx = style === 'bash' ? PZ.bs : style === 'over' ? PZ.hs : style === 'thrust' ? PZ.ths : PZ.l1s; // bash: the shield arm drives through (the captain's own bash poses)

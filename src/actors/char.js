@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, clamp, lerp, sstep, wrap, damp } from '../core/util.js';
-import { buildHumanoid, JN, NJ, PL, HIP, JI as PIN } from './rig.js';
+import { buildHumanoid, layScabbard, JN, NJ, PL, HIP, JI as PIN } from './rig.js';
 import { buildModel, MODELS } from './model.js';
 import { sample, locoPose } from './anim.js';
 import { TEX } from '../gfx/materials.js';
@@ -260,7 +260,8 @@ export class Char {
     }
     for (let i = 0; i < NJ; i++) J[JN[i]].rotation.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
     J.hips.position.set(c[NJ * 3], HIP + c[NJ * 3 + 1], c[NJ * 3 + 2]);
-    if (this.rig.update) this.rig.update(); // an authored model's parts that follow a joint only in part
+    layScabbard(this.rig, c[0]);
+    if (this.rig.update) this.rig.update(); // what follows no joint, or one only in part: an authored model's, a bare face's eye
     const cp = this.rig.cape;
     if (cp) {
       const s = Math.min(1.2, this.speedN),
@@ -339,5 +340,6 @@ export class Char {
     G.scene.remove(this.root);
     G.scene.remove(this.shadow);
     if (this.trail) G.scene.remove(this.trail.mesh);
+    if (this.rig.skel) this.rig.skel.dispose();
   }
 }

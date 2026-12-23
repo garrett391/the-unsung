@@ -393,7 +393,9 @@ function step(rdt, noRender) {
 // calls this). The first time a place is seen its shaders are compiled and its textures sent to the card, which can take
 // a second on a fresh browser; the fade is a CSS transition and does not wait, so it used to lift on the last frame
 // drawn (the camera wherever it was before) and then jump (owner, Nov 2026, on the hosted build). After the world has
-// changed (`stale`) everything showing is drawn once whether or not it is in view, so turning round later finds it ready.
+// changed (`stale`) everything showing is drawn whether or not it is in view, so turning round later finds it ready; and it is drawn
+// twice, because three.js makes a shadow's shader for the lights of the frame before: made for the last place's, they were all made
+// again on the first frame to be seen.
 let stale = true;
 for (const f of ['setSite', 'setAfter', 'setGate']) {
   const fn = level[f];
@@ -405,8 +407,10 @@ for (const f of ['setSite', 'setAfter', 'setGate']) {
 G.warm = () => {
   if (G.auto) return; // the playtest steps without drawing
   const off = [];
+  let times = 1;
   if (stale) {
     stale = false;
+    times = 2;
     G.scene.traverseVisible((o) => {
       if (o.frustumCulled) {
         o.frustumCulled = false;
@@ -417,7 +421,7 @@ G.warm = () => {
   try {
     updateCamera(0, false);
     level.skyAt(G.camera.position);
-    G.composer.render();
+    while (times--) G.composer.render();
     const gl = G.renderer.getContext();
     G.renderer.setRenderTarget(null);
     gl.readPixels(

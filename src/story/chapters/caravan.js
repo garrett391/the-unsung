@@ -1,6 +1,8 @@
 // The 'caravan' chapter. Moved whole from mission.js; what several chapters share is in helpers.js.
 import * as T from 'three';
 import { cord, loopOf, tally, whirlOf } from '../../actors/snare.js';
+import { readyHalf } from '../../actors/halfface.js';
+import { clothMat, scrapOf, shadeOf } from '../../actors/wraps.js';
 import { G } from '../../core/game.js';
 import { SFX, stopMusic, playMusic, preloadMusic, forgetMusic } from '../../core/audio.js';
 import { PI, rnd, lerp, clamp, wrap } from '../../core/util.js';
@@ -13,7 +15,7 @@ import { FX, clearBlood, blood, glassPiece, clearGlass, poof } from '../../gfx/f
 import { opts } from '../../core/input.js';
 import { CL } from '../../actors/anim.js';
 import { Extra } from '../../actors/extra.js';
-import { JI, JN } from '../../actors/rig.js';
+import { JI, JN, buildHumanoid } from '../../actors/rig.js';
 import { javelinMesh } from '../../actors/missile.js';
 import { toon } from '../../gfx/materials.js';
 import { LOOKS, TYPES } from '../../actors/data.js';
@@ -29,7 +31,6 @@ import {
   stroll,
   passes,
   turnTo,
-  layBlade,
   settled,
   panting,
   fr,
@@ -47,6 +48,30 @@ import {
 
 const TOHIP = pose({ shL: [-0.1, 0, -0.5], elL: [-1.05], neck: [0.3] }); // the off hand in to the front of his belt, where he keeps the shard, his head bent to it (the caravan's 'hold': he is seen taking it out)
 const kindle = (u) => 0.1 * Math.min(1, u * 6) + 0.9 * u ** 2.2; // a blade's light coming up (litK, 0 to 1): quickly through the first tenth, which doesn't show on pale glass, then slowly, where the eye sees every step, swelling at the end (owner, 20 Dec 2026: the pale one's went on "like a light switch": the bloom takes it to white by a fifth of the way)
+// The front of the first Veiled's veil, once it is cut from him.
+const cutVeil = (e) => {
+  const m = G.prop(scrapOf(clothMat(LOOKS.veiled.veil, LOOKS.veiled.rim)));
+  m.scale.setScalar(e.scale);
+  return m;
+};
+// The first Veiled, made and drawn once while the screen is black: his shapes take some making, and a phone stops for whatever is new to
+// its graphics card the first time it is drawn. One of him stands a long way off, all of him showing (his veil and what is under it,
+// the veil cut from him, the glass on his hand), for the two frames that a fade up draws before it begins (G.warm), and is gone.
+const readyLone = () => {
+  readyHalf();
+  const { root } = buildHumanoid({ ...TYPES.lone.look, crust: 1 });
+  root.add(cutVeil(TYPES.lone));
+  root.traverse((o) => {
+    let left = 2;
+    o.visible = true;
+    o.frustumCulled = false;
+    o.onAfterRender = () => {
+      o.visible = --left > 0;
+      if (!left) o.skeleton?.dispose(); // (each has a picture of its joints on the graphics card, and there would be six more at every retry)
+    };
+  });
+  G.prop(root);
+};
 let glintTex = null; // a soft dot of light for a lit blade seen from far off (the caravan's crest: at forty metres the blade itself is a few pixels)
 function bladeGlint(e) {
   if (!glintTex) {
@@ -249,10 +274,29 @@ stage('caravan', {
       one.spare = true;
     }; // (duel: the squad leaves him to the corporal, Ally.pickFoe. The copper cup on his belt is gone: owner, 19 Dec 2026, "just corny")
     const oneAt = (h) => [one.pos.x, L.height(one.pos.x, one.pos.z) + one.yoff + h, one.pos.z];
+    // The pale one lying as he falls in the duel (LAID), laid along the slope of the sand: `k` from 0 (level) to 1. Level, on the side of
+    // a bank, his hand and his sword were in the air. It is his hand and his blade's point that are set on the sand (`at`: how far each is
+    // to his left and ahead of him), since they show it soonest. (Nothing else tips a figure: a stage that does sets it level again.)
+    const lieAlong = (V, k) => {
+      const s = Math.sin(V.face),
+        c = Math.cos(V.face),
+        y0 = L.height(V.pos.x, V.pos.z),
+        up = ([l, a]) => L.height(V.pos.x + c * l + s * a, V.pos.z - s * l + c * a) + 0.03 - y0,
+        at = [
+          [-0.27, 1.22],
+          [0.66, 2.2],
+        ],
+        [h, t] = at.map(up),
+        det = at[0][0] * at[1][1] - at[0][1] * at[1][0];
+      V.root.rotation.order = 'YXZ';
+      V.root.rotation.x = -k * Math.atan((at[0][0] * t - at[1][0] * h) / det);
+      V.root.rotation.z = k * Math.atan((at[1][1] * h - at[0][1] * t) / det);
+    };
     // A camera low on the sand by one of them lying felled: three-quarters from behind the way he will face as he gets up (f; by
     // default the way he fell) and to one side, so he comes up across the frame toward whoever is beyond him. Clear of the banks, of
-    // everyone, and of his own body as it lies (his feet to his head). Returns where it stands, how high, and what it looks at.
-    const lowCam = (V, f = V.face) => {
+    // everyone, and of his own body as it lies (his feet to his head). Returns where it stands, how high, and what it looks at. `round`:
+    // how far round from behind him it may stand, the first tried first.
+    const lowCam = (V, f = V.face, round = [0.95, 0.7, 1.25, 0.45, 1.6, 2.0]) => {
       V.root.updateMatrixWorld(true);
       const jw = (n) => V.rig.J[n].getWorldPosition(new T.Vector3()),
         hd = jw('neck'),
@@ -283,18 +327,14 @@ stage('caravan', {
           return l > 1.3 && !(cs > 0.9 && l < vl) && !(cs > 0.72 && l < 2.6);
         }); // (nobody between, and nobody's back filling the near frame)
       let at = null;
-      for (const R of tall ? [3.4, 2.9, 4.0] : [2.9, 2.5, 3.5]) {
-        for (const th of [0.95, -0.95, 0.7, -0.7, 1.25, -1.25, 0.45, -0.45, 1.6, -1.6, 2.0, -2.0]) {
-          const a = f + PI + th,
-            x = V.pos.x + Math.sin(a) * R,
-            z = V.pos.z + Math.cos(a) * R;
-          if (clear(x, z)) {
-            at = [x, z];
-            break;
+      for (const st of [true, false])
+        for (const R of tall ? [3.4, 2.9, 4.0] : [2.9, 2.5, 3.5])
+          for (const th of round.flatMap((r) => [r, -r])) {
+            const a = f + PI + th,
+              x = V.pos.x + Math.sin(a) * R,
+              z = V.pos.z + Math.cos(a) * R;
+            if (!at && clear(x, z) && !(st && stoneIn(x, z, [V.pos.x, V.pos.z]))) at = [x, z];
           }
-        }
-        if (at) break;
-      }
       if (!at) at = [V.pos.x - Math.cos(f) * 3, V.pos.z + Math.sin(f) * 3];
       const ax = at[0] - V.pos.x,
         az = at[1] - V.pos.z,
@@ -317,6 +357,20 @@ stage('caravan', {
           if (L.wash.top(lx, lz) - L.wash.hl(lx, lz) > 0.3) return true;
         }
       return false;
+    };
+    // And whether one of the bed's loose stones lies close before a lens low down at (x, z) looking toward `to`: from half a metre up, one
+    // the size of a head was a hill in the foot of the picture.
+    const stoneIn = (x, z, to, near = 1.8) => {
+      const vx = to[0] - x,
+        vz = to[1] - z,
+        l = Math.hypot(vx, vz) || 1,
+        w = innerWidth < innerHeight ? 0.36 : 0.62;
+      return L.wash.loose.some(([sx, sz, s]) => {
+        const ox = WASH.x + sx - x,
+          oz = WASH.z + sz - z,
+          t = (ox * vx + oz * vz) / l;
+        return t > -0.2 && t < near && Math.abs(ox * vz - oz * vx) / l < Math.max(0, t) * w + s + 0.05;
+      });
     };
     const [Bx, Bz, Br] = WAGONS[1],
       bx = Math.cos(Br),
@@ -669,10 +723,15 @@ stage('caravan', {
       // (Owner, 14 Dec 2026: the black after the orders said nothing.) A place and a time, going by itself like the chapter's other
       // two; its heading is the opening night's, so the squad is seen coming to the place the night was.
       G.beat = 'card2';
+      // (the first Veiled's shapes take some making, up to a second or more on a phone: done while the card is read, when nothing moves)
+      d.wait(2)
+        .then(readyHalf)
+        .catch(() => {});
       await d.chronicle('The old road', ['<em>The next day.</em>']);
       ui.chronClose();
       // ---- the old road, the next day, and down into the wash
       G.resetWorld({ site: 'wash', sky: 'day', look: 'corporal', player: [...wa(0.5, -63), 0], corin: null });
+      readyLone(); // (drawn here, in the black, not when he steps out)
       G.beat = 'road';
       S = squad();
       G.maxAtk = 2; // each already in his place, so they set off as he does instead of running out to it
@@ -1049,6 +1108,7 @@ stage('caravan', {
         player: [...wa(SIT[0] + bx * 1.9, SIT[1] + bz * 1.9), PI],
         corin: null,
       });
+      readyLone();
       G.maxAtk = 2;
       preloadMusic('vigil', 'gait');
       stopMusic(0.5);
@@ -2005,9 +2065,13 @@ stage('caravan', {
       };
     };
     const pbase = Object.getPrototypeOf(P).layer,
-      winded = () => {
-        P.layer = (c) => panting.call(P, pbase.call(P, c));
-      }; // (the corporal out of breath; `delete P.layer` when he has it back)
+      winded = (hang = 0) => {
+        P.layer = (c) => {
+          const o = panting.call(P, pbase.call(P, c));
+          o[JI.haR * 3] += hang;
+          return o;
+        };
+      }; // (the corporal out of breath, his sword hanging point-down from his hand with HANG; `delete P.layer` when he has it back)
     // The boy's buckler, off his arm as he is pulled away, lying where he knelt (it is what the corporal stops at, at the end).
     const BK = (() => {
       const mx = (FROM[0][0] + FROM[1][0]) / 2 - KN[0],
@@ -2665,19 +2729,19 @@ stage('caravan', {
       G.beat = 'duel';
       G.snareMax = 1;
       // (If the fight was carried up the wash to the squad's line or past it, he and the body are put back down it together, behind
-      // a cut: what follows needs the narrows north of the body clear for the corporal, the squad and the landings.)
-      const downWash = (V) => {
+      // a cut: what follows needs the narrows north of the body clear for the corporal, the squad and the landings. `off`: and off the
+      // banks, wherever they are down it.)
+      const downWash = (V, off) => {
         const lz = V.pos.z - WASH.z,
-          ZB = -18.5;
-        if (lz > ZB) {
-          const sx = WASH.x + bedX(ZB) + clamp(V.pos.x - WASH.x - bedX(lz), -2.2, 2.2) - V.pos.x,
-            sz = WASH.z + ZB - V.pos.z;
-          for (const o of [V, P]) {
-            o.pos.x += sx;
-            o.pos.z += sz;
-            o.root.position.x += sx;
-            o.root.position.z += sz;
-          }
+          z = Math.min(lz, -18.5);
+        if (z === lz && !off) return;
+        const sx = WASH.x + bedX(z) + clamp(V.pos.x - WASH.x - bedX(lz), -1.5, 1.5) - V.pos.x,
+          sz = WASH.z + z - V.pos.z;
+        for (const o of [V, P]) {
+          o.pos.x += sx;
+          o.pos.z += sz;
+          o.root.position.x += sx;
+          o.root.position.z += sz;
         }
       };
       // ---- 'bare' (owner, 22 Dec 2026: "rather than the player finishing the duel, the player gets him down to like 1%. And then
@@ -2686,6 +2750,7 @@ stage('caravan', {
       // (`spare`); with nothing left in him the picture is taken behind a quick fade. Three shots, nobody speaks: he reels, and the
       // corporal's cut takes the veil off him, his head knocked away; his head comes back, close, half of it glass; the heavy blow,
       // from low on the sand, and he falls with his blade whole. From there it is as it was.
+      let onSide = -1; // (the side the last blow is seen from: 1 the corporal's left, -1 his right. The picture after it keeps to it)
       await d.until(() => one.hp <= 1);
       {
         const V = one,
@@ -2697,7 +2762,9 @@ stage('caravan', {
         P.inv = Math.max(P.inv, 0.6); // (a swing of his already on its way does not land behind the fade)
         ui.fade(1, 0.18);
         await d.wait(0.22);
-        downWash(V);
+        downWash(V, true); // (up against a bank there was a rock before the lens, or the lens was up on the slope)
+        L.wash.still(true);
+        FX.dust.clear(); // (the sand on the wind: this near, each puff of it was a pale ball in the air. It blows again at 'walks')
         V.vel.set(0, 0, 0);
         V.yoff = 0;
         V.open = false;
@@ -2741,9 +2808,8 @@ stage('caravan', {
         V.face = V.angleTo(P);
         V.root.rotation.y = V.face;
         V.stop(0.05);
-        V.play(CL.stun, 0.05);
         SFX.amb('wind', 0.15, 0.3);
-        // his head: knocked away to his right by the cut, and coming back; and how he stands for it, upright, his blade hanging
+        // how he stands for the close shot of his face: upright, his blade hanging
         const SAG = pose({
           spine: [-0.08, 0, 0],
           shR: [0.22, 0, -0.32],
@@ -2754,13 +2820,130 @@ stage('caravan', {
           thL: [-0.06, 0, 0.06],
           thR: [0.04, 0, -0.06],
         });
-        let hy = 0,
-          hp = 0.22;
+        // how he is found: with nothing left in him, bent over, one hand to where he was cut and his blade hanging from the other
+        const BENT = pose({
+          pos: [0, -0.03, 0],
+          hips: [0.06, 0.12, 0],
+          spine: [0.32, 0.05, 0.09],
+          chest: [0.2, 0.08, 0.08],
+          neck: [0.05, 0.05, -0.06],
+          shR: [-0.5, 0, -0.3],
+          elR: [-0.2],
+          haR: [0.75],
+          shL: [-0.3, 0, 0.18],
+          elL: [-1.5, 0, -0.75],
+          thL: [-0.2, 0, 0.07],
+          knL: [0.16],
+          thR: [0, 0, -0.07],
+          knR: [0.1],
+        });
+        // how he takes the cut that bares him: thrown back off his heels by it, both his arms flung out and low, clear of his head; then
+        // a step back, bent, turned from us, his hand up over his face. (He was straightened by it and stood so, as if he had only
+        // turned away; and with his blade up he seemed to be about to strike.)
+        const THROWN = pose({
+          pos: [0, -0.02, -0.12],
+          hips: [-0.26, -0.14, 0.03],
+          spine: [-0.26, -0.12, 0.05],
+          chest: [-0.18, -0.14, 0.06],
+          neck: [-0.02, 0, 0.1],
+          shR: [0.1, 0, -1.1],
+          elR: [-0.15],
+          haR: [1.3],
+          shL: [0.75, 0, 0.9],
+          elL: [-0.25],
+          haL: [-0.35],
+          thL: [0.08, 0, 0.08],
+          knL: [0.16],
+          thR: [0.42, 0, -0.1],
+          knR: [0.3],
+          anR: [-0.15],
+        });
+        const HIDES = pose({
+          pos: [0, -0.1, -0.06],
+          hips: [0.06, -0.34, 0.04],
+          spine: [0.22, -0.18, 0.1],
+          chest: [0.16, -0.18, 0.1],
+          neck: [0.2, -0.05, 0.08],
+          shR: [0.2, 0, -0.4],
+          elR: [-0.3],
+          haR: [0.95],
+          shL: [-1.25, 0.1, 0.1],
+          elL: [-1.95, 0, -0.35],
+          thL: [-0.2, 0, 0.1],
+          knL: [0.2],
+          thR: [0.1, 0, -0.1],
+          knR: [0.24],
+          anR: [-0.1],
+        });
+        // and at the last, after he has looked at us: bent low, propped on his sword, its point in the sand out to his right (straight
+        // before him it went into the corporal's boots), his other hand to his wound and his head up
+        const PROP = pose({
+          pos: [0, -0.07, -0.02],
+          hips: [0.16, 0.1, 0],
+          spine: [0.38, 0.04, 0.06],
+          chest: [0.26, 0.06, 0.05],
+          neck: [-0.42, 0, -0.05],
+          shR: [0.7, -0.67, 0.04],
+          elR: [-1.19],
+          haR: [0.72],
+          shL: [-0.35, 0, 0.16],
+          elL: [-1.55, 0, -0.75],
+          thL: [-0.26, 0, 0.08],
+          knL: [0.22],
+          anL: [-0.06],
+          thR: [-0.12, 0, -0.08],
+          knR: [0.3],
+          anR: [-0.2],
+        });
+        // and how he goes down: onto his knees, his hand sinking with his sword till it is on the sand beside him, and forward on his
+        // face, his head to the side the last blow is seen from; so that his hand, his blade and his face are on the sand in plain sight,
+        // the blade whole, its point away from the corporal's boots (he fell as they all fall, and it was gone under him; and on his
+        // knees he held it out before him, as if to run the corporal through)
+        const KNEES = pose({
+          pos: [0, -0.42, 0],
+          hips: [0.25, 0.06, 0],
+          spine: [0.45, 0, 0.05],
+          chest: [0.12, 0, 0.05],
+          neck: [0.35, 0.25, 0.05],
+          shR: [-0.54, -0.39, -0.15],
+          elR: [-0.49, -0.06, 0],
+          haR: [0.43, 0.05, -0.21],
+          shL: [-0.35, 0, 0.2],
+          elL: [-1.3, 0, -0.7],
+          thL: [-0.9, 0, 0.1],
+          knL: [1.9],
+          anL: [0.3],
+          thR: [-0.4, 0, -0.1],
+          knR: [1.8],
+          anR: [0.3],
+        });
+        const LAID = pose({
+          pos: [0, -0.74, 0.2],
+          hips: [1.45, 0, 0],
+          spine: [0.1, 0, 0],
+          neck: [0.35, 1.3, 0],
+          shR: [-1.64, 1.11, -1.2],
+          elR: [-0.82, 0.05, 0],
+          haR: [1.14, -0.06, -0.14],
+          shL: [-1.14, 1.18, 0.94],
+          elL: [-0.82, 0.03, 0],
+          haL: [-0.82, -0.24, 0.06],
+          thL: [-0.22, 0, 0.2],
+          knL: [0.4],
+          thR: [-0.05, 0, -0.15],
+          knR: [0.1],
+        });
+        V.play(C(0.1, [0.1, BENT]), 0.05);
+        const HUNG = 0.25; // (how far his head hangs at first, past that)
+        let hy = 0, // (his head round, and down; and his shoulders round with it)
+          hp = HUNG,
+          cy = 0;
         const base = V.layer;
         V.layer = function (c) {
           const o = base ? base.call(this, c) : c.slice();
           o[JI.neck * 3] += hp;
           o[JI.neck * 3 + 1] += hy;
+          o[JI.chest * 3 + 1] += cy;
           return o;
         };
         const f = P.face,
@@ -2769,128 +2952,297 @@ stage('caravan', {
           lx = Math.cos(f),
           lz = -Math.sin(f),
           gy = L.height(V.pos.x, V.pos.z),
-          py = L.height(P.pos.x, P.pos.z),
-          hd = gy + 1.56 * V.scale; // (f: the way the corporal faces, at him; l: the corporal's left, the side his glass is on)
-        // 1. Over the corporal's right shoulder, the side of the pale one's face that is still a face: he reels, the cut comes up,
-        // and the veil goes; his head is knocked round to his right, away from this lens, and what was under it is not seen yet.
+          py = L.height(P.pos.x, P.pos.z); // (f: the way the corporal faces, at him; l: the corporal's left, the side his glass is on)
+        // driven back by a blow, `m` metres along the way the corporal faces, if there is ground for it
+        const driven = (m, secs) => {
+          const x = V.pos.x,
+            z = V.pos.z;
+          if (!freeAt(x + fx * m, z + fz * m, 0.3)) return;
+          d.tween(secs, (u) => {
+            const k = m * (1 - (1 - u) ** 2);
+            V.pos.x = x + fx * k;
+            V.pos.z = z + fz * k;
+          }).catch(() => {});
+        };
+        // 1. From well round the corporal's right shoulder, the side of the pale one's face that is still a face: he stands bent over,
+        // his eyes up under his brow; the cut comes up across them and stops in the cloth; he is thrown back, his head round to his
+        // right, away from this lens, and the veil tears off it as it goes, so that what was under it is not seen yet; and his hand
+        // goes to his face. (From close behind the shoulder the corporal's own arm hid the blade meeting him. Each place: how far
+        // behind the corporal, how far out to his right, and how far toward him it looks. The first with no rock on it.)
         {
-          const bk = tall ? 3.0 : 1.9,
-            sd = tall ? 1.45 : 1.25;
+          const at = (
+              tall
+                ? [
+                    [2.0, 2.9, 0.5],
+                    [2.6, 2.2, 0.3],
+                    [3.0, 1.7, 0],
+                    [1.2, 2.6, 0.5],
+                  ]
+                : [
+                    [1.0, 2.6, 0.35],
+                    [1.5, 2.2, 0.2],
+                    [1.9, 1.75, 0],
+                    [0.5, 2.1, 0.35],
+                  ]
+            ).map(([bk, sd, sh]) => [P.pos.x - fx * bk - lx * sd, P.pos.z - fz * bk - lz * sd, sh]),
+            [x, z, sh] = at.find(([x, z]) => freeAt(x, z, 0.4)) || at[0],
+            o = tall ? 0.25 : -0.1;
           cam.hold(
-            [P.pos.x - fx * bk - lx * sd, py + 1.68, P.pos.z - fz * bk - lz * sd],
-            [V.pos.x + lx * (tall ? 0.25 : -0.1), gy + 1.38, V.pos.z + lz * (tall ? 0.25 : -0.1)],
+            [x, Math.max(py + 1.68, L.height(x, z) + 1.3), z],
+            [V.pos.x + lx * o - fx * sh, gy + 1.38, V.pos.z + lz * o - fz * sh],
             { lens: tall ? 0.9 : 0.72, hand: 0.003 },
           );
         }
+        // (a fade up draws one frame first, under the black: his face is bare for that one, since it is new to the graphics card, and a
+        // slow phone would have stopped on the cut to load it)
+        V.rig.unveil();
         ui.fade(0, 0.18);
+        V.rig.unveil(false);
         await d.wait(0.7);
         P.play(CL.f2, 0.06);
         SFX.swing();
-        await d.wait(0.2);
-        V.rig.unveil();
+        await d.wait(0.14); // (as the blade comes up to his face. It was later, and the sword was over his head before he felt it)
         SFX.hit();
+        V.flash = 0.12; // (less than in a fight: so close, it made a white shape of him)
+        V.play(
+          C(
+            1.1,
+            [0.07, THROWN, 'o'],
+            [0.17, THROWN],
+            [0.52, HIDES],
+            [1.1, pose({ pos: [0, -0.12, -0.06], neck: [0.32, -0.05, 0.08] }, HIDES)],
+          ),
+          0.03,
+        );
         G.hitstop = Math.max(G.hitstop, 0.12);
         G.shake = Math.max(G.shake, 0.12);
-        V.flash = 0.6;
-        hy = -1.0;
-        hp = 0.25;
-        V.play(CL.hit, 0.05);
+        await d.wait(0.12);
+        await d.tween(0.07, (u) => {
+          hy = -0.85 * u;
+          hp = lerp(HUNG, 0, u);
+        });
+        V.rig.unveil();
+        const half = V.rig.half;
+        half.sunk = 1; // (none of his glass past the edge of him, seen from this side, till he turns)
+        const sc = cutVeil(V);
         {
-          // the scrap of it, off over his right shoulder and down onto the sand
-          const sc = G.prop(
-            new T.Mesh(new T.PlaneGeometry(0.13, 0.36, 1, 3), toon(LOOKS.veiled.veil, { side: T.DoubleSide })),
-          );
-          const p0 = [V.pos.x, hd - 0.12, V.pos.z],
-            vx = lx * 2.4 + fx * 0.9,
-            vz = lz * 2.4 + fz * 0.9,
-            ex = p0[0] + vx * 0.95,
-            ez = p0[2] + vz * 0.95,
-            ey = L.height(ex, ez) + 0.03;
-          sc.position.set(...p0);
-          sc.rotation.order = 'YXZ'; // (so it ends flat on the sand whichever way they stand)
+          // the front of it comes away in the shape it had on his face, and goes to a rag in the air, up and over with the blade and
+          // down onto the sand on his left, where it lies along the ground
+          const nk = V.rig.J.neck;
+          V.root.updateMatrixWorld(true);
+          const p0 = nk.localToWorld(sc.mid.clone()),
+            q0 = nk.getWorldQuaternion(new T.Quaternion()),
+            [a, b] = tall ? [0.92, 0.35] : [1.05, 0.55], // (nearer him on an upright phone: it went out of the picture. Off the sand his arm and his blood come to, and where the lens will be when his eye lights)
+            ex = V.pos.x - lx * a + fx * b,
+            ez = V.pos.z - lz * a + fz * b,
+            to = Math.atan2(cam.pos.x - V.pos.x, cam.pos.z - V.pos.z);
+          L.lay(sc, ex, ez, 0.014, 0.7);
+          const p1 = sc.position.clone(),
+            q1 = sc.quaternion.clone(),
+            e = new T.Euler(0, 0, 0, 'YXZ'),
+            q = new T.Quaternion();
+          sc.position.copy(p0);
+          sc.quaternion.copy(q0);
           d.tween(1.5, (u) => {
-            const k = 1 - (1 - u) ** 2;
+            const k = 1 - (1 - u) ** 5; // (off him at once, and out to the side more than up: going slower it was a tuft on his head, and going up a feather in his head-cloth)
             sc.position.set(
-              lerp(p0[0], ex, k),
-              Math.max(ey, lerp(p0[1], ey, u * u) + Math.sin(u * PI) * 0.5),
-              lerp(p0[2], ez, k),
+              lerp(p0.x, p1.x, k),
+              Math.max(p1.y, lerp(p0.y, p1.y, u * u) + Math.sin(u * PI) * 0.5),
+              lerp(p0.z, p1.z, k),
             );
-            sc.rotation.set(
-              -1.57 * sm(u) + Math.sin(u * 9) * 0.5 * (1 - u),
-              f + u * 5,
-              Math.sin(u * 7) * 0.6 * (1 - u),
-            );
-          }).catch(() => {});
+            // (its broad side to the lens: turning over, it went by as a sliver)
+            q.setFromEuler(e.set(-1.3 * u * u, to + 0.35 * Math.sin(u * 6), Math.sin(u * 7) * 0.6 * (1 - u)));
+            sc.quaternion.copy(q0).slerp(q, sm(Math.min(1, u * 7)));
+            if (u > 0.7) sc.quaternion.slerp(q1, sm((u - 0.7) / 0.3));
+            sc.fly(sm(Math.min(1, u * 7)), u * 1.5, 1.3 - 1.05 * u);
+          }).then(
+            () => FX.stains.wipe(ex, ez, 0.28), // (it is down while the lens is on his face: the fight's blood under it showed through)
+            () => {},
+          );
         }
-        await d.wait(0.6);
-        // 2. His face, from the corporal's eyes and a little to the glass side: it comes back round, and is held.
-        V.play(C(0.3, [0.3, SAG]), 0.3);
-        hy = -1.25;
-        await d.wait(0.3);
+        driven(0.35, 0.5);
+        await d.wait(0.1);
+        await d.tween(0.35, (u) => {
+          hy = lerp(-0.85, -0.5, sm(u));
+          hp = 0.1 * sm(u);
+        });
+        await d.wait(0.45);
+        // 2. His face, close, from where the corporal stands. An old man, turned from us and looking off down the bed with his eye half
+        // shut, and nothing wrong with him. Then he finds us: his eye first, his head and his shoulders after it, and half of him is
+        // glass. The camera goes slowly in and round him through it all, from the side that is a man's to the other. (It stood on the glass
+        // side from the start, and a line of glass down the edge of his face gave it away.)
+        const HY = -0.94; // (any more to us, and there is glass at his brow already)
+        hy = HY;
+        hp = 0.22;
+        cy = -0.34;
+        V.play(C(0.1, [0.1, SAG]), 0.01);
+        V.animate(0.02, G.time); // (upright again, behind the cut)
         G.beat = 'face';
         {
-          const D = tall ? 2.0 : 2.3,
-            a = 0.36,
-            cx = V.pos.x - fx * D * Math.cos(a) + lx * D * Math.sin(a),
-            cz = V.pos.z - fz * D * Math.cos(a) + lz * D * Math.sin(a);
           V.root.updateMatrixWorld(true);
-          const h = V.rig.J.neck.getWorldPosition(new T.Vector3());
-          cam.hold([cx + h.x - V.pos.x, h.y + 0.2, cz + h.z - V.pos.z], [h.x, h.y + (tall ? 0.19 : 0.15), h.z], {
-            lens: tall ? 0.33 : 0.24,
-          });
+          const D = tall ? 2.0 : 2.3,
+            h = V.rig.J.neck.getWorldPosition(new T.Vector3()),
+            from = (r, a) => [
+              h.x + (-fx * Math.cos(a) + lx * Math.sin(a)) * r,
+              h.y + 0.2,
+              h.z + (-fz * Math.cos(a) + lz * Math.sin(a)) * r,
+            ],
+            at = [h.x, h.y + (tall ? 0.19 : 0.15), h.z];
+          cam.hold(from(D, -0.24), at, { lens: tall ? 0.33 : 0.24 });
+          cam.shot(from(D * 0.86, 0.36), at, 3.1);
+          // (no loose stone in the picture behind him: through a lens this long, one far off was as big as his fist, and hung beside his face)
+          const ends = [-0.24, 0.06, 0.36].map((a) => from(D, a));
+          L.wash.sweep((x, z) =>
+            ends.some(([cx, , cz]) => {
+              const vx = h.x - cx,
+                vz = h.z - cz,
+                l = Math.hypot(vx, vz),
+                t = ((x - cx) * vx + (z - cz) * vz) / l;
+              return t > 0 && Math.abs((x - cx) * vz - (z - cz) * vx) / l < 0.3 * t + 0.4;
+            }),
+          );
+          const off = V.face + hy + cy;
+          half.at = new T.Vector3(h.x + Math.sin(off) * 3, h.y - 0.6, h.z + Math.cos(off) * 3);
+          half.lids = 0.5;
         }
         P.root.visible = false; // (the lens looks from where he stands)
-        await d.wait(0.5);
+        sc.visible = false; // (still in the air, at the edge of this shot)
+        await d.wait(0.3);
+        half.at = cam.pos;
+        half.lids = 0;
+        await d.wait(0.2);
         await d.tween(1.1, (u) => {
-          hy = lerp(-1.25, -0.24, sm(u));
-          hp = lerp(0.25, -0.06, sm(u));
+          hy = lerp(HY, -0.24, sm(u));
+          hp = lerp(0.22, -0.06, sm(u));
+          cy = -0.34 * (1 - sm(u));
+          half.sunk = 1 - sm(Math.min(1, u * 3.5));
         }); // (round to the lens, which is a little to his right, and from under his brow)
         await d.wait(1.6);
         P.root.visible = true;
-        // 3. Low on the sand, from the same side: the heavy blow, and he falls.
+        half.at = null;
+        // 3. Low on the sand, from the side: he is propped on his sword; the heavy blow, and he falls. (The three stand out of the picture
+        // for it, and are not drawn: only the ends of their swords came into it.)
         G.beat = 'blow';
+        for (const a of three()) a.root.visible = false;
+        sc.visible = true;
+        L.wash.sweep();
+        // (in reach of him, the last hand's breadth or two of the blade: any nearer and it came a long way out behind his neck, further
+        // off and it went down into the sand between them)
+        P.place(V.pos.x - fx * 1.9, V.pos.z - fz * 1.9, f);
+        V.play(C(0.1, [0.1, PROP]), 0.01);
+        V.animate(0.02, G.time);
+        let follow = null;
         {
           const mx = (P.pos.x + V.pos.x) / 2,
             mz = (P.pos.z + V.pos.z) / 2,
-            R = tall ? 5.3 : 4.2;
-          let c = null;
-          for (const [s, k] of [
-            [1, 0.9],
-            [1, 0],
-            [-1, 0.9],
-            [-1, 0],
-            [1, 1.8],
-          ]) {
-            const x = mx + lx * R * s - fx * k,
-              z = mz + lz * R * s - fz * k;
-            if (!c && freeAt(x, z, 0.5)) c = [x, z];
-          }
-          c ||= [mx + lx * R - fx * 0.9, mz + lz * R - fz * 0.9];
-          cam.hold(
-            [c[0], Math.max(L.height(...c), gy) + 0.45, c[1]],
-            [mx + fx * (tall ? -0.2 : 0.5), gy + (tall ? 1.0 : 0.85), mz + fz * (tall ? -0.2 : 0.5)],
-            {
-              lens: tall ? 1.15 : 0.9,
-              hand: 0.003,
-            },
-          );
+            R = tall ? 4.2 : 3.8,
+            w = tall ? 0.18 : 0.34,
+            o = tall ? -0.2 : 0.45; // (room for the sword drawn back at one side, and for him when he is down at the other)
+          // (on open sand, none of it standing up before the lens, and the lens not up on a bank itself: the slope filled the foot of an
+          // upright phone's picture. The nearer a rise, the more of the picture it takes. The side the corporal's sword is on if there is
+          // a place there: the blade goes in on that side of his neck, and from the other it was behind him and nothing was seen to land;
+          // and the two of them keep the sides of the picture they had in the first shot. Of the places, the one that costs least of
+          // those with no rock between it and them)
+          const list = [];
+          for (const s of [-1, 1])
+            for (const k of [0.9, 0, 1.8, -0.9])
+              for (const r of [R, R * 0.88]) {
+                const x = mx + lx * r * s - fx * k,
+                  z = mz + lz * r * s - fz * k;
+                if (!freeAt(x, z, 0.5)) continue;
+                const foot = Math.max(L.height(x, z), gy),
+                  to = Math.atan2(mx - x, mz - z);
+                let bank = 1.2 * Math.max(0, foot - gy - 0.25);
+                for (let i = -2; i <= 2; i++)
+                  for (const q of [0.35, 0.6, 1, 1.6, 2.4]) {
+                    const h = L.height(x + Math.sin(to + i * w) * q, z + Math.cos(to + i * w) * q);
+                    bank += Math.max(0, h - foot - 0.03) / q;
+                  }
+                list.push({
+                  s,
+                  at: [x, foot + 0.45, z],
+                  cost:
+                    bank +
+                    (s > 0 ? 1 : 0) +
+                    (stoneIn(x, z, [mx, mz]) ? 0.4 : 0) +
+                    (r < R ? 0.05 : 0) +
+                    Math.abs(k - 0.9) * 0.06,
+                });
+              }
+          if (!list.length)
+            list.push({ s: -1, at: [mx - lx * R - fx * 0.9, gy + 0.45, mz - lz * R - fz * 0.9], cost: 0 });
+          list.sort((a, b) => a.cost - b.cost);
+          const seen = ({ at: [x, y, z] }) =>
+            [V, P].every((o) => sees(x - WASH.x, y, z - WASH.z, o.pos.x - WASH.x, gy + 1.5, o.pos.z - WASH.z));
+          const best = list.find(seen) || list[0];
+          onSide = best.s;
+          const look = (o) => [mx + fx * o, gy + (tall ? 1.0 : 0.85), mz + fz * o];
+          cam.hold(best.at, look(o), { lens: tall ? 1.22 : 0.9, hand: 0.003 });
+          // (an upright phone is too narrow for both, at this size: it goes with him as he falls)
+          if (tall) follow = () => cam.shot(best.at, look(0.18), 1.0, { lens: 1.34 });
         }
         P.play(CL.hw, 0.1);
-        await d.wait(0.45);
+        await d.tween(0.45, (u) => {
+          hy = -0.24 * (1 - sm(u)); // (from the lens to him)
+          hp = -0.06 * (1 - sm(u));
+        });
         P.play(CL.hs, 0.02);
         SFX.swing(0.8);
-        await d.wait(0.13);
+        await d.wait(0.08);
+        // (as the blade comes down into him. The clip is put to that instant: it is past his neck and in the sand within three hundredths
+        // of a second, and the frame it stopped on was a different one from one screen to the next)
+        P.ct = 0.088;
+        P.blend = 1;
+        P.animate(0, G.time);
         V.layer = base;
         V.spare = false;
         V.fell(P);
+        FX.sparks.clear(); // (the light that goes with the glass off his arm: from this near, dim blue balls round his head)
+        V.play(C(1.1, [0.3, KNEES], [0.72, LAID, 'i']), 0.08);
+        V.litK = 1;
+        d.tween(1.1, (u) => {
+          V.litK = 1 - sm(u);
+        }).catch(() => {}); // (his blade's light goes out as he falls)
+        d.wait(0.45)
+          .then(() => d.tween(0.4, (u) => lieAlong(V, sm(u))))
+          .catch(() => {});
         SFX.big();
-        G.hitstop = Math.max(G.hitstop, 0.1);
+        G.hitstop = Math.max(G.hitstop, 0.12);
         G.shake = Math.max(G.shake, 0.2);
-        V.flash = 1;
-        if (!G.blunt) blood(new T.Vector3(V.pos.x, gy + 1.25, V.pos.z), new T.Vector3(fx, 0, fz), 2, true, P);
+        V.flash = 0.1;
         SFX.amb('wind', 0.45, 2.5); // (as it was through the duel, for what follows)
-        FX.sparks.emit(new T.Vector3(V.pos.x, gy + 1.2, V.pos.z), 16, 5, 0xfff4d0, 0.32, { vx: fx * 3, vz: fz * 3 });
-        await d.wait(0.7);
+        await d.wait(0.12);
+        driven(0.4, 0.3);
+        // (his blood runs from his neck all the way down, and sinks as fast as he does, so that it is always by the wound: a killing
+        // blow's burst, and its sparks, hung over his head after he had dropped, beads and white balls seen from down here)
+        if (opts.blood && !G.blunt) {
+          const nk = V.rig.J.neck.getWorldPosition(new T.Vector3());
+          let shed = 0,
+            was = nk.y,
+            when = G.time;
+          P.wet = Math.min(1, (P.wet || 0) + 0.35);
+          d.tween(0.5, (u) => {
+            V.rig.J.neck.getWorldPosition(nk);
+            const sink = Math.min(0, (nk.y - was) / Math.max(0.001, G.time - when)),
+              v = 1.5 * (1 - u);
+            was = nk.y;
+            when = G.time;
+            for (; shed < 30 * u; shed++)
+              FX.blood.emit(nk, 1, 0.4, 0x5e0a0e, 0.6, { vx: fx * v, vz: fz * v, up: sink, spread: 0.05 });
+          }).catch(() => {});
+        }
+        {
+          // and he turns a little to his left as he topples: straight on, his point was at the corporal's boots when he was down
+          const a = V.face;
+          d.wait(0.18)
+            .then(() => d.tween(0.45, (u) => (V.face = wrap(a + 0.24 * sm(u)))))
+            .catch(() => {});
+        }
+        follow?.();
+        await d.wait(0.56);
+        if (opts.blood && !G.blunt)
+          FX.stains.add(V.pos.x - fx * 0.75 + lx * 0.12, V.pos.z - fz * 0.75 + lz * 0.12, tall ? 0.3 : 0.4, 38, 3.2); // (and what is under him comes from his neck)
+        await d.wait(0.15);
         P.state = 'loco';
       }
       await d.until(() => one.state === 'felled');
@@ -2900,9 +3252,6 @@ stage('caravan', {
       // is next); the corporal turns from him and walks back north, slowly, toward
       // the wagons; the three have not moved, and he goes through their line; their heads go with him, and they turn and come after.
       // This is his breath alone: the first was everyone's.
-      d.tween(1.1, (u) => {
-        one.litK = 1 - sm(u);
-      }).catch(() => {}); // (his blade's light goes out as he falls)
       await d.wait(1.3);
       await settled(d, 1);
       take();
@@ -2963,7 +3312,7 @@ stage('caravan', {
       P.walk = null;
       P.lookY = 0;
       P.lookP = 0.38;
-      winded();
+      winded(1); // (level, as he holds it at rest, its point was on the dead man's head; and straight down it was a white strip hung from his belt)
       {
         const h0 = P.hp;
         P.st = 100;
@@ -2983,6 +3332,7 @@ stage('caravan', {
         a.guard = 0;
         a.place(...line[i], 0);
         a.face = a.pface = Math.atan2(mx - a.pos.x, mz - a.pos.z);
+        a.root.visible = true;
         a.stop(0.05);
         eyesOn(a, () => P);
       });
@@ -3001,8 +3351,9 @@ stage('caravan', {
             t = ((px - x) * vx + (pz - z) * vz) / l2;
           return t <= 0.05 || t >= 0.85 || Math.abs((px - x) * vz - (pz - z) * vx) / Math.sqrt(l2) > 0.7;
         });
-      // 1. From the side: him standing over it, heaving for breath, looking down at it.
-      // (On a phone held upright the frame is narrow: it is aimed nearer him, so that he is all in it and the body runs off the far side.)
+      // 1. From beyond the body, to one side of it: him standing over it, heaving for breath, looking down at it, and the three behind him.
+      // (On a phone held upright the frame is narrow: it is aimed nearer him, so that he is all in it and the body runs off the far side.
+      // It was from square to the side, and since the last blow is seen from there too, the cut was a jump.)
       {
         const w = tall ? 0.46 : 0.5,
           cx = lerp(M0[0], mx, w),
@@ -3013,30 +3364,51 @@ stage('caravan', {
           px = -vz / vl,
           pz = vx / vl,
           lens = tall ? 1.3 : 0.85;
-        let c = null;
-        for (const rk of [true, false]) {
-          for (const R of tall ? [5.0, 4.4, 5.8] : [4.2, 3.6, 5.0]) {
-            for (const s of [1, -1])
-              for (const k of [0, 0.6, -0.6, 1.2, -1.2]) {
-                const x = cx + px * R * s + (vx / vl) * k,
-                  z = cz + pz * R * s + (vz / vl) * k;
-                if (!c && camOk(x, z, [cx, cz], [P]) && !(rk && rockIn(x, z, [cx, cz]))) c = [x, z];
-              }
-            if (c) break;
-          }
-          if (c) break;
-        }
-        c ||= [cx + px * 4.2, cz + pz * 4.2];
+        // (none of the three straight behind him, where the two of them made one figure)
+        const apart = (x, z) => {
+          const a = Math.atan2(M0[0] - x, M0[1] - z);
+          return three().every((o) => Math.abs(wrap(Math.atan2(o.pos.x - x, o.pos.z - z) - a)) > 0.15);
+        };
+        // (nor one of them cut in half by the edge of the picture, on an upright phone, and nobody else in it)
+        const edge = Math.atan(Math.tan(((tall ? 66 : 54) * lens * PI) / 360) * (innerWidth / innerHeight)),
+          cutOff = (x, z) => {
+            const a = Math.atan2(cx - x, cz - z);
+            let whole = 0,
+              cut = 0;
+            for (const o of three()) {
+              const q = Math.abs(wrap(Math.atan2(o.pos.x - x, o.pos.z - z) - a));
+              if (q < edge - 0.1) whole++;
+              else if (q < edge + 0.1) cut++;
+            }
+            return cut * 0.5 + (whole ? 0 : 0.4);
+          };
+        // (the side the last blow was seen from, so that the two of them do not change places; then clear of the three; then no rock before it)
+        const list = [];
+        for (const s of [-onSide, onSide])
+          (tall ? [4.0, 3.4, 4.8] : [3.4, 2.8, 4.2]).forEach((R, i) =>
+            [2.4, 1.8, 3, 1.2, 0.6, 0, -0.6, -1.2].forEach((k, j) => {
+              const x = cx + px * R * s + (vx / vl) * k,
+                z = cz + pz * R * s + (vz / vl) * k;
+              if (camOk(x, z, [cx, cz], [P]))
+                list.push({
+                  at: [x, z],
+                  cost: (s === onSide ? 2 : 0) + (apart(x, z) ? 0 : 1) + cutOff(x, z) + i * 0.1 + j * 0.03,
+                });
+            }),
+          ); // (p: to the corporal's right as he faces the body)
+        list.sort((a, b) => a.cost - b.cost);
+        const c = (list.find(({ at }) => !rockIn(...at, [cx, cz])) || list[0])?.at || [
+          cx - onSide * px * 4.2,
+          cz - onSide * pz * 4.2,
+        ];
         const look = [cx, L.height(cx, cz) + 0.72, cz],
           cy = Math.max(L.height(...c), look[1] - 0.72) + 1.2;
         cam.shot([c[0], cy, c[1]], look, 0, { lens });
         cam.shot([c[0] + (cx - c[0]) * 0.07, cy - 0.03, c[1] + (cz - c[1]) * 0.07], look, 6, { lens });
       }
-      await d.wait(2.8);
+      await d.wait(3.4);
       // 2. (Owner, 19 Dec 2026, sixth batch: the close shot of a copper cup on the sand by the blade stood here; "just cheesy, cut that".
-      // It is gone, and the cup with it; then the one on his belt too, 19 Dec 2026, "just corny".) The blade lies whole by him.
-      const lb = layBlade(V, [P, ...G.allies]);
-      await d.wait(0.6);
+      // It is gone, and the cup with it; then the one on his belt too, 19 Dec 2026, "just corny".)
       // 3. From ahead of him, on his way back: he turns from the body and walks, slowly, the camera going before him and the body on
       // the sand behind him. (The camera keeps its place from him in the world, not from his facing, so it stands still while he turns.)
       const way = Math.atan2(ux, uz),
@@ -3044,6 +3416,7 @@ stage('caravan', {
         lz = -Math.sin(way),
         past = () => (P.pos.x - LC[0]) * ux + (P.pos.z - LC[1]) * uz; // (past: how far he is beyond their line)
       G.beat = 'walks';
+      L.wash.still(false);
       {
         let side = 1;
         for (const s of [1, -1])
@@ -3774,6 +4147,7 @@ stage('caravan', {
             r = Math.sqrt(Math.random()) * c[2],
             gx = c[0] + Math.cos(a) * r,
             gz = c[1] + Math.sin(a) * r;
+          if (Math.hypot(gx - cam.pos.x, gz - cam.pos.z) < (G.beat === 'hand' ? 3 : 1.5)) continue; // (near the lens a grain was a black ball, as big as his fist)
           FX.grit.emit(tmp.set(gx, L.height(gx, gz) + 0.03, gz), 1, 0.12, 0x76664f, 0.4, {
             up: rnd(0.5, 1.3) * (0.4 + I * 0.6),
             spread: 0.02,
@@ -3805,41 +4179,111 @@ stage('caravan', {
         );
       }
       await d.wait(0.6);
-      // His hand, and the blade lying by it: whole, and the light coming up in it (lying face down his blade is under him: a copy laid flat by his hand).
+      // His hand, his blade and his bare face, on the sand: the blade is whole, and the light comes up in it; and as the lens goes from the
+      // one to the other his eye opens. (From before his face, low; each place is how far to his left and ahead of him, and the best of
+      // them is the one with no rock or loose stone before it, and not up on a bank. From further round it was the top of his head. His
+      // own blade: a copy of it was laid by his hand, when it was under him.)
       G.beat = 'hand';
+      const half = V.rig.half;
       {
-        const to = [lb.mid.x, lb.mid.y, lb.mid.z],
-          away = lb.at.clone().sub(lb.mid).setY(0).normalize();
-        cam.shot([lb.at.x, lb.at.y, lb.at.z], to, 0, { lens: 0.75 });
-        cam.shot([lb.at.x + away.x * 0.12, lb.at.y + 0.03, lb.at.z + away.z * 0.12], to, 3, { ease: 'out' });
+        const sf = Math.sin(V.face),
+          cf = Math.cos(V.face),
+          at = (l, a) => [V.pos.x + cf * l + sf * a, V.pos.z - sf * l + cf * a],
+          to = at(0.03, tall ? 1.26 : 1.24),
+          end = at(0.04, tall ? 1.2 : 1.14),
+          gy = L.height(...to),
+          up = tall ? 0.16 : 0.1;
+        let c = null,
+          bs = 1e9;
+        (tall
+          ? [
+              [1.1, 1.6],
+              [1.25, 1.4],
+              [0.9, 1.8],
+              [1.3, 1.2],
+            ]
+          : [
+              [1.15, 1.5],
+              [1.3, 1.42],
+              [1.05, 1.75],
+              [1.35, 1.25],
+              [0.95, 1.85],
+            ]
+        ).forEach((q, i) => {
+          const [x, z] = at(...q),
+            sc =
+              i * 0.1 +
+              (free(x, z, 0.3) ? 0 : 4) +
+              (stoneIn(x, z, to, 1.4) ? 1.5 : 0) +
+              (rockIn(x, z, to, 1.2) ? 2 : 0) +
+              Math.max(0, Math.abs(L.height(x, z) - gy) - 0.1) * 4;
+          if (sc < bs) {
+            bs = sc;
+            c = [x, z];
+          }
+        });
+        const y = Math.max(L.height(...c), gy) + (tall ? 0.5 : 0.33);
+        // (an upright phone starts wide enough for all three: closer, his blade was out of the picture before it lit)
+        cam.shot([c[0], y, c[1]], [to[0], gy + up, to[1]], 0, { lens: tall ? 0.98 : 0.63 });
+        cam.shot([lerp(c[0], end[0], 0.08), y - 0.03, lerp(c[1], end[1], 0.08)], [end[0], gy + up, end[1]], 1.5, {
+          lens: tall ? 0.9 : 0.5,
+        });
+        half.at = cam.pos;
+        half.life = 0;
+        FX.grit.clear();
       }
+      // (his head and his sword hand are on the sand: this near, in soft sun, they did not look it)
+      V.root.updateMatrixWorld(true);
+      const under = [
+        ['neck', 0.17, 0.8, 0.7],
+        ['haR', -0.04, 0.42, 0.42],
+      ].map(([j, y, w, h]) => {
+        const m = G.prop(shadeOf(w, h)),
+          at = V.rig.J[j].localToWorld(new T.Vector3(0, y, 0));
+        L.lay(m, at.x, at.z, 0.012, V.face);
+        m.material.opacity = 1.5;
+        return m;
+      });
+      const held = V.rig.wTip.parent;
+      held.rotation.z = -1.2; // (his sword turned over in his hand, its guard up off the sand: flat, the guard and the blade were one line from down here)
       await d.tween(1.5, (u) => {
-        V.litK = kindle(u);
+        V.litK = kindle(Math.min(1, u * 1.3));
+        half.life = 2.2 * sm(clamp((u - 0.45) / 0.35, 0, 1));
       });
       // And he is up: off his hands and onto his feet in a breath, in a burst of sand, turning to them as he comes.
       G.beat = 'rise';
-      lb.wj.visible = true;
-      lb.sw.removeFromParent();
+      for (const m of under) m.visible = false;
       V.ward = false;
       V.maxHp = TYPES.veiled.hp * 1.2; // (he gets up as one of the rest: no ward, and RISE of this)
+      const dust = V.pos.clone();
       {
-        const c = lowCam(V, V.angleTo(P));
-        cam.shot([c.at[0], c.cy, c.at[1]], c.mid, 0, { lens: 0.85 });
+        const c = lowCam(V, V.angleTo(P), [2.1, 1.9, 2.3, 1.65, 1.45, 1.25]); // (well round before him, on the side that is glass: from his side his face was an edge, and from further behind it looked up into his robe)
+        // (an upright phone wider, and more on the middle of him: his legs were out of the picture)
+        const on = tall ? [lerp(c.mid[0], V.pos.x, 0.5), c.gy + 0.45, lerp(c.mid[2], V.pos.z, 0.5)] : c.mid;
+        cam.shot([c.at[0], c.cy, c.at[1]], on, 0, { lens: tall ? 1.02 : 0.85 });
         cam.shot(
           [c.at[0] + c.ax * 0.7, c.cy + 0.55, c.at[1] + c.az * 0.7],
           [V.pos.x, c.gy + 1.05 * V.scale, V.pos.z],
           0.9,
           { ease: 'out' },
         );
+        dust.x -= c.ax * 0.7;
+        dust.z -= c.az * 0.7;
       } // low on the sand by him, giving ground and rising with him
       V.upClip = CL.spring;
       V.upHop = 0.4;
       V.stay = 0.01;
       await d.until(() => V.state === 'rising');
+      half.at = null;
+      half.life = null;
+      d.tween(0.25, (u) => {
+        lieAlong(V, 1 - sm(u));
+        held.rotation.z = -1.2 * (1 - sm(u));
+      }).catch(() => {});
       tremor();
       rum(0.35);
       G.shake = Math.max(G.shake, 0.15);
-      poof(V.pos, 0.75);
+      poof(dust, 0.75, 0.35); // (from behind him, and low: on an upright phone there was nothing to see but the cloud)
       FX.grit.emit(tmp.set(V.pos.x, V.pos.y + 0.2, V.pos.z), 16, 2.4, 0x8a6f4a, 0.9, { spread: 0.6, up: 1.6 }); // (a bigger cloud hid him)
       {
         const f0 = V.face,
@@ -3890,6 +4334,11 @@ stage('caravan', {
       one.mineT = 1e9;
       one.face = one.angleTo(P);
       one.root.rotation.y = one.face;
+      {
+        const rag = cutVeil(one); // (where it came down)
+        rag.fly(1, 1.5, 0.25);
+        L.lay(rag, one.pos.x + 1.7, one.pos.z - 0.8, 0.014, 0.7);
+      }
       behind().forEach(([x, z], i) => {
         const a = three()[i];
         a.rally();

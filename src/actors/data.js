@@ -741,7 +741,7 @@ export const TYPES = {
     close: 0.45,
     press: 0.38,
     tele: 0xd8ccff,
-    look: { ...LOOKS.veiled, half: true, hair: 0x5d5a5c, beard: 0x5d5a5c },
+    look: { ...LOOKS.veiled, half: true },
     moves: [
       { style: 'slash', wind: 0.44, rec: 0.55, dmg: 16, range: 2.5, lunge: 8, chain: 0.7, then: 1 },
       { style: 'thrust', wind: 0.3, rec: 0.7, dmg: 14, range: 2.8, lunge: 10.5, follow: true, chain: 0.4, then: 2 },
