@@ -66,6 +66,7 @@ export class Enemy extends Char {
     this.hp = this.maxHp = t.hp * (o.hpMul || 1);
     this.pos.set(x, 0, z);
     this.guard = 1;
+    this.steps = true;
     this.state = o.rise || o.vault ? 'spawn' : 'chase';
     this.yoff = o.rise ? -2 : 0;
     this.st = 0;

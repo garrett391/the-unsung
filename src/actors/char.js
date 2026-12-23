@@ -102,6 +102,9 @@ export class Char {
     this.blockW = 0;
     this.recoil = 0;
     this.turnLean = 0;
+    this.steps = false; // how he goes sideways: an Enemy and an Ally step (anim.js, stepPose)
+    this.goX = 0;
+    this.goZ = 1;
     this.seed = Math.random() * 9;
     this.pvx = 0;
     this.pvz = 0;
@@ -181,8 +184,15 @@ export class Char {
     this.speedN = sp / maxSp;
     const sa = sp > 0.4 ? wrap(Math.atan2(this.vel.x, this.vel.z) - this.face) : 0;
     let f = sa,
-      bk = 1;
-    if (Math.abs(sa) > 1.9) {
+      bk = 1,
+      gait = this.gait || 1;
+    if (this.steps) {
+      // (stepPose: eased as a direction, so there is no angle at which his hips are thrown over to the other side. It is let grow short on
+      // the way: turned straight about, his stride goes down to nothing and comes up again the other way)
+      this.goX = damp(this.goX, Math.sin(sa), 9, dt);
+      this.goZ = damp(this.goZ, Math.cos(sa), 9, dt);
+      gait = Math.max(gait, lerp(1, 2.7, Math.abs(this.goX)) * clamp(1.6 - this.speedN, 0.4, 1)); // (a side step is short: about two of them a second)
+    } else if (Math.abs(sa) > 1.9) {
       f = wrap(sa - PI);
       bk = -1;
     }
@@ -200,7 +210,7 @@ export class Char {
     }
     this.strafe = sa;
     this.strafeS = damp(this.strafeS, f, 12, dt);
-    this.phase += (sp * 1.72 * dt * bk * (this.gait || 1)) / this.scale; // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
+    this.phase += (sp * 1.72 * dt * bk * gait) / this.scale; // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
     // A foot lands at each end of the stride (sin(phase) at +1 or -1): that is when a step sounds.
     const k = Math.floor((this.phase - PI / 2) / PI);
     if (k !== this.footK && this.footK != null && this.speedN > 0.12) footstep(this); // (footK, not stepK: Extra has a stepK of its own)

@@ -31,6 +31,7 @@ export class Ally extends Char {
   constructor(o = {}) {
     super(o.look || SQUIRE, o.scale || 0.93);
     this.ally = true;
+    this.steps = true;
     this.soldier = !!o.soldier;
     this.type = { name: o.name || 'CORIN' };
     this.hp = this.maxHp = o.soldier ? 90 : 1;

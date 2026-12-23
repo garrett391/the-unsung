@@ -1102,8 +1102,21 @@ export const capeG = (n, torn, plated) => {
         deep = 0.007 + 0.034 * sm(0, 0.7, s),
         x = e * half,
         wrap = (0.105 + over) * k ** 2.4 * lerp(1, 0.62, sm(0, 0.5, s)), // (round his sides a little)
-        z = CAPE_AT[2] - over + wrap + (plated ? 0.022 : 0.03) * up - deep * (fold - 0.35),
         y = CAPE_AT[1] + 0.045 * up * (1 - k ** 3) - 0.03 * k ** 2 * up - s,
+        // (from close behind his collar, down over the blades of his shoulders and what he wears there: hung straight from where the
+        // blades stand it was a fin behind his neck, from the side. Owner, 23 Dec 2026)
+        near = sm(0.15, 0, s),
+        hung =
+          CAPE_AT[2] - over + wrap + (plated ? 0.022 : 0.03) * up + 0.06 * near * (1 - k ** 4) - deep * (fold - 0.35),
+        lain =
+          -breastZ(
+            false,
+            x,
+            Math.min(y + 0.27, 0.622),
+            true,
+            (plated ? 0.042 : 0.022) * lerp(0.6, 1, sm(0, 0.045, s)),
+          ) * lerp(0.88, 1, Math.max(k, sm(0, 0.045, s))),
+        z = lerp(hung, Math.min(hung, lain), sm(0.24, 0.1, s)),
         // which of the chain it goes with
         t = s / LINK,
         on = Array(n + 1).fill(0);

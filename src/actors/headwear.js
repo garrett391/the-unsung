@@ -383,8 +383,8 @@ export const crestG = () =>
       l = Math.hypot(z1 - z0, y1 - y0),
       h =
         k *
-        lerp(0.046, 0.088, sm(0, 0.42, u)) *
-        lerp(1, 0.7, sm(0.75, 1, u)) *
+        lerp(0.05, 0.086, sm(0, 0.4, u)) *
+        lerp(1, 0.36, sm(0.55, 1, u)) * // (longest over the crown, and down to little at the nape)
         lerp(1, 0.9 + 0.17 * rag(u), sm(0.6, 1, k)),
       back = Math.max(0, k) ** 1.6 * 0.03 * sm(0, 0.3, u); // (swept back)
     return {

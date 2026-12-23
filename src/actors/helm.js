@@ -6,12 +6,13 @@ import { at, bell, curves, edged, even, fine, form, lerp, oval, PI, several, sm,
 // with, the dark in the slit (or what looks out of it), and the bare metal where its paint is worn through.
 const [W, F, B] = curves([
   // (half its width, how far it comes forward and goes back; by height)
-  [-0.03, 0.0985, 0.103, 0.107],
-  [-0.012, 0.0905, 0.099, 0.102],
-  [0.012, 0.0885, 0.104, 0.104],
-  [0.036, 0.0935, 0.121, 0.111],
-  [0.06, 0.1, 0.135, 0.118],
-  [0.1, 0.1075, 0.1445, 0.128],
+  // (hardly drawn in at the neck: from the side he had a mushroom's head on a stalk. Owner, 23 Dec 2026)
+  [-0.03, 0.109, 0.118, 0.123],
+  [-0.012, 0.1025, 0.114, 0.117],
+  [0.012, 0.1005, 0.117, 0.1175],
+  [0.036, 0.1025, 0.1285, 0.1215],
+  [0.06, 0.105, 0.138, 0.126],
+  [0.1, 0.109, 0.1455, 0.132],
   [0.15, 0.1115, 0.1445, 0.137],
   [0.2, 0.111, 0.1375, 0.1425],
   [0.245, 0.109, 0.129, 0.143],
@@ -113,7 +114,7 @@ export const helmG = () =>
         inSlit = s && cut,
         lip = j >= 11 && j <= 18 ? (side < SLIT[2] + 0.02 ? 1 : 0) : 1,
         // (at the nape it is cut higher, for the lames; before, it comes to a point under the chin)
-        y = y0 + (0.034 * sm(1.6, 2.6, side) - 0.02 * bell(a, 0.5)) * sm(0.05, -0.02, y0),
+        y = y0 + (0.034 * sm(1.6, 2.6, side) - 0.02 * bell(a, 0.5) - 0.014) * sm(0.05, -0.02, y0),
         dent = 0.0005 * Math.sin(a * 5 + y * 80) + 0.0004 * Math.sin(a * 11 - y * 60);
       return {
         at: on(a, y, s && !inSlit ? 0.0002 : h * lip + (inSlit ? 0 : dent)),

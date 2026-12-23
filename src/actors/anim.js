@@ -872,6 +872,79 @@ export function eClip(style, w, rec) {
   return C(w + 0.3 + rec, [w * 0.5, W], [w, W], [w + 0.1, Sx, 'i'], [w + 0.34, Sx], [w + 0.3 + rec * 0.8, PZ.guard]);
 }
 
+// How one who fights moves, enemy or ally (`steps`; owner, 23 Dec 2026: the glass army moved "top heavy", as if "their torso stays locked
+// but their hips move". It did: a man going sideways round the captain was drawn running that way from the belt down, his hips turned the
+// whole ninety degrees under a chest that faced ahead, and thrown over to the other side as he drifted back). `c.goX`, `c.goZ`: which way
+// he goes, to his left and ahead (setLoco eases them). His hips turn only part of the way there and his chest a little after
+// them, and his legs step the rest of it: out to that side and across, knees bent and the weight low between them. Ahead and straight
+// back it is locoPose's own stride.
+const TURNS = 0.62, // (how far the hips turn, going straight to one side)
+  FOLLOW = 0.3; // (how much of that the chest goes with; his head stays on the man before him)
+function stepPose(o, c, t) {
+  const s = c.speedN,
+    run = clamp(s, 0, 1),
+    side = Math.abs(c.goX),
+    A = stride(s) * (1 - 0.2 * side),
+    idle = 1 - Math.min(1, s * 3),
+    tk = -0.6,
+    sn = Math.sin(c.phase),
+    cs = Math.cos(c.phase),
+    br = Math.sin(t * 1.9 + c.seed),
+    c2 = Math.cos(c.phase * 2 + 0.6),
+    sw = Math.sin(t * 0.8 + c.seed),
+    sw2 = Math.sin(t * 1.15 + c.seed * 2),
+    lean = 0.2 * run,
+    h = TURNS * c.goX,
+    // the way he goes, as his hips have it
+    out = c.goX * Math.cos(h) - c.goZ * Math.sin(h),
+    on = c.goX * Math.sin(h) + c.goZ * Math.cos(h),
+    q = sn * A * tk * on, // (hips and shoulders turn against each other with the stride, less of it in a side step)
+    yaw = 0.14 * q,
+    tw = c.twist * 0.4,
+    pi = NJ * 3;
+  S(o, 'hips', lean * c.goZ, h + yaw, -lean * c.goX + c.turnLean - cs * 0.04 * A);
+  o[pi + 1] = -0.02 + Math.cos(c.phase * 2) * 0.045 * A * (1 - 0.4 * side) + br * 0.012 * idle;
+  S(
+    o,
+    'spine',
+    0.05 + 0.06 * run - c.recoil * 0.35 + c.accF,
+    -h * (1 - FOLLOW) * 0.55 - 0.3 * q + tw + sw * 0.05 * idle,
+    cs * 0.06 * A - c.accS + sw2 * 0.03 * idle,
+  );
+  S(
+    o,
+    'chest',
+    br * 0.045 * idle + c2 * 0.05 * A + c.accF * 0.5,
+    -h * (1 - FOLLOW) * 0.45 - 0.22 * q + tw * 0.5,
+    cs * 0.04 * A - c.accS * 0.5,
+  );
+  S(
+    o,
+    'neck',
+    -0.14 * run + br * 0.015 - c2 * 0.04 * A,
+    -h * FOLLOW + 0.16 * q - tw * 0.8 - sw * 0.04 * idle,
+    -cs * 0.05 * A,
+  );
+  // (the low, wide base is for stepping round a man: it goes as he runs, and where he stands his guard has one of its own)
+  const low = 0.24 * c.guard * (1 - idle) * clamp(1.6 - 1.6 * run, 0, 1),
+    drop = 0.8 * (1 - Math.cos(low));
+  o[pi + 1] -= drop;
+  const across = clamp((Math.abs(on) - 0.2) / 0.35, 0, 1); // (one foot goes across before the other: with no room for that, they only close up)
+  for (const [th, kn, an, sd] of STEP) {
+    const up = Math.max(0, sd * cs) * A, // (the foot that is off the ground: brought through under him, not kicked up behind, in a side step)
+      roll = sd * sn * A * out * (sn * out < 0 ? lerp(0.1, 1, across) : 1),
+      lift = 0.55 * up * side;
+    S(o, th, -sd * sn * A * on - 0.14 * run - low - lift, 0, sd * (0.05 + 0.3 * low) + roll);
+    S(o, kn, 0.08 + 1.6 * up * (1 - 0.35 * side) + 0.12 * run + 2 * low);
+    S(o, an, -0.06 + sd * 0.28 * sn * A * on - low - 0.3 * lift, -yaw, -0.75 * roll);
+  }
+  arms(o, c, t, sn * on, A, run, idle);
+}
+const STEP = [
+  ['thL', 'knL', 'anL', 1],
+  ['thR', 'knR', 'anR', -1],
+];
+
 // Stride amplitude for a normalized speed.
 export const stride = (s) => Math.min(1, s * 3.5) * (0.34 + 0.6 * clamp(s, 0, 1));
 // The pelvis turns so each hip leads with its own leg, the shoulders turn against it, and the
@@ -889,6 +962,7 @@ export function locoPose(o, c, t) {
     sa = c.strafe,
     br = Math.sin(t * 1.9 + c.seed),
     yaw = sn * 0.14 * A * tk;
+  if (c.steps) return stepPose(o, c, t);
   const lean = 0.2 * run,
     c2 = Math.cos(c.phase * 2 + 0.6),
     sw = Math.sin(t * 0.8 + c.seed),
@@ -923,6 +997,11 @@ export function locoPose(o, c, t) {
   S(o, 'knR', 0.08 + A * 1.6 * Math.max(0, -cs) + 0.12 * run);
   S(o, 'anL', -0.06 + 0.28 * sn * A, -yaw);
   S(o, 'anR', -0.06 - 0.28 * sn * A, -yaw);
+  arms(o, c, t, sn, A, run, idle);
+}
+// his arms as he goes, his guard laid over them, and over all of him where he stands, and his shield held up
+function arms(o, c, t, sn, A, run, idle) {
+  const pi = NJ * 3;
   S(o, 'shL', sn * 0.6 * A + 0.05, 0, 0.14);
   S(o, 'elL', -0.3 - 0.7 * run);
   S(o, 'shield', -1.35 - 0.3 * run);

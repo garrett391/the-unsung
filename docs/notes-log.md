@@ -1194,3 +1194,18 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 
 **Tests that fail as they did before this batch** (each run on the build before as well): `held.mjs` ("the wall never came": it still takes its stills), `kick.mjs` (`talk`: no line comes in the eight seconds it waits after the kick), and `snare.mjs` about one time in four ("no second throw").
 
+## 23 Dec 2026 (thirty-fourth batch): side steps, and the captain from the side
+
+**Asked.** The owner, having played the new builds on `main` ("It's looking cool I could get behind it"): the side profile of the captain in red looks odd; and the glass army moves top heavy, "especially when pivoting and waiting for a lock on / strike in the beginning. It's like their torso stays locked but their hips move".
+
+**What was wrong with how they moved.** What he said. A man circling the captain was drawn running sideways from the belt down: the hips turned the whole ninety degrees to the way he went, and the spine turned back by as much to keep his chest ahead (85 degrees at the waist as a rule, 111 at the most), on straight legs, at a step every second and a third. As he drifted a little back, the hips were thrown over to the other side (up to 1900 degrees a second). It was so for everyone, before the graphics audit too; the captain has a lower, wider base of his own that hides some of it.
+
+**What was built.**
+- **`stepPose`** (`anim.js`), for an Enemy and an Ally (`steps`): the hips turn a third of the way there and the chest a little after them, and the legs step the rest, out to that side and across, knees bent and the weight low. About two steps a second when he goes sideways (`setLoco`), so his footsteps are heard more often too. Straight ahead and straight back it is the old stride. About 19 degrees at the waist as a rule, 39 at the most, and no flip.
+- The way he goes is eased as a direction (`goX`, `goZ`) and let grow short on the way: kept at one length, a man who turned straight about stuck, and walked on as he went back (`rules-reviewer` found it; the test has it now).
+- Where one foot has no room to go across before the other, they only close up: shins stay 9 cm apart or more, middle to middle.
+- **How it is drawn, and nothing else:** no speed, distance, reach or time of the fight was touched. **The captain's own walk is as it was**, number for number: his feel is the owner's to change. An Extra's too.
+- **The captain from the side.** The helm hardly draws in at the neck now, and its rim is 1.4 cm lower (it was a mushroom on a stalk: everybody's in a closed helm). The cape lies on him from close behind the collar down over the shoulder blades (`capeG`: it hung straight from where the blades stand, five centimetres off him, and its top stood behind his neck like a fin); the knights' and the Usurper's too. The crest is longest over the crown and runs down to little at the nape, where it ended in a block.
+- **`test/circle.mjs`**: films one of a kind circling, changing sides, giving ground and turning, and measures the waist, the shins and the turn about (`KIND`, `DIST`).
+
+**Checked so far:** `test/circle.mjs` on six kinds; the captain's walk against the build before (20,000 poses, no difference); stills of him from all sides and in six poses; `rules-reviewer`; lint with no errors. The playthroughs, `broken`, `weigh` and `moves` are still running.
