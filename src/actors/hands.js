@@ -2,7 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PI, clamp, lerp } from '../core/util.js';
 import { keep, shapeOf } from './head.js';
-import { at, even, form, several } from './form.js';
+import { at, even, fine, form, several } from './form.js';
 import { joined, net, rougher, sm, spline } from './wraps.js';
 
 // Hands that are looked at close to. First for the one Veiled who is shown without his veil (actors/halfface.js), with a boot and a sword
@@ -553,17 +553,24 @@ export const glassBladeG = (len) => {
 
 // ==== everybody's (23 Dec 2026): the same bones with the same skin drawn over them, made as the rest of a figure is (join.js), with a middling
 // self for play and a rough one from far off. `solid`: the skin round `far`, by cubes of each of three sizes; `tone(x, y, z, nx, ny, nz)`: what
-// a point of it has (shapeOf, head.js); `extra`: points and triangles only the close one has.
+// a point of it has (shapeOf, head.js; `rough`: from far off); `extra`: points and triangles only the close one has. The rough one is `SWELL`
+// metres thicker: a finger thinner than its cubes came to pieces.
+const SWELL = 0.0042;
 const solid = (key, cells, far, lo, hi, tone, extra) =>
   keep(key, () => {
     const P = [],
-      nets = cells.map((cell) => {
-        const { pos, nor, ix } = skinOf(far, lo, hi, cell),
+      nets = cells.map((cell, k) => {
+        const { pos, nor, ix } = skinOf(
+            k < 2 ? far : (x, y, z) => far(x, y, z) - SWELL,
+            k < 2 ? lo : lo.map((x) => x - SWELL),
+            k < 2 ? hi : hi.map((x) => x + SWELL),
+            cell,
+          ),
           n = P.length;
         for (let i = 0; i < pos.length; i += 3) {
           const p = [pos[i], pos[i + 1], pos[i + 2]],
             q = [nor[i], nor[i + 1], nor[i + 2]];
-          P.push({ at: p, n: q, ...tone(...p, ...q) });
+          P.push({ at: p, n: q, ...tone(...p, ...q, k > 1) });
         }
         return ix.map((i) => i + n);
       });
@@ -601,7 +608,7 @@ const nailsOf = ({ fingers, thumb, back }) => {
   });
   return { P, ix };
 };
-const CELLS = [0.0062, 0.0115, 0.02];
+const CELLS = [0.0062, 0.0115, 0.0215];
 // A bare hand. `shut`: round a grip (the right one's), or loose (the left one's); the other of the two is it turned over. Its colours: the
 // skin, the skin where no light gets to, the nails.
 export const bareHandG = (shut) => {
@@ -629,7 +636,7 @@ export const bareHandG = (shut) => {
   });
 };
 // A gauntlet: the hand in a glove, and plates of steel laid on it: two over the back of the hand, and down the outside of each finger one to
-// a joint. Its colours are the leather's and the steel's.
+// a joint. Its colours are the leather's and the steel's. From far off it is the glove alone, steel on the outside of it.
 const add = (p, q, k = 1) => p.map((x, i) => x + q[i] * k),
   dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2],
   cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]],
@@ -648,11 +655,18 @@ export const gauntletG = (shut) =>
         (x, y, z) => far(x, y, z) - 0.0016,
         o.lo.map((x) => x - 0.006),
         [o.hi[0] + 0.006, o.hi[1], o.hi[2] + 0.006],
-        (x, y, z, a, b, c) => ({
-          a: 0,
-          uv: [z * 5, y * 5],
-          c: lerp(1.05, 0.4, sm(0.1, 0.9, 1 - open(x, y, z, a, b, c))),
-        }),
+        (x, y, z, a, b, c, rough) => {
+          // (away from the grip, or from the palm)
+          const out = shut ? (a * x + b * (y + 0.05)) / (Math.hypot(x, y + 0.05) || 1) : a,
+            steel = rough ? sm(-0.05, 0.3, out) * sm(0.01, -0.012, y) : 0;
+          return {
+            a: 0,
+            b: 1,
+            k: steel,
+            uv: [z * 5, y * 5],
+            c: lerp(lerp(1.05, 0.4, sm(0.1, 0.9, 1 - open(x, y, z, a, b, c))), 0.96, steel),
+          };
+        },
       );
     // Down a finger (`F`, its joints; `outs`, which way each bone's outside looks; `from`: the first bone that is plated; `back`: which way the
     // plate before it looks): a plate to a bone. At a joint a plate stands square to the bend, so that the next lies close over its end.
@@ -754,5 +768,5 @@ export const gauntletG = (shut) =>
         },
       ),
     );
-    return [glove, ...plates];
+    return [glove, ...plates.map((g) => fine(g, { mid: true }))];
   });

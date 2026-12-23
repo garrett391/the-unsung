@@ -1,4 +1,4 @@
-import { BELT, bendsLegs, jackLeg } from './cloth.js';
+import { armR, BELT, bendsLegs, E, jackLeg } from './cloth.js';
 import {
   at,
   bell,
@@ -9,12 +9,15 @@ import {
   form,
   keep,
   lerp,
+  OFF,
+  parts,
   PI,
   pleat,
   several,
   shapeOf,
   sm,
   spline,
+  SQUARE,
   TURN,
   trunkR,
 } from './form.js';
@@ -70,7 +73,7 @@ export const swordHiltG = () =>
     const bar = form(
       'guard',
       even(12, 2, 3),
-      even(26, 2, 6),
+      at(parts(26), [0, 1, 3, 6, 10, 13, 16, 20, 23, 25, 26], [0, 1, 4, 13, 22, 25, 26]), // (1 and 25: the knobs it ends in)
       (u, v) => {
         const y = v * 2 - 1,
           k = Math.abs(y),
@@ -91,8 +94,8 @@ export const swordHiltG = () =>
         uv: [0.5, 1.6],
         lines: at(
           wrap.map((_, i) => i / 33),
-          [0, 5, 11, 17, 23, 28, 33],
-          [0, 17, 33],
+          [0, 1, 6, 12, 18, 24, 28, 32, 33], // (1 and 32: with its ends alone it was drawn to a point)
+          [1, 17, 32],
         ),
       }),
       lathe(
@@ -109,7 +112,7 @@ export const swordHiltG = () =>
           [-0.112, 0.0165, 0.0185, 0.9, 1],
           [-0.11, 0.012, 0.013, 0.4, 1],
         ],
-        { uv: [0.5, 0.3] },
+        { uv: [0.5, 0.3], lines: at(parts(8), 2, [0, 2, 4, 7]) },
       ),
       bar,
     ];
@@ -227,8 +230,11 @@ const onShield = (x, y, h = 0) => {
   const s = Math.sin((x / HW) * 1.0) * 0.5;
   return [bow(x) + h * Math.cos(s), x + h * s * 0.6, y];
 };
+// (from a long way off: how far up it the corners of its outline are. Its face, its back and its rim all have them, or one sees between them)
+const CORNERS = [HB, -0.285, -0.19, -0.06, HT],
+  UPSHIELD = CORNERS.map((y) => (y - HB) / (HT - HB));
 export const shieldFaceG = () =>
-  form('shield face', even(16, 2, 4), even(18, 2, 6), (u, v) => {
+  form('shield face', even(16, 2, 4, 4), even(18, 2, 6, UPSHIELD), (u, v) => {
     const y = lerp(HB, HT, v),
       x = (u * 2 - 1) * Math.max(0.0005, halfAt(y)),
       d = Math.min(halfAt(y) - Math.abs(x), HT - y);
@@ -242,43 +248,46 @@ export const shieldFaceG = () =>
 export const shieldBackG = () =>
   form(
     'shield back',
-    even(8, 2, 4),
-    even(8, 2, 4),
+    even(8, 2, 4, 4),
+    // (closer together toward its point, where it is roundest, and all of them in play: any fewer, and one saw between the boards and the rim)
+    at([0, 0.055, 0.12, 0.21, 0.32, 0.46, 0.65, 1], 1, 1, UPSHIELD),
     (u, v) => {
       const y = lerp(HB, HT, v),
         x = (u * 2 - 1) * Math.max(0.0005, halfAt(y));
       return {
         at: onShield(x, y, -0.012),
         uv: [x * 4, y * 2.4],
-        c: 0.8 * lerp(1, 0.6, bell(((x * 11) % 1) - 0.02, 0.05)),
+        c: 0.8 * (OFF.far ? 0.96 : lerp(1, 0.6, bell(((x * 11) % 1) - 0.02, 0.05))),
       };
     },
     { down: true },
   );
 // its rim, all the way round
 export const shieldRimG = () => {
-  const path = [];
-  for (let i = 0; i <= 14; i++) {
-    const y = lerp(HB, HT, (i / 14) ** 1.15);
-    path.push([halfAt(y), y]);
-  }
-  for (let i = 1; i < 6; i++) path.push([lerp(HW, -HW, i / 6), HT]);
-  for (let i = 14; i >= 0; i--) {
-    const y = lerp(HB, HT, (i / 14) ** 1.15);
-    path.push([-halfAt(y), y]);
-  }
-  const n = path.length - 1;
+  // (up one side of it, along the top and down the other)
+  const round = (Y, across) => [
+      ...Y.map((y) => [halfAt(y), y]),
+      ...Array.from({ length: across - 1 }, (_, i) => [lerp(HW, -HW, (i + 1) / across), HT]),
+      ...[...Y].reverse().map((y) => [-halfAt(y), y]),
+    ],
+    fine_ = round(
+      parts(14).map((t) => lerp(HB, HT, t ** 1.15)),
+      6,
+    ),
+    few = round(CORNERS, 4);
   return form(
     'shield rim',
-    even(n, 1, 3),
-    at([0, 1, 2, 3, 4, 5, 6], [0, 2, 4, 6], [0, 3, 6]),
+    even(fine_.length - 1, 1, 3, few.length - 1),
+    at([0, 1, 2, 3, 4, 5, 6], [0, 2, 4, 6], [0, 2, 4, 6]),
     (u, v) => {
-      const i = Math.round(u * n),
+      const path = OFF.far ? few : fine_,
+        n = path.length - 1,
+        i = Math.round(u * n),
         [x, y] = path[i],
         [ax, ay] = path[Math.max(0, i - 1)],
         [bx, by] = path[Math.min(n, i + 1)],
         l = Math.hypot(bx - ax, by - ay) || 1,
-        out = [(by - ay) / l, -(bx - ax) / l], // (straight out from the edge)
+        out = i % n ? [(by - ay) / l, -(bx - ax) / l] : [0, -1], // (straight out from the edge; at its point its two ends are one)
         a = -PI / 2 + (v / 6) * TURN,
         o = 0.0045 + 0.0075 * Math.cos(a),
         h = -0.005 + 0.0105 * Math.sin(a) * -1;
@@ -307,6 +316,89 @@ export const bossG = () =>
       };
     },
   );
+// what holds it on his arm: one broad strap, round whatever he wears on his forearm and into the boards; metres from the elbow's joint. It
+// goes with his arm and not with the shield, which turns on it (it hangs point down at his side, and lies across his arm as he guards): so
+// its ends are close together behind the middle of it, where it turns. (Two loops that went with the shield lay along his arm as he stood,
+// in through the plate and out again.)
+export const armStrapG = () => {
+  const N = 18,
+    ends = [
+      [0.112, 0.014],
+      [0.09, 0.0165],
+      [0.068, 0.0215],
+    ],
+    line = Array.from({ length: N + 1 }, (_, i) => {
+      const n = Math.min(i, N - i), // (from either end)
+        side = i < N / 2 ? 1 : -1;
+      if (n < ends.length) return [ends[n][0], ends[n][1] * side];
+      const b = lerp(0.56, TURN - 0.56, (i - 3) / (N - 6)), // (round it from the front of its outside, by the inside, to the back)
+        r = armR(b, E + 0.1) + 0.0145;
+      return [Math.cos(b) * r, Math.sin(b) * r];
+    });
+  return form(
+    'arm strap',
+    even(
+      N,
+      1,
+      3,
+      [0, 3, 6, 9, 12, 15, 18].map((i) => i / N),
+    ),
+    at([0, 0.08, 0.5, 0.92, 1], 2, 4),
+    (u, v) => {
+      const i = Math.round(u * N),
+        [x, z] = line[i],
+        [ax, az] = line[Math.max(0, i - 1)],
+        [bx, bz] = line[Math.min(N, i + 1)],
+        l = Math.hypot(bx - ax, bz - az) || 1,
+        rim = v === 0 || v === 1,
+        lift = rim ? -0.003 : 0.0008 * bell(v - 0.5, 0.3), // (it has a thickness: its edges are turned in)
+        k = 1 - sm(1, 4, Math.min(i, N - i));
+      return {
+        at: [x + ((bz - az) / l) * lift, -0.1 - (v * 2 - 1) * lerp(0.024, 0.018, k), z - ((bx - ax) / l) * lift],
+        uv: [u * 1.7, v * 0.2],
+        c: (rim ? 0.6 : lerp(0.86, 1, bell(v - 0.5, 0.35))) * lerp(1, 0.7, k),
+      };
+    },
+  );
+};
+// ...with a pad on the boards for his arm to lie against, which the ends of it go in behind. (Round, since it is there that the shield
+// turns on his arm. Without it, looked at along his arm, as one looks at what is in his hand, the two ends were a pair of thorns.)
+export const shieldPadG = () =>
+  form(
+    'shield pad',
+    even(16, 2, 4),
+    at([1, 0.95, 0.86, 0.79, 0.5, 0], [0, 1, 4, 5], [0, 5]),
+    (u, v) => {
+      const a = u * TURN,
+        r = v * 0.066,
+        h = 0.036 * Math.sqrt(Math.max(0, 1 - v ** 3));
+      return {
+        at: onShield(Math.cos(a) * r, Math.sin(a) * r, -0.01 - h),
+        uv: [Math.cos(a) * v * 0.3, Math.sin(a) * v * 0.3],
+        c: v === 0.86 ? 0.72 : lerp(1, 0.6, sm(0.9, 1, v)), // (sewn round, a little way in from its edge)
+      };
+    },
+    { down: true },
+  );
+// ...and what his hand is shut on, a grip bound in leather; metres from the middle of his fist, along z as a sword's is
+export const shieldGripG = () =>
+  lathe(
+    'shield grip',
+    10,
+    [
+      [-0.057, 0.001, 0.001, 0.6],
+      [-0.057, 0.016, 0.0175, 0.7],
+      [-0.0545, 0.0205, 0.0225, 0.95],
+      [-0.03, 0.0214, 0.0234, 0.9],
+      [0, 0.022, 0.024, 0.8],
+      [0.03, 0.0214, 0.0234, 0.9],
+      [0.0545, 0.0205, 0.0225, 0.95],
+      [0.057, 0.016, 0.0175, 0.7],
+      [0.057, 0.001, 0.001, 0.6],
+    ],
+    { lines: at(parts(8), 2, [0, 2, 6, 8]) },
+  );
+// (and of a shield that lies somewhere with nobody to it: the two loops an arm goes through)
 export const shieldStrapsG = () =>
   several('shield straps', () =>
     [
@@ -487,17 +579,18 @@ export const beltG = (key, on, w = 0.024, up = 0, clear = 0) =>
   several('belt ' + key, () => {
     const strap = form(
         'belt strap ' + key,
-        even(40, 2, 4),
+        even(40, 2, 4, 12),
         at([-1, -0.97, -0.8, 0, 0.8, 0.97, 1], [0, 1, 5, 6], [0, 6]),
         (u, v, i, j) => {
           const a = (u - 0.5) * TURN,
-            h = [0, 0.0045, 0.006, 0.0062, 0.006, 0.0045, 0][j],
+            far = OFF.far, // (from there one flat band, and its edges are not seen)
+            h = far ? 0.006 : [0, 0.0045, 0.006, 0.0062, 0.006, 0.0045, 0][j],
             y = BELT + up + v * w - 0.006 * Math.cos(a),
             r = on(a, BELT) + 0.002 + h;
           return {
             at: [Math.sin(a) * r, y, Math.cos(a) * r],
             uv: [u * 4, v * 0.1],
-            c: [0.4, 0.8, 0.86, 1.02, 0.86, 0.8, 0.4][j],
+            c: far ? 0.88 : [0.4, 0.8, 0.86, 1.02, 0.86, 0.8, 0.4][j],
             much: 0,
           };
         },
@@ -506,7 +599,7 @@ export const beltG = (key, on, w = 0.024, up = 0, clear = 0) =>
       sq = (x) => Math.sign(x) * Math.abs(x) ** 0.5,
       frame = form(
         'belt buckle ' + key,
-        even(24, 2, 4),
+        even(24, 2, 4, SQUARE),
         even(6, 2, 3),
         (u, v) => {
           const a = -u * TURN,
@@ -580,7 +673,7 @@ export const pouchG = (key, a0, r0, size = 1) =>
     return [
       form(
         'pouch bag ' + key,
-        even(20, 2, 4),
+        even(20, 2, 4, SQUARE),
         at([0, 0.06, 0.16, 0.3, 0.42, 0.58, 0.72, 0.84, 0.93, 1], [0, 1, 2, 3, 4, 6, 7, 9], [0, 2, 4, 7, 9]),
         (u, v) => {
           const a = u * TURN;
@@ -596,8 +689,8 @@ export const pouchG = (key, a0, r0, size = 1) =>
       ),
       form(
         'pouch lid ' + key,
-        even(16, 2, 4),
-        at([0, 0.16, 0.34, 0.55, 0.78, 0.93, 0.98, 1], [0, 1, 2, 4, 5, 7], [0, 2, 4, 7]),
+        even(16, 2, 4, [0, 0.277, 0.723, 1]),
+        at([0, 0.16, 0.34, 0.55, 0.78, 0.93, 0.98, 1], [0, 1, 2, 4, 5, 7], [0, 2, 4, 6]),
         (u, v, i, j) => {
           const e = u * 2 - 1,
             a = PI * (0.5 + 0.56 * e);
@@ -675,8 +768,8 @@ export const tabardG = (fem, back) =>
 export const tabardSkirtG = (fem, back) =>
   form(
     `tabard skirt ${!!fem} ${!!back}`,
-    even(12, 2, 6),
-    at([0, 0.06, 0.14, 0.25, 0.37, 0.5, 0.63, 0.76, 0.88, 1, 1.0001], [0, 2, 4, 6, 8, 9, 10], [0, 5, 9]),
+    even(12, 2, 6, 4),
+    at([0, 0.06, 0.14, 0.25, 0.37, 0.5, 0.63, 0.76, 0.88, 1, 1.0001], [0, 2, 4, 6, 8, 9, 10], [0, 2, 4, 6, 9]),
     (u, v0, i, j) => {
       const v = Math.min(1, v0),
         e = (u * 2 - 1) * (back ? -1 : 1),
@@ -697,30 +790,34 @@ export const tabardSkirtG = (fem, back) =>
     },
     { down: true },
   );
-// its two shoulders, from front to back beside his neck
+// its two shoulders, from front to back beside his neck (from far off nothing of them shows between the mail and the plates)
 export const tabardTopG = (fem) =>
-  several('tabard top' + !!fem, () =>
-    [1, -1].map((s) =>
-      form(
-        `tabard top ${!!fem} ${s}`,
-        even(4, 2, 4),
-        even(8, 2, 4),
-        (u, v) => {
-          const t = lerp(-1.18, 1.18, v), // (from behind to before, over the top)
-            x = s * lerp(0.082, 0.132, s > 0 ? u : 1 - u) * (fem ? 0.92 : 1),
-            high = 0.643 - 0.35 * (Math.abs(x) - 0.08),
-            f = breastZ(fem, x, 0.6, false, 0.014),
-            b = breastZ(fem, x, 0.61, true, 0.014);
-          return {
-            at: [x, high - 0.07 * (1 - Math.cos(t)), t > 0 ? (Math.sin(t) * f) / 0.92 : (Math.sin(t) * b) / 0.92],
-            uv: [0.02, 0.3 + 0.4 * v],
-            c: lerp(1, 0.8, Math.abs(t) / 1.18),
-            on: [0, 0, 1],
-          };
-        },
-        { down: true },
+  fine(
+    several('tabard top' + !!fem, () =>
+      [1, -1].map((s) =>
+        form(
+          `tabard top ${!!fem} ${s}`,
+          even(4, 2, 4),
+          even(8, 2, 4),
+          (u, v) => {
+            const t = lerp(-1.18, 1.18, v), // (from behind to before, over the top)
+              x = s * lerp(0.082, 0.132, s > 0 ? u : 1 - u) * (fem ? 0.92 : 1),
+              high = 0.643 - 0.35 * (Math.abs(x) - 0.08),
+              // (each end goes in under the cloth before and behind)
+              h = 0.014 - 0.012 * sm(0.7, 1.18, Math.abs(t)),
+              z = t > 0 ? breastZ(fem, x, 0.6, false, h) : breastZ(fem, x, 0.61, true, h);
+            return {
+              at: [x, high - 0.07 * (1 - Math.cos(t)), (Math.sin(t) * z) / 0.92],
+              uv: [0.02, 0.3 + 0.4 * v],
+              c: lerp(1, 0.8, Math.abs(t) / 1.18),
+              on: [0, 0, 1],
+            };
+          },
+          { down: true },
+        ),
       ),
     ),
+    { mid: true },
   );
 // how far out a belt lies over a breastplate and a tabard
 export const plateR = (fem) => (a, y) =>
@@ -925,10 +1022,11 @@ const loinOver = {
   plate: (s) => 0.046 + 0.055 * Math.sin((clamp((s / LOIN) * 1.25, 0, 1) * PI) / 2),
 };
 const LOIN = 0.56; // (how long it is)
+const RAGS = [-1, -0.714, -0.428, -0.143, 0.143, 0.428, 0.714, 1].map((e) => (e + 1) / 2); // (across it: the points of its foot)
 export const hangingG = (fem, back, over) =>
   form(
     `hanging ${!!fem} ${!!back} ${over}`,
-    even(14, 2, 7),
+    even(14, 2, 7, RAGS),
     at(
       [0, 0.064, 0.1, 0.152, 0.214, 0.31, 0.42, 0.53, 0.64, 0.75, 0.85, 0.905, 0.91, 0.955, 1, 1.0001],
       [0, 1, 3, 5, 7, 9, 11, 12, 14, 15],
@@ -983,7 +1081,7 @@ export const capeG = (n, torn, plated) => {
     at(
       lines,
       lines.map((_, i) => i).filter((i) => i % 2 === 0 || i > last - (torn ? 1 : 3)),
-      lines.map((_, i) => i).filter((i) => i % 5 === 0 || i === last),
+      lines.map((_, i) => i).filter((i) => (i % 5 === 0 && (torn || i < last - 2)) || i > last - (torn ? 1 : 3)),
     ),
     (u, v, i, j) => {
       const e = u * 2 - 1, // (from his right to his left)

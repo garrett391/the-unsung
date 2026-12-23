@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { PI, clamp, lerp } from '../core/util.js';
+import { ON } from '../gfx/figure.js';
+import { OFF } from './form.js';
 import { bent, HU, HV, keep, shapeOf } from './head.js';
 import { ring, scalp, scalpOf } from './skull.js';
 import { sm, spline } from './wraps.js';
@@ -9,29 +11,37 @@ import { sm, spline } from './wraps.js';
 // head by the angle and the height, so it lies as close as it should everywhere, and has a lighter self for play and one for far off.
 //
 // `sheet`: A by B squares; `f(u, v)` is a point of it, `u` (0 to 1) round toward his left and `v` up, so that it faces outward. `far`: how
-// many squares each way from a long way off.
-export const sheet = (key, [A, B], far, f) =>
+// many squares each way from a long way off (or up it, which of the `B` rows are kept). In play it has every second line, or up it every
+// `up`th.
+export const sheet = (key, [A, B], far, f, up = 2) =>
   keep(key, () => {
-    const cut = (A, B) => {
+    const cut = (A, B, rows) => {
       const P = [],
         ix = [],
         mid = [];
-      for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) P.push(f(i / A, j / B));
-      const net = (out, by) => {
+      for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) P.push(f(i / A, rows ? rows[j] : j / B));
+      const net = (out, by, up) => {
         for (let i = by; i <= A; i += by)
-          for (let j = by; j <= B; j += by) {
+          for (let j = up; j <= B; j += up) {
             const c = i * (B + 1) + j,
               b = c - by * (B + 1);
-            out.push(b - by, c - by, c, b - by, c, b);
+            out.push(b - up, c - up, c, b - up, c, b);
           }
       };
-      net(ix, 1);
-      if (A % 2 === 0 && B % 2 === 0) net(mid, 2);
+      net(ix, 1, 1);
+      if (A % 2 === 0 && B % 2 === 0) net(mid, 2, up);
       return [P, ix, mid];
     };
     const [P, ix, mid] = cut(A, B),
       g = seamless(shapeOf(P, ix, mid.length ? { mid } : {}), B);
-    if (far) g.userData.rough = seamless(shapeOf(...cut(...far)), far[1]);
+    if (far) {
+      const [n, rows] = far,
+        list = Array.isArray(rows) && rows.map((j) => j / B),
+        m = list ? list.length - 1 : rows;
+      OFF.far = true;
+      g.userData.rough = seamless(shapeOf(...cut(n, m, list)), m);
+      OFF.far = false;
+    }
     return g;
   });
 // (where its two ends meet, or its two sides, they are lit as one)
@@ -69,15 +79,16 @@ const rests = (y, from = 0.08, to = -0.03) => sm(from, to, y);
 // `long`, over a mantle, as the Veiled have it
 const TAIL = [
   [
-    [-0.25, 0.122, -0.222],
-    [-0.15, 0.112, -0.219],
-    [-0.08, 0.1, -0.21],
-    [-0.03, 0.09, -0.2],
-    [0.01, 0.082, -0.18],
-    [0.05, 0.076, -0.158],
-    [0.1, 0.07, -0.149],
-    [0.15, 0.066, -0.146],
-    [0.2, 0.062, -0.128],
+    [-0.155, 0.081, -0.177],
+    [-0.12, 0.08, -0.169],
+    [-0.09, 0.079, -0.162],
+    [-0.06, 0.078, -0.155],
+    [-0.03, 0.077, -0.149],
+    [0.01, 0.075, -0.1455],
+    [0.05, 0.073, -0.1465],
+    [0.1, 0.071, -0.148],
+    [0.15, 0.069, -0.146],
+    [0.2, 0.066, -0.128],
   ],
   [
     [-0.43, 0.15, -0.306],
@@ -92,28 +103,51 @@ const TAIL = [
     [0.2, 0.07, -0.128],
   ],
 ].map((rows) => ({ foot: rows[0][0], at: curves(rows) }));
-// (its joints: the neck, the chest, and the loose of it at each, which lies down on his nape and his back when he is on his face)
-export const wrapTail = (long) =>
-  sheet('wrap tail' + !!long, [12, long ? 16 : 12], [4, 4], (u, v) => {
+// (the short one is the end of the cloth he is wound in, as broad as his neck and cut square, with a fringe and three stripes of the
+// colour woven into the wrap: where its lines lie, from the fringe up, and which are of a stripe. Its lighter self has every second line:
+// one on each stripe, and one of the plain at each side of it. Dark, narrow at the top and down to the middle of his back, the end was long
+// hair; with stripes across that, a plait; and with one broad pale border, a label stuck on his neck)
+const ENDS = [
+    -0.155, -0.142, -0.1405, -0.134, -0.1325, -0.121, -0.1195, -0.1125, -0.111, -0.1065, -0.105, -0.08, -0.064, -0.0625,
+    -0.055, -0.0535, -0.045, -0.02, 0.01, 0.04, 0.08, 0.13, 0.2,
+  ],
+  STRIPES = [4, 5, 8, 9, 13, 14];
+// (its joints: the neck, the chest, and the loose of it at each, which lies down on his nape and his back when he is on his face. `out`: how
+// much farther back the short one hangs, for whoever has something on his back)
+export const wrapTail = (long, out = 0) =>
+  sheet('wrap tail' + !!long + out, [12, long ? 16 : 22], [4, long ? 4 : [0, 10, 16, 20, 22]], (u, v) => {
     const {
         foot,
         at: [wide, back],
       } = TAIL[long ? 1 : 0],
       k = 1 - u * 2,
-      y = lerp(foot, 0.2, v),
+      j = Math.round(v * 22),
+      stripe = !long && (OFF.far ? j <= 10 : STRIPES.includes(j)),
+      y = long ? lerp(foot, 0.2, v) : ENDS[j],
       fold = Math.cos(k * 6.4 + 0.7 + v * 1.1),
-      deep = lerp(0.011, 0.004, v);
+      deep = long ? lerp(0.011, 0.004, v) : 0.005,
+      tip = long || j ? 0 : [0.004, 0.02, 0.008, 0.016][Math.round(u * 12) % 4];
     return {
-      at: [k * wide(y) + 0.012 * (1 - v), y + 0.022 * k * sm(0.5, 0, v), back(y) + deep * fold + 0.01 * k * k * v],
-      uv: [k * 1.4, y * 12],
+      at: [
+        k * wide(y) + 0.012 * (1 - v),
+        y + (long ? 0.022 : 0.012) * k * sm(0.5, 0, v) - tip,
+        // (round his neck a little, where it hangs clear of his back)
+        back(y) -
+          out * sm(0.06, -0.06, y) +
+          deep * fold +
+          k * k * (long ? 0.01 * v : lerp(0.008, 0.03, sm(-0.04, 0.08, y))),
+      ],
+      uv: [k * (long ? 1.4 : 0.7), y * 12],
       c: lerp(1, 0.78, (fold + 1) / 2) * lerp(1, 0.6, sm(0.86, 1, v)),
+      b: long ? 0 : stripe ? 2 : 1,
+      k: long ? 0 : !stripe ? 0.5 : OFF.far ? 0.3 : 0.62,
       // (`r`: how far it goes with his chest and not his head; `l`, `h`: how much of its loose it has at each. A long one lies on his mantle,
       // and comes down over the hem of that onto his back)
       on: ((r, l, h) => [(1 - r) * (1 - h), r * (1 - l), (1 - r) * h, r * l])(
         rests(y),
         long
           ? 0.62 * sm(0.05, -0.06, y) + 0.06 * sm(-0.12, -0.28, y) + 0.32 * sm(-0.31, -0.4, y)
-          : 0.66 * sm(0.05, -0.06, y) + 0.34 * sm(-0.12, -0.4, y),
+          : 0.66 * sm(0.05, -0.06, y),
         sm(0.17, 0.06, y),
       ),
     };
@@ -245,17 +279,23 @@ const NAPE = [
   [0.059, 0.1395],
 ].reverse();
 const napeG = () =>
-  sheet('nape', [16, 6], [6, 2], (u, v) => {
-    const j = Math.round(v * 6),
-      [y, b] = NAPE[j],
-      a = lerp(-1.98, 1.98, u) + PI,
-      s = Math.abs(u - 0.5) * 2; // (how far round toward his ears)
-    return {
-      at: round(a, oval(a, lerp(0.1, 0.108, sm(0.18, 0.12, y)), 0.12, b), y + 0.016 * s * s * sm(0.12, 0.06, y)),
-      uv: [u * 1.4, y * 3],
-      c: [1.12, 0.96, 0.7, 1.1, 0.7, 1.1, 0.74][j],
-    };
-  });
+  sheet(
+    'nape',
+    [16, 6],
+    [6, 2],
+    (u, v) => {
+      const j = Math.round(v * 6),
+        [y, b] = NAPE[j],
+        a = lerp(-1.98, 1.98, u) + PI,
+        s = Math.abs(u - 0.5) * 2; // (how far round toward his ears)
+      return {
+        at: round(a, oval(a, lerp(0.1, 0.108, sm(0.18, 0.12, y)), 0.12, b), y + 0.016 * s * s * sm(0.12, 0.06, y)),
+        uv: [u * 1.4, y * 3],
+        c: [1.12, 0.96, 0.7, 1.1, 0.7, 1.1, 0.74][j],
+      };
+    },
+    1,
+  );
 // a small dome: a rivet, a boss
 const studG = () =>
   sheet('stud', [6, 2], null, (u, v) => {
@@ -418,8 +458,8 @@ const TUCKED = COIF.map((r) =>
   r[0] < 0.02 ? [r[0], r[1], ...[0.09, 0.092, 0.104].map((x, i) => Math.min(x, r[i + 2]))] : r,
 );
 // `R`: rows as above, and how much lower the row is before and behind than at his sides, where it lies on his shoulders; `fold(a, y)`: what its
-// folds add; `lie`: how close its edge comes to the skin (m); `H`: whose head it is cut to (or the first one's).
-const hoodG = (key, R, A, far, fold, lie = 0.004, H) =>
+// folds add; `lie`: how close its edge comes to the skin (m); `H`: whose head it is cut to (or the first one's); `shade(a, y)`: how light it is.
+const hoodG = (key, R, A, far, fold, lie = 0.004, H, shade = () => 1) =>
   sheet(H ? `${key} ${H.key}` : key, [A, R.length - 1], far, (u, v) => {
     const s = v * (R.length - 1),
       j = Math.min(R.length - 2, s | 0),
@@ -441,20 +481,37 @@ const hoodG = (key, R, A, far, fold, lie = 0.004, H) =>
       uv: [a * 1.6, y * 12.5], // (the weave, a repeat to 8 cm)
       c:
         lerp(lerp(0.9, 1.03, 0.5 + 0.5 * Math.sin(a * 14)), 0.62, edge) *
+        shade(a, y) *
         (v === 0 ? 0.6 : 1) *
         (y < 0.02 && Math.cos(a) > 0.3 ? lerp(0.72, 1, sm(0.02, -0.04, y)) : 1),
       much: rests(y),
     };
   });
+// (behind, it is sewn down the middle and drawn together at his nape, and its folds spread from there up the back of his head: from how far
+// out of one, 0, to the top of the next, 1; and how much of them there is, which is none beside his face)
+const gather = (a, y) => {
+    const b = Math.abs(a - PI);
+    return Math.abs(Math.sin((PI * b) / lerp(0.42, 0.66, sm(0, 0.16, y)))) ** 0.7;
+  },
+  gathered = (a, y) => sm(1.95, 1.25, Math.abs(a - PI)) * sm(0.27, 0.2, y);
 const coifG = (H, tucked) =>
   hoodG(
     tucked ? 'tucked coif' : 'coif',
     tucked ? TUCKED : COIF,
-    36,
+    52,
     [14, 8],
-    (a, y) => 0.0016 * Math.abs(Math.sin(a * 11)) * sm(0.29, 0.26, y),
+    (a, y) =>
+      gathered(a, y) *
+      lerp(0.0115, 0.0045, sm(0.03, 0.18, y)) *
+      (gather(a, y) - 0.25) *
+      (tucked ? sm(0.02, 0.055, y) : 1),
     -0.003,
     H,
+    // (dark in the folds, in under the brim of the hat, and where it goes in under what is round his neck)
+    (a, y) =>
+      lerp(1, lerp(0.46, 1.06, gather(a, y)), gathered(a, y)) *
+      lerp(1, 0.7, sm(0.14, 0.205, y) * sm(1.2, 1.7, Math.abs(((a + PI) % TURN) - PI))) *
+      lerp(0.7, 1, sm(0.005, 0.05, y)),
   );
 // a head-cloth: close over the crown, its edge level across the brow, and open below it: it falls from the temples beside his neck, lies on
 // the slope of his shoulders, and hangs from there before and behind, in folds. `over`: how much wider what he has on his shoulders is.
@@ -488,7 +545,7 @@ const clothG = (over = 0) =>
     'headcloth' + over,
     wider(CLOTH, over),
     44,
-    [14, 7],
+    [12, [0, 3, 5, 8, 10, 12, 13, 15, 16, 17]], // (13: where it closes over his brow)
     (a, y) =>
       sm(0.16, -0.02, y) * (0.007 * Math.sin(a * 9 + 1 + 5 * (0.2 - y)) + 0.004 * Math.sin(a * 17 + 2)) +
       0.0014 * Math.sin(a * 6 + y * 130) * sm(0.2, 0.25, y),
@@ -520,7 +577,7 @@ const shawlG = (over = 0) =>
     'shawl' + over,
     wider(SHAWL, over),
     40,
-    [14, 8],
+    [12, [0, 2, 5, 7, 9, 11, 13, 15, 16, 17]],
     (a, y) =>
       0.0035 * Math.sin(a * 7 + 40 * y) * sm(0.28, 0.2, y) +
       sm(0.05, -0.08, y) * 0.007 * Math.sin(a * 5 + y * 60 + 1.4 * Math.sin(a * 2)),
@@ -591,38 +648,44 @@ const bandageG = () =>
 
 // ==== a braid down the back: three strands plaited, from the nape to the shoulder blades, and a tuft under the tie. `n`: which strand.
 const braidG = (from, n) =>
-  sheet(`braid ${from} ${n}`, n < 3 ? [40, 4] : [8, 6], n < 3 ? [10, 2] : [3, 3], (u, v) => {
-    const end = 0.94,
-      t = n < 3 ? u * end : lerp(end - 0.02, 1.1, u),
-      at = (q) => bent(BRAID[from], clamp(q, 0, 1)),
-      p = at(t),
-      // (which way it goes there; past its end, as at its end)
-      q = Math.min(t, 1),
-      d = at(Math.min(1, q + 0.02)).map((x, i) => x - at(Math.max(0, q - 0.02))[i]),
-      l = Math.hypot(...d) || 1,
-      // (its own ways: along it, across it, and out from the back)
-      T_ = d.map((x) => x / l),
-      O = [0, -T_[2], T_[1]].map((x) => -x),
-      over = Math.max(0, t - 1),
-      thick = lerp(0.0165, 0.0105, t),
-      w = t * 27 + (n * TURN) / 3,
-      dx = n < 3 ? Math.sin(w) * thick * 0.95 : 0,
-      dz = n < 3 ? Math.sin(w * 2) * thick * 0.42 : 0,
-      r = n < 3 ? thick * 0.86 : thick * 1.15 * Math.pow(Math.sin(PI * clamp(0.16 + u * 0.86, 0, 1)), 0.7),
-      a = -v * TURN;
-    return {
-      at: [0, 1, 2].map(
-        (i) =>
-          p[i] +
-          (i === 0 ? dx + Math.cos(a) * r : 0) +
-          O[i] * (dz + Math.sin(a) * r * (n < 3 ? 0.86 : 0.7)) +
-          T_[i] * over * 0.5,
-      ),
-      uv: [v * 1.1 + n * 0.3, -t * 4.6 + 0.3 * Math.sin(w)],
-      c: n < 3 ? lerp(0.62, 1.12, 0.5 + 0.5 * Math.sin(w * 2)) : lerp(1, 0.8, u),
-      much: rests(p[1], 0.06, -0.06),
-    };
-  });
+  sheet(
+    `braid ${from} ${n}`,
+    n < 3 ? [40, 4] : [8, 6],
+    [n < 3 ? 10 : 3, 3],
+    (u, v) => {
+      const end = 0.94,
+        t = n < 3 ? u * end : lerp(end - 0.02, 1.1, u),
+        at = (q) => bent(BRAID[from], clamp(q, 0, 1)),
+        p = at(t),
+        // (which way it goes there; past its end, as at its end)
+        q = Math.min(t, 1),
+        d = at(Math.min(1, q + 0.02)).map((x, i) => x - at(Math.max(0, q - 0.02))[i]),
+        l = Math.hypot(...d) || 1,
+        // (its own ways: along it, across it, and out from the back)
+        T_ = d.map((x) => x / l),
+        O = [0, -T_[2], T_[1]].map((x) => -x),
+        over = Math.max(0, t - 1),
+        thick = lerp(0.0165, 0.0105, t),
+        w = t * 27 + (n * TURN) / 3,
+        dx = n < 3 ? Math.sin(w) * thick * 0.95 : 0,
+        dz = n < 3 ? Math.sin(w * 2) * thick * 0.42 : 0,
+        r = n < 3 ? thick * 0.86 : thick * 1.15 * Math.pow(Math.sin(PI * clamp(0.16 + u * 0.86, 0, 1)), 0.7),
+        a = -v * TURN;
+      return {
+        at: [0, 1, 2].map(
+          (i) =>
+            p[i] +
+            (i === 0 ? dx + Math.cos(a) * r : 0) +
+            O[i] * (dz + Math.sin(a) * r * (n < 3 ? 0.86 : 0.7)) +
+            T_[i] * over * 0.5,
+        ),
+        uv: [v * 1.1 + n * 0.3, -t * 4.6 + 0.3 * Math.sin(w)],
+        c: n < 3 ? lerp(0.62, 1.12, 0.5 + 0.5 * Math.sin(w * 2)) : lerp(1, 0.8, u),
+        much: rests(p[1], 0.06, -0.06),
+      };
+    },
+    n < 3 ? 1 : 2,
+  );
 const BRAID = {
   // out under a helm, or from the back of a bare head
   helm: [
@@ -651,25 +714,28 @@ const tieG = () =>
 // (rings of iron, a little of the colour of what is under them)
 export const MAILED = (under) => new T.Color(0x767c86).lerp(new T.Color(under), 0.3);
 // `o.empty`: with nobody in it, so that the inside of it is seen.
-export function headwear(o, { mk, M, also, neck, chest, mA, mT, mD, mHair }, { all, H }) {
-  const two = 2, // (T.DoubleSide)
+export function headwear(o, { mk: put, M, also, neck, chest, mA, mT, mD, mHair }, { all, H }) {
+  const mk = (g, m, ...at) => put(g, { ...m, over: ON.helm + (m.up || 0) }, ...at),
+    two = 2, // (T.DoubleSide)
     F = H.F,
+    on = (m, up) => ({ ...m, up }), // (so much farther out than the helm; a hood of mail is under it)
+    hood = ON.hair - ON.helm,
     hung = (m) => ({ ...m, bones: [neck, chest] }); // (for what lies on his shoulders: `rests`)
   if (!o.plain && (o.helm === 'open' || o.helm === 'none'))
-    mk(mailG(), hung(M(MAILED(o.under), { map: 'mail', shine: 0.4 })), all);
+    mk(mailG(), on(hung(M(MAILED(o.under), { map: 'mail', shine: 0.4 })), hood), all);
   if (o.braid && !o.cloth) {
     const m = typeof o.braid === 'number' && o.braid > 1 ? M(o.braid) : mHair,
       from = o.helm === 'none' ? 'bare' : 'helm';
     for (let n = 0; n < 4; n++) mk(braidG(from, n), hung(also(m, { map: 'hair' })), all);
     const p = bent(BRAID[from], 0.94);
-    mk(tieG(), hung(mD), all, ...p);
+    mk(tieG(), on(hung(mD), 4), all, ...p);
   }
   if (o.helm === 'none') {
     if (o.cloth) {
       const m = M(o.cloth, { map: 'weave', side: two });
       // (clear of his shoulders: any closer, and his sleeve came out through it as he lifted an arm)
       mk((o.fem ? shawlG : clothG)(o.mantle ? 0.032 : o.fem ? 0.014 : 0.022), hung(m), all);
-      if (!o.fem) for (const n of [0, 1]) mk(cordG(n), mD, all);
+      if (!o.fem) for (const n of [0, 1]) mk(cordG(n), on(mD, 4), all);
     } else if (o.hat) mk(capG(), M(o.hat, { map: 'weave' }), all).scale.set(F.wide, 1, 1);
     if (o.bandage) mk(bandageG(), M(0xd8d0bc, { map: 'weave' }), all).scale.set(F.wide, 1, 1);
     return;
@@ -677,13 +743,14 @@ export function headwear(o, { mk, M, also, neck, chest, mA, mT, mD, mHair }, { a
   if (o.kettle) {
     const mI = M(o.kettle, { map: 'steel', shine: 0.5 }),
       hat = mk(kettleG(), o.empty ? { ...mI, two: 'in' } : mI, all);
-    mk(coifG(H, !!o.scarf), hung(M(o.coif || o.under, { map: 'weave' })), all);
+    // (its edge is over his beard at the cheek: from far off that came out through it)
+    mk(coifG(H, !!o.scarf), on(hung(M(o.coif || o.under, { map: 'weave' })), hood + 8), all);
     hat.rotation.set(-0.09, 0, 0.045); // (worn pushed back a little, and not quite straight)
     hat.position.set(0.009, 0.003, 0.02);
     hat.updateMatrix();
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TURN + 0.3,
-        s = mk(studG(), mI, all);
+        s = mk(studG(), on(mI, 6), all);
       s.position.set(Math.sin(a) * 0.1236, 0.251, Math.cos(a) * 0.1347 - 0.006).applyMatrix4(hat.matrix);
       s.rotation.y = a;
       s.scale.setScalar(0.0052);
@@ -692,9 +759,9 @@ export function headwear(o, { mk, M, also, neck, chest, mA, mT, mD, mHair }, { a
   }
   // (over a woman's hair, or a boy's, it is the same helm)
   mk(bowlG(), o.empty ? { ...mA, two: 'in' } : mA, all);
-  mk(brimG(), also(mA, { map: 'steel' }), all);
-  mk(bandG(), mT, all);
-  if (!o.rank && !o.plume) mk(combG(), mT, all);
+  mk(brimG(), on(also(mA, { map: 'steel' }), 4), all);
+  mk(bandG(), on(mT, 4), all);
+  if (!o.rank && !o.plume) mk(combG(), on(mT, 4), all);
   mk(napeG(), also(mA, { map: 'steel', side: two }), all);
   for (const d of [1, -1]) {
     mk(cheekG(), also(mA, { map: 'steel', side: two }), all).scale.x = d;
@@ -703,13 +770,13 @@ export function headwear(o, { mk, M, also, neck, chest, mA, mT, mD, mHair }, { a
       [1.3, 0.2, 0.005],
       [1.86, 0.2, 0.005],
     ]) {
-      const m = mk(studG(), mT, all),
+      const m = mk(studG(), on(mT, 6), all),
         r = ring(a, y) + lerp(0.0265, 0.0215, sm(0.17, 0.2, y)) + 0.0005;
       m.position.set(d * Math.sin(a) * r, y, Math.cos(a) * r);
       m.rotation.y = d * a;
       m.scale.setScalar(s);
     }
   }
-  if (o.rank) mk(fanG(), M(o.rank, { map: 'hair', side: two }), all);
-  if (o.plume) mk(crestG(), M(o.plume, { map: 'hair', side: two }), all);
+  if (o.rank) mk(fanG(), on(M(o.rank, { map: 'hair', side: two }), 4), all);
+  if (o.plume) mk(crestG(), on(M(o.plume, { map: 'hair', side: two }), 4), all);
 }

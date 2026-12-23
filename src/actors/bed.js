@@ -1,4 +1,4 @@
-import { PI, TURN, at, bell, clamp, even, form, keep, lerp, pleat, sm } from './form.js';
+import { OFF, PI, TURN, at, bell, clamp, even, form, keep, lerp, pleat, sm } from './form.js';
 import { WEAVE, bootG, onLeg } from './cloth.js';
 import { shoeG } from './feet.js';
 import { headwear } from './headwear.js';
@@ -96,8 +96,11 @@ const LONG = 1.77,
     [0.226, 0.234],
   ], // (from either end of it)
   ROWS = [
-    ...Array.from({ length: 33 }, (_, i) => [lerp(0.115, LONG, i / 32), i % 2 ? 1 : i % 8 ? 2 : 3]),
-    ...BANDS.flat().flatMap((e) => [-0.0015, 0.0015].flatMap((d) => [e + d, LONG - e - d].map((x) => [x, 2]))),
+    ...Array.from({ length: 33 }, (_, i) => [lerp(0.115, LONG, i / 32), i % 2 ? 1 : i % 4 ? 2 : 3]),
+    // (the broad band of the three is seen from far off as well)
+    ...BANDS.flat().flatMap((e, b) =>
+      [-0.0015, 0.0015].flatMap((d) => [e + d, LONG - e - d].map((x) => [x, b === 2 || b === 3 ? 3 : 2])),
+    ),
   ].sort((a, b) => a[0] - b[0]); // (how far along it each row is after its edge, and how many of its selves have it: the first, or two, or all)
 const blanketG = (n) => {
   const E = EDGE.length,
@@ -160,7 +163,7 @@ const blanketG = (n) => {
     });
   return form(
     'blanket' + n,
-    even(across, 2, 5),
+    even(across, 2, 3),
     at(
       Array.from({ length: N }, (_, j) => j),
       [0, 2, 3, 5, 7, 9, ...ROWS.flatMap(([, m], i) => (m > 1 ? [E + i] : []))],
@@ -228,7 +231,9 @@ const matG = () =>
     at(
       ALONG,
       ALONG.flatMap((v, i) => (v !== 0.004 && v !== 1 - 0.004 && v !== 0.3 && v !== 0.7 ? [i] : [])),
-      [0, 2, ALONG.length - 3, ALONG.length - 1],
+      ALONG.flatMap((v, i) =>
+        [0, 0.01, 0.036, 0.0375, 0.0615, 0.063].includes(Math.min(v, +(1 - v).toFixed(6))) ? [i] : [],
+      ),
     ),
     (u, v) => {
       const ez = Math.min(u, 1 - u),
@@ -268,10 +273,10 @@ const packG = () =>
     },
   );
 
-// (how far one sees down a boot with no leg in it: placed as the leg of it is)
+// (how far one sees down a boot with no leg in it: placed as the leg of it is. From far off, where its inside is not drawn, just under its top)
 const deepG = () =>
-  form('boot deep', even(12, 2, 6), even(1, 1), (u, v) => {
-    const [x, y, z] = onLeg(u * TURN, 0.64, 0.009),
+  form('boot deep', even(12, 2, 2, 6), even(1, 1, 1, 1), (u, v) => {
+    const [x, y, z] = onLeg(u * TURN, OFF.far ? 0.49 : 0.64, 0.009),
       mid = (onLeg(0, 0.64)[2] + onLeg(PI, 0.64)[2]) / 2;
     return { at: [lerp(x, 0, v), y, lerp(z, mid, v)], c: 0.3 };
   });

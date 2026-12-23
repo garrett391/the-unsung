@@ -73,6 +73,6 @@ for (let s = 0; s < 40 && !(await page.evaluate(() => done)); s++) {
   if (s % 2 === 0 || process.env.ALL)
     await page.screenshot({ path: join(shots, `shard-${String(n++).padStart(2, '0')}.png`) });
 }
-console.log(await page.evaluate(() => `done ${done}, in hand: ${!!G.player.rig.J.haL.children.length}`));
+console.log(await page.evaluate(() => `done ${done}, still out: ${!!G.beadOut}`));
 await browser.close();
 server.close();

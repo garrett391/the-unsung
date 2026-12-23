@@ -151,7 +151,7 @@ function land(x, z) {
 // Glass, as a figure is made of it: pale, hard-lit, a little of its own light.
 const mGlassFig = () => toon(0x8fe0d2, { shine: 0.95, emissive: 0x1c6a60, emissiveIntensity: 0.55 });
 // A posed figure (`fig`, from bakeFigure), glass up to `lvl` metres and himself above it (the triangles of each mesh are dealt to one side or the other).
-const unarmed = (look, pose, scale) => bakeFigure({ ...look, shield: undefined, weapon: 'none' }, pose, scale);
+const unarmed = (look, pose, scale) => bakeFigure({ ...look, shield: undefined, weapon: 'none' }, pose, { scale });
 function glassFigure(fig, lvl, mGl) {
   const out = new T.Group();
   for (const m of fig.children) {

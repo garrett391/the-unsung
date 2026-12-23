@@ -1,6 +1,24 @@
 import { Color } from 'three';
+import { ON } from '../gfx/figure.js';
 import { capeletR, WEAVE } from './cloth.js';
-import { at, bell, curves, even, form, lerp, loose, NECK, oval, PI, pleat, sm, TURN } from './form.js';
+import {
+  at,
+  bell,
+  clamp,
+  curves,
+  even,
+  form,
+  lerp,
+  loose,
+  NECK,
+  OFF,
+  oval,
+  parts,
+  PI,
+  pleat,
+  sm,
+  TURN,
+} from './form.js';
 import { wrapTail } from './headwear.js';
 import { ring } from './skull.js';
 
@@ -9,7 +27,8 @@ import { ring } from './skull.js';
 // end of it down his back. The eyes in it are a face's like any other (head.js: only the part that shows is made). Metres from the
 // neck's joint, on the head they are cut to (skull.js). Colours: the cloth, and the dust in it.
 
-const SUN = new Color(0xb8966a);
+const SUN = new Color(0xb8966a),
+  SAND = new Color(0xd8c090);
 // how far a point goes with his chest and not his head (`much`): what lies on his shoulders stays there as he turns
 const rests = (y, from = 0.05, to = -0.03) => sm(from, to, y);
 
@@ -25,24 +44,58 @@ const [W, F, B, Y] = curves([
   [0.9, 0.032, 0.036, 0.042, 0.3025],
   [1, 0.001, 0.001, 0.001, 0.306],
 ]);
-export const turbanG = () =>
-  form('turban', even(60, 2, 4), even(20, 2, 5), (u, v) => {
-    const a = (u - 0.5) * TURN,
-      back = lerp(0.5 - 0.5 * Math.cos(a), 0.5, sm(0.7, 1, v)),
-      // (which turn of the cloth this is: they climb as they go round, each laid a little across the last)
-      way = v * 3.4 + u + 0.26 * Math.sin(a + 0.7) + 0.07 * Math.sin(a * 2 + 2),
-      turn = Math.abs(Math.sin(PI * way)) ** 0.5,
-      full = Math.sin(PI * Math.min(1, 0.06 + v * 1.12)) ** 0.7,
-      crease = Math.sin(a * 6 + way * PI * 4 + 1.4 * Math.sin(a * 2)) + 0.5 * Math.sin(a * 13 - way * PI * 2),
-      r = oval(a, W(v), F(v), B(v), 2.1) + full * (0.013 * (turn - 0.72) + 0.0016 * crease);
-    return {
-      at: [Math.sin(a) * r, Y(v) - 0.05 * back * (1 - 0.75 * v) + 0.004 * Math.sin(a + 0.5) * (1 - v), Math.cos(a) * r],
-      uv: [u * 9, v * 2.6 + u],
-      c: lerp(0.46, 1.06, turn) * lerp(1, 0.94 + 0.06 * crease, full) * lerp(0.4, 1, sm(0, 0.07, v)),
-      b: 1,
-      k: 0.22 * (1 - turn) + 0.1 * back,
-    };
-  });
+// Which turn of the cloth a place is on: they climb as they go round, `WOUND` of them to the crown, each laid a little across the last.
+// The lines of its net climb with them, so that the groove between two turns, and the stripe on each, are whole from any distance (level,
+// they were caught here and there, and came out as blotches): so many to a turn, and the ones its lighter self keeps.
+const WOUND = 3.4,
+  LINES = [0, 0.14, 0.32, 0.48, 0.55, 0.7, 0.77, 0.9],
+  KEPT = [0, 3, 5],
+  climb = (u) => u + 0.26 * Math.sin((u - 0.5) * TURN + 0.7) + 0.07 * Math.sin((u - 0.5) * TURN * 2 + 2);
+const winding = () => {
+  const round = parts(60).map(climb),
+    lo = Math.min(...round),
+    hi = WOUND + Math.max(...round),
+    all = parts(7, -1, 6).flatMap((n) => LINES.map((f, i) => [n + f, KEPT.includes(i)])),
+    on = all.filter((_, i) => (all[i + 1]?.[0] ?? 9) > lo && (all[i - 1]?.[0] ?? -9) < hi);
+  return at(
+    on.map(([w]) => w),
+    on.map(([, kept], j) => (kept || j === 0 || j === on.length - 1 ? j : -1)).filter((j) => j >= 0),
+    [],
+    parts(4),
+  );
+};
+// (`striped`: with a stripe woven along the edge of the cloth, which shows on every turn of it; from far off, as much of its colour all over)
+export const turbanG = (striped) =>
+  form(
+    'turban' + !!striped,
+    even(60, 2, 4),
+    winding(),
+    (u, line) => {
+      const a = (u - 0.5) * TURN,
+        v = OFF.far ? line : clamp((line - climb(u)) / WOUND, 0, 1),
+        back = lerp(0.5 - 0.5 * Math.cos(a), 0.5, sm(0.7, 1, v)),
+        way = v * WOUND + climb(u),
+        turn = Math.abs(Math.sin(PI * way)) ** 0.5,
+        full = Math.sin(PI * Math.min(1, 0.06 + v * 1.12)) ** 0.7,
+        crease = Math.sin(a * 6 + way * PI * 4 + 1.4 * Math.sin(a * 2)) + 0.5 * Math.sin(a * 13 - way * PI * 2),
+        f = way - Math.floor(way),
+        woven = sm(0.49, 0.55, f) * sm(0.77, 0.7, f) * sm(0.02, 0.1, v) * sm(0.95, 0.8, v),
+        stripe = !striped ? 0 : OFF.far ? 0.12 : 0.5 * woven,
+        r = v < 1 ? oval(a, W(v), F(v), B(v), 2.1) + full * (0.013 * (turn - 0.72) + 0.0016 * crease) : 0;
+      return {
+        at: [
+          Math.sin(a) * r,
+          Y(v) - 0.05 * back * (1 - 0.75 * v) + 0.004 * Math.sin(a + 0.5) * (1 - v),
+          Math.cos(a) * r,
+        ],
+        uv: [u * 9, v * 2.6 + u],
+        c: lerp(0.46, 1.06, turn) * lerp(1, 0.94 + 0.06 * crease, full) * lerp(0.4, 1, sm(0, 0.07, v)),
+        b: stripe > 0.1 ? 2 : 1,
+        k: stripe > 0.1 ? stripe : 0.22 * (1 - turn) + 0.1 * back,
+      };
+    },
+    { wound: true },
+  );
 
 // how far out the cloth is over his face, at angle `a` and height `y`: stretched from the tip of his nose to each cheek
 const NOSE = curves([
@@ -174,15 +227,29 @@ const longVeilG = () =>
 // all of it, on a head (`face`: what headOf made), over whatever is round his neck
 export function wrappedHead(k, face) {
   const { o, mk, cloth, J } = k,
-    m = cloth(new Color(o.wrap || 0xcfc2a2).lerp(SUN, 0.05)), // (black cloth that has been in the sun)
+    m = { ...cloth(new Color(o.wrap || 0xcfc2a2).lerp(SUN, 0.05)), over: ON.helm }, // (black cloth that has been in the sun)
     bones = [J.neck, J.chest],
-    tail = [...bones, loose(J.neck, 0.065), loose(J.chest, o.veil ? 0.162 : 0.09)],
+    // (`out`: how far off his back something there holds the end of it. `atNeck`, `atBack`: how far it sinks as he lies down: over a scarf
+    // it stays where it is, and on a plain back it comes up a little, as his back does with his arms over his head)
+    [out, atNeck, atBack] = o.veil
+      ? [0, 0.065, 0.162]
+      : o.scarf
+        ? [0.016, 0, 0]
+        : o.quiver
+          ? [0.05, 0.022, 0.078]
+          : [0, 0.022, -0.01],
+    tail = [...bones, loose(J.neck, atNeck), loose(J.chest, atBack)],
     all = face.all;
-  mk(turbanG(), m, all);
+  // (the stripes of it: of the colour he is trimmed with, faded)
+  const band = o.veil || cloth(new Color(o.trim || 0x8a7a5a).lerp(SAND, 0.3)),
+    lined = o.veil ? m : { ...m, slots: [...m.slots, band.slots[0]] };
+  mk(turbanG(!o.veil), lined, all);
   mk(veilG(), { ...m, bones }, all);
   if (o.veil) {
-    const v = { ...cloth(o.veil), two: true, bones };
+    const v = { ...cloth(o.veil), over: ON.helm + 4, two: true, bones };
     mk(longVeilG(), v, all);
     mk(wrapTail(true), { ...v, bones: tail }, all);
-  } else mk(wrapTail(), { ...m, two: true, bones: tail }, all);
+  } else {
+    mk(wrapTail(false, out), { ...lined, two: true, bones: tail }, all);
+  }
 }

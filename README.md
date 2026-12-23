@@ -77,6 +77,8 @@ node test/places.mjs                # the camp (night and dawn) and the waystati
 node test/gpu.mjs                   # graphics tiers: picked in the menu, a slow device, a PowerVR phone, a lost context, a refused one
 node test/cost.mjs                  # what one moment costs to draw on a phone's settings, to compare two builds
 node test/broken.mjs                # everybody from all round, looking for broken pixels (after any new shape on a figure)
+node test/selves.mjs                # each figure as he is drawn close to, in play and from far off, side by side (ONLY=hale,drover)
+node test/memory.mjs                # what the game holds in memory, chapter by chapter, in script and on the graphics chip, to compare two builds
 node test/weigh.mjs phone           # draw calls and triangles over the whole game, by chapter, to compare two builds (test/shots/weigh.txt)
 ```
 

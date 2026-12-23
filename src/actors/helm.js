@@ -159,11 +159,12 @@ export const helmTrimG = () =>
     form(
       'helm nasal',
       at([-1, -0.96, -0.6, 0, 0.6, 0.96, 1], [0, 1, 3, 5, 6], [0, 3, 6]),
-      at([0, 0.02, 0.06, 0.2, 0.4, 0.6, 0.8, 1], [0, 1, 3, 5, 7], [0, 3, 7]),
+      at([0, 0.02, 0.06, 0.2, 0.4, 0.6, 0.8, 1], [0, 1, 3, 5, 7], [0, 3, 5, 6, 7]),
       (e, v, i, j) => {
-        const y = lerp(0.034, 0.224, v),
-          // (it spreads at the brow, narrows between the eyes, and ends in a point)
-          w = lerp(0.0045, 0.0125, sm(0, 0.12, v)) + 0.008 * sm(0.78, 1, v) - 0.0035 * bell(v - 0.68, 0.13),
+        const y = lerp(0.078, 0.224, v),
+          // (it spreads at the brow, narrows between the eyes, and ends in a point: well up the face, where the steel is still in view
+          // from above it. Any lower, and the end of it stood out past the edge of him like a stick)
+          w = lerp(0.002, 0.0125, sm(0, 0.16, v)) + 0.008 * sm(0.72, 1, v) - 0.0035 * bell(v - 0.58, 0.17),
           r = helmR(0, y),
           h = [-0.006, 0.0055, 0.0085, 0.0115, 0.0085, 0.0055, -0.006][i] * (j ? 1 : 0.2);
         return {
@@ -175,7 +176,7 @@ export const helmTrimG = () =>
     ),
     form(
       'helm comb',
-      even(22, 2, 6),
+      even(22, 2, 3),
       at([-1, -0.8, -0.35, 0, 0.35, 0.8, 1], [0, 1, 3, 5, 6], [0, 3, 6]),
       (u, e, i, j) => {
         // (over the crown: from the band before to the band behind)
@@ -283,7 +284,7 @@ export const helmRivetsG = () =>
 export const eyesG = () =>
   several('helm eyes', () =>
     [1, -1].map((s) =>
-      form('helm eye ' + s, even(10, 2, 5), at([1, 0.55, 0], [0, 2], [0, 2]), (u, v) => {
+      form('helm eye ' + s, even(10, 2, 2), at([1, 0.55, 0], [0, 2], [0, 2]), (u, v) => {
         const t = u * TURN,
           x = s * 0.038 + Math.cos(t) * v * 0.0165,
           y = 0.1665 + Math.sin(t) * v * 0.0072 * (1 - 0.35 * s * Math.cos(t)) + s * (x - s * 0.038) * 0.12,

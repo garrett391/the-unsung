@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { PI, clamp, lerp, sstep } from '../core/util.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { coatOf, slotColor, SLOTS } from '../gfx/figure.js';
+import { coatOf, ON, outermost, slotColor, SLOTS } from '../gfx/figure.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { halfBody, halfHead } from './halfface.js';
 import { CHEST, ELBOW, SPINE } from './wraps.js';
@@ -136,8 +136,10 @@ const xtalG = () =>
     return glassify(mergeGeometries([sh.toNonIndexed(), tp.toNonIndexed()]), 1);
   }); // a six-sided crystal standing on its root, 1 tall
 const shellG = () => memo('gshell', () => glassify(new T.IcosahedronGeometry(1, 1))); // a faceted glass casing (the hand)
-let XM = null;
-const crustMat = () => (XM ||= new T.MeshBasicMaterial({ vertexColors: true }));
+const XM = [];
+// (`half`: the bare Veiled's, whose body is not drawn the way everybody else's is: halfface.js)
+const crustMat = (half) =>
+  (XM[+!!half] ||= outermost(new T.MeshBasicMaterial({ vertexColors: true }), half ? 0 : ON.glass));
 const UPV = new T.Vector3(0, 1, 0),
   tv = new T.Vector3();
 // Where the glass grows, tier by tier, on the sword arm (the right: -x is outward, +z the front, limbs hang down -y from each joint):
@@ -195,8 +197,8 @@ export function layScabbard(rig, tip) {
 }
 
 // A figure that will never move again (the dead in the halls; a man turned to glass): built, set in `pose`, and every point of it put
-// where it lies. `shut`: how far his eyes are.
-export function bakeFigure(look, pose, scale = 1, shut = 0) {
+// where it lies. `shut`: how far his eyes are. `afar`: no camera comes near him (`setStill`, join.js).
+export function bakeFigure(look, pose, { scale = 1, shut = 0, afar } = {}) {
   const rig = buildHumanoid(look),
     J = rig.J,
     out = new T.Group();
@@ -207,7 +209,7 @@ export function bakeFigure(look, pose, scale = 1, shut = 0) {
   const at = new T.Group();
   at.add(rig.root);
   rig.root.scale.setScalar(scale);
-  for (const mesh of setStill(at)) {
+  for (const mesh of setStill(at, afar)) {
     mesh.castShadow = !!mesh.material.isMeshToonMaterial;
     mesh.receiveShadow = true;
     out.add(mesh);
@@ -358,6 +360,11 @@ export function buildHumanoid(o) {
     len = o.blade || 0.92,
     blade = []; // a glass sword's blade, a mesh of its own, which its breaking hides (Enemy.breakBlade)
   J.shield = joint(J.elL, 0.075, -0.11, 0);
+  // (the strap it is on his arm by, and the grip in his hand, are part of him, each on a joint of its own: they go when it does, `unshield`)
+  if (o.shield != null && !o.only) {
+    H.strap = joint(J.elL, 0, 0, 0);
+    H.grip = joint(J.haL, 0, -0.05, 0);
+  }
   // a scabbard on the left hip, for sword-bearers
   let scabbard = null;
   if (!o.weapon) {
@@ -418,7 +425,7 @@ export function buildHumanoid(o) {
   // where its pieces grow, for the glass that flies.
   const crust = [];
   for (let i = 0; i < Math.min(4, o.crust || 0); i++) {
-    const own = { set: 'crust' + i, raw: crustMat() },
+    const own = { set: 'crust' + i, raw: crustMat(o.half) },
       at = [];
     for (const [j, x, y, z, h, dx, dy, dz, w] of CRUST[i]) {
       const k = (!o.half && CLOSER[j]) || 1,
@@ -469,6 +476,8 @@ export function buildHumanoid(o) {
         ...(cape || []),
         ...(face ? [face.lids, ...face.eyes] : []),
         ...between_,
+        H.strap,
+        H.grip,
       ].filter(Boolean),
       held: { sword: w, shield: J.shield },
       parts,
@@ -512,5 +521,11 @@ export function buildHumanoid(o) {
     },
     unveil: half?.unveil,
     update: half?.update,
+    grip: H.grip, // (what his shield hand is shut on: gone from it while there is something else in that fist, `inFist` in helpers.js)
+    // his shield off his arm, and what held it there
+    unshield() {
+      J.shield.visible = false;
+      for (const j of [H.strap, H.grip]) j?.scale.setScalar(0.001);
+    },
   };
 }

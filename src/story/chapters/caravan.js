@@ -94,6 +94,10 @@ function bladeGlint(e) {
   e.rig.wTip.parent.add(sp);
   return sp;
 }
+
+// The drover sitting by the wheel, a hand to his side: in on his tunic, where a man in plate has it out over his breast (PZ.sit).
+const SITS = pose({ shL: [-0.2, -1.05, 0] }, PZ.sitUp);
+
 stage('caravan', {
   checkpoint: true, // (no cards now: it opens in the black, on the night the caravan was taken)
   async run(d) {
@@ -1130,7 +1134,7 @@ stage('caravan', {
     drover.unbound = true;
     drover.place(...wa(...SIT), sitF);
     lieOn(drover, 0);
-    drover.play(C(0.1, [0, PZ.sitUp]), 0.01);
+    drover.play(C(0.1, [0, SITS]), 0.01);
     drover.voice = 'Drover';
     P.place(...wa(...H), 0);
     P.face = P.angleTo(drover);
@@ -1175,8 +1179,8 @@ stage('caravan', {
       cam.hold([a[0], gy + 0.98, a[1]], [t[0], gy + 0.86, t[1]], { lens: 0.85 });
     };
     const KNEEL = pose({ spine: [0.16], neck: [0.1], shR: [-0.7, 0, 0.12], elR: [-0.55], haR: [0.2] }, PZ.kneelBy); // on his knees by him, a hand going to his arm to get him up
-    const HAND = pose({ shL: [-0.62, 0, -0.78], elL: [-0.6], haL: [0.2] }, PZ.sitUp); // and the old man's hand on the boy's arm
-    const HURT = pose({ neck: [0.5, 0.1, 0.1], spine: [0.24], chest: [0.1] }, PZ.sitUp); // speared, and not dead yet: bent over it, his head down at the shaft, his hand to the wound (PZ.sit's)
+    const HAND = pose({ shL: [-0.62, 0, -0.78], elL: [-0.6], haL: [0.2] }, SITS); // and the old man's hand on the boy's arm
+    const HURT = pose({ neck: [0.5, 0.1, 0.1], spine: [0.24], chest: [0.1] }, SITS); // speared, and not dead yet: bent over it, his head down at the shaft, his hand to the wound (PZ.sit's)
     // ---- the javelin (owner, 16 Dec 2026: it flew into the wagon over his head, "cool but has no meaning really": if they want
     // people, why throw? "Lets say it kills the drover." Director's version. Owner, 17 Dec 2026: it came before the raiders, and nothing
     // followed from it; now it comes after the fight, when it is over and he has been kept alive.) They came for people, and this one
@@ -2203,7 +2207,7 @@ stage('caravan', {
       Co.play(C(0.8, [0.8, KNEEL]), 0.45);
       await d.wait(0.9);
       await passes(d, [['Corin', "Come on. Let's get you up."]]);
-      drover.play(C(0.7, [0, PZ.sitUp], [0.7, HAND]), 0.2);
+      drover.play(C(0.7, [0, SITS], [0.7, HAND]), 0.2);
       {
         const y1 = clamp(wrap(drover.angleTo(Co) - drover.face), -0.9, 0.9);
         await d.tween(0.6, (u) => {
@@ -2217,7 +2221,7 @@ stage('caravan', {
           drover.lookY = y0 * (1 - sm(u));
         }).catch(() => {});
       }
-      drover.play(C(0.6, [0.6, PZ.sitUp]), 0.3);
+      drover.play(C(0.6, [0.6, SITS]), 0.3);
       await d.wait(0.7);
       let hy = 0,
         hp = 0,
@@ -3658,13 +3662,10 @@ stage('caravan', {
             1.5,
             [
               0.07,
-              pose(
-                { spine: [-0.22], chest: [-0.14], neck: [-0.42], shL: [-0.5, 0, 0.5], shR: [-0.5, 0, -0.5] },
-                PZ.sitUp,
-              ),
+              pose({ spine: [-0.22], chest: [-0.14], neck: [-0.42], shL: [-0.5, 0, 0.5], shR: [-0.5, 0, -0.5] }, SITS),
               'o',
             ],
-            [0.3, pose({ spine: [-0.1], neck: [-0.15] }, PZ.sitUp)],
+            [0.3, pose({ spine: [-0.1], neck: [-0.15] }, SITS)],
             [1.5, HURT],
           ),
           0.04,
@@ -3907,7 +3908,7 @@ stage('caravan', {
         });
         await d.wait(0.5);
         ui.say('Corin', 'Corp—', 0.9);
-        Co.rig.J.shield.visible = false;
+        Co.rig.unshield();
         dropBuckler(); // (his buckler off his arm, and on the sand where he knelt)
         Co.stop(0.12);
         await d.tween(0.55, (u) => {

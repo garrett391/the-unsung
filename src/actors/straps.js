@@ -12,6 +12,7 @@ import {
   several,
   sm,
   spline,
+  SQUARE,
   trunkR,
   TURN,
 } from './form.js';
@@ -45,7 +46,8 @@ export const outside = (on, fem) => {
       fem,
       a,
       Math.max(y, -0.09),
-      lerp(h, 0.008, sm(0.5, 0.64, y)) +
+      // (the leather of a jack goes on up to its neck: a strap sank into it at the chest)
+      (jack ? lerp(h, 0.018, sm(0.57, 0.64, y)) : lerp(h, 0.008, sm(0.5, 0.64, y))) +
         (jack ? 0.012 : 0.022) * bell(y - 0.13, 0.075) +
         (jack ? 0.004 : 0.01) * sm(0.13, 0.08, y),
     ) +
@@ -77,15 +79,16 @@ const ahead = (R, x, y, back) => {
 };
 // A line round him over one shoulder and under the other arm. `lean`: the angle it goes at (over his right shoulder and down to his left
 // hip; below nothing, the other way). `a`: how far along it, from the top of the shoulder, to the front first; `k`: how far across it;
-// `h`: how far off him.
+// `h`: how far off him, going on the way it comes out of him; `clear`: how far off him sideways, for what must lie over all of him (it goes
+// steeply down past his hip, and `h` alone left it in his tunic there).
 const MIDDLE = 0.44;
-const line = (R, lean, a, k, h) => {
+const line = (R, lean, a, k, h, clear = 0) => {
   const s = Math.sin(lean),
     c = Math.cos(lean),
     x = 0.008 + c * k,
     y = MIDDLE + s * k,
     e = [-s * Math.cos(a), c * Math.cos(a), Math.sin(a)],
-    r = reach(R, x, y, e) + h;
+    r = reach(clear ? (b, z) => R(b, z) + clear : R, x, y, e) + h;
   return [x + e[0] * r, y + e[1] * r, e[2] * r, e];
 };
 const goes = (y) => bendsTrunk(Math.max(-0.02, y));
@@ -143,10 +146,12 @@ const strip = (key, R, { w, t, lean, off, cloth }, from, to, n) =>
       const a = lerp(from((v * w) / 2), to((v * w) / 2), u),
         e = Math.abs(v),
         fold = cloth ? pleat(v * 2.1 + 0.22 * Math.sin(a * 2 + 1) + 0.12 * Math.sin(a * 5) + 0.2) : 0,
-        // (it is drawn together where it goes over the shoulder)
-        wide = cloth ? lerp(1, 0.72, bell(a, 0.5)) : 1,
+        // (a cloth is drawn together where it goes over the shoulder; and a strap that goes round his hip was twice as broad there)
+        wide = cloth ? lerp(1, 0.72, bell(a, 0.5)) : lerp(1, 0.58, bell(PI - Math.abs(a), 0.6)),
         h = e > 0.99 ? -0.002 : cloth ? 0.003 + t * fold * (1 - 0.5 * e ** 3) : t * lerp(1, 0.9, bell(e - 0.74, 0.08)),
-        [x, y, z] = line(R, lean, a, (v * w * wide) / 2, off + h);
+        // (a strap over plate goes under the mail round his neck, which came through it)
+        under = cloth || !key.startsWith('sling plate') ? 0 : 0.014 * bell(a, 0.44),
+        [x, y, z] = line(R, lean, a, (v * w * wide) / 2, 0, off + h - under);
       return {
         at: [x, y, z],
         uv: cloth ? [v * w * 6, (a / TURN) * 16] : [v * w * 5, (a / TURN) * 7],
@@ -160,9 +165,9 @@ const strip = (key, R, { w, t, lean, off, cloth }, from, to, n) =>
 // Where such a strap is, for something that is on it: its place, and how it is turned (the way it goes there, and the way out of him)
 const placeOn = (on, fem, lean, a, h = 0) => {
   const R = outside(on, fem),
-    p = line(R, lean, a, 0, h),
-    q = line(R, lean, a + 0.05, 0, h),
-    s = line(R, lean, a, 0.01, h),
+    p = line(R, lean, a, 0, 0, h),
+    q = line(R, lean, a + 0.05, 0, 0, h),
+    s = line(R, lean, a, 0.01, 0, h),
     sub = (m, n) => [m[0] - n[0], m[1] - n[1], m[2] - n[2]],
     norm = (m) => m.map((x) => x / Math.hypot(...m)),
     along = norm(sub(q, p)),
@@ -182,7 +187,7 @@ export const slingBuckleG = (on, fem, lean, a, w = 0.042) =>
       sq = (x) => Math.sign(x) * Math.abs(x) ** 0.45,
       g = goes(p[1]);
     return [
-      form(`sling buckle bar ${on} ${!!fem} ${lean} ${a} ${w}`, even(20, 2, 5), even(6, 2, 3), (u, v) => {
+      form(`sling buckle bar ${on} ${!!fem} ${lean} ${a} ${w}`, even(20, 2, 5, SQUARE), even(6, 2, 3), (u, v) => {
         const b = -u * TURN,
           q = v * TURN,
           t = 0.0042;
@@ -328,7 +333,7 @@ export const coilG = (on, fem) => {
       form(
         `coil ${on} ${!!fem} ${n}`,
         even(40, 2, 4),
-        even(6, 2, 2),
+        even(6, 1, 2), // (round in play: on three sides it is all edge, and the light round him takes it)
         (u, v) => {
           const a = u * TURN,
             q = -v * TURN,
@@ -360,14 +365,15 @@ export const coilTieG = (on, fem) => {
   return form(
     `coil tie ${on} ${!!fem}`,
     at([0, 0.12, 0.35, 0.65, 0.88, 1], [0, 1, 2, 3, 4, 5], [0, 5]),
-    even(10, 2, 5),
+    even(10, 1, 2),
     (u, v) => {
       const a = lerp(0.36, 0.62, u),
         q = -v * TURN,
         sq = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.7),
         rim = u === 0 || u === 1 ? 0.9 : 1,
-        [x, y, z] = line(R, OVER, a, 0, 0.0205 + 0.026 * rim * sq(Math.cos(q))),
-        w = 0.055 * rim * sq(Math.sin(q));
+        // (round all of them: from under the lowest of its turns to over the highest)
+        [x, y, z] = line(R, OVER, a, 0, 0.0315 + 0.0295 * rim * sq(Math.cos(q))),
+        w = 0.056 * rim * sq(Math.sin(q));
       return {
         at: [x + Math.cos(OVER) * w, y + Math.sin(OVER) * w, z],
         uv: [u * 0.6, v * 2],

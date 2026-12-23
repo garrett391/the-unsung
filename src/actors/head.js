@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { PI, clamp, lerp } from '../core/util.js';
+import { ON } from '../gfx/figure.js';
 import { angle, beardIn, EYE, hairLine, person, scalpOf, template, uvOf, vOf } from './skull.js';
 import { sm } from './wraps.js';
 
@@ -12,7 +13,8 @@ import { sm } from './wraps.js';
 
 // A shape from its points: each [x, y, z, u, v], how light (1: as it is), and what of these it has: which layer of its painting (`sheet`),
 // its two colours and how far from one to the other (`a`, `b`, `k`), the way it faces (`n`), and what joints it goes with: `much`, how far
-// with the second of two, or `on`, how much with each of a list of them (no more than four count at any one place).
+// with the second of two, or `on`, how much with each of a list of them (no more than four count at any one place). `low`: it lies under
+// whatever is by it, wherever the rest of the shape does (figure.js, `ON`).
 export const shapeOf = (P, ix, { mid, far, rough } = {}) => {
   const n = P.length,
     pos = new Float32Array(n * 3),
@@ -22,6 +24,7 @@ export const shapeOf = (P, ix, { mid, far, rough } = {}) => {
     any = (k) => P.some((p) => p[k] !== undefined),
     nor = any('n') && new Float32Array(n * 3),
     sheet = any('sheet') && new Uint8Array(n),
+    low = any('low') && Uint8Array.from(P, (p) => (p.low ? 1 : 0)),
     joints = any('much') || any('on'),
     bone = joints && new Uint8Array(n * 4),
     much = joints && new Float32Array(n * 4);
@@ -50,6 +53,7 @@ export const shapeOf = (P, ix, { mid, far, rough } = {}) => {
   g.setAttribute('uv', new T.BufferAttribute(uv, 2));
   g.setAttribute('aTint', new T.BufferAttribute(tint, 4));
   if (sheet) g.setAttribute('aSheet', new T.BufferAttribute(sheet, 1));
+  if (low) g.setAttribute('aLow', new T.BufferAttribute(low, 1));
   if (much) {
     g.setAttribute('skinIndex', new T.BufferAttribute(bone, 4));
     g.setAttribute('skinWeight', new T.BufferAttribute(much, 4));
@@ -123,6 +127,7 @@ const skinG = (F, part = '') =>
         b: half || Math.abs(th) > 1.55 ? 1 : 2,
         c: H.shade[k] * down * lerp(1, 0.13, paint),
         much: q.lid[k],
+        low: v <= -1, // (his neck: it goes down inside his collar)
       });
       return i;
     };
@@ -269,10 +274,8 @@ const beardG = (F, { len = 0.018, thick = 0.013, point = 0.3 }) =>
       P = [],
       where = new Map(),
       deep = (k) => (q.v[k] < 0 ? 0.02 : beardIn(q.x[k], q.y[k]));
-    const point_ = (k) => {
-      let i = where.get(k);
-      if (i !== undefined) return i;
-      where.set(k, (i = P.length));
+    // (`rough`: from far off no lock of it is told from the next)
+    const place = (k, rough) => {
       const th = q.th[k],
         at = Math.abs(th),
         v = q.v[k],
@@ -282,7 +285,7 @@ const beardG = (F, { len = 0.018, thick = 0.013, point = 0.3 }) =>
         y = v < 0 ? 0.03 : q.y[k],
         d = deep(k),
         under = v < 0 ? sm(-1, -0.25, v) * sm(1.45, 1.05, at) : 1,
-        lock = 0.5 + 0.5 * Math.cos(th * 17 + 1.2 * Math.sin(y * 90 + th * 3)),
+        lock = rough ? 0.5 : 0.5 + 0.5 * Math.cos(th * 17 + 1.2 * Math.sin(y * 90 + th * 3)),
         t =
           thick *
             lerp(1, 0.5, sm(0.03, 0.062, Math.abs(x0))) *
@@ -294,7 +297,7 @@ const beardG = (F, { len = 0.018, thick = 0.013, point = 0.3 }) =>
           0.0014,
         low = len * (v < 0 ? 1 - 0.75 * sm(0, -1, v) : sm(0.074, 0.034, y)) * Math.exp(-((x0 / 0.036) ** 2)),
         [nx, ny, nz] = [0, 1, 2].map((c) => H.nor[k * 3 + c]);
-      P.push({
+      return {
         at: [
           (x0 + nx * t) * (1 - (point * low) / (len + 0.012)),
           y0 + Math.min(ny, 0.2) * t - low * (0.86 + 0.2 * lock),
@@ -304,8 +307,18 @@ const beardG = (F, { len = 0.018, thick = 0.013, point = 0.3 }) =>
         a: 0,
         b: 1,
         k: sm(0.1, 0.135, y),
-        c: lerp(0.62, 1, sm(0, 0.012, d)) * lerp(0.8, 1.04, lock) * (v < 0 ? lerp(0.72, 0.4, sm(0, -1, v)) : 1),
-      });
+        c:
+          (rough ? 1 : lerp(0.62, 1, sm(0, 0.012, d))) *
+          lerp(0.8, 1.04, lock) *
+          (v < 0 ? lerp(0.72, 0.4, sm(0, -1, v)) : 1),
+      };
+    };
+    const point_ = (k) => {
+      let i = where.get(k);
+      if (i === undefined) {
+        where.set(k, (i = P.length));
+        P.push(place(k));
+      }
       return i;
     };
     const lay = (ix) => {
@@ -319,7 +332,31 @@ const beardG = (F, { len = 0.018, thick = 0.013, point = 0.3 }) =>
       return out;
     };
     const near = lay(G.half);
-    return shapeOf(P, near, { far: lay(G.few) });
+    // From far off, a few points down each of a few lines from the edge of it to his throat: laid on the few points his face has from there, it
+    // was over his mouth.
+    const { rows, cols, id, i0 } = G,
+      nearest = (list, x) => list.reduce((b, y, i) => (Math.abs(y - x) < Math.abs(list[b] - x) ? i : b), 0),
+      under = [-0.3, -0.95].map((v) => nearest(rows, v)),
+      far = [];
+    [-1.42, -1.15, -0.8, -0.46, -0.2, 0, 0.2, 0.46, 0.8, 1.15, 1.42].forEach((th, n) => {
+      const j = nearest(cols, th);
+      let i = i0;
+      while (i < rows.length - 1 && deep(id(i + 1, j)) > 0) i++;
+      const [a, b] = [id(i, j), id(i + 1, j)],
+        t = deep(a) / Math.max(1e-6, deep(a) - deep(b)), // (how far from the one row to the next its edge is)
+        mix = (p, q) => (Array.isArray(p) ? p.map((x, c) => lerp(x, q[c], t)) : lerp(p, q, t)),
+        [p, q] = [place(a, true), place(b, true)],
+        from = P.length;
+      P.push(Object.fromEntries(Object.keys(p).map((c) => [c, mix(p[c], q[c])])));
+      for (const m of [Math.round((i + i0) / 2), i0, ...under]) P.push(place(id(m, j), true));
+      if (n)
+        for (let m = 0; m < 4; m++) {
+          const c = from + m,
+            d = c - 5;
+          far.push(d, d + 1, c + 1, d, c + 1, c);
+        }
+    });
+    return shapeOf(P, near, { far });
   });
 
 // A tuft that lies along a line on the face: a moustache, a heavy brow. `L`: places along it, [x, y, half its width, how thick] (mm),
@@ -505,7 +542,7 @@ const hairG = (name, H) =>
       return shapeOf(P, ix, more && { mid });
     };
     const g = cut(44, top < 1 ? 6 : 12, true);
-    g.userData.rough = cut(16, top < 1 ? 2 : 4);
+    g.userData.rough = cut(20, top < 1 ? 2 : 4);
     return g;
   });
 // a place along a list of places (0 to 1), smoothly through them all
@@ -752,8 +789,9 @@ function lively(lids, eyes, shut) {
 
 // ==== all of it on a rig. `R`: what the rig has to build with: `mk` and `M` (rig.js), its `neck`, `joint`; `o` the look.
 // Returns what moves in it, `lids` and `eyes` (his left, his right), and `live`, which moves them.
-export function headOf(o, { mk, M, also, joint, neck, mSkin, mHair, mEye, hairOf }) {
-  const f = o.face || {},
+export function headOf(o, { mk: put, M, also, joint, neck, mSkin, mHair, mEye, hairOf }) {
+  const mk = (g, m, ...at) => put(g, { over: ON.face, ...m }, ...at),
+    f = o.face || {},
     kind = f.kind || 'man',
     H = person(f),
     s = H.F.size,
@@ -781,7 +819,7 @@ export function headOf(o, { mk, M, also, joint, neck, mSkin, mHair, mEye, hairOf
   for (const e of eyes) mk(eyeG(), ball, e);
   // hair
   const hair = also(mHair, { map: 'hair' }),
-    chin = { ...also(beard, { map: 'hair' }), slots: [beard.slot, mHair.slot] };
+    chin = { ...also(beard, { map: 'hair' }), over: ON.helm + 4, slots: [beard.slot, mHair.slot] };
   if (o.beard && !wrap) mk(beardG(f, f.beard || {}), chin, all);
   if ((o.beard || o.tache) && !wrap)
     mk(tuftG(f, f.tache || (o.beard ? 'short' : 'long'), TACHE[f.tache || (o.beard ? 'short' : 'long')]), chin, all);

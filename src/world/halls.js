@@ -34,7 +34,7 @@ PZ.sit = P({
   thR: [-2.05, 0, -0.2],
   knR: [1.8],
   anR: [0.3], // the right knee drawn up, its foot on the floor (it used to hang through it)
-  shL: [-0.2, -1.05, 0],
+  shL: [-0.27, -1.0, 0], // (over his breastplate and the strap across it: any closer, his forearm was in them)
   elL: [-1.5],
   shR: [0.2, 0, -0.32],
   elR: [-0.25],
@@ -124,6 +124,44 @@ PZ.crawl = P(
   PZ.prone,
 ); // face down, up on one forearm, the other arm reaching ahead and a knee drawn up: he was still going
 PZ.sitDead = P({ neck: [0.75, -0.2, 0.25], spine: [0.3], shL: [0.25, 0, 0.3], elL: [-0.3] }, PZ.sit); // and gone: the head down, the hand fallen from the wound
+
+// A pool of blood a metre from its middle to its edge, more or less, and a few drops thrown clear of it, flat on the ground
+const blot = () => {
+  const pos = [],
+    ix = [],
+    disc = (x, z, n, r) => {
+      const c = pos.push(x, 0, z) / 3 - 1;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * PI * 2;
+        pos.push(x + Math.sin(a) * r(a), 0, z + Math.cos(a) * r(a));
+        ix.push(c, c + 1 + i, c + 1 + ((i + 1) % n));
+      }
+    };
+  disc(
+    0,
+    0,
+    52,
+    (a) =>
+      1 +
+      0.1 * Math.sin(a * 2 + 0.7) +
+      0.08 * Math.sin(a * 3 + 2.1) +
+      0.06 * Math.sin(a * 5 + 0.3) +
+      0.035 * Math.sin(a * 9 + 1.3),
+  );
+  for (const [a, d, r] of [
+    [0.5, 1.24, 0.055],
+    [0.72, 1.37, 0.03],
+    [2.3, 1.2, 0.04],
+    [3.9, 1.3, 0.06],
+    [4.2, 1.46, 0.028],
+    [5.4, 1.22, 0.035],
+  ])
+    disc(Math.sin(a) * d, Math.cos(a) * d, 9, () => r);
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setIndex(ix);
+  return g;
+};
 
 // What a fight leaves on a floor: dropped arms, helms knocked off, blood, and the dead (figures posed once and
 // baked). Placed in a site's own coordinates through X and Z; `Q` is the site's dressing rng. Shared with the
@@ -218,24 +256,38 @@ export function wreckage(scene, X, Z, Q) {
       tip,
     );
   const helm = (x, z, ry, look) => lay(look, 'helm', OVER, x, 0.122, z, ry);
-  const mBlood = new T.MeshBasicMaterial({ color: 0x2a0709, transparent: true, opacity: 0.86, depthWrite: false });
+  // The blood under each of the dead: three pools run together, each the one uneven shape (`blot`), turned and drawn out. All of a place's
+  // are one instanced mesh.
+  let blood = null;
   const pool = (x, z, s) => {
-    for (let k = 0; k < 3; k++) {
-      const m = new T.Mesh(new T.CircleGeometry(s * Q(0.35, 0.7), 14), mBlood);
-      m.rotation.x = -PI / 2;
-      m.scale.set(1, Q(0.6, 1), 1);
-      m.rotation.z = Q(0, 3);
-      m.position.set(X(x + (k ? Q(-0.5, 0.5) * s : 0)), 0.02 + k * 0.001, Z(z + (k ? Q(-0.5, 0.5) * s : 0)));
-      m.renderOrder = 1;
-      scene.add(m);
+    if (!blood) {
+      blood = new T.InstancedMesh(
+        blot(),
+        new T.MeshBasicMaterial({ color: 0x2a0709, transparent: true, opacity: 0.93, depthWrite: false }),
+        120,
+      );
+      blood.count = 0;
+      blood.frustumCulled = false;
+      blood.renderOrder = 1;
+      scene.add(blood);
     }
+    for (let k = 0; k < 3; k++) {
+      const r = s * Q(0.35, 0.7),
+        slim = Q(0.6, 1);
+      SH.rotation.set(0, Q(0, 3), 0);
+      SH.scale.set(r, 1, r * slim);
+      SH.position.set(X(x + (k ? Q(-0.5, 0.5) * s : 0)), 0.02 + k * 0.001, Z(z + (k ? Q(-0.5, 0.5) * s : 0)));
+      SH.updateMatrix();
+      if (blood.count < 120) blood.setMatrixAt(blood.count++, SH.matrix);
+    }
+    blood.instanceMatrix.needsUpdate = true;
   };
   const body = (look, pose, x, z, face, o = {}) => {
     if (look.glass && look.weapon !== 'none') {
       look = { ...look, snap: S(0.14, 0.32) };
       shards(x, z, 5, 0.35, 1.1);
     } // a dead glass soldier: his blade broke as he fell
-    const f = bakeFigure(look, pose, o.scale || 1, 1);
+    const f = bakeFigure(look, pose, { scale: o.scale, shut: 1, afar: true });
     f.position.set(X(x), 0, Z(z));
     f.rotation.y = face;
     scene.add(f);

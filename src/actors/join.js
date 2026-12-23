@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { FigureMaterial, figureShadow } from '../gfx/figure.js';
+import { FAR, FigureMaterial, figureShadow } from '../gfx/figure.js';
 
 // One figure, one shape (Dec 2026, the graphics audit). The rig (rig.js) still says what somebody is made of piece by piece: a shape, a
 // colour, a joint, a place on it. Here the pieces are joined: everything he wears becomes one skinned mesh that goes with all his joints
@@ -15,8 +15,7 @@ import { FigureMaterial, figureShadow } from '../gfx/figure.js';
 // figure's own palette. So a raider who jumps down in the middle of a fight costs next to nothing to make.
 const PLANS = new Map(),
   KEEP = 14; // (how many that nobody is wearing are held on to, between one place and the next)
-const CLOSE = 1.3, // (how far off each is drawn, times the lens: the first is under three metres in play,
-  NEAR = 3.4; // and this one about seven, or five and a half on a phone held upright)
+const CLOSE = 1.3; // (how far off the first gives way to the second, times the lens: under three metres in play; the second to the third: `FAR`)
 const TINY = 0.014,
   SMALL = 0.045; // (how big across, in metres, a piece must be to be seen from afar, and to matter to a shadow)
 
@@ -41,7 +40,7 @@ for (const { prototype: p } of [Held, Worn]) {
       d =
         at.setFromMatrixPosition(this.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) /
         cam.projectionMatrix.elements[5];
-    g.setDrawRange(...(d > NEAR ? far : d > CLOSE ? near : close));
+    g.setDrawRange(...(d > FAR.value ? far : d > CLOSE ? near : close));
   };
 }
 
@@ -59,6 +58,7 @@ const plain = (g) =>
       col: g.attributes.color?.array,
       tint: g.attributes.aTint?.array,
       sheet: g.attributes.aSheet?.array,
+      low: g.attributes.aLow?.array,
       bone: g.attributes.skinIndex?.array,
       much: g.attributes.skinWeight?.array,
       ix: g.index ? g.index.array : Uint32Array.from({ length: p.count }, (_, i) => i),
@@ -96,7 +96,7 @@ function weld(list, skin, raw) {
       f = n3.getNormalMatrix(q.m).elements,
       from = k,
       sg = back ? -32767 : 32767,
-      { slot, slots = [slot], coat } = q.mat;
+      { slot, slots = [slot], coat, over = 0 } = q.mat;
     for (let i = 0; i < s.n; i++, k++) {
       const x = s.pos[i * 3],
         y = s.pos[i * 3 + 1],
@@ -121,6 +121,7 @@ function weld(list, skin, raw) {
           uv[k * 2 + 1] = s.uv[i * 2 + 1];
         }
         map[k * 4] = coat.layer + (s.sheet ? s.sheet[i] : 0);
+        map[k * 4 + 1] = s.low?.[i] ? 0 : Math.min(255, over / 2);
         if (s.tint) {
           tint[k * 4] = slots[s.tint[i * 4]];
           tint[k * 4 + 1] = slots[s.tint[i * 4 + 1]];
@@ -224,7 +225,8 @@ const mixer = () => {
 // his hands and copy them). `parts`: the pieces, in order:
 //   geo, o     the shape, and where it lies on the joint it hangs from: an Object3D, `on` that joint
 //   mat        its colour: { slot, two (both its sides are seen; 'in': its inside is, from near by), coat (its painting) }; `slots` for a shape that says which of several
-//              each point is (one shaded point by point, in one colour, needs none), and `bones` for one that bends with several joints
+//              each point is (one shaded point by point, in one colour, needs none), `bones` for one that bends with several joints, and
+//              `over`: how far out on him it lies, in millimetres (figure.js, OVER)
 //   set        (or none) the name of a mesh of its own to be in; `raw` the material of that mesh, if it has one
 // `lit`: for a mesh, by name, the one colour of it that can be lit by itself (figure.js).
 // Returns the meshes by name (`body` is the one he wears) and what frees them.
@@ -240,14 +242,22 @@ export function joinFigure({ root, bones, held, parts, pal, rim, lit = {} }) {
     while (!index.has(j) && !hands.has(j)) j = j.parent;
     const hand = hands.get(j),
       name = p.set || hand || 'body',
-      { slot = 0, slots, two, coat, bones: with_ } = p.mat;
+      { slot = 0, slots, two, coat, over = 0, bones: with_ } = p.mat;
     p.bone = hand ? -1 : index.get(j);
     p.bones = with_?.map((b) => index.get(b));
     p.o.updateMatrix();
     p.m = new T.Matrix4().multiplyMatrices(p.on.matrixWorld, p.o.matrix);
     if (!sets.has(name)) sets.set(name, { name, on: hand ? j : null, raw: p.raw, list: [], n: sets.size });
     sets.get(name).list.push(p);
-    for (const x of [p.geo.id, p.bone, sets.get(name).n, slot, two === 'in' ? 2 : two ? 1 : 0, coat ? coat.layer : -1])
+    for (const x of [
+      p.geo.id,
+      p.bone,
+      sets.get(name).n,
+      slot,
+      two === 'in' ? 2 : two ? 1 : 0,
+      coat ? coat.layer : -1,
+      over,
+    ])
       mix.in(x);
     for (let i = 0; i < 16; i++) if ((i & 3) !== 3) mix.in(p.m.elements[i]);
     for (const x of slots || []) mix.in(x);
@@ -304,9 +314,38 @@ export function trimFigures() {
   }
 }
 
+// A joined shape without its first self, nor the points that only that one has: about a third of the whole.
+const lean = (g) => {
+  const { near, far, cast } = g.userData.range,
+    from = near[0], // (the triangles that only the first self has lie before all the others: `weld`)
+    ix = g.index.array.subarray(from),
+    to = new Int32Array(g.attributes.position.count).fill(-1),
+    used = [],
+    out = new T.BufferGeometry();
+  for (const i of ix) if (to[i] < 0) to[i] = used.push(i) - 1;
+  for (const [name, { array, itemSize: n, normalized }] of Object.entries(g.attributes)) {
+    const a = new array.constructor(used.length * n);
+    used.forEach((i, k) => {
+      for (let j = 0; j < n; j++) a[k * n + j] = array[i * n + j];
+    });
+    out.setAttribute(name, new T.BufferAttribute(a, n, normalized));
+  }
+  out.setIndex(
+    new T.BufferAttribute(
+      (used.length > 65535 ? Uint32Array : Uint16Array).from(ix, (i) => to[i]),
+      1,
+    ),
+  );
+  out.userData.range = Object.fromEntries(
+    Object.entries({ close: near, near, far, cast }).map(([self, [at, n]]) => [self, [at - from, n]]),
+  );
+  return out;
+};
+
 // A joined figure as it stands now, as shapes that will never move again: every point put where its joints have it. One mesh to each of
-// his, in the space of `root`.
-export function setStill(root) {
+// his, in the space of `root`. `afar`: he is only ever seen from as far as people are in play, or farther (the dead on a floor): he has no
+// self for a close shot, which is most of what there is to hold of him.
+export function setStill(root, afar) {
   root.updateMatrixWorld(true);
   const out = [],
     inv = new T.Matrix4().copy(root.matrixWorld).invert(),
@@ -314,7 +353,7 @@ export function setStill(root) {
     c = new T.Vector3();
   root.traverse((m) => {
     if (!m.isMesh) return;
-    const g = m.geometry.clone(),
+    const g = afar && m.geometry.userData.range ? lean(m.geometry) : m.geometry.clone(),
       { position: p, normal: n, skinIndex: si, skinWeight: sw } = g.attributes;
     if (m.isSkinnedMesh) {
       const B = m.skeleton.bones.map((b, i) =>

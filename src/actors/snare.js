@@ -3,7 +3,7 @@ import { G } from '../core/game.js';
 import { SFX } from '../core/audio.js';
 import { PI, clamp, lerp, rnd } from '../core/util.js';
 import { toon } from '../gfx/materials.js';
-import { paintingOf } from '../gfx/figure.js';
+import { outermost, paintingOf } from '../gfx/figure.js';
 import { FX } from '../gfx/fx.js';
 import { CL } from './anim.js';
 import { OBSTACLES } from '../world/level.js';
@@ -70,8 +70,8 @@ const mats = () => {
   lay.anisotropy = 4;
   lay.colorSpace = T.SRGBColorSpace;
   lay.needsUpdate = true;
-  mCord = toon(0x40332a, { map: lay });
-  mKnot = toon(0xe0d6ba, { map: lay });
+  mCord = outermost(toon(0x40332a, { map: lay })); // (round somebody, it is over all he wears: gfx/figure.js)
+  mKnot = outermost(toon(0xe0d6ba, { map: lay }));
   gLine = turned(new T.CylinderGeometry(1, 1, 1, 7, 1, true).translate(0, 0.5, 0), (u, v) => [v * 22, u]);
   gLoop = turned(new T.TorusGeometry(1, 0.085, 7, 28).rotateX(PI / 2), (u, v) => [u * 14, v]);
   gKnot = turned(new T.SphereGeometry(1, 12, 8).scale(1, 1.12, 0.94), (u, v) => [u * 3 + v * 2, v * 3]);
@@ -207,7 +207,7 @@ export function tally(c) {
 const hemp = () => {
   if (mHemp) return;
   mats();
-  mHemp = toon(0xc4a56c, { map: lay });
+  mHemp = outermost(toon(0xc4a56c, { map: lay }));
   // a coil of it, its top at the origin, hanging: six long turns, together where the hand is and apart below
   gCoil = mergeGeometries(
     Array.from({ length: 6 }, (_, i) => {

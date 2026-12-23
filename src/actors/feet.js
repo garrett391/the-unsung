@@ -1,5 +1,5 @@
 import { ANKLE, onLeg } from './cloth.js';
-import { at, bell, clamp, curves, even, form, lerp, PI, several, sm, TURN } from './form.js';
+import { at, bell, clamp, curves, even, form, lerp, OFF, PI, sm, TURN } from './form.js';
 
 // What is on a foot (Dec 2026, the graphics audit): a shoe, the foot of a boot (its leg is in cloth.js), and an iron shoe over one. The
 // leather is one sheet: from the middle of the sole out to its edge, round that, up the sides of the foot, and in over the instep to the
@@ -131,8 +131,8 @@ export const shoeG = (kind, fat = 1, steel) => {
   );
 };
 
-// An iron shoe over it: a cap on the toes and five plates across the foot, each over the edge of the one before it. `STEP`: how far back from
-// the toe each begins (as FRONT has it).
+// Iron over it: a cap on the toes and five plates across the foot, each over the edge of the one before it. `STEP`: how far back from the toe
+// each begins (as FRONT has it).
 const STEP = [0.3, 0.45, 0.59, 0.72, 0.84],
   LAMES = [
     // (how far back, how far off the leather, its shade)
@@ -151,39 +151,38 @@ const STEP = [0.3, 0.45, 0.59, 0.72, 0.84],
     [0.994, 0.004, 0.4],
   ],
   [HIGH, BACK] = curves(FRONT[0].map((s, j) => [s, FRONT[1][j], s]));
-export const sabatonG = (fat = 1) =>
-  several('sabaton' + fat, () => [
-    shoeG('greaved', fat, true),
-    form(
-      'sabaton lames',
-      even(15, 3, 5),
-      at(
-        LAMES.map((_, j) => j),
-        LAMES.map((_, j) => j).filter(
-          (j) => j === 0 || j === 2 || (j > 3 && (j - 4) % 4 !== 3) || j === LAMES.length - 1,
-        ),
-        [0, 2, 8, 16, LAMES.length - 1],
+export const sabatonG = () =>
+  form(
+    'sabaton lames',
+    even(15, 3, 5, 4),
+    at(
+      LAMES.map((_, j) => j),
+      LAMES.map((_, j) => j).filter(
+        (j) => j === 0 || j === 2 || (j > 3 && (j - 4) % 4 !== 3) || j === LAMES.length - 1,
       ),
-      (u, j) => {
-        const [s, off, c] = LAMES[j],
-          e = u * 2 - 1,
-          k = Math.abs(e),
-          z = MID + HALF - (MID + HALF - 0.041) * BACK(s) + off * sm(0.12, 0, s),
-          t = clamp((z - MID) / (HALF + off), -1, 1),
-          w = WIDE(Math.min(0.19, z)) * (1 - t * t) ** 0.36 + off,
-          y1 = lerp(WELT, 0.045, HIGH(s)) + off,
-          y0 = WELT + 0.002 + 0.03 * sm(0.72, 1, s), // (it opens over the ankle)
-          rib = bell(e, 0.09) * 0.0016,
-          x = OVER(z) + w * Math.sign(e) * Math.sin((k * PI) / 2) ** 0.86;
-        return {
-          // (the plates come forward at the middle)
-          at: [x, lerp(y0, y1 + rib, Math.cos((k * PI) / 2) ** 0.62), z - 0.012 * k * k * sm(0.1, 0.4, s)],
-          uv: [e * 0.16, z * 3.2],
-          a: 1,
-          b: 1,
-          c: c * lerp(1, 0.72, sm(0.6, 1, k)) * lerp(1, 1.1, bell(e, 0.09)),
-          on: [0, 1],
-        };
-      },
+      1,
+      [0, 2, 7, 15, 23, LAMES.length - 2],
     ),
-  ]);
+    (u, j) => {
+      const [s, off, c] = LAMES[j],
+        e = u * 2 - 1,
+        k = Math.abs(e),
+        z = MID + HALF - (MID + HALF - 0.041) * BACK(s) + off * sm(0.12, 0, s),
+        t = clamp((z - MID) / (HALF + off), -1, 1),
+        w = WIDE(Math.min(0.19, z)) * (1 - t * t) ** 0.36 + off,
+        y1 = lerp(WELT, 0.045, HIGH(s)) + off,
+        y0 = WELT + 0.002 + 0.03 * sm(0.72, 1, s), // (it opens over the ankle)
+        rib = bell(e, 0.09) * 0.0016,
+        x = OVER(z) + w * Math.sign(e) * Math.sin((k * PI) / 2) ** 0.86;
+      return {
+        // (the plates come forward at the middle)
+        at: [x, lerp(y0, y1 + rib, Math.cos((k * PI) / 2) ** 0.62), z - 0.012 * k * k * sm(0.1, 0.4, s)],
+        uv: [e * 0.16, z * 3.2],
+        a: 1,
+        b: 1,
+        // (from far off it is the plates and the dark between them at once)
+        c: c * lerp(1, 0.72, sm(0.6, 1, k)) * lerp(1, 1.1, bell(e, 0.09)) * (OFF.far ? 0.8 : 1),
+        on: [0, 1],
+      };
+    },
+  );

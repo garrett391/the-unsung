@@ -10,8 +10,10 @@ import {
   fine,
   form,
   lerp,
+  OFF,
   onTrunk,
   oval,
+  parts,
   PI,
   pleat,
   several,
@@ -69,7 +71,12 @@ export const shirtG = (fem, drop = 0.05, top) =>
           lerp(0.008, lerp(0.012, 0.0065, up) + 0.016 * blouse, tuck) +
           0.013 * low * (g - 0.55) * sm(0.108, 0.145, y) +
           0.007 * (1 - low) * (1 - up) * (d - 0.55) -
-          (top ? 0.006 * bell(y - 0.52, 0.11) * sm(0.2, -0.4, Math.cos(a)) : 0) +
+          // (under something else: in at his shoulder blades, and all of it a little, or it comes through a leather coat in a row of teeth)
+          (top
+            ? 0.006 * bell(y - 0.52, 0.11) * sm(0.2, -0.4, Math.cos(a)) +
+              0.006 * sm(0.6, 0.54, y0) +
+              0.006 * sm(0.49, 0.4, y0)
+            : 0) +
           0.0022 * up * (pleat((17 * a) / TURN + 0.5) - 0.5) +
           (hem === 1 ? 0.0032 : hem === 2 ? 0.001 : hem === 3 ? -0.009 : 0),
         [x, , z] = onTrunk(fem, a, y, h),
@@ -160,7 +167,7 @@ export const skirtG = (fem, len, flare, n, { rows = 12, off = 0.011, soil = 0.7,
     at(
       [...Array.from({ length: rows + 1 }, (_, i) => i / rows), 1.001, 0.93],
       Array.from({ length: rows >> 1 }, (_, i) => i * 2).concat(rows, rows + 1, rows + 2),
-      [0, rows >> 1, rows],
+      [0, 2, rows >> 1, rows],
     ),
     (u, v0, i, j) => {
       const a = (u - 0.5) * TURN,
@@ -246,8 +253,8 @@ export const sleeveG = (len, wide, cuff, close = 0.0055, by = 0.085) => {
     even(28, 2, 4),
     at(
       [...Array.from({ length: n + 1 }, (_, i) => (i / n) ** 1.05), 1.0001, 1.0002, 1.0003, 1.0004],
-      [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26],
-      [0, 4, 8, 12, 17, 22, 26],
+      [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 23, 24, 26], // (23: the top of the roll it ends in)
+      [0, 3, 6, 9, 13, 17, 22, 26],
     ),
     (u, v, i, j) => {
       const b = PI - u * TURN, // (its seam is on the inside)
@@ -382,7 +389,7 @@ export const trouserG = (len, wide, fat = 1, slip) =>
   form(
     `trouser ${len} ${wide} ${fat} ${!!slip}`,
     even(24, 2, 4),
-    even(24, 2, 4),
+    at(parts(24), 2, [0, 4, 8, 12, 16, 19, 22, 24]),
     (u, v) => {
       const b = u * TURN - PI,
         s = lerp(-0.05, len, v),
@@ -443,24 +450,26 @@ export const bootG = (fat = 1, under) => {
     n = rows.length - 1;
   return form(
     'boot' + fat + !!under,
-    even(22, 2, 4),
+    even(22, 2, 4, 6),
     at(
       rows.map((_, i) => i / n),
       [1, 3, 5, 7, 9, 11, 13, 15, 17, 20],
-      [2, 5, 9, 13, 20],
+      1,
+      [2, 5, 7, 12, 16, 20].map((i) => i / n),
     ),
     (u, v, i, j) => {
       const b = u * TURN - PI,
-        [s, h, c, inn] = rows[j],
+        [s, h, c0, inn] = rows[j],
+        c = OFF.far ? Math.max(c0, 0.85) : c0, // (from a long way off the shade under its cuff is not seen)
         low = sm(0.58, 0.68, s) * sm(0.725, 0.7, s), // (it sinks in folds over the ankle, and goes in at the top of the foot of it: feet.js)
-        sag = pleat(s * 24 + 0.55 * Math.cos(b + 0.3) + 0.28 * Math.sin(b * 2 + 1)),
+        sag = OFF.far ? 0.45 : pleat(s * 24 + 0.55 * Math.cos(b + 0.3) + 0.28 * Math.sin(b * 2 + 1)),
         soft = pleat(s * 7 + 0.4 * Math.sin(b + 2)),
         wave = j > 1 && j < 8 ? 0.006 * Math.sin(b * 2 + 0.5) : 0,
         p = onLeg(
           b,
           s + wave,
-          h +
-            (under ? -0.003 : 0.009 * low * (sag - 0.45) + 0.004 * (1 - inn) * (soft - 0.5)) -
+          // (what is turned down of it lies flat too: it came out over the guard)
+          (under ? Math.min(h, 0.0095) - 0.003 : h + 0.009 * low * (sag - 0.45) + 0.004 * (1 - inn) * (soft - 0.5)) -
             0.005 * sm(0.718, 0.732, s),
           fat,
         );
@@ -510,7 +519,7 @@ export const boundArmG = () =>
   boundG(
     'bound arm',
     (b, y, h) => {
-      const r = armR(PI / 2 - b, E + y) + h;
+      const r = armR(PI / 2 - b, E + y) + h + 0.0025; // (clear of the arm in it, which is cut into other faces than it)
       return [Math.sin(b) * r, -y, Math.cos(b) * r];
     },
     -0.01,
@@ -547,7 +556,7 @@ const fallG = (key, fem, a0, w, len, lift, seed, off = 0.011) =>
   form(
     key,
     even(8, 2, 4),
-    even(14, 2, 7),
+    at(parts(14), 2, [0, 4, 8, 11, 14]),
     (i, s) => {
       const e = i * 2 - 1,
         y = lerp(BELT, BELT - 0.02 - len + 0.03 * e, s),
@@ -665,7 +674,7 @@ export const capeletG = (over = 0) => {
         r =
           oval(a, w + over * sm(0.08, 0.36, v), f + 0.7 * over * sm(0, 0.5, v), b + 0.7 * over * sm(0, 0.5, v), 2.15) +
           deep * (fold - 0.6),
-        R = r + (lip ? -0.004 : inn ? -0.013 : 0) + (j === 1 ? 0.004 : 0),
+        R = r + (lip ? -0.004 : inn ? -0.013 : 0) + (j === 1 ? 0.004 : 0) + (over ? 0 : 0.0055 * sm(0.36, 0.2, v)), // (clear of the collar under it, which came out in the hollows of its folds)
         y =
           h +
           0.85 * over * sm(0.12, 0.34, v) * side +
@@ -806,12 +815,12 @@ const studG = (key, a, r, y, size = 0.006) =>
 export const capG = () =>
   form(
     'cap',
-    edged(0.27, 14, { near: 2, far: 7 }),
-    edged(0.15, 6, { from: false, near: 2, far: 6 }),
+    edged(0.27, 14, { near: 2, rough: 6 }),
+    edged(0.15, 6, { from: false, near: 2, rough: 3 }),
     (u, v) => {
       const b = lerp(2.05, -2.05, u),
         s = lerp(0.004, 0.158 - 0.012 * (b / 2.05) ** 2, v),
-        d = Math.min(Math.min(u, 1 - u) * 0.27, (1 - v) * 0.15), // (how far from its edge)
+        d = OFF.far ? 1 : Math.min(Math.min(u, 1 - u) * 0.27, (1 - v) * 0.15), // (how far from its edge)
         roll = 0.0035 * bell(d - 0.005, 0.004) - 0.006 * bell(d, 0.0016),
         sewn = bell(d - 0.015, 0.0022),
         h = 0.0165 + 0.006 * sm(0.03, 0.12, s) + roll - 0.0015 * sewn,

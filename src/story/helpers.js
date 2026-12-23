@@ -147,13 +147,22 @@ export function makeBead() {
   return m;
 }
 export const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], neck: [0.42], chest: [0.1] }); // the off hand up before him, palm up, and his head bent to it
+// What is put in his shield hand takes the place of the shield's grip there for as long as it is in it, whoever takes it out again:
+// with both in his fist, the shard was a blade on a handle.
+const inFist = (c, b) => {
+  const { J, grip } = c.rig;
+  J.haL.add(b);
+  if (!grip) return;
+  grip.scale.setScalar(0.001);
+  b.addEventListener('removed', () => grip.scale.setScalar(1));
+};
 // He has it out: the bead on his lifted palm (lit by k), and he looks down at it. `putAway` closes the hand and it is gone.
 export function inHand(c, k = 0) {
   const b = makeBead().lit(k);
   b.position.set(0, -0.04, 0.035);
   b.rotation.set(1.57, 0, 0.3);
   b.scale.setScalar(2);
-  c.rig.J.haL.add(b);
+  inFist(c, b);
   G.beadOut = b;
   return b;
 } // (the shard in his left hand, upright out of the top of the fist; a script that plays its own reach for it puts it there with this)
@@ -401,7 +410,7 @@ export async function findShard(d, chief, worn) {
   B.lit(hi);
   B.removeFromParent();
   B.position.set(0, -0.12, 0.07);
-  P.rig.J.haL.add(B); // it is in his hand
+  inFist(P, B); // it is in his hand
   P.play(
     C(0.1, [
       0,

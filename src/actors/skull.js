@@ -552,6 +552,7 @@ export function template() {
     few: net(
       [
         0,
+        rows.indexOf(-1), // (the top of the neck: without it he has no jaw)
         i0,
         iE - 2,
         iE,

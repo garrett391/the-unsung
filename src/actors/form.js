@@ -11,25 +11,36 @@ export const TURN = PI * 2;
 
 // ==== a sheet
 // The lines of a net one way: `at`, where each lies (0 to 1), and which of them its lighter selves keep (`near`, in play; `far`, from a
-// long way off, and for the shadow): one in so many, or a list of them.
+// long way off, and for the shadow): one in so many, or a list of them. Or `rough`, where the lines of the last lie, if it is to have
+// points of its own: a shape with fine work along its edges shows only the shade in the grooves of it if some of those points are taken.
+// While they are worked out `OFF.far` is true, and whatever is too small to be seen from there is to be left out.
+export const OFF = { far: false };
 const every = (n, by) =>
   Array.isArray(by) ? by : Array.from({ length: Math.ceil(n / by) }, (_, i) => i * by).concat(n);
 const fewer = (near) => (Array.isArray(near) ? near : near * 2);
-export const even = (n, near = 2, far = fewer(near)) => ({
-  at: Array.from({ length: n + 1 }, (_, i) => i / n),
+// `n` steps from `a` to `b`
+export const parts = (n, a = 0, b = 1) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+export const even = (n, near = 2, far = fewer(near), rough) => ({
+  at: parts(n),
   near: every(n, near),
   far: every(n, far),
+  rough: typeof rough === 'number' ? parts(rough) : rough, // (in so many, or where they are)
 });
+// (round something square with its corners rounded, from a long way off: by its four corners)
+export const SQUARE = [0.125, 0.375, 0.625, 0.875, 1.125];
 // ...at places given by hand
-export const at = (list, near = 2, far = fewer(near)) => ({
+export const at = (list, near = 2, far = fewer(near), rough) => ({
   at: list,
   near: every(list.length - 1, near),
   far: every(list.length - 1, far),
+  rough,
 });
 // ...or across a plate `len` metres wide, close together at an edge that is rolled (`from`, `to`: which of the two are), with `n` squares
-// between
+// between. From a long way off it is in `rough` pieces, and at the edges `trim` names ('from', 'to', 'both') there are two lines more, so
+// that the band of another colour along it does not run.
 const LIP = [0, 0.0022, 0.005, 0.0082, 0.0125];
-export const edged = (len, n, { from = true, to = true, near = 2, far = n } = {}) => {
+export const EDGE = 0.0098; // (so far in from it, a plate is trimmed)
+export const edged = (len, n, { from = true, to = true, near = 2, far = n, rough, trim } = {}) => {
   const a = from ? LIP.map((x) => x / len) : [0],
     b = to ? LIP.map((x) => 1 - x / len).reverse() : [1],
     lo = a[a.length - 1],
@@ -44,23 +55,29 @@ export const edged = (len, n, { from = true, to = true, near = 2, far = n } = {}
     at: list,
     near: keepers([...ends, ...inner]),
     far: keepers([0, N, ...every(n, far).map((i) => i + a.length - 1)]),
+    rough: rough && [
+      ...(trim === 'from' || trim === 'both' ? [0, (EDGE - 0.0004) / len, (EDGE + 0.0004) / len] : [0]),
+      ...parts(rough).slice(1, -1),
+      ...(trim === 'to' || trim === 'both' ? [1 - (EDGE + 0.0004) / len, 1 - (EDGE - 0.0004) / len, 1] : [1]),
+    ],
   };
 };
 // `f(u, v, i, j)`: a point of it (shapeOf, head.js): `u` goes round toward his left and `v` up, and then it faces outward (`down`: `v` goes
 // down). Where its two ends meet they are lit as one.
-export const form = (key, U, V, f, { down } = {}) =>
+export const form = (key, U, V, f, { down, wound } = {}) =>
   keep('form ' + key, () => {
     const A = U.at.length,
       B = V.at.length,
       P = [],
-      net = (I, J) => {
+      // (`from`: the first of the points it is a net of, which are in rows of `n`)
+      net = (I, J, from = 0, n = B) => {
         const ix = [];
         for (let i = 1; i < I.length; i++)
           for (let j = 1; j < J.length; j++) {
-            const a = I[i - 1] * B + J[j - 1],
-              b = I[i] * B + J[j - 1],
-              c = I[i] * B + J[j],
-              d = I[i - 1] * B + J[j];
+            const a = from + I[i - 1] * n + J[j - 1],
+              b = from + I[i] * n + J[j - 1],
+              c = from + I[i] * n + J[j],
+              d = from + I[i - 1] * n + J[j];
             // (cut the shorter way across)
             const p = (k) => P[k].at,
               gap = (m, n) => Math.hypot(p(m)[0] - p(n)[0], p(m)[1] - p(n)[1], p(m)[2] - p(n)[2]),
@@ -84,10 +101,37 @@ export const form = (key, U, V, f, { down } = {}) =>
       },
       whole = (n) => Array.from({ length: n }, (_, i) => i);
     for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) P.push(f(U.at[i], V.at[j], i, j));
-    const g = shapeOf(P, net(whole(A), whole(B)), { mid: net(U.near, V.near), far: net(U.far, V.far) });
-    return seamless(g, A, B);
+    const own = U.rough || V.rough,
+      I = U.rough || U.far.map((i) => U.at[i]),
+      J = V.rough || V.far.map((j) => V.at[j]);
+    if (own) {
+      // (each is told the line it is nearest to, for those that go by the number of it)
+      const by = (list, x) => list.reduce((b, y, i) => (Math.abs(y - x) < Math.abs(list[b] - x) ? i : b), 0);
+      OFF.far = true;
+      for (const u of I) for (const v of J) P.push(f(u, v, by(U.at, u), by(V.at, v)));
+      OFF.far = false;
+    }
+    const g = shapeOf(P, net(whole(A), whole(B)), {
+      mid: net(U.near, V.near),
+      far: own ? net(whole(I.length), whole(J.length), A * B, J.length) : net(U.far, V.far),
+    });
+    if (own) seamless(g, I.length, J.length, A * B);
+    return wound ? together(g) : seamless(g, A, B);
   });
-const seamless = (g, A, B) => {
+// (`wound`: its lines climb as they go round, and end a turn higher than they began: all the points that lie in one place are lit as one)
+const together = (g) => {
+  const { position: p, normal: n } = g.attributes,
+    at = {};
+  for (let i = 0; i < p.count; i++)
+    (at[[p.getX(i), p.getY(i), p.getZ(i)].map((x) => (x + 1).toFixed(4))] ||= []).push(i);
+  for (const all of Object.values(at)) {
+    const [x, y, z] = ['getX', 'getY', 'getZ'].map((get) => all.reduce((s, i) => s + n[get](i), 0)),
+      l = Math.hypot(x, y, z) || 1;
+    for (const i of all) n.setXYZ(i, x / l, y / l, z / l);
+  }
+  return g;
+};
+const seamless = (g, A, B, from = 0) => {
   const { position: p, normal: n } = g.attributes,
     meet = (i, k) => {
       if (Math.hypot(p.getX(i) - p.getX(k), p.getY(i) - p.getY(k), p.getZ(i) - p.getZ(k)) > 1e-5) return;
@@ -97,8 +141,8 @@ const seamless = (g, A, B) => {
         l = Math.hypot(x, y, z) || 1;
       for (const m of [i, k]) n.setXYZ(m, x / l, y / l, z / l);
     };
-  for (let j = 0; j < B; j++) meet(j, (A - 1) * B + j);
-  for (let i = 0; i < A; i++) meet(i * B, i * B + B - 1);
+  for (let j = 0; j < B; j++) meet(from + j, from + (A - 1) * B + j);
+  for (let i = 0; i < A; i++) meet(from + i * B, from + i * B + B - 1);
   return g;
 };
 // Several shapes as one, each with its own lighter selves

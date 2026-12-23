@@ -277,5 +277,18 @@ export function buildModel(o) {
         m = hang(k, bones[p.bone], mB);
       p.m.decompose(m.position, m.quaternion, m.scale);
     }
-  return { root, J, mats, wBase, wTip, bladeMat: mS, cape: null, eye: new T.MeshBasicMaterial(), skel, update };
+  const unshield = () => (J.shield.visible = false);
+  return {
+    root,
+    J,
+    mats,
+    wBase,
+    wTip,
+    bladeMat: mS,
+    cape: null,
+    eye: new T.MeshBasicMaterial(),
+    skel,
+    update,
+    unshield,
+  };
 }

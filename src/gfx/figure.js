@@ -11,7 +11,7 @@ import { SHINE } from './materials.js';
 //          darkened or lit by `shade` (200 is as it is). A palette entry is a colour and how much it shines; a shine under zero is
 //          something that is its own colour whatever the light: an eye that glows, glass.
 //   aMap   which of the paintings below lies on it. Where a painting is not solid (a face's, faces.js) the colour is `b` instead, by that
-//          much: hair, on skin.
+//          much: hair, on skin. And how far out it lies on him (`ON`), for when he is a long way off.
 // So one draw call does for all of him, and every figure in the game shares one shader.
 
 // ==== the paintings: every texture a figure wears, as the layers of one (a figure can then wear all of them at once). The first is plain
@@ -25,15 +25,17 @@ const N = 256,
     { name: 'hair', paint: paintHair },
     { name: 'steel', paint: paintSteel },
     ...Object.entries(WORN).map(([name, paint]) => ({ name, paint })),
-  ].map((p, layer) => ({ ...p, layer }));
+  ].map((p, layer) => ({ ...p, layer })),
+  ONE = N * N * 4,
+  DOTS = new Uint8Array(ONE * PAINTED.length); // (all of them, one after another: `data`, on each that is painted, is its part of it)
 // `name`: 'face lad', 'eye', 'hair', 'steel', or one of what is worn (coats.js): which layer it is (none: the white one)
 export const coatOf = (name) => {
   const all = PAINTED.filter((p) => p.name === name);
   for (const p of all)
     if (!p.data) {
-      p.data = p.paint();
+      p.data = DOTS.subarray(p.layer * ONE, (p.layer + 1) * ONE);
+      p.data.set(p.paint());
       if (SHEET) {
-        SHEET.image.data.set(p.data, p.layer * N * N * 4);
         SHEET.addLayerUpdate(p.layer);
         SHEET.needsUpdate = true;
       }
@@ -45,9 +47,7 @@ export const paintingOf = (name) => (coatOf(name), PAINTED.find((p) => p.name ==
 let SHEET = null;
 const sheets = () => {
   if (SHEET) return SHEET;
-  const data = new Uint8Array(N * N * 4 * PAINTED.length);
-  for (const p of PAINTED) if (p.data) data.set(p.data, p.layer * N * N * 4);
-  SHEET = new T.DataArrayTexture(data, N, N, PAINTED.length);
+  SHEET = new T.DataArrayTexture(DOTS, N, N, PAINTED.length);
   SHEET.wrapS = SHEET.wrapT = T.RepeatWrapping;
   SHEET.magFilter = T.LinearFilter;
   SHEET.minFilter = T.LinearMipmapLinearFilter;
@@ -60,11 +60,53 @@ const sheets = () => {
 
 // ==== the material
 export const SLOTS = 40; // (how many colours a figure can have)
+// From a long way off he is drawn from rougher shapes (join.js), and two rough shapes laid one on the other go through each other: the
+// sleeve came out through the plate on it. So there each thing counts as some millimetres nearer than it is, more the farther out it lies
+// on him, and the outer of two is the one that is seen. Where that begins: how far off he is, by how long the lens is.
+export const FAR = { value: 3.4 }; // (about seven metres in play, or five and a half on a phone held upright)
+// ...and how far out things lie, in millimetres (`over` in what a piece is worn in, rig.js; his skin is 0)
+export const ON = {
+  cloth: 8, // his shirt, his sleeves, his hose
+  skirt: 14, // of a tunic, or of mail
+  plate: 24, // and a leather coat, boots, bindings
+  joint: 32, // what lies on a plate: an elbow, a knee, a gorget
+  tabard: 34, // or a cloth that hangs over his legs
+  strap: 42, // a belt, a sash, whatever goes across him
+  held: 44, // a sword, a shield
+  hand: 48,
+  buckle: 52, // a pouch, the cuff of a glove
+  face: 58,
+  hair: 60, // and a hood of mail or cloth, which lies on his shoulders
+  cloak: 64,
+  helm: 68, // and a beard, or a cloth on his head
+  glass: 74, // that grows on him, and a rope that is round him
+  scarf: 78,
+};
+// (`by`: how much nearer, in metres; `from`: where it begins)
+const over = (by, from = 'uFar') => `#include <project_vertex>
+	if ( ${by} > 0.0 && length( modelViewMatrix[ 3 ].xyz ) > ${from} * projectionMatrix[ 1 ][ 1 ] ) {
+		float zOver = mvPosition.z + ${by};
+		gl_Position.z = ( projectionMatrix[ 2 ][ 2 ] * zOver + projectionMatrix[ 3 ][ 2 ] ) / - zOver * gl_Position.w;
+	}`;
+// The same for something that is on him but not drawn with him, in a material of its own (the glass on a Veiled's arm, the rope round a
+// captive's wrists): all of it, by `mm`. Without it, it goes in under what it is on. (It begins a little nearer, so as not to be the later.)
+export const outermost = (m, mm = ON.glass) => {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uFar = FAR;
+    sh.uniforms.uOut = { value: mm / 1000 };
+    sh.vertexShader =
+      'uniform float uFar;\nuniform float uOut;\n' +
+      sh.vertexShader.replace('#include <project_vertex>', over('uOut', '0.9 * uFar'));
+  };
+  m.customProgramCacheKey = () => 'outermost';
+  return m;
+};
 const HEAD = `
 attribute vec4 aTint;
-attribute float aMap;
+attribute vec2 aMap;
 uniform vec4 uPal[ ${SLOTS} ];
 uniform float uLit;
+uniform float uFar;
 centroid varying vec4 vTone;
 centroid varying vec3 vOver;
 varying vec4 vCoat;
@@ -116,6 +158,7 @@ export class FigureMaterial extends T.MeshToonMaterial {
     sh.uniforms.uPal = { value: this.pal };
     sh.uniforms.uGlow = { value: this.glow };
     sh.uniforms.uLit = { value: this.lit };
+    sh.uniforms.uFar = FAR;
     sh.uniforms.uSheets = { value: sheets() };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>' + HEAD)
@@ -126,8 +169,9 @@ export class FigureMaterial extends T.MeshToonMaterial {
 	vTone = mix( uPal[ int( aTint.x + 0.5 ) ], uPal[ int( aTint.y + 0.5 ) ], aTint.z / 255.0 );
 	vOver = uPal[ int( aTint.y + 0.5 ) ].rgb * min( aTint.w / 200.0, 1.0 );
 	vTone.rgb *= aTint.w / 200.0;
-	vCoat = vec4( uv, aMap, abs( aTint.x - uLit ) < 0.5 ? 1.0 : 0.0 );`,
-      );
+	vCoat = vec4( uv, aMap.x, abs( aTint.x - uLit ) < 0.5 ? 1.0 : 0.0 );`,
+      )
+      .replace('#include <project_vertex>', over('aMap.y * 0.002'));
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <lights_toon_pars_fragment>',

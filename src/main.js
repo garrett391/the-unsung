@@ -21,7 +21,7 @@ import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
 import { initFx, updateFx, clearBlood, clearBeams, clearGlass, FX } from './gfx/fx.js';
 import { buildLevel, confine } from './world/level.js';
 import { updateMissiles, clearMissiles, throwJavelin, javelinMesh } from './actors/missile.js';
-import { updateSnares, clearSnares } from './actors/snare.js';
+import { cord, updateSnares, clearSnares } from './actors/snare.js';
 import { cam, updateCamera } from './world/camera.js';
 import { drawOnce } from './actors/char.js';
 import { kept } from './actors/head.js';
@@ -401,7 +401,7 @@ function step(rdt, noRender) {
 // changed (`stale`) everything showing is drawn whether or not it is in view, so turning round later finds it ready; and it is drawn
 // twice, because three.js makes a shadow's shader for the lights of the frame before: made for the last place's, they were all made
 // again on the first frame to be seen. With it goes what is not there yet, but comes into view sooner or later in nearly every place: the
-// beam of a marker (in the first of the two frames only: at a cut, the second is seen), a shard of glass, a javelin in the air.
+// beam of a marker (in the first of the two frames only: at a cut, the second is seen), a shard of glass, a javelin in the air, a rope.
 let stale = true;
 for (const f of ['setSite', 'setAfter', 'setGate']) {
   const fn = level[f];
@@ -418,7 +418,7 @@ G.warm = () => {
   if (stale) {
     stale = false;
     times = 2;
-    for (const root of [makeBead(), javelinMesh()]) drawOnce({ root });
+    for (const root of [makeBead(), javelinMesh(), cord()]) drawOnce({ root });
     beam = !level.mark.visible;
     if (beam) level.mark.visible = true;
     G.scene.traverseVisible((o) => {

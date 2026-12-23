@@ -4,11 +4,13 @@ import {
   bell,
   bendsTrunk,
   curves,
+  EDGE,
   edged,
   even,
   fine,
   form as sheet,
   lerp,
+  OFF,
   oval,
   PI,
   several,
@@ -23,14 +25,19 @@ import {
 
 // (where the paint of a plate is worn through, it is the third of its colours)
 const form = (key, U, V, f, o) => sheet(key, U, V, (...x) => ({ b: 2, ...f(...x) }), o);
-// how a plate is at its edge, `d` metres in from it: how far the roll stands up, and how light it is
-const roll = (d) => 0.0036 * bell(d - 0.0052, 0.0034) - 0.0062 * bell(d, 0.0015);
+// how a plate is at its edge, `d` metres in from it: how far the roll stands up, and how light it is (from a long way off, `OFF.far`, all
+// of that is too small to be seen)
+const roll = (d) => (OFF.far ? 0.0015 : 0.0036 * bell(d - 0.0052, 0.0034) - 0.0062 * bell(d, 0.0015));
 const lit = (d) =>
-  lerp(1, 1.13, bell(d - 0.005, 0.003)) * lerp(1, 0.66, bell(d - 0.0118, 0.0026)) * (d < 0.001 ? 0.42 : 1);
-const EDGE = 0.0098; // (so far in from it, it is trimmed)
+  OFF.far
+    ? 1
+    : lerp(1, 1.13, bell(d - 0.005, 0.003)) * lerp(1, 0.66, bell(d - 0.0118, 0.0026)) * (d < 0.001 ? 0.42 : 1);
 const STEEL = 3.2; // (repeats of the painting of steel to a metre)
 // a line cut into it, along its edge
-const cut = (d, at_) => 1 - 0.34 * bell(d - at_, 0.0016);
+const cut = (d, at_) => (OFF.far ? 1 : 1 - 0.34 * bell(d - at_, 0.0016));
+// how far in from its edge a point is: `d`, or from a long way off by where the lines of the net lie (`edged`, form.js), so that its trim is
+// one band all along it
+const inset = (d, u, wide, v, high) => (OFF.far ? Math.min(Math.min(u, 1 - u) * wide, Math.min(v, 1 - v) * high) : d);
 
 // ==== the breastplate and the backplate: metres from the hips' joint; bones: hips, spine, chest
 const [BW, BF, BB] = curves([
@@ -77,8 +84,8 @@ const halfG = (fem, back) => {
     wide = 0.55;
   return form(
     `${back ? 'back' : 'breast'}plate ${!!fem}`,
-    edged(wide, 22, { near: 2, far: 6 }),
-    edged(len, 14, { near: 2, far: 5 }),
+    edged(wide, 22, { near: 2, rough: 6, trim: 'both' }),
+    edged(len, 14, { near: 2, rough: 3, trim: 'to' }),
     (u, v) => {
       const e = u * 2 - 1,
         yt = back ? 0.638 - 0.012 * bell(e, 0.5) : 0.632 - 0.05 * bell(e, 0.62),
@@ -87,7 +94,7 @@ const halfG = (fem, back) => {
         A = ROUND(y) + (back ? 0.09 : 0), // (it goes in under the breastplate at his sides)
         t = e * A,
         a = back ? PI + t : t,
-        d = Math.min(y - y0, yt - y, (1 - Math.abs(e)) * A * 0.18),
+        d = inset(Math.min(y - y0, yt - y, (1 - Math.abs(e)) * A * 0.18), u, wide, Math.max(v, 0.5), len),
         ridge = back
           ? -0.008 * bell(t, 0.16) * sm(0.6, 0.4, y)
           : 0.0075 * Math.exp(-Math.abs(t) / 0.12) * sm(0.1, 0.2, y) * sm(0.62, 0.52, y),
@@ -133,15 +140,20 @@ export const fauldG = (fem, hoops = 4) => {
   const n = rows.length - 1;
   return form(
     `fauld ${!!fem} ${hoops}`,
-    even(44, 2, 4),
+    even(44, 2, 4, 12),
     at(
       rows.map((_, i) => i / n),
-      rows.map((_, i) => i).filter((i) => i % 6 !== 2 && i % 6 !== 3),
-      [0, ...rows.map((_, i) => i).filter((i) => i % 6 === 4)],
+      // (in play: the face of each and the turn of its foot; its top only if it shows, and the trim of the last)
+      rows.map((_, i) => i).filter((i) => (i % 6 !== 0 || !i) && (i % 6 !== 3 || i === n - 2)),
+      1,
+      // (from a long way off: the top of each, in the shade of the one above, and its foot; and where the trim of the last begins)
+      rows.flatMap((_, i) => (i % 6 === 1 || i % 6 === 4 || i === n - 3 ? [i / n] : [])),
     ),
-    (u, v, i, j) => {
+    (u, v) => {
       const a = (u - 0.5) * TURN,
-        [y0, h, c, t] = rows[j],
+        j = Math.round(v * n),
+        [y0, h, c0, t] = rows[j],
+        c = OFF.far && j % 6 === 1 && j > 1 ? 0.42 : c0,
         y = y0 - 0.01 * Math.cos(a) * sm(0.12, -0.05, y0),
         // (its top edge lies close on the breastplate)
         r = lerp(
@@ -175,8 +187,10 @@ export const pauldronG = (pad = 1) =>
     ].map(([s0, s1, front, back, off, out], n) =>
       form(
         `pauldron ${pad} ${n}`,
-        edged(0.24, 14, { near: 2, far: 7 }),
-        edged(n ? 0.05 : 0.13, n ? 3 : 9, { from: !n, near: n ? 3 : 2, far: n ? 3 : 9 }),
+        edged(0.24, 14, { near: 2, rough: 7 }),
+        n
+          ? edged(0.05, 3, { from: false, near: 3, rough: 1, trim: 'to' })
+          : edged(0.13, 9, { near: 2, rough: 3, trim: 'both' }),
         (u, v) => {
           const e = u * 2 - 1,
             k = Math.abs(e),
@@ -185,7 +199,13 @@ export const pauldronG = (pad = 1) =>
             mid = lerp(s0, s1, n ? 0.35 : 0.52),
             taper = n ? 1 - 0.32 * k ** 4 : 1 - 0.4 * k ** 3.2,
             s = mid + (lerp(s0, s1, v) - mid) * taper,
-            d = Math.min((1 - k) * 0.12, (1 - v) * (s1 - s0) * taper, n ? 1 : v * (s1 - s0) * taper),
+            d = inset(
+              Math.min((1 - k) * 0.12, (1 - v) * (s1 - s0) * taper, n ? 1 : v * (s1 - s0) * taper),
+              0.5,
+              1,
+              n ? Math.max(v, 0.5) : v,
+              n ? 0.05 : 0.13,
+            ),
             dome = n ? 0 : 0.012 * bell(s - 0.05, 0.05) * bell(b - 0.1, 1.5),
             h =
               (off + dome) * lerp(1, pad, 0.75) +
@@ -197,7 +217,10 @@ export const pauldronG = (pad = 1) =>
             at: p,
             uv: [b * 0.2, s * STEEL + n * 0.3],
             a: d < EDGE ? 1 : 0,
-            c: lit(d) * (n ? lerp(0.32, 1, sm(0.05, 0.42, v)) : cut(d, 0.02)) * lerp(1, 0.8, sm(1.0, 1.9, Math.abs(b))),
+            c:
+              lit(d) *
+              (n ? lerp(OFF.far ? 0.62 : 0.32, 1, sm(0.05, 0.42, v)) : cut(d, 0.02)) *
+              lerp(1, 0.8, sm(1.0, 1.9, Math.abs(b))),
             on: bendsArm(lerp(0.052, 0.115, n / 2) + (n ? 0 : 0.012 * (v - 0.5))),
           };
         },
@@ -209,8 +232,8 @@ export const pauldronG = (pad = 1) =>
 export const rerebraceG = () =>
   form(
     'rerebrace',
-    edged(0.19, 10, { near: 2, far: 5 }),
-    edged(0.085, 3, { from: false, near: 3, far: 3 }),
+    edged(0.19, 10, { near: 2, rough: 5 }),
+    edged(0.085, 3, { from: false, near: 3, rough: 1 }),
     (u, v) => {
       const e = u * 2 - 1,
         s = lerp(0.16, 0.25, v),
@@ -224,8 +247,8 @@ export const rerebraceG = () =>
 export const couterG = (wing = 1) =>
   form(
     'couter ' + wing,
-    edged(0.26, 16, { near: 2, far: 8 }),
-    edged(0.1, 8, { near: 2, far: 8 }),
+    edged(0.26, 16, { near: 2, rough: 6 }),
+    edged(0.1, 8, { near: 2, rough: 2, trim: 'both' }),
     (u, v) => {
       const e = u * 2 - 1,
         b = lerp(0.95, -2.75, u), // (from the front of its outside, round the back, to the inside)
@@ -233,7 +256,7 @@ export const couterG = (wing = 1) =>
         t = v * 2 - 1,
         half = (0.04 + 0.024 * wing * fan) * (1 - 0.34 * Math.abs(e) ** 5),
         s = E + t * half,
-        d = Math.min((1 - Math.abs(e)) * 0.13, (1 - Math.abs(t)) * half),
+        d = inset(Math.min((1 - Math.abs(e)) * 0.13, (1 - Math.abs(t)) * half), 0.5, 1, v, 0.1),
         point = bell(b + PI / 2, 0.8),
         h =
           0.0125 +
@@ -256,8 +279,8 @@ const ELB = 0.27;
 export const vambraceG = () =>
   form(
     'vambrace',
-    even(20, 2, 4),
-    edged(0.15, 6, { near: 2, far: 6 }),
+    even(20, 2, 4, 7),
+    edged(0.15, 6, { near: 2, rough: 1, trim: 'from' }),
     (u, v) => {
       const b = PI - u * TURN,
         y = lerp(-0.052, -0.2, v),
@@ -276,13 +299,13 @@ export const vambraceG = () =>
 export const cuffG = () =>
   form(
     'gauntlet cuff',
-    even(22, 2, 4),
-    edged(0.115, 6, { to: false, near: 2, far: 6 }),
+    even(22, 2, 4, 7),
+    edged(0.115, 6, { to: false, near: 2, rough: 1, trim: 'from' }),
     (u, v) => {
       const b = PI - u * TURN,
         y0 = -0.142 - 0.012 * Math.cos(b),
         y = lerp(y0, -0.258, v),
-        d = y0 - y,
+        d = OFF.far ? v * 0.115 : y0 - y,
         r = armR(b, E - y) + lerp(0.0275, 0.0105, sm(0, 0.8, v)) + roll(d) + 0.0035 * bell(v - 0.86, 0.05),
         k = sm(0.55, 1, v) * 0.7;
       return {
@@ -300,14 +323,14 @@ export const cuffG = () =>
 export const cuisseG = (fat = 1) =>
   form(
     'cuisse' + fat,
-    edged(0.28, 12, { near: 2, far: 6 }),
-    edged(0.26, 7, { near: 2, far: 7 }),
+    edged(0.28, 12, { near: 2, rough: 6 }),
+    edged(0.26, 7, { near: 2, rough: 1, trim: 'from' }),
     (u, v) => {
       const e = u * 2 - 1,
         b = 0.18 + e * 1.85,
         s0 = 0.142 + 0.018 * e * e - 0.012 * e, // (well up under the mail, and no farther: it came out through that as he raised his knee)
         s = lerp(s0, 0.355, v),
-        d = Math.min((1 - Math.abs(e)) * 0.14, s - s0, 0.355 - s),
+        d = inset(Math.min((1 - Math.abs(e)) * 0.14, s - s0, 0.355 - s), 0.5, 1, v, 0.26),
         p = onLeg(b, s, 0.0135 + roll(d) + 0.0055 * Math.exp(-Math.abs(e) / 0.09), fat);
       return {
         at: p,
@@ -323,8 +346,8 @@ export const cuisseG = (fat = 1) =>
 export const poleynG = (fat = 1, wing = 1) =>
   form(
     `poleyn ${fat} ${wing}`,
-    edged(0.26, 14, { near: 2, far: 7 }),
-    edged(0.12, 10, { near: 2, far: 5 }),
+    edged(0.26, 14, { near: 2, rough: 6 }),
+    edged(0.12, 10, { near: 2, rough: 2, trim: 'both' }),
     (u, v) => {
       const e = u * 2 - 1,
         b = 0.22 + e * 1.95,
@@ -332,7 +355,7 @@ export const poleynG = (fat = 1, wing = 1) =>
         t = v * 2 - 1,
         half = (0.05 + 0.02 * wing * fan) * (1 - 0.3 * Math.abs(e) ** 5),
         s = KNEE + t * half,
-        d = Math.min((1 - Math.abs(e)) * 0.13, (1 - Math.abs(t)) * half),
+        d = inset(Math.min((1 - Math.abs(e)) * 0.13, (1 - Math.abs(t)) * half), 0.5, 1, v, 0.12),
         point = bell(b, 0.85),
         h =
           0.0145 +
@@ -356,13 +379,13 @@ export const poleynG = (fat = 1, wing = 1) =>
 export const greavesG = (fat = 1, foot = 0.8) =>
   form(
     `greaves ${fat} ${foot}`,
-    even(22, 2, 4),
-    edged(0.32, 10, { near: 2, far: 5 }),
+    even(22, 2, 4, 8),
+    edged(0.32, 10, { near: 2, rough: 3, trim: 'both' }),
     (u, v) => {
       const b = u * TURN - PI,
         s0 = 0.468 - 0.012 * bell(b, 0.9),
         s = lerp(s0, foot, v),
-        d = Math.min(s - s0, foot - s),
+        d = inset(Math.min(s - s0, foot - s), 0.5, 1, v, 0.32),
         side = bell(Math.abs(b) - PI / 2, 0.05),
         p = onLeg(b, s, 0.0085 + roll(d) + 0.0065 * Math.exp(-Math.abs(b) / 0.16) * sm(0.8, 0.72, s), fat);
       return {
@@ -386,9 +409,9 @@ export const legStrapsG = (fat = 1) =>
   several('leg straps' + fat, () =>
     [
       // (how far down; from and to round him, by the back; how far off his leg)
-      [0.165, 1.95, 4.68, 0.0125],
-      [0.3, 1.95, 4.68, 0.0125],
-      [KNEE, 2.1, 4.6, 0.0135],
+      [0.165, 1.95, 4.68, 0.015],
+      [0.3, 1.95, 4.68, 0.015],
+      [KNEE, 2.1, 4.6, 0.0165],
       [0.54, 1.45, 4.85, 0.0135],
       [0.69, 1.45, 4.85, 0.0125],
     ].map(([s0, b0, b1, h], n) =>
@@ -432,7 +455,7 @@ export const gorgetG = (fem) =>
   form(
     'gorget' + !!fem,
     even(36, 2, 4),
-    at([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], [0, 2, 3, 5, 6, 8, 10, 11], [0, 2, 5, 8, 11]),
+    at([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], [0, 2, 3, 5, 6, 8, 10, 11], 1, [1, 2, 3, 5, 8, 9, 10]),
     (u, j) => {
       const a = (u - 0.5) * TURN,
         k = fem ? SLIM : 1,
@@ -460,13 +483,15 @@ export const gorgetG = (fem) =>
         };
       }
       const [up, h, c, t = 0] = GORGET[j],
-        y = lerp(foot, 0.62, up / 0.056),
+        // (from a long way off its trim ends in one line, and no groove is seen inside of it)
+        off = OFF.far && j === 3,
+        y = lerp(foot, 0.62, (off ? 0.0075 : up) / 0.056),
         r = breastR(fem, a, Math.min(y, 0.622), h + 0.004) + 0.004 * Math.exp(-Math.abs(a) / 0.12);
       return {
         at: [Math.sin(a) * r, y, Math.cos(a) * r],
         uv: [u * 2.6, y * STEEL],
         a: t,
-        c,
+        c: off ? 1 : c,
         on: [1, 0],
       };
     },

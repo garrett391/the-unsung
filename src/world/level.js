@@ -2381,7 +2381,19 @@ export function buildLevel() {
   };
   // Which place the game is in: 'ruins' (the camp, the Narrows and the vault) or 'way' (the
   // waystation). o.sky overrides the site's pair of skies with one; o.muster adds the muster's dressing.
+  const PLACES = {
+    way: way.group,
+    halls: hallsG,
+    fore: foreG,
+    front: frontG,
+    wash: washG,
+    hollow: hollowG,
+    tents: tentsG,
+  };
   W.setSite = (name, o = {}) => {
+    // The place he leaves is let go from the graphics chip (its shapes are kept, and are sent there again if he comes back). It used to
+    // hold every place he had been in to the end of the game, and the first two are fifty megabytes each.
+    if (name !== W.site) PLACES[W.site]?.traverse((m) => m.geometry?.dispose());
     site = SITES[name];
     W.site = name;
     PLAYER_AREA = site.player;
