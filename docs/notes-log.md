@@ -1192,5 +1192,5 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 
 **Checked:** the whole game on both screens, ten parts, "no page errors" (before the hood was drawn in; then the caravan, the tents and the tracks on a desktop and the picket and the lesson on a phone with it, the same); `test/broken.mjs` clean; `test/selves.mjs` on eleven of them, near and far as alike as before; `snare`, `shard`, `snatch` (both screens), `narrows`, `veil`, `column`, `beaten`, `halls`, `squad`, `camp`, `kick` looked through. `shot-reviewer`: nothing through anything, nobody blown up; the hood. Lint with no errors. **Not checked:** a real phone, the game played by hand.
 
-**Tests that fail as they did before this batch** (each run on the build before as well): `held.mjs` ("the wall never came": it still takes its stills), `kick.mjs` (`talk`: the scene after it opens without a line now), and `snare.mjs` about one time in four ("no second throw").
+**Tests that fail as they did before this batch** (each run on the build before as well): `held.mjs` ("the wall never came": it still takes its stills), `kick.mjs` (`talk`: no line comes in the eight seconds it waits after the kick), and `snare.mjs` about one time in four ("no second throw").
 
