@@ -10,9 +10,11 @@ import { FRONT } from '../../world/front.js';
 import { TENTS, TFIRE, GFIRE, STAKE, RIM, SALT, mouth } from '../../world/tents.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
 import { CL } from '../../actors/anim.js';
+import { ready } from '../../actors/char.js';
+import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { JI } from '../../actors/rig.js';
-import { LOOKS, TYPES } from '../../actors/data.js';
+import { FACE, LOOKS, TYPES } from '../../actors/data.js';
 import {
   stage,
   stroll,
@@ -33,6 +35,12 @@ import {
   makeBead,
 } from '../helpers.js';
 
+// Three women of the clan, each her own face.
+const CLAN = [
+  LOOKS.clanwoman,
+  { ...LOOKS.clanwoman, skin: 0x6e4630, cloth: 0x2a2320, face: FACE.clanOld },
+  { ...LOOKS.clanwoman, skin: 0xb07a52, sash: 0x3a4a6a, face: FACE.clanYoung },
+];
 stage('tents', {
   checkpoint: true,
   cards: true,
@@ -280,6 +288,9 @@ stage('tents', {
     G.maxAtk = 2;
     G.snareMax = 1;
     preloadMusic('granite');
+    // (those who come out of the tents later: there is no black between here and the end)
+    ready(...CLAN, LOOKS.clanchild, LOOKS.elder);
+    ready(...['bulwark', 'runner', 'chief'].map((k) => lookOf(k)));
     // the sky greys as it goes on (the light stands where it is: only its colour and the stars change)
     let dawn = 0,
       dawnTo = 0,
@@ -617,11 +628,6 @@ stage('tents', {
     chief.title = 'CLAN CHIEF';
     chief.duel = true;
     G.boss = chief;
-    const CLAN = [
-      LOOKS.clanwoman,
-      { ...LOOKS.clanwoman, skin: 0x6e4630, cloth: 0x2a2320 },
-      { ...LOOKS.clanwoman, skin: 0xb07a52, sash: 0x3a4a6a },
-    ]; // (three women of the clan, each her own face)
     const kin = [0, 2, 3].map((t, i) => {
       const [x, z, f] = mouth(t, 0.6),
         [x1, z1] = mouth(t, 1.9),

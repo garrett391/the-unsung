@@ -291,6 +291,11 @@ stage('picket', {
     await d.wait(3.2);
     musicVol(0.07, 3.5); // and the music all but goes out with him: the fire, and almost nothing else
     turnHead(corp, null, 3.4); // and goes, as the body does
+    d.wait(1.5)
+      .then(() => {
+        corp.lids = 1; // (and his eyes with it)
+      })
+      .catch(() => {});
     await d.wait(1.2);
     boy.work = { kind: 'shake', t0: G.time }; // the boy shoves at him: get up
     await d.wait(3.6);

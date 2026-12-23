@@ -26,7 +26,7 @@ import { cam, updateCamera } from './world/camera.js';
 import { Player } from './actors/player.js';
 import { Enemy } from './actors/enemy.js';
 import { Ally } from './actors/ally.js';
-import { ATK, LOOKS, FACES, SQUAD } from './actors/data.js';
+import { ATK, LOOKS, FACES, SQUAD, TYPES } from './actors/data.js';
 import { Extra } from './actors/extra.js';
 import { trimFigures } from './actors/join.js';
 import { loadModel } from './actors/model.js';
@@ -866,6 +866,7 @@ Object.assign(G, {
   opts,
   Extra,
   LOOKS,
+  TYPES,
   FACES,
   SQUAD,
   throwJavelin,

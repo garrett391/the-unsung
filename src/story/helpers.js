@@ -20,7 +20,7 @@ import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
 import { JI } from '../actors/rig.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
-import { LOOKS, TYPES, SQUAD, FACES } from '../actors/data.js';
+import { LOOKS, TYPES, SQUAD, FACES, FACE } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
 // the waystation, the muster), then the frontier (patrol, beacon, picket), the lost caravan and the tracks north, where Book One ends. Stage names are what saves store, so don't rename a checkpoint. A stage's run() is its script. setup() puts
@@ -770,7 +770,7 @@ export const BOY = LOOKS.boy,
   BOY_SCALE = 0.8;
 // The corporal, Corin's brother (owner, 15 Dec 2026: his face changed every scene: with none of his own he took the line's next one):
 // the boy's skin and hair, and a short beard, the same at the beacon and the picket.
-export const BRO = { skin: BOY.skin, hair: BOY.hair, beard: 1, locks: 1 };
+export const BRO = { skin: BOY.skin, hair: BOY.hair, beard: 1, locks: 1, face: FACE.brother };
 export const OFF = { ...LINE, shield: undefined, weapon: 'none' }; // one of the line off duty, arms laid by
 // Sitting on a log by the fire. The hips are put at the same height whatever the figure's scale (the logs are 0.43 m high).
 // Each sits his own way (owner, 22 Nov 2026: all of them square on the log with their arms bent read as dolls):
@@ -970,6 +970,7 @@ const COOK = {
   beard: 1,
   hair: 0x7a7068,
   skin: 0xc4926c,
+  face: FACE.cook,
   sash: 0xe2d8c0,
 }; // an older man past the line: linen shirt, a sacking apron, a felt cap and a grey beard (owner, 23 Nov 2026: in a kettle hat and neckcloth he looked like Corin)
 export function camp(d, mode, said = {}) {
@@ -1036,11 +1037,17 @@ export function camp(d, mode, said = {}) {
         [-7.6, -41.6],
         [-4.0, -45.4],
       ],
-      w = put('water', { ...OFF, hair: 0x3a2c22, skin: 0xd0a07c }, route[0], face(route[0], hearth), {
-        voice: 'SOLDIER',
-        k: 0.5,
-        seed: 6.6,
-      });
+      w = put(
+        'water',
+        { ...OFF, hair: 0x3a2c22, skin: 0xd0a07c, face: FACE.carrier },
+        route[0],
+        face(route[0], hearth),
+        {
+          voice: 'SOLDIER',
+          k: 0.5,
+          seed: 6.6,
+        },
+      );
     {
       const b = new T.Mesh(new T.CylinderGeometry(0.15, 0.12, 0.26, 10), new T.MeshToonMaterial({ color: 0x5c4028 }));
       b.position.set(0, -0.2, 0.02);

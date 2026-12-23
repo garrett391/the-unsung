@@ -182,6 +182,7 @@ function chore(o, kind, s, k, hy) {
 //   watch = someone     keep turned toward them while standing
 //   lie()               dead on the ground (and no longer in anyone's way)
 //   lookP, lookY        tip the head up (negative) or down, turn it left or right
+//   lids (0 to 1)       his eyes held shut, for one who sleeps or dies in view (eased; lie() shuts them, and he blinks by himself)
 //   voice               the label his lines go under when he has no name over his head (he gestures as he speaks)
 //   plead, point, pant  (0 to 1) gestures laid over whatever he is doing, walking included: arms out wide and low, hands open,
 //                       begging; the right arm thrown out straight ahead at shoulder height (turn him with watch to aim it, and
@@ -227,6 +228,7 @@ export class Extra extends Char {
   }
   lie(clip, done) {
     this.dead = true;
+    this.lids = 1;
     this.to = null;
     this.vel.set(0, 0, 0);
     this.play(clip, 0.08);

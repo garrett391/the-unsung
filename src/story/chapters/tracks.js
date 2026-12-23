@@ -10,6 +10,8 @@ import { HOLLOW, HAREA, HDOOR, glassMan, onTrack } from '../../world/hollow.js';
 import { PZ, C, P as pose, eClip } from '../../actors/anim.js';
 import { FX, blood, breakGlass, clearGlass } from '../../gfx/fx.js';
 import { CL } from '../../actors/anim.js';
+import { ready } from '../../actors/char.js';
+import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS, TYPES } from '../../actors/data.js';
 import {
@@ -212,6 +214,7 @@ stage('tracks', {
 
     // ---- before the door
     toMarks();
+    ready(...[0, 1, 4].map((n) => lookOf('veiled', n))); // (those who get up there)
     cam.shot(ho3(-2.6, 2.3, -4.4), ho3(DX, 1.9, DZ));
     cam.shot(ho3(-2.2, 2.1, -3.4), ho3(DX, 1.9, DZ), 10);
     ui.fade(0, 0.8);
@@ -317,6 +320,11 @@ stage('tracks', {
     const V = new Extra(LOOKS.veiled, ...ho(-1.5, -2.2), 0.3, { scale: TYPES.veiled.scale });
     V.dead = true;
     V.play(C(0.1, [0, PZ.prone]), 0.01);
+    // (what he is by the end of it, made now, behind the black: the glass in his wound, and then all of him glass)
+    ready({ ...SGT, glass: 1, wound: 1 });
+    const st = glassMan({ ...SGT, glass: 1 }, pose({ spine: [0.2], chest: [0.05], neck: [-0.2] }, PZ.kneel), SSC);
+    st.visible = false;
+    L.hollow.temp.add(st);
     cam.shot(ho3(-5.0, 2.0, -1.6), ho3(0.2, 1.4, 4.6));
     cam.shot(ho3(-4.6, 1.9, -1.2), ho3(0.2, 1.4, 4.6), 9);
     ui.fade(0, 0.8);
@@ -470,10 +478,9 @@ stage('tracks', {
       FX.sparks.emit(p, 40, 4, 0x9ff0e0, 1.0);
       SFX.shatter();
       G.shake = Math.max(G.shake, 0.15);
-      const st = glassMan({ ...SGT, glass: 1 }, pose({ spine: [0.2], chest: [0.05], neck: [-0.2] }, PZ.kneel), SSC);
       st.position.set(sg.pos.x, sg.pos.y, sg.pos.z);
       st.rotation.y = sg.face;
-      L.hollow.temp.add(st);
+      st.visible = true;
       sg.setVisible(false);
     }
     P.state = 'loco';

@@ -4,7 +4,7 @@ import { SFX } from '../core/audio.js';
 import { wrap, damp, rnd } from '../core/util.js';
 import { Char } from './char.js';
 import { CL, eClip } from './anim.js';
-import { LOOKS } from './data.js';
+import { FACE, LOOKS } from './data.js';
 import { FX, Trail, blood } from '../gfx/fx.js';
 import { steer, route } from '../world/level.js';
 import { holdOn } from './snare.js';
@@ -26,7 +26,7 @@ const LINE = { dmg: 7, knock: 2, poise: 0.5, quiet: true };
 // nobody standing over him. Nobody on his side dies here.
 // Corin as the squire of the first night: polished steel over a navy gambeson, white Third Company tabard, open-faced helm with a
 // crimson crest: younger and brighter than the captain, and readable at a glance beside him.
-const SQUIRE = { ...LOOKS.soldier, eye: undefined, plume: 0xb0283c, skin: 0xc99872, hair: 0x6a4a2a }; // (his own face, not one of the line's)
+const SQUIRE = { ...LOOKS.soldier, eye: undefined, plume: 0xb0283c, skin: 0xc99872, hair: 0x6a4a2a, face: FACE.corin }; // (his own face, not one of the line's)
 export class Ally extends Char {
   constructor(o = {}) {
     super(o.look || SQUIRE, o.scale || 0.93);

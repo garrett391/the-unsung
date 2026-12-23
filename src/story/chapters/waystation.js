@@ -9,6 +9,8 @@ import { OBSTACLES } from '../../world/level.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
 import { FX, shock, blood } from '../../gfx/fx.js';
 import { CL } from '../../actors/anim.js';
+import { ready } from '../../actors/char.js';
+import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
 import {
@@ -153,6 +155,9 @@ stage('waystation', {
     G.freezeAI = true;
     G.maxAtk = 1;
     preloadMusic('granite');
+    // (everybody who comes in later, in view: the raiders, the two of them once the sword is his, the column)
+    ready(...['raider', 'runner', 'chief'].map((k) => lookOf(k)), LOOKS.drifter, LOOKS.wayguardBare);
+    ready(LOOKS.officer, LF(3, LOOKS.soldier), LF(7, LOOKS.soldier));
     const guard = new Extra(LOOKS.wayguard, ...wy(1.7, 9.4), PI),
       drover = new Extra(LOOKS.drover, ...wy(6.3, 2.4), 1.2);
     guard.play(C(0.1, [0, pose({ neck: [0.05, 0.15, 0], chest: [0.06], spine: [0.08] }, guard.cur)]), 0.01);

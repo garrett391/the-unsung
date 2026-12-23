@@ -4,6 +4,7 @@ import { PI, clamp, lerp, damp } from '../core/util.js';
 import { Char } from '../actors/char.js';
 import { buildHumanoid } from '../actors/rig.js';
 import { toon, clothTex } from '../gfx/materials.js';
+import { FACE } from '../actors/data.js';
 
 // The wounded being carried from the west tent, past the mouth, down the Narrows to the
 // sanctum. Each stretcher is two bearers and a litter. One sets off as the hold's progress
@@ -66,7 +67,15 @@ function at(d, out) {
 
 class Bearer extends Char {
   constructor(lead) {
-    super({ ...LOOK, skin: lead ? 0xd9a77e : 0xb98a66, hair: lead ? 0x3a2c22 : 0x7a5228 }, SC);
+    super(
+      {
+        ...LOOK,
+        skin: lead ? 0xd9a77e : 0xb98a66,
+        hair: lead ? 0x3a2c22 : 0x7a5228,
+        face: lead ? FACE.carrier : FACE.carter,
+      },
+      SC,
+    );
     this.type = { name: 'BEARER' };
     this.lead = lead;
     this.sN = 0;
@@ -147,6 +156,7 @@ function litter() {
   J.anR.rotation.set(0.5, -0.3, 0);
   J.spine.rotation.set(-0.03, 0, 0);
   J.shield.rotation.set(0, 0, 0);
+  rig.face.live(0, 1); // (his eyes shut)
   G.scene.add(g);
   // A different casualty each trip: hair and which arm has slipped off the side.
   const dress = (k) => {

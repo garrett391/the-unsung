@@ -14,6 +14,8 @@ import { PZ, C, P as pose } from '../../actors/anim.js';
 import { FX, clearBlood, blood, glassPiece, clearGlass, poof } from '../../gfx/fx.js';
 import { opts } from '../../core/input.js';
 import { CL } from '../../actors/anim.js';
+import { ready } from '../../actors/char.js';
+import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { JI, JN, buildHumanoid } from '../../actors/rig.js';
 import { javelinMesh } from '../../actors/missile.js';
@@ -1128,6 +1130,9 @@ stage('caravan', {
       G.freezeAI = true;
       drover = new Extra(LOOKS.drover, ...wa(...SIT), sitF);
     }
+    // (everybody who comes at them from here on, in view)
+    ready(...['raider', 'runner', 'skirmisher', 'tallyman'].map((k) => lookOf(k)));
+    ready(...[0, 1, 2, 3, 4].map((n) => lookOf('veiled', n)));
     // ---- the drover, against the wagon's side: he knows him
     const H = [SIT[0] + bx * 1.9, SIT[1] + bz * 1.9],
       over = () => wa3(H[0] + bx * 0.9 - bz * 1.45, 2.0, H[1] + bz * 0.9 + bx * 1.45),
@@ -4092,6 +4097,7 @@ stage('caravan', {
           drover.lookY = y0 * (1 - k);
           drover.lookP = p0 * (1 - k);
           drover.pant = a0 * (1 - k);
+          if (u > 0.45) drover.lids = 1;
         }).then(
           () => {
             drover.pant = 0;
@@ -4317,6 +4323,7 @@ stage('caravan', {
       // (a retry: the old man dead and the boy gone; the corporal where the ground stopped him, the three behind him, and behind them the one he cut down, on his feet)
       strike(G.prop(javelinMesh()), from);
       drover.play(C(0.1, [0, PZ.sitDead]), 0.01);
+      drover.lids = 1;
       if (opts.blood) {
         FX.stains.add(drover.pos.x, drover.pos.z, 0.7, 600);
         FX.stains.add(drover.pos.x + bx * 0.5, drover.pos.z + bz * 0.5, 0.36, 600);

@@ -8,6 +8,8 @@ import { cam } from '../../world/camera.js';
 import { HALLS } from '../../world/halls.js';
 import { PZ, C, P as pose, eClip } from '../../actors/anim.js';
 import { blood } from '../../gfx/fx.js';
+import { ready } from '../../actors/char.js';
+import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
 import { stage, live, glance, stroll, turnTo, settled, hx, hx3, learned } from '../helpers.js';
@@ -25,6 +27,7 @@ stage('halls', {
     P.calm = true;
     G.maxAtk = 1;
     preloadMusic('blade', 'sealed');
+    ready(lookOf('glassshield')); // (he comes out into the rotunda, in view)
     const K = new Extra(LOOKS.knight, ...hx(-2.95, -25.2), PI / 2);
     K.play(C(0.1, [0, PZ.sit]), 0.01);
     const F = G.spawn('glassguard', ...hx(0.6, -13.4), { spare: true });

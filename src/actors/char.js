@@ -15,6 +15,11 @@ const tmpA = new T.Vector3(),
   GORE = new T.Color(0x470a0d);
 // A look that names an authored model wears it once it has loaded (actors/model.js); until then, and otherwise, the figure is built in code.
 const build = (look) => (look.model && MODELS[look.model] ? buildModel(look) : buildHumanoid(look));
+// People who come in later, in view, made ahead of time: a stage calls this with their looks while its screen is black. A face, its
+// painting and all of somebody joined into one shape are 30 to 60 ms of work, four times that on a phone, and are kept once made.
+export const ready = (...looks) => {
+  for (const l of looks) build(l).skel?.dispose();
+};
 
 // Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and
 // not at all past STEP_FAR, and only so many at once (a crowd on a phone). Levels are first guesses: the owner's ear decides.
@@ -96,6 +101,7 @@ export class Char {
     );
     this.shadow.rotation.x = -PI / 2;
     G.scene.add(this.shadow);
+    this.lids = 0; // how far something holds his eyes shut (1: asleep, or dead); he blinks by himself
     this.wet = 0;
     this._wet = false;
     this.bladeBase = this.rig.bladeMat.color.clone(); // wet: blood on the blade, 0..1, set by blood() in fx.js
@@ -262,6 +268,7 @@ export class Char {
     J.hips.position.set(c[NJ * 3], HIP + c[NJ * 3 + 1], c[NJ * 3 + 2]);
     layScabbard(this.rig, c[0]);
     if (this.rig.update) this.rig.update(); // what follows no joint, or one only in part: an authored model's, a bare face's eye
+    if (this.rig.face) this.rig.face.live(time, this.work?.kind === 'doze' ? 0.8 : this.lids);
     const cp = this.rig.cape;
     if (cp) {
       const s = Math.min(1.2, this.speedN),

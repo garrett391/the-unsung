@@ -91,6 +91,12 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - Painted cloth and steel are layers of one texture array (`coatOf` in `figure.js`): a painting used on a figure must be in its list there.
   - Shapes with a rougher self (`userData.rough`; `memo(key, fine, rough)`) draw it from some way off, and always for the shadow.
   - `rig.skel.dispose()` when a figure is thrown away (`Char` does it). `trimFigures()` runs in `resetWorld`: joined shapes nobody wears any more are dropped there. `setStill` is for figures that never move (the dead in the halls, the glass drivers).
+- **Faces** (23 Dec 2026; `src/actors/skull.js` the sculpt, `head.js` skin, eyes, hair and beard, `headwear.js` what covers it, `src/gfx/faces.js` the paintings):
+  - A new face is a row of numbers in `FACE` (`data.js`) and `face: FACE.<name>` in the look; what is left out is the usual man (`MAN` in `skull.js`). `kind` picks the painting.
+  - `lids` on a figure (0 to 1) holds his eyes shut for a scene; `lie()` and death do it by themselves, and he blinks by himself (`rig.face.live`).
+  - `ready(...looks)` (`helpers.js`) makes looks ahead of time, under a black screen: call it for anybody who comes into view for the first time in the open. `lookOf(kind, lives)` is an enemy's look.
+  - A shape for a figure is made of points (`shapeOf` in `head.js`): each says its colours (`a` toward `b` by `k`), how light it is (`c`), and which joints it goes with (`much`, or `on` over the `bones` given to `mk`). `userData.mid` / `.far` are its selves for farther off.
+  - Run `node test/broken.mjs` after any new shape: a point with no way it faces makes black blocks over the whole screen.
 - **`Player`** (`G.player`, `P` in stages):
   - `walk = { x, z, sp }` walks him to a point;
   - `state = 'cine'` lets a script play clips on him; `controlEnabled`, `calm`;

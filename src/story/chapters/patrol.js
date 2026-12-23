@@ -7,8 +7,10 @@ import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { FRONT } from '../../world/front.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
+import { ready } from '../../actors/char.js';
+import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
-import { TYPES } from '../../actors/data.js';
+import { FACES, TYPES } from '../../actors/data.js';
 import {
   stage,
   TAP,
@@ -22,6 +24,10 @@ import {
   fr,
   fr3,
   LINE,
+  BOY,
+  BRO,
+  OFF,
+  SQ,
   SHOULDER,
   file,
   rallyAll,
@@ -72,6 +78,25 @@ stage('patrol', {
     ui.fade(1, 0);
     G.resetWorld({ site: 'front', look: 'ranker', player: [...fr(1.2, -43.2), 0.5], corin: null });
     G.carry = null;
+    // (who he meets on the way, and at the beacon: that chapter runs straight on from this one, with no black between them)
+    const FALLEN = {
+      ...LINE,
+      skin: 0xcf9d76,
+      hair: 0x5a4030,
+      face: {
+        kind: 'man',
+        iris: 0x5a4a32,
+        size: 1.05,
+        jaw: 0.97,
+        chinW: 0.95,
+        long: 0.003,
+        hollow: 0.4,
+        hump: 0.45,
+        noseW: 0.96,
+      },
+    }; // (a face of his own: nobody at the picket has it)
+    ready(FALLEN, { ...LINE, ...FACES[4] }, SQ('wren'), { ...OFF, ...BRO }, BOY);
+    ready(...['raider', 'runner', 'skirmisher', 'bulwark'].map((k) => lookOf(k)));
     const P = G.player,
       L = G.level;
     G.cinematic = true;
@@ -278,7 +303,7 @@ stage('patrol', {
     // At the riverbed's mouth, out of sight of the picket: one of the line, face down with a javelin in his back, his head toward
     // home. Nobody says who he was. Hale goes and kneels by him; the camera holds a beat, low, and they go on.
     const RUN = [-4, 2]; // (on the riverbed's level floor: on the slope above it he lay flat across a hill and seemed to float)
-    const runner = new Extra({ ...LINE, hair: 0x5a4030 }, ...fr(...RUN), PI - 0.35, { scale: 0.98 });
+    const runner = new Extra(FALLEN, ...fr(...RUN), PI - 0.35, { scale: 0.98 });
     runner.idle = null;
     runner.lie(C(0.1, [0, PZ.prone]), true);
     {

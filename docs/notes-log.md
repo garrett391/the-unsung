@@ -1028,3 +1028,34 @@ Memory after sixteen chapter starts in a row: shapes held 5,251 to 1,814, pictur
 **Found on the way:** the charge first lit the hilt with the blade, and the shield's flare its rim (one material now where there had been several): `lit` in `figure.js` is the one slot that can glow by itself, and it was compared with the build before, frame by frame.
 
 **Checked:** format, lint, build; the playtest over the whole game, desktop and phone, no page errors; stills of the scenes most at risk (the dead in the halls, the blade broken in the door, the swords laid down and the grave at the waystation, the glass figures, the blade on the ground in the tracks, the bare Veiled, the camp at night) beside the build before; the `rules-reviewer` (two problems, the glows above; both mended). **Not checked:** no real phone was tried, and nobody has played it by hand. The counts say it must be quicker; by how much on a given phone they do not.
+
+## 23 Dec 2026 (twenty-ninth batch): the graphics audit, step 1: faces for everybody whose face is seen
+
+**The owner**: "Yes. I'm very very concerned about performance but I loooooove the look you've done" (to starting the audit with the faces). Shown the first of them: "The faces are looking cool and hyper realistic but their bodies don't match the theme". So the faces are not for `main` by themselves: the bodies are the next batch, and both go together when they match.
+
+**What was wrong.** A bare head was a ball with dots for eyes, a capsule for a nose and another for a moustache, and the cheek-plates of the open helms hung off it. The first Veiled's face, made new the day before, showed up all the others.
+
+**What was built.**
+- **One head, sculpted once** (`src/actors/skull.js`): brow, eye sockets, nose with its nostrils, lips, jaw, cheekbones, ears, neck. `person(f)` bends it to whoever he is by some thirty numbers (how wide the jaw is, how hollow the cheeks, how long the nose).
+- **`FACE`** in `data.js`: a face by name for Corin, his brother, the sergeant, Hale, Brann, Wren, the cook, the lieutenant, the drover, the elder, two of the clan, and ten for the line and the raiders (`FACES`). Corin and his brother have the same eyes and nose. Wren and the other women are built as women, not as men without beards. Whoever is seen in more than one scene keeps his face.
+- **What is on it** (`src/actors/head.js`, `src/gfx/faces.js`): skin painted for a lad, a man, a bearded man, an old one and a woman (pores, creases, stubble, a flush); real eyes, with an iris and a wet light in them; brows, beards and hair laid in locks.
+- **They live**: he blinks, and his eyes move a little from thing to thing (`rig.face.live`, called by `Char`). The dead and the sleeping have their eyes shut. `lids` (0 to 1) on a figure holds them shut for a scene: the corporal at the picket, the drover at the javelin.
+- **What covers it** (`src/actors/headwear.js`): the open helm with its cheek-plates on the cheeks, the kettle hat, the hood of mail, the clan's cloths, the drover's scarf, the elder's shawl. They are fitted to the head, and what lies on his shoulders stays there as he turns it.
+- **Straps, sashes, scarves and ropes** (`src/actors/straps.js`) lie on the chest. They were flat cards standing off it.
+- **`ready(...looks)`** (`helpers.js`): faces are made the first time they are wanted, which takes a moment, so a chapter that brings somebody new into view names him under a black screen before it. `lookOf(kind, lives)` gives an enemy's look for it.
+- Not done here: closed helms, the raiders' wrapped heads and everybody's bodies. The first Veiled is as he was.
+
+**What it costs.** Four selves of each head, by how near he is: about 7,000 triangles for a close shot, 2,000 in play, 500 from afar. Phone size, the whole game, the live build against this one:
+
+| | usual | one frame in ten is over | worst |
+| --- | --- | --- | --- |
+| things to draw | 1,564 to **209** | 2,482 to **655** | 3,822 to **1,260** |
+| triangles | 733,600 to **456,900** | 994,700 to **599,300** | 1,454,100 to **748,700** |
+
+So the faces cost nothing over the saving of the twenty-eighth batch (they took the place of more pieces than they have). Chapters start no slower: eight in a row, the processor slowed four times, 39.3 s against the live build's 40.6 s, timed one after the other.
+
+**Found on the way.**
+- **A point with no way it faces is a broken number**, and one broken pixel is enough: the glow spreads it into black blocks across the screen. Guarded in `join.js` and `head.js`, and `test/broken.mjs` draws everybody from six sides in every self and looks for one.
+- The glass figure of the sergeant is made under the black now; it stopped the picture for a moment.
+
+**Checked:** format, lint, build; the whole game on a desktop and a phone, no page errors; `broken.mjs` (none in 1,488 pictures); a still of every close shot of a bare face on both screens, and the `shot-reviewer` over four sheets of them ("minor issues, none certain"; the uncertain ones enlarged and settled); the `rules-reviewer` (three things, mended). **Not checked:** no real phone was tried, and nobody has played it by hand. **Left:** a thin white sliver at the outer corner of a woman's shut eye.

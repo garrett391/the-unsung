@@ -45,18 +45,22 @@ const load = (who, self) => {
   return n;
 };
 
+// What one of a kind wears. The glass on a Veiled's sword arm shows how many lives are in his blade (rig option `crust`).
+export const lookOf = (kind, lives = TYPES[kind].lives) =>
+  TYPES[kind].lives != null && lives ? { ...TYPES[kind].look, crust: Math.min(4, lives) } : TYPES[kind].look;
+
 export class Enemy extends Char {
   constructor(kind, x, z, o = {}) {
-    // lives: how many lives are in a Veiled's blade (o.lives, else the type's), so how many times he gets up; the glass on his
-    // sword arm shows it (rig option `crust`), unless a stage dresses him itself (o.look).
+    // lives: how many lives are in a Veiled's blade (o.lives, else the type's), so how many times he gets up, and what he wears for it
+    // (lookOf), unless a stage dresses him itself (o.look).
     const t = TYPES[kind],
       lives = o.lives ?? t.lives ?? 0,
-      crust = t.lives != null && !o.look ? Math.min(4, lives) : 0;
-    super(o.look || (crust ? { ...t.look, crust } : t.look), o.scale || t.scale); // (o.look, o.scale: one of a kind dressed as himself, e.g. Hale in a drill)
+      look = o.look || lookOf(kind, lives);
+    super(look, o.scale || t.scale); // (o.look, o.scale: one of a kind dressed as himself, e.g. Hale in a drill)
     this.lives = lives;
     this.rises = 0;
     this.bladeCol = this.bladeBase.clone();
-    this.litK = crust >= 4 ? 1 : 0; // (lit: a blade with many lives in it)
+    this.litK = !o.look && look.crust >= 4 ? 1 : 0; // (lit: a blade with many lives in it)
     this.kind = kind;
     this.type = t;
     this.hp = this.maxHp = t.hp * (o.hpMul || 1);

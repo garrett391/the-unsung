@@ -8,6 +8,8 @@ import { cam } from '../../world/camera.js';
 import { OBSTACLES } from '../../world/level.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
 import { FX } from '../../gfx/fx.js';
+import { ready } from '../../actors/char.js';
+import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { SQUAD, FACES } from '../../actors/data.js';
 import {
@@ -149,6 +151,7 @@ stage('beacon', {
     ui.objective('');
     ui.fade(1, 0.5);
     await d.wait(0.6); // (wherever the fight ended, they would be standing in the shot)
+    ready({ ...SQ('wren'), weapon: 'none', shield: undefined }, lookOf('brute')); // (as she goes up to the fire, and who comes in the hold)
     L.setSky('day', 'dusk');
     L.setDawn(0); // the day has gone on (unseen: the sun is never moved in view, except slowly through the hold)
     // Marks (owner, 6 Dec 2026: the shots revisited). He stands out in front of the corporal, a little to the side away from the boy;

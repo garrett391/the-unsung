@@ -945,12 +945,12 @@ stage('door', {
     G.level.setAfter(true);
     lift();
     SFX.amb(null, 0, 1.5);
-    ui.fade(0, 1.6, PALE);
     // somebody crossing before the doors, and one of the watch standing easy by them. Extras walk straight lines and don't
     // avoid obstacles, so the clerk's line runs between the cypress tubs (x ±3.5, z -9) and the braziers by the doors
     // (x ±2.9, z -12.3), along the runner's foot (owner, 1 Dec 2026: he used to walk through the tubs); the soldier stands clear of it.
     new Extra(LOOKS.scribe, FORE.x + 6.2, FORE.z - 10.7, -PI / 2).go(FORE.x - 6.6, FORE.z - 10.7, 1.4);
     new Extra(LOOKS.line, FORE.x - 1.9, FORE.z - 12.1, 0.5);
+    ui.fade(0, 1.6, PALE); // (after them: they are made, and drawn once, while the screen is still pale)
     await sky;
     await d.wait(3.2);
     ui.fade(1, 1.8);

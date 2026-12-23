@@ -220,7 +220,7 @@ export function wreckage(scene, X, Z, Q) {
       look = { ...look, snap: S(0.14, 0.32) };
       shards(x, z, 5, 0.35, 1.1);
     } // a dead glass soldier: his blade broke as he fell
-    const f = bakeFigure(look, pose, o.scale || 1);
+    const f = bakeFigure(look, pose, o.scale || 1, 1);
     f.position.set(X(x), 0, Z(z));
     f.rotation.y = face;
     scene.add(f);

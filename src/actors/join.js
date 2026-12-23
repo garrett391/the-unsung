@@ -6,15 +6,17 @@ import { FigureMaterial, figureShadow } from '../gfx/figure.js';
 // at once, in one material (gfx/figure.js), and what he holds one small mesh in each hand. Drawn: three calls, and three for the shadow,
 // where it was 120 to 150 and as many again.
 //
-// A joined shape has three selves in one index, and a mesh draws a range of it:
-//   near   as it was made;
-//   far    from rougher shapes (`geometry.userData.rough`), without what is too small to see from there;
+// A joined shape has four selves in one index, and a mesh draws a range of it:
+//   close  as it was made: for a face that fills a good part of the picture;
+//   near   the same, but for the few shapes that have a middling self (`geometry.userData.mid`, an index into their own points): a head;
+//   far    from rougher shapes (`userData.rough`, a shape, or `userData.far`, an index), without what is too small to see from there;
 //   cast   what its shadow is drawn from: the rougher shapes again, the big ones only.
 // Joined shapes are kept by what they are made of (`PLANS`): ten raiders in ten skins share one, since a colour is only a number into the
 // figure's own palette. So a raider who jumps down in the middle of a fight costs next to nothing to make.
 const PLANS = new Map(),
   KEEP = 14; // (how many that nobody is wearing are held on to, between one place and the next)
-const NEAR = 3.4; // (how far off the fine one is drawn, times the lens: about seven metres in play, five and a half on a phone held upright)
+const CLOSE = 1.3, // (how far off each is drawn, times the lens: the first is under three metres in play,
+  NEAR = 3.4; // and this one about seven, or five and a half on a phone held upright)
 const TINY = 0.014,
   SMALL = 0.045; // (how big across, in metres, a piece must be to be seen from afar, and to matter to a shadow)
 
@@ -35,9 +37,11 @@ for (const { prototype: p } of [Held, Worn]) {
   };
   p.onBeforeRender = function (_r, _s, cam) {
     const g = this.geometry,
-      { near, far } = g.userData.range,
-      d = at.setFromMatrixPosition(this.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld));
-    g.setDrawRange(...(d > NEAR * cam.projectionMatrix.elements[5] ? far : near));
+      { close, near, far } = g.userData.range,
+      d =
+        at.setFromMatrixPosition(this.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) /
+        cam.projectionMatrix.elements[5];
+    g.setDrawRange(...(d > NEAR ? far : d > CLOSE ? near : close));
   };
 }
 
@@ -54,6 +58,7 @@ const plain = (g) =>
       uv: g.attributes.uv?.array,
       col: g.attributes.color?.array,
       tint: g.attributes.aTint?.array,
+      sheet: g.attributes.aSheet?.array,
       bone: g.attributes.skinIndex?.array,
       much: g.attributes.skinWeight?.array,
       ix: g.index ? g.index.array : Uint32Array.from({ length: p.count }, (_, i) => i),
@@ -77,7 +82,9 @@ function weld(list, skin, raw) {
     col = raw ? new Uint8Array(n * 4).fill(255) : null,
     bone = skin ? new Uint8Array(n * 4) : null,
     much = skin ? new Uint8Array(n * 4) : null,
-    near = [],
+    close = [], // (what only the first self has,
+    near = [], // what it and the second share,
+    mid = [], // and what only the second has)
     far = [],
     cast = [];
   let k = 0;
@@ -87,7 +94,7 @@ function weld(list, skin, raw) {
       f = n3.getNormalMatrix(q.m).elements,
       from = k,
       sg = back ? -32767 : 32767,
-      { slot, slots, coat } = q.mat;
+      { slot, slots = [slot], coat } = q.mat;
     for (let i = 0; i < s.n; i++, k++) {
       const x = s.pos[i * 3],
         y = s.pos[i * 3 + 1],
@@ -98,9 +105,9 @@ function weld(list, skin, raw) {
       const a = s.nor[i * 3],
         b = s.nor[i * 3 + 1],
         c = s.nor[i * 3 + 2];
-      v.set(f[0] * a + f[3] * b + f[6] * c, f[1] * a + f[4] * b + f[7] * c, f[2] * a + f[5] * b + f[8] * c)
-        .normalize()
-        .multiplyScalar(sg);
+      v.set(f[0] * a + f[3] * b + f[6] * c, f[1] * a + f[4] * b + f[7] * c, f[2] * a + f[5] * b + f[8] * c).normalize();
+      if (!(v.lengthSq() > 0.5)) v.set(0, 1, 0); // (a point that faces no way at all is a broken pixel, and the glow makes a black block of it, right across the picture)
+      v.multiplyScalar(sg);
       nor[k * 4] = v.x;
       nor[k * 4 + 1] = v.y;
       nor[k * 4 + 2] = v.z;
@@ -111,7 +118,7 @@ function weld(list, skin, raw) {
           uv[k * 2] = s.uv[i * 2] * coat.u + coat.du;
           uv[k * 2 + 1] = s.uv[i * 2 + 1] * coat.v + coat.dv;
         }
-        map[k * 4] = coat.layer;
+        map[k * 4] = coat.layer + (s.sheet ? s.sheet[i] : 0);
         if (s.tint) {
           tint[k * 4] = slots[s.tint[i * 4]];
           tint[k * 4 + 1] = slots[s.tint[i * 4 + 1]];
@@ -123,12 +130,16 @@ function weld(list, skin, raw) {
         }
       }
       if (!skin) continue;
-      if (s.bone)
+      if (s.bone) {
+        let most = 0,
+          left = 255;
         for (let j = 0; j < 4; j++) {
           bone[k * 4 + j] = q.bones[s.bone[i * 4 + j]];
-          much[k * 4 + j] = Math.round(s.much[i * 4 + j] * 255);
+          left -= much[k * 4 + j] = Math.round(s.much[i * 4 + j] * 255);
+          if (s.much[i * 4 + j] > s.much[i * 4 + most]) most = j;
         }
-      else {
+        much[k * 4 + most] += left; // (they come to one exactly: a point a two-hundredth short is half a centimetre out of its place)
+      } else {
         bone[k * 4] = q.bone;
         much[k * 4] = 255;
       }
@@ -144,16 +155,18 @@ function weld(list, skin, raw) {
   };
   for (const q of list) {
     const a = plain(q.geo),
-      b = q.geo.userData.rough && plain(q.geo.userData.rough),
+      { mid: m, far: f, rough: o } = q.geo.userData,
+      b = o && plain(o),
       r = a.r * q.m.getMaxScaleOnAxis(),
       turned = q.m.determinant() < 0; // (a piece mirrored is turned inside out: face it outward again)
     for (const back of q.mat.two ? [false, true] : [false]) {
       // (cloth is seen from both sides: a second one, facing the other way, so that all of him can be drawn one-sided)
       const from = lay(a, q, back),
         rough = b ? lay(b, q, back) : from,
-        ix = (b || a).ix,
+        ix = b ? b.ix : f || a.ix,
         turn = back !== turned;
-      tris(near, a.ix, from, turn);
+      tris(m ? close : near, a.ix, from, turn);
+      if (m) tris(mid, m, from, turn);
       if (r > TINY) tris(far, ix, rough, turn);
       if (r > SMALL) tris(cast, ix, rough, turn);
     }
@@ -168,14 +181,17 @@ function weld(list, skin, raw) {
   set('color', col, 4, true);
   set('skinIndex', bone, 4);
   set('skinWeight', much, 4, true);
-  const all = near.concat(far, cast);
+  const all = close.concat(near, mid, far, cast),
+    c = close.length,
+    e = c + near.length + mid.length;
   g.setIndex(new T.BufferAttribute(n > 65535 ? new Uint32Array(all) : new Uint16Array(all), 1));
   g.userData.range = {
-    near: [0, near.length],
-    far: [near.length, far.length],
-    cast: [near.length + far.length, cast.length],
+    close: [0, c + near.length],
+    near: [c, near.length + mid.length],
+    far: [e, far.length],
+    cast: [e + far.length, cast.length],
   };
-  g.setDrawRange(0, near.length);
+  g.setDrawRange(...g.userData.range.near);
   if (skin)
     g.boundingSphere = new T.Sphere(new T.Vector3(0, 0.95, 0), 2.1); // (a man in any pose, wherever a clip takes his hips)
   else g.computeBoundingSphere();
@@ -203,7 +219,7 @@ const mixer = () => {
 // his hands and copy them). `parts`: the pieces, in order:
 //   geo, o     the shape, and where it lies on the joint it hangs from: an Object3D, `on` that joint
 //   mat        its colour: { slot, two (both its sides are seen), coat (its painting) }; `slots` for a shape that says which of several
-//              each point is, and `bones` for one that bends with several joints
+//              each point is (one shaded point by point, in one colour, needs none), and `bones` for one that bends with several joints
 //   set        (or none) the name of a mesh of its own to be in; `raw` the material of that mesh, if it has one
 // `lit`: for a mesh, by name, the one colour of it that can be lit by itself (figure.js).
 // Returns the meshes by name (`body` is the one he wears) and what frees them.
