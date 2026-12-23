@@ -131,12 +131,13 @@ export const helmG = () =>
         lip = j >= 16 && j <= 23 ? (side < SLIT[2] + 0.02 ? 1 : 0) : 1,
         band = gold && side < 1.52,
         fade = gold ? sm(1.62, 1.45, side) : 1,
+        one = sm(1.15, 1.6, side), // (behind his ears the two are one wall, with no step and no shade between them)
         // (at the nape it is cut higher, for the lames)
         foot = 0.034 * sm(1.6, 2.6, side) - 0.012 * bell(a, 0.5) - 0.014,
         pinch = part ? 0 : sm(0.45, SLIT[2], side) * bell(y0 - SLIT_AT, 0.022), // (the slit: narrower toward his temples, and a little higher)
         y =
           part === 'n'
-            ? lerp(-0.017 + foot, jaw(side) + 0.003, y0)
+            ? lerp(-0.017 + foot, jaw(side) + lerp(0.003, -0.002, one), y0)
             : part === 'f'
               ? lerp(jaw(side), 0.139, y0)
               : y0 + foot * sm(0.05, -0.02, y0) - (y0 - SLIT_AT) * 0.42 * pinch + 0.004 * pinch,
@@ -150,7 +151,12 @@ export const helmG = () =>
         uv: [a * 0.42, y * 3.2],
         a: inSlit ? 2 : band ? 1 : 0,
         b: inSlit ? 2 : band ? 1 : 3,
-        c: s && !inSlit ? 0.98 : inSlit ? 1 : lerp(1, c, lip) * lerp(1, 0.82, sm(0.02, -0.03, y)),
+        c:
+          s && !inSlit
+            ? 0.98
+            : inSlit
+              ? 1
+              : lerp(1, part ? lerp(c, 0.95, one) : c, lip) * lerp(1, 0.82, sm(0.02, -0.03, y)),
       };
     },
   );
