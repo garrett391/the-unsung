@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { coatOf, ON, outermost, slotColor, SLOTS } from '../gfx/figure.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { halfBody, halfHead } from './halfface.js';
+import { buildOf } from './build.js';
 import { CHEST, ELBOW, SPINE } from './wraps.js';
 import { headOf } from './head.js';
 import { bedOf, bootsOff, PILLOW } from './bed.js';
@@ -356,7 +357,8 @@ export function buildHumanoid(o) {
     J['an' + S] = joint(J['kn' + S], 0, -0.38, 0);
     if (!o.half) for (const k of ['sh', 'el', 'kn']) H[k + S] = between(J[k + S]);
   }
-  const w = joint(J.haR, 0, -0.05, 0), // what he holds: its blade along +Z of the hand, edge in the YZ plane
+  const build = buildOf(o),
+    w = joint(J.haR, 0, -0.05 * (build?.hand || 1), 0), // what he holds: its blade along +Z of the hand, edge in the YZ plane
     len = o.blade || 0.92,
     blade = []; // a glass sword's blade, a mesh of its own, which its breaking hides (Enemy.breakBlade)
   J.shield = joint(J.elL, 0.075, -0.11, 0);
@@ -454,7 +456,7 @@ export function buildHumanoid(o) {
   if (o.only) {
     if (o.only === 'boots') {
       hat = parts.length;
-      bootsOff(hips, kit, [
+      bootsOff(hips, o, kit, [
         [-0.075, 0.066, 0, -0.1, 0.03],
         [0.085, 0.066, 0.03, 0.26, 0.02],
       ]);
@@ -484,6 +486,8 @@ export function buildHumanoid(o) {
       pal,
       rim: o.rim == null ? 0x1c2a55 : o.rim,
       lit: { sword: mEdge.slot, shield: worn?.shield?.slot },
+      build,
+      stiff: [scabbard],
     }),
     { meshes } = joined;
   for (const m of Object.values(meshes)) if (m.material.emissive) mats.push(m.material);

@@ -1,3 +1,4 @@
+import { bootOf } from './build.js';
 import { OFF, PI, TURN, at, bell, clamp, even, form, keep, lerp, pleat, sm } from './form.js';
 import { WEAVE, bootG, onLeg } from './cloth.js';
 import { shoeG } from './feet.js';
@@ -282,7 +283,8 @@ const deepG = () =>
   });
 
 // A pair of boots with nobody in them, on joint `on`: each where its ankle is, which way its toe points, and how far over it has gone
-export function bootsOff(on, { mk, M, also, joint }, places) {
+// (`o`: whose they are)
+export function bootsOff(on, o, { mk, M, also, joint }, places) {
   const mL = M(0x5a3c24, { map: 'leather' }),
     dark = M(0x2a1c12),
     dust = M(0x8a7350),
@@ -290,6 +292,7 @@ export function bootsOff(on, { mk, M, also, joint }, places) {
   for (const [x, y, z, f, lean] of places) {
     const b = joint(on, x, y, z);
     b.rotation.set(0, f, lean, 'YXZ');
+    b.scale.set(...bootOf(o));
     mk(bootG(), { ...as([mL, dust, dark]), two: 'in' }, b, 0, 0.8, 0);
     mk(shoeG('boot'), as([mL, dust]), b);
     mk(deepG(), dark, b, 0, 0.8, 0);
@@ -309,7 +312,7 @@ export function bedOf(o, { mk, M, also, joint, mA, mT, mD, ...R }, H, on) {
   mk(packG(), mL, on).scale.z = turn;
   if (!kit) return;
   // (one of them stands, and one has gone over)
-  bootsOff(on, { mk, M, also, joint }, [
+  bootsOff(on, o, { mk, M, also, joint }, [
     [0.5, 0.066, 0.7 * turn, 0.5 * turn, 0.02],
     [0.74, 0.04, 0.72 * turn, 2.3 * turn, 1.46],
   ]);

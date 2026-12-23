@@ -639,12 +639,13 @@ const WAYGUARD = {
   beard: 1,
   shield: 1,
   plain: true,
+  build: 'man',
   pads: 0.8,
   skin: 0xb98a66,
   hair: 0x2c2420,
   face: FACE.guard,
 }; // ochre tunic under a studded leather jack, bracers and greaves, a madder neckcloth, an iron kettle hat over a padded coif
-const HAND = { ...PLAIN, scarf: 0x4c4136, sash: 0x222a3e, wraps: 0xa39678 }; // the yard hand (the captain, in the years between): a dark scarf bunched at the neck, a faded navy sash, forearms and shins bound
+const HAND = { ...PLAIN, build: 'man', scarf: 0x4c4136, sash: 0x222a3e, wraps: 0xa39678 }; // the yard hand (the captain, in the years between): a dark scarf bunched at the neck, a faded navy sash, forearms and shins bound
 // The sergeant (the muster, and the well picket): the line's steel, but he is picked out from it by his rank. A crimson
 // crest set across his helm (the line's crests, where they have them, run front to back), a crimson sash over the tabard,
 // brass where the others have steel, and a grey beard.
@@ -969,7 +970,8 @@ export const LOOKS = {
     shield: 0,
     rim: 0x2c3f86,
     legs: 1.22,
-    pads: 0.88,
+    pads: 0.97,
+    build: 'elite',
   },
   labourer: { ...HAND, weapon: 'none' },
   drifter: { ...HAND, shield: 1 },
@@ -1004,6 +1006,7 @@ export const LOOKS = {
   wayguardBare: { ...WAYGUARD, weapon: 'none', shield: undefined },
   boy: {
     ...WAYGUARD,
+    build: 'boy',
     weapon: 'none',
     shield: undefined,
     armor: 0x2a3560,
@@ -1017,6 +1020,7 @@ export const LOOKS = {
   // the waystation's own gate guard, in boiled leather and an iron hat; and after his sword is taken
   drover: {
     ...PLAIN,
+    build: 'man',
     armor: 0x8f5f40,
     under: 0xb7a888,
     helm: 'none',
@@ -1043,6 +1047,7 @@ export const LOOKS = {
     legs: 1.1,
     pads: 0.9,
     fem: 1,
+    build: 'man', // (a woman, and a knight of the realm: broader in the shoulder than Wren)
     weapon: 'none',
   }, // helmed, like him (owner: the bare faces are too plain to carry a scene yet)
   line: { armor: 0x8f96a2, trim: 0x4a5a8a, under: 0x2a3050, dark: 0x25262e, steel: 0xdfe3ea, rim: 0x23305a, shield: 2 }, // the realm's line soldiers, in plain steel
@@ -1084,6 +1089,7 @@ export const LOOKS = {
   // Corin a season after the beacon (the excursions): the same jack, hat and neckcloth, and now a short sword and a buckler
   lad: {
     ...WAYGUARD,
+    build: 'boy',
     armor: 0x2a3560,
     under: 0x26305a,
     scarf: 0xb0283c,
@@ -1132,6 +1138,7 @@ export const LOOKS = {
   },
   clanchild: {
     ...PLAIN,
+    build: 'boy',
     armor: 0x5a4636,
     trim: 0x6a2c22,
     under: 0x6a5a44,
@@ -1145,6 +1152,7 @@ export const LOOKS = {
   },
   carter: {
     ...PLAIN,
+    build: 'man',
     armor: 0x6f7446,
     under: 0xa89878,
     helm: 'none',
@@ -1158,6 +1166,7 @@ export const LOOKS = {
   }, // the restored forecourt's carter: not the drover (he recurs)
   keeper: {
     ...PLAIN,
+    build: 'man',
     armor: 0x4f6a78,
     under: 0xa8a08a,
     helm: 'none',
@@ -1253,7 +1262,7 @@ export const TYPES = {
     poise: 2,
     scale: 1.06,
     shield: true,
-    look: { ...PLATED, armor: 0x7a5a2c, trim: 0xc08a3a, shield: 1 },
+    look: { ...PLATED, armor: 0x7a5a2c, trim: 0xc08a3a, shield: 1, build: 'heavy' },
     moves: [{ style: 'thrust', wind: 0.7, rec: 0.85, dmg: 15, range: 2.75, lunge: 8.5 }],
   },
   brute: {
@@ -1265,6 +1274,7 @@ export const TYPES = {
     heavy: true,
     look: {
       ...HELMED,
+      build: 'heavy',
       armor: 0x3e3230,
       trim: 0x8b3a34,
       steel: 0x77706a,
@@ -1316,7 +1326,16 @@ export const TYPES = {
     scale: 1.25,
     heavy: true,
     trail: 0x8fd8cc,
-    look: { ...LOOKS.glass, crown: 1, cape: 0x14282a, skirt: 0x14282a, blade: 1.15, lames: 1, knees: 1 },
+    look: {
+      ...LOOKS.glass,
+      build: 'heavy',
+      crown: 1,
+      cape: 0x14282a,
+      skirt: 0x14282a,
+      blade: 1.15,
+      lames: 1,
+      knees: 1,
+    },
     moves: [
       { style: 'slash', wind: 0.65, rec: 0.85, dmg: 16, range: 2.9, lunge: 7, chain: 0.35, then: 1 },
       { style: 'over', wind: 0.9, rec: 1.15, dmg: 24, range: 3.1, lunge: 6, slam: 1.5 },
@@ -1486,6 +1505,7 @@ export const TYPES = {
     heavy: true,
     look: {
       ...HELMED,
+      build: 'elite',
       armor: 0x4a302a,
       trim: 0xb9853a,
       eye: 0xffb24a,
@@ -1616,7 +1636,8 @@ export const TYPES = {
       capeLen: 5,
       tatter: 1,
       skirt: 0x14282a,
-      pads: 0.82,
+      build: 'great',
+      pads: 0.95,
       lames: 1,
       knees: 1,
     },
@@ -1634,6 +1655,7 @@ export const TYPES = {
     boss: true,
     heavy: true,
     look: {
+      build: 'elite',
       armor: 0x2c2440,
       trim: 0xb48cff,
       under: 0x4a4266,

@@ -981,7 +981,7 @@ export function buildFront(scene, kit) {
     );
     const shield = (x, z, f, lean) =>
       gear('shield', x, on(x, z) + 0.36 * Math.cos(lean), z, turned(f, -lean).multiply(STOOD));
-    const helm = (pt, ry = 0, tip = 0) => gear('hat', pt.x, pt.y - 0.31, pt.z, turned(ry, tip));
+    const helm = (pt, ry = 0, tip = 0) => gear('hat', pt.x, pt.y - 0.283, pt.z, turned(ry, tip));
 
     // a ridge tent for four: sagging canvas, a closed back, the door's flaps rolled and tied, poles, ropes and pegs, kit inside
     const tent = (x, z, f, mat, o = {}) => {

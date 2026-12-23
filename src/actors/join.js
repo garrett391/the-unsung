@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { measures, place, refit } from './build.js';
 import { FAR, FigureMaterial, figureShadow } from '../gfx/figure.js';
 
 // One figure, one shape (Dec 2026, the graphics audit). The rig (rig.js) still says what somebody is made of piece by piece: a shape, a
@@ -229,8 +230,9 @@ const mixer = () => {
 //              `over`: how far out on him it lies, in millimetres (figure.js, OVER)
 //   set        (or none) the name of a mesh of its own to be in; `raw` the material of that mesh, if it has one
 // `lit`: for a mesh, by name, the one colour of it that can be lit by itself (figure.js).
+// `build`: how he is built (build.js); `stiff`: the bones that carry what does not stretch with him.
 // Returns the meshes by name (`body` is the one he wears) and what frees them.
-export function joinFigure({ root, bones, held, parts, pal, rim, lit = {} }) {
+export function joinFigure({ root, bones, held, parts, pal, rim, lit = {}, build, stiff = [] }) {
   root.updateMatrixWorld(true);
   const index = new Map(bones.map((b, i) => [b, i])),
     hands = new Map(Object.entries(held).map(([name, j]) => [j, name])),
@@ -263,11 +265,12 @@ export function joinFigure({ root, bones, held, parts, pal, rim, lit = {} }) {
     for (const x of slots || []) mix.in(x);
     for (const x of p.bones || []) mix.in(x);
   }
+  for (const x of build ? measures(build) : []) mix.in(x);
   const key = mix.out;
   let plan = PLANS.get(key);
   if (plan) PLANS.delete(key);
   else {
-    plan = { key, worn: 0, inv: bones.map((b) => b.matrixWorld.clone().invert()), geo: new Map() };
+    plan = { key, worn: 0, inv: null, moves: null, geo: new Map() };
     for (const { name, on, raw, list } of sets.values()) {
       if (on) {
         m4.copy(on.matrixWorld).invert();
@@ -275,7 +278,16 @@ export function joinFigure({ root, bones, held, parts, pal, rim, lit = {} }) {
       }
       plan.geo.set(name, weld(list, !on, !!raw));
     }
+    if (build) {
+      const worn = [...sets.values()].filter((s) => !s.on).map((s) => plan.geo.get(s.name));
+      plan.moves = refit(build, bones, stiff, worn);
+    }
   }
+  if (plan.moves) {
+    place(bones, plan.moves);
+    root.updateMatrixWorld(true);
+  }
+  plan.inv ||= bones.map((b) => b.matrixWorld.clone().invert());
   PLANS.set(key, plan); // (last used, last in the list)
   plan.worn++;
   const skel = new T.Skeleton(bones, plan.inv),

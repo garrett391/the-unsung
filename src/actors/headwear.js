@@ -361,9 +361,20 @@ const fanG = () =>
       c: lerp(0.56, 1.1, sm(-0.06, 1, k)) * (0.84 + 0.26 * rag(u * 1.7)),
     };
   });
+// (owner, 23 Dec 2026, of the captain's: thicker. Six centimetres, narrower at the brow, and round along its top)
+const THICK = [
+  [0.0192, -0.06],
+  [0.0295, 0.42],
+  [0.0248, 0.86],
+  [0, 1],
+  [-0.0248, 0.86],
+  [-0.0295, 0.42],
+  [-0.0192, -0.06],
+];
 export const crestG = () =>
   sheet('crest', [34, 6], [12, 2], (u, v) => {
-    const [d, k] = BRUSH[Math.round(v * 6)],
+    const [d0, k] = THICK[Math.round(v * 6)],
+      d = d0 * lerp(0.72, 1, sm(0, 0.25, u)) * (0.95 + 0.1 * rag(u * 1.3 + (v > 0.5 ? 0.37 : 0))),
       q = Math.min(u * 1.12 + 0.1, 0.93), // (along the bowl from over the brow, and what is past its end hangs)
       on = Math.max(0, u * 1.12 + 0.1 - 0.93) / 0.29,
       [z, y] = crest(q),

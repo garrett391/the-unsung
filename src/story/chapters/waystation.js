@@ -1012,17 +1012,17 @@ stage('waystation', {
     G.spawn('runner', ...flank(-1), TOUGH);
     chief.keep = true;
     const worn = makeBead().lit(0.35);
-    worn.position.set(0, 0.313, 0.142);
+    worn.position.set(0, 0.313, 0.153);
     worn.rotation.set(-0.6, 0, PI);
     // the cord it hangs on, round his neck: over the edge of his breastplate and in under his helm
     const half = [
-        [0.022, 0.357, 0.116],
-        [0.066, 0.366, 0.09],
-        [0.1, 0.38, 0.03],
-        [0.102, 0.392, -0.03],
-        [0.07, 0.4, -0.09],
+        [0.024, 0.357, 0.126],
+        [0.072, 0.366, 0.097],
+        [0.106, 0.38, 0.032],
+        [0.106, 0.392, -0.032],
+        [0.072, 0.4, -0.094],
       ],
-      round = [[0, 0.351, 0.121], ...half, [0, 0.402, -0.112], ...half.map(([x, y, z]) => [-x, y, z]).reverse()],
+      round = [[0, 0.351, 0.131], ...half, [0, 0.402, -0.116], ...half.map(([x, y, z]) => [-x, y, z]).reverse()],
       cord = new T.Mesh(
         new T.TubeGeometry(
           new T.CatmullRomCurve3(
