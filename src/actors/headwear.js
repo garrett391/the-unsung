@@ -469,8 +469,9 @@ const TUCKED = COIF.map((r) =>
   r[0] < 0.02 ? [r[0], r[1], ...[0.09, 0.092, 0.104].map((x, i) => Math.min(x, r[i + 2]))] : r,
 );
 // `R`: rows as above, and how much lower the row is before and behind than at his sides, where it lies on his shoulders; `fold(a, y)`: what its
-// folds add; `lie`: how close its edge comes to the skin (m); `H`: whose head it is cut to (or the first one's); `shade(a, y)`: how light it is.
-const hoodG = (key, R, A, far, fold, lie = 0.004, H, shade = () => 1) =>
+// folds add; `lie`: how close its edge comes to the skin (m); `H`: whose head it is cut to (or the first one's); `shade(a, y)`: how light it is;
+// `nape(a, y)`: how much it is drawn in there, no closer than his skin.
+const hoodG = (key, R, A, far, fold, lie = 0.004, H, shade = () => 1, nape) =>
   sheet(H ? `${key} ${H.key}` : key, [A, R.length - 1], far, (u, v) => {
     const s = v * (R.length - 1),
       j = Math.min(R.length - 2, s | 0),
@@ -484,7 +485,8 @@ const hoodG = (key, R, A, far, fold, lie = 0.004, H, shade = () => 1) =>
       y = y0 - (Math.cos(a) > 0 ? before : behind) * Math.min(1, 1.7 * Math.cos(a) ** 2),
       at = clamp(y, 0.02, 0.285),
       skin = (H ? scalpOf(H, th, at) : scalp(th, at)) + lie,
-      full = oval(a, w, f, b) + fold(a, y),
+      loose = oval(a, w, f, b) + fold(a, y),
+      full = nape ? Math.max(loose * (1 - nape(a, y)), skin - lie + 0.007) : loose,
       r = lerp(full, Math.min(full, skin), open * clamp(1 - off, 0, 1) * sm(-0.02, 0.03, y)),
       edge = open * clamp(1 - off, 0, 1);
     return {
@@ -523,6 +525,8 @@ const coifG = (H, tucked) =>
       lerp(1, lerp(0.46, 1.06, gather(a, y)), gathered(a, y)) *
       lerp(1, 0.7, sm(0.14, 0.205, y) * sm(1.2, 1.7, Math.abs(((a + PI) % TURN) - PI))) *
       lerp(0.7, 1, sm(0.005, 0.05, y)),
+    // (into a scarf it went straight down, and from behind he was a post with a hat on: drawn in from his ears to his neck)
+    tucked && ((a, y) => 0.27 * sm(2.05, 1.45, Math.abs(a - PI)) * sm(0.135, 0.035, y)),
   );
 // a head-cloth: close over the crown, its edge level across the brow, and open below it: it falls from the temples beside his neck, lies on
 // the slope of his shoulders, and hangs from there before and behind, in folds. `over`: how much wider what he has on his shoulders is.

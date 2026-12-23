@@ -1170,3 +1170,23 @@ Lighter in every chapter, in the usual frame and in the worst (this batch took b
 **Checked:** `test/people.mjs` on both screens (there and back from the title and from the pause menu, a reload, the save and settings kept, one game loaded at a time, nothing missing); the whole new game on both screens, ten parts, "no page errors"; the old one by itself in the forecourt and halls and the caravan (desktop) and the waystation, muster, tents and tracks (phone), "no page errors"; `test/gpu.mjs` and `test/title.mjs`; lint with no errors. `rules-reviewer` and two more passes: `gpu.mjs` read the old key, a failed driver was not told to the old game, and `tar` would not have taken a Windows path; all mended. `shot-reviewer` on the menus: the note was long and hard to read over the lit Door; shortened, with a shadow under it. Not checked: a real phone, sound.
 
 **When it is decided:** the head of `tools/classic.mjs` says what to delete. It should go before a new chapter ships: OLD is frozen, and has no CONTINUE for a checkpoint it does not know.
+
+## 23 Dec 2026 (thirty-third batch): how people are built
+
+**Asked.** The owner, having played the new people on `main`: keep them ("definitely an upgrade"), but something in the proportions is off: the head perhaps too long for the body, or too thin; the captain thin in some places and long in others; his crest should be thicker. And, from a second reader he passed on: calves, thighs and forearms a little thicker, bigger boots, the broad shoulders of knights and bosses kept, each kind of person its own build. He wanted stills to pick from first. Five sheets were made (bodies A as it was, B limbs a tenth thicker, C, D; crests 1 to 3), and he picked: **C mostly; D for the big ones if it seems right, "in moderation", since at D some looked blown up; crest 2.**
+
+**What was built.**
+- **`src/actors/build.js`.** Everything people are made of is still made to the measure of one man; a row of `BUILD` says how much broader or thicker than him somebody is, and how his head differs, and `refit` moves each point and each joint once, as the figure is joined (`joinFigure`). So clothes and armour go with the body, no clip, pose or number of the fight was touched, and there is nothing more to draw.
+- **The builds.** `man` (the line, the corporal, the yard hand, the drover and the station's people) is C: arms, calves and forearms about 15% thicker, thighs 13, boots 15% broader and a tenth longer, shoulders 2 cm farther out each. `elite` (the captain, the raid leader) is a little past C, the arms 19%, with bigger shoulder plates. `great` (the Usurper) and `heavy` (the Breaker, the Bronze Shield, the warden of the stair) stand under half way from C to D. `lean` (raiders, tallymen, runners, the Veiled, the old), `woman` and `boy` have less of it. The knight who dies in the halls is a woman with a `man`'s shoulders.
+- **Heads:** a closed helm is 4.5% broader and 8.5% lower and sits 2 to 3 cm deeper in the collar; a face is let nearly be (2% and 3%).
+- **The crest** (`crestG`): 6 cm thick where it was 4, narrower at the brow, round along its top. It is the captain's, the knights' and the lieutenant's; the sergeant's own crest, across his helm, is as it was.
+- **The hood under a kettle hat** (Corin, Brann, the gate guard) is drawn in at the nape: from behind it went straight down into the scarf, a post with a hat on.
+- The bare Veiled (`halfface.js`) has a measure of his own and was already the sturdier; he was not changed.
+
+**Found on the way** (`rules-reviewer` and a second pass, before any of it was seen in the game):
+- **What hangs from a joint by way of another that is not one of the figure's bones** was moved twice: the eyes and lids would have turned about a place 2 cm under them. `refit` takes off what the nearest bone above it has done already.
+- **Shoulders farther out are hands farther apart:** bound wrists went from 7 cm to 12, and came out through their rope. The arms now come in again from the shoulder to the wrist, so that two hands that meet still do (7.3 cm), and a grip is where it was.
+- A pair of boots taken off is as large as the ones he wears (`bootOf`); a helm hung on a stake, and the shard on its cord at the raid leader's throat, were laid again.
+
+**Checked:** see the end of this entry.
+
