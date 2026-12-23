@@ -270,15 +270,15 @@ export class Enemy extends Char {
   spend(from) {
     const cr = this.rig.crust,
       tier = cr && cr[Math.min(this.lives, cr.length - 1)];
-    if (cr && cr.length > this.lives && tier && tier[0].visible) {
+    if (cr && cr.length > this.lives && tier && tier.mesh.visible) {
       this.root.updateMatrixWorld(true);
       const f = from || G.player,
         ox = this.pos.x - f.pos.x,
         oz = this.pos.z - f.pos.z,
         ol = Math.hypot(ox, oz) || 1;
-      for (const m of tier) {
-        m.visible = false;
-        const p = m.getWorldPosition(tmpR),
+      tier.mesh.visible = false;
+      for (const [on, at] of tier.at) {
+        const p = on.localToWorld(tmpR.copy(at)),
           k = this.scale || 1;
         glassPiece(
           p,

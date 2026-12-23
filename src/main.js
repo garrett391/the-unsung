@@ -28,6 +28,7 @@ import { Enemy } from './actors/enemy.js';
 import { Ally } from './actors/ally.js';
 import { ATK, LOOKS, FACES, SQUAD } from './actors/data.js';
 import { Extra } from './actors/extra.js';
+import { trimFigures } from './actors/join.js';
 import { loadModel } from './actors/model.js';
 import { CL, PZ, C } from './actors/anim.js';
 import { ui } from './ui/hud.js';
@@ -151,6 +152,7 @@ G.resetWorld = (o) => {
     corin.place(o.corin[0], o.corin[1], o.corin[2]);
     corin.setMode(o.corin[3]);
   } else corin.setVisible(false); // (corinLook, corinScale: the boy he is in Act I; the squire of the first night otherwise)
+  trimFigures();
 };
 
 // Saved progress: the latest checkpoint reached, kept in this browser under the stage's

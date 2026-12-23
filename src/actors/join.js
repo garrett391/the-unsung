@@ -1,0 +1,343 @@
+import * as T from 'three';
+import { FigureMaterial, figureShadow } from '../gfx/figure.js';
+
+// One figure, one shape (Dec 2026, the graphics audit). The rig (rig.js) still says what somebody is made of piece by piece: a shape, a
+// colour, a joint, a place on it. Here the pieces are joined: everything he wears becomes one skinned mesh that goes with all his joints
+// at once, in one material (gfx/figure.js), and what he holds one small mesh in each hand. Drawn: three calls, and three for the shadow,
+// where it was 120 to 150 and as many again.
+//
+// A joined shape has three selves in one index, and a mesh draws a range of it:
+//   near   as it was made;
+//   far    from rougher shapes (`geometry.userData.rough`), without what is too small to see from there;
+//   cast   what its shadow is drawn from: the rougher shapes again, the big ones only.
+// Joined shapes are kept by what they are made of (`PLANS`): ten raiders in ten skins share one, since a colour is only a number into the
+// figure's own palette. So a raider who jumps down in the middle of a fight costs next to nothing to make.
+const PLANS = new Map(),
+  KEEP = 14; // (how many that nobody is wearing are held on to, between one place and the next)
+const NEAR = 3.4; // (how far off the fine one is drawn, times the lens: about seven metres in play, five and a half on a phone held upright)
+const TINY = 0.014,
+  SMALL = 0.045; // (how big across, in metres, a piece must be to be seen from afar, and to matter to a shadow)
+
+const I = new T.Matrix4(),
+  m4 = new T.Matrix4(),
+  n3 = new T.Matrix3(),
+  v = new T.Vector3(),
+  at = new T.Vector3(),
+  eye = new T.Vector3();
+
+// A mesh that draws the right self of its shape: by how big it is in the picture, whatever the lens; and for its shadow always the third.
+// (Two classes and not two functions put on a mesh, so that a copy of a sword, laid on a grave, does the same.)
+export class Held extends T.Mesh {}
+export class Worn extends T.SkinnedMesh {}
+for (const { prototype: p } of [Held, Worn]) {
+  p.onBeforeShadow = function () {
+    this.geometry.setDrawRange(...this.geometry.userData.range.cast);
+  };
+  p.onBeforeRender = function (_r, _s, cam) {
+    const g = this.geometry,
+      { near, far } = g.userData.range,
+      d = at.setFromMatrixPosition(this.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld));
+    g.setDrawRange(...(d > NEAR * cam.projectionMatrix.elements[5] ? far : near));
+  };
+}
+
+// A shape's numbers, laid out once
+const plain = (g) =>
+  (g.userData.plain ||= (() => {
+    const p = g.attributes.position;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return {
+      n: p.count,
+      pos: p.array,
+      nor: g.attributes.normal.array,
+      uv: g.attributes.uv?.array,
+      col: g.attributes.color?.array,
+      tint: g.attributes.aTint?.array,
+      bone: g.attributes.skinIndex?.array,
+      much: g.attributes.skinWeight?.array,
+      ix: g.index ? g.index.array : Uint32Array.from({ length: p.count }, (_, i) => i),
+      r: g.boundingSphere.radius,
+    };
+  })());
+
+// Joined, from a list of parts (their `m`: where each lies) into one BufferGeometry. `skin`: it goes with joints; `raw`: it has a
+// material of its own, and only its vertex colours are kept.
+function weld(list, skin, raw) {
+  let n = 0;
+  for (const q of list) {
+    const b = q.geo.userData.rough;
+    n += (plain(q.geo).n + (b ? plain(b).n : 0)) * (q.mat.two ? 2 : 1);
+  }
+  const pos = new Float32Array(n * 3),
+    nor = new Int16Array(n * 4),
+    uv = raw ? null : new Float32Array(n * 2),
+    tint = raw ? null : new Uint8Array(n * 4),
+    map = raw ? null : new Uint8Array(n * 4),
+    col = raw ? new Uint8Array(n * 4).fill(255) : null,
+    bone = skin ? new Uint8Array(n * 4) : null,
+    much = skin ? new Uint8Array(n * 4) : null,
+    near = [],
+    far = [],
+    cast = [];
+  let k = 0;
+  // the points of shape `s`, as part `q` has them; `back`: facing the other way
+  const lay = (s, q, back) => {
+    const e = q.m.elements,
+      f = n3.getNormalMatrix(q.m).elements,
+      from = k,
+      sg = back ? -32767 : 32767,
+      { slot, slots, coat } = q.mat;
+    for (let i = 0; i < s.n; i++, k++) {
+      const x = s.pos[i * 3],
+        y = s.pos[i * 3 + 1],
+        z = s.pos[i * 3 + 2];
+      pos[k * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      pos[k * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      pos[k * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const a = s.nor[i * 3],
+        b = s.nor[i * 3 + 1],
+        c = s.nor[i * 3 + 2];
+      v.set(f[0] * a + f[3] * b + f[6] * c, f[1] * a + f[4] * b + f[7] * c, f[2] * a + f[5] * b + f[8] * c)
+        .normalize()
+        .multiplyScalar(sg);
+      nor[k * 4] = v.x;
+      nor[k * 4 + 1] = v.y;
+      nor[k * 4 + 2] = v.z;
+      if (raw) {
+        if (s.col) for (let j = 0; j < 3; j++) col[k * 4 + j] = Math.min(255, Math.round(s.col[i * 3 + j] * 255));
+      } else {
+        if (s.uv) {
+          uv[k * 2] = s.uv[i * 2] * coat.u + coat.du;
+          uv[k * 2 + 1] = s.uv[i * 2 + 1] * coat.v + coat.dv;
+        }
+        map[k * 4] = coat.layer;
+        if (s.tint) {
+          tint[k * 4] = slots[s.tint[i * 4]];
+          tint[k * 4 + 1] = slots[s.tint[i * 4 + 1]];
+          tint[k * 4 + 2] = s.tint[i * 4 + 2];
+          tint[k * 4 + 3] = s.tint[i * 4 + 3];
+        } else {
+          tint[k * 4] = tint[k * 4 + 1] = slot;
+          tint[k * 4 + 3] = 200;
+        }
+      }
+      if (!skin) continue;
+      if (s.bone)
+        for (let j = 0; j < 4; j++) {
+          bone[k * 4 + j] = q.bones[s.bone[i * 4 + j]];
+          much[k * 4 + j] = Math.round(s.much[i * 4 + j] * 255);
+        }
+      else {
+        bone[k * 4] = q.bone;
+        much[k * 4] = 255;
+      }
+    }
+    return from;
+  };
+  const tris = (l, ix, from, turn) => {
+    for (let i = 0; i < ix.length; i += 3) {
+      const b = ix[i + 1] + from,
+        c = ix[i + 2] + from;
+      l.push(ix[i] + from, turn ? c : b, turn ? b : c);
+    }
+  };
+  for (const q of list) {
+    const a = plain(q.geo),
+      b = q.geo.userData.rough && plain(q.geo.userData.rough),
+      r = a.r * q.m.getMaxScaleOnAxis(),
+      turned = q.m.determinant() < 0; // (a piece mirrored is turned inside out: face it outward again)
+    for (const back of q.mat.two ? [false, true] : [false]) {
+      // (cloth is seen from both sides: a second one, facing the other way, so that all of him can be drawn one-sided)
+      const from = lay(a, q, back),
+        rough = b ? lay(b, q, back) : from,
+        ix = (b || a).ix,
+        turn = back !== turned;
+      tris(near, a.ix, from, turn);
+      if (r > TINY) tris(far, ix, rough, turn);
+      if (r > SMALL) tris(cast, ix, rough, turn);
+    }
+  }
+  const g = new T.BufferGeometry(),
+    set = (name, a, size, norm) => a && g.setAttribute(name, new T.BufferAttribute(a, size, norm));
+  set('position', pos, 3);
+  set('normal', nor, 4, true);
+  set('uv', uv, 2);
+  set('aTint', tint, 4);
+  set('aMap', map, 4);
+  set('color', col, 4, true);
+  set('skinIndex', bone, 4);
+  set('skinWeight', much, 4, true);
+  const all = near.concat(far, cast);
+  g.setIndex(new T.BufferAttribute(n > 65535 ? new Uint32Array(all) : new Uint16Array(all), 1));
+  g.userData.range = {
+    near: [0, near.length],
+    far: [near.length, far.length],
+    cast: [near.length + far.length, cast.length],
+  };
+  g.setDrawRange(0, near.length);
+  if (skin)
+    g.boundingSphere = new T.Sphere(new T.Vector3(0, 0.95, 0), 2.1); // (a man in any pose, wherever a clip takes his hips)
+  else g.computeBoundingSphere();
+  return g;
+}
+
+// What a figure is made of, as one number: the same pieces in the same places are the same shape.
+const mixer = () => {
+  let a = 2166136261,
+    b = 5381;
+  return {
+    in(x) {
+      const n = Math.round(x * 8192) | 0;
+      a = Math.imul(a ^ n, 16777619);
+      b = (Math.imul(b, 33) + n) | 0;
+      b ^= b >>> 13;
+    },
+    get out() {
+      return a + ':' + b;
+    },
+  };
+};
+
+// `bones`: what moves; `held`: the joints a sword and a shield hang from, by name (each is a mesh of its own: scripts take them out of
+// his hands and copy them). `parts`: the pieces, in order:
+//   geo, o     the shape, and where it lies on the joint it hangs from: an Object3D, `on` that joint
+//   mat        its colour: { slot, two (both its sides are seen), coat (its painting) }; `slots` for a shape that says which of several
+//              each point is, and `bones` for one that bends with several joints
+//   set        (or none) the name of a mesh of its own to be in; `raw` the material of that mesh, if it has one
+// `lit`: for a mesh, by name, the one colour of it that can be lit by itself (figure.js).
+// Returns the meshes by name (`body` is the one he wears) and what frees them.
+export function joinFigure({ root, bones, held, parts, pal, rim, lit = {} }) {
+  root.updateMatrixWorld(true);
+  const index = new Map(bones.map((b, i) => [b, i])),
+    hands = new Map(Object.entries(held).map(([name, j]) => [j, name])),
+    sets = new Map(),
+    mix = mixer();
+  for (const b of bones) for (const i of [12, 13, 14]) mix.in(b.matrixWorld.elements[i]);
+  for (const p of parts) {
+    let j = p.on;
+    while (!index.has(j) && !hands.has(j)) j = j.parent;
+    const hand = hands.get(j),
+      name = p.set || hand || 'body',
+      { slot = 0, slots, two, coat, bones: with_ } = p.mat;
+    p.bone = hand ? -1 : index.get(j);
+    p.bones = with_?.map((b) => index.get(b));
+    p.o.updateMatrix();
+    p.m = new T.Matrix4().multiplyMatrices(p.on.matrixWorld, p.o.matrix);
+    if (!sets.has(name)) sets.set(name, { name, on: hand ? j : null, raw: p.raw, list: [], n: sets.size });
+    sets.get(name).list.push(p);
+    for (const x of [p.geo.id, p.bone, sets.get(name).n, slot, two ? 1 : 0, coat ? coat.layer : -1]) mix.in(x);
+    for (let i = 0; i < 16; i++) if ((i & 3) !== 3) mix.in(p.m.elements[i]);
+    for (const x of slots || []) mix.in(x);
+    for (const x of p.bones || []) mix.in(x);
+  }
+  const key = mix.out;
+  let plan = PLANS.get(key);
+  if (plan) PLANS.delete(key);
+  else {
+    plan = { key, worn: 0, inv: bones.map((b) => b.matrixWorld.clone().invert()), geo: new Map() };
+    for (const { name, on, raw, list } of sets.values()) {
+      if (on) {
+        m4.copy(on.matrixWorld).invert();
+        for (const p of list) p.m.premultiply(m4);
+      }
+      plan.geo.set(name, weld(list, !on, !!raw));
+    }
+  }
+  PLANS.set(key, plan); // (last used, last in the list)
+  plan.worn++;
+  const skel = new T.Skeleton(bones, plan.inv),
+    meshes = {};
+  for (const { name, on, raw } of sets.values()) {
+    const g = plan.geo.get(name),
+      mat = raw || new FigureMaterial(pal, rim, lit[name]),
+      m = (meshes[name] = on ? new Held(g, mat) : new Worn(g, mat));
+    if (!on) {
+      m.bind(skel, I);
+      m.boundingSphere = g.boundingSphere;
+      m.customDepthMaterial = figureShadow();
+    }
+    m.castShadow = !!mat.isMeshToonMaterial;
+    m.renderOrder = -1; // (before the land: what he covers of it is then never worked out)
+    (on || root).add(m);
+  }
+  return {
+    meshes,
+    skel: {
+      dispose() {
+        skel.dispose();
+        if (plan) plan.worn--;
+        plan = null;
+      },
+    },
+  };
+}
+
+// Forget the shapes nobody wears any more, but for the last few (between one place and the next: resetWorld in main.js).
+export function trimFigures() {
+  const idle = [...PLANS.values()].filter((p) => p.worn <= 0);
+  for (const p of idle.slice(0, Math.max(0, idle.length - KEEP))) {
+    PLANS.delete(p.key);
+    for (const g of p.geo.values()) g.dispose();
+  }
+}
+
+// A joined figure as it stands now, as shapes that will never move again: every point put where its joints have it. One mesh to each of
+// his, in the space of `root`.
+export function setStill(root) {
+  root.updateMatrixWorld(true);
+  const out = [],
+    inv = new T.Matrix4().copy(root.matrixWorld).invert(),
+    a = new T.Vector3(),
+    c = new T.Vector3();
+  root.traverse((m) => {
+    if (!m.isMesh) return;
+    const g = m.geometry.clone(),
+      { position: p, normal: n, skinIndex: si, skinWeight: sw } = g.attributes;
+    if (m.isSkinnedMesh) {
+      const B = m.skeleton.bones.map((b, i) =>
+          new T.Matrix4().multiplyMatrices(inv, b.matrixWorld).multiply(m.skeleton.boneInverses[i]),
+        ),
+        N = B.map((b) => new T.Matrix3().getNormalMatrix(b));
+      for (let i = 0; i < p.count; i++) {
+        a.set(0, 0, 0);
+        c.set(0, 0, 0);
+        for (let k = 0; k < 4; k++) {
+          const w = sw.getComponent(i, k),
+            j = si.getComponent(i, k);
+          if (!w) continue;
+          a.addScaledVector(v.fromBufferAttribute(p, i).applyMatrix4(B[j]), w);
+          c.addScaledVector(v.fromBufferAttribute(n, i).applyMatrix3(N[j]), w);
+        }
+        c.normalize();
+        p.setXYZ(i, a.x, a.y, a.z);
+        n.setXYZ(i, c.x, c.y, c.z);
+      }
+      g.deleteAttribute('skinIndex');
+      g.deleteAttribute('skinWeight');
+    } else g.applyMatrix4(m4.multiplyMatrices(inv, m.matrixWorld));
+    g.computeBoundingSphere();
+    out.push(new (g.userData.range ? Held : T.Mesh)(g, m.material));
+  });
+  return out;
+}
+
+// The triangles of a still shape dealt out into two, which share its points: those for which `first(i, j, k)` holds (its three points), and the rest.
+export function deal(g, first) {
+  const ix = g.index.array,
+    out = [0, 1].map(() => ({ ix: [], range: {} }));
+  for (const [self, [from, n]] of Object.entries(g.userData.range)) {
+    for (const o of out) o.range[self] = [o.ix.length, 0];
+    for (let i = from; i < from + n; i += 3)
+      out[first(ix[i], ix[i + 1], ix[i + 2]) ? 0 : 1].ix.push(ix[i], ix[i + 1], ix[i + 2]);
+    for (const o of out) o.range[self][1] = o.ix.length - o.range[self][0];
+  }
+  return out.map((o) => {
+    const b = new T.BufferGeometry();
+    for (const [k, a] of Object.entries(g.attributes)) b.setAttribute(k, a);
+    b.setIndex(new T.BufferAttribute(ix instanceof Uint32Array ? new Uint32Array(o.ix) : new Uint16Array(o.ix), 1));
+    b.userData.range = o.range;
+    b.boundingSphere = g.boundingSphere;
+    return b;
+  });
+}

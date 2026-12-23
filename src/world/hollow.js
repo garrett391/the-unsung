@@ -6,6 +6,7 @@ import { FX } from '../gfx/fx.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { openArea, openSheet, rockSet } from './front.js';
 import { bakeFigure } from '../actors/rig.js';
+import { deal, Held } from '../actors/join.js';
 import { PZ, P } from '../actors/anim.js';
 import { LOOKS } from '../actors/data.js';
 
@@ -149,60 +150,42 @@ function land(x, z) {
 
 // Glass, as a figure is made of it: pale, hard-lit, a little of its own light.
 const mGlassFig = () => toon(0x8fe0d2, { shine: 0.95, emissive: 0x1c6a60, emissiveIntensity: 0.55 });
-// A posed figure, glass up to `lvl` metres and himself above it (the triangles of each mesh are dealt to one side or the other).
-function glassFigure(look, pose, scale, lvl, mGl) {
-  const fig = bakeFigure({ ...look, shield: undefined, weapon: 'none' }, pose, scale),
-    add = [];
+// A posed figure (`fig`, from bakeFigure), glass up to `lvl` metres and himself above it (the triangles of each mesh are dealt to one side or the other).
+const unarmed = (look, pose, scale) => bakeFigure({ ...look, shield: undefined, weapon: 'none' }, pose, scale);
+function glassFigure(fig, lvl, mGl) {
+  const out = new T.Group();
   for (const m of fig.children) {
+    const p = m.geometry.attributes.position,
+      put = (g, mat) => {
+        const h = new Held(g, mat);
+        h.castShadow = h.receiveShadow = true;
+        out.add(h);
+      };
     if (lvl >= 8) {
-      m.material = mGl;
+      put(m.geometry, mGl);
       continue;
     }
-    const g = m.geometry,
-      p = g.attributes.position,
-      n = g.attributes.normal,
-      uv = g.attributes.uv,
-      lo = [[], [], []],
-      hi = [[], [], []];
-    for (let i = 0; i < p.count; i += 3) {
-      const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3,
-        edge = lvl + 0.07 * Math.sin(p.getX(i) * 31) * Math.cos(p.getZ(i) * 27),
-        t = y < edge ? lo : hi; // (a ragged edge: it climbs unevenly)
-      for (let k = i; k < i + 3; k++) {
-        t[0].push(p.getX(k), p.getY(k), p.getZ(k));
-        t[1].push(n.getX(k), n.getY(k), n.getZ(k));
-        t[2].push(uv.getX(k), uv.getY(k));
-      }
-    }
-    const mk = (t) => {
-      const b = new T.BufferGeometry();
-      b.setAttribute('position', new T.Float32BufferAttribute(t[0], 3));
-      b.setAttribute('normal', new T.Float32BufferAttribute(t[1], 3));
-      b.setAttribute('uv', new T.Float32BufferAttribute(t[2], 2));
-      return b;
-    };
-    m.geometry = mk(hi);
-    if (lo[0].length) {
-      const gm = new T.Mesh(mk(lo), mGl);
-      gm.castShadow = gm.receiveShadow = true;
-      add.push(gm);
-    }
+    const [lo, hi] = deal(m.geometry, (i, j, k) => {
+      const edge = lvl + 0.07 * Math.sin(p.getX(i) * 31) * Math.cos(p.getZ(i) * 27); // (a ragged edge: it climbs unevenly)
+      return (p.getY(i) + p.getY(j) + p.getY(k)) / 3 < edge;
+    });
+    put(hi, m.material);
+    put(lo, mGl);
   }
-  for (const m of add) fig.add(m);
-  for (const m of fig.children) m.castShadow = true;
-  return fig;
+  return out;
 }
 // Someone turned wholly to glass in the pose he died in (the stage sets one where the sergeant knelt).
-export const glassMan = (look, pose, scale) => glassFigure(look, pose, scale, 9, mGlassFig());
-// Glass that climbs (direction pass, 2.5): the same figure baked at six levels, shins to all of him, one shown at a time.
-// `.set(u)`, u from 0 to 1, shows how far up it has got. Six bakes of a figure is a lot of triangles: make it only for the
-// scene that needs it, in `hollow.temp`, which is cleared with the site.
+export const glassMan = (look, pose, scale) => glassFigure(unarmed(look, pose, scale), 9, mGlassFig());
+// Glass that climbs (direction pass, 2.5): the same figure at six levels, shins to all of him, one shown at a time.
+// `.set(u)`, u from 0 to 1, shows how far up it has got. Make it only for the scene that needs it, in `hollow.temp`, which is cleared
+// with the site.
 export function glassClimb(look, pose, scale) {
   const g = new T.Group(),
     LV = [0.2, 0.5, 0.8, 1.1, 1.4, 9],
     mat = mGlassFig(),
+    fig = unarmed(look, pose, scale),
     bakes = LV.map((l) => {
-      const b = glassFigure(look, pose, scale, l, mat);
+      const b = glassFigure(fig, l, mat);
       b.visible = false;
       g.add(b);
       return b;
@@ -281,7 +264,7 @@ export function buildHollow(scene, kit) {
     figs = new T.Group();
   g.add(figs);
   for (const [x, z, f, pose, look, lvl, sc] of DRIVERS) {
-    const fig = glassFigure(LOOKS[look], pose, sc, lvl, mGl);
+    const fig = glassFigure(unarmed(LOOKS[look], pose, sc), lvl, mGl);
     fig.position.set(x, hl(x, z), z);
     fig.rotation.y = f;
     figs.add(fig);

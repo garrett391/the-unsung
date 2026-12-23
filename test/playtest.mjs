@@ -8,7 +8,7 @@ import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'),
-  dist = join(root, 'dist'),
+  dist = process.env.DIST || join(root, 'dist'),
   shots = join(root, 'test/shots');
 const phone = process.argv[2] === 'phone',
   ORDER = [
@@ -102,6 +102,33 @@ const movesReport = async ({ frames, notes }) => {
   }
   const text = out.join('\n') + '\n';
   await writeFile(join(shots, (phone ? 'phone-' : '') + 'moves.txt'), text);
+  console.log(text);
+};
+// WEIGH=1 (node test/weigh.mjs): what the game asks of the graphics card, chapter by chapter (test/weigh-probe.js).
+const WEIGH = !!process.env.WEIGH;
+if (WEIGH) await page.addScriptTag({ path: join(root, 'test/weigh-probe.js') });
+const weighReport = async (rows) => {
+  const k = (n) => (n / 1000).toFixed(0).padStart(5) + 'k',
+    mid = (a) => a.sort((x, y) => x - y)[a.length >> 1],
+    out = [
+      `What a frame asks of the graphics card${phone ? ', on a phone' : ''} (${rows.length} frames): draw calls and triangles, the usual and the worst; in brackets, people's share.`,
+      'chapter      usual               worst',
+    ];
+  for (const stage of ORDER) {
+    const r = rows.filter((x) => x.stage === stage);
+    if (!r.length) continue;
+    const top = r.reduce((a, b) => (b.calls > a.calls ? b : a)),
+      big = r.reduce((a, b) => (b.tris > a.tris ? b : a));
+    out.push(
+      `${stage.padEnd(12)} ${String(mid(r.map((x) => x.calls))).padStart(5)} calls ${k(mid(r.map((x) => x.tris)))}` +
+        `   ${String(top.calls).padStart(5)} calls (${top.people[0]}; ${top.seen} people, beat ${top.beat})` +
+        `   ${k(big.tris)} triangles (${k(big.people[1]).trim()}; ${big.seen} people, beat ${big.beat})`,
+    );
+  }
+  const text = out.join('\n') + '\n',
+    tag = (phone ? 'phone-' : '') + 'weigh' + (process.env.TAG ? '-' + process.env.TAG : '');
+  await writeFile(join(shots, tag + '.txt'), text);
+  await writeFile(join(shots, tag + '.json'), JSON.stringify(rows));
   console.log(text);
 };
 const shot = (n) => page.screenshot({ timeout: 120000, path: join(shots, (phone ? 'phone-' : '') + n + '.png') });
@@ -201,6 +228,7 @@ const play0 = (sec, o = {}) =>
         if (o.tap) G.confirm = true; // click through dialogue and cards at their real pace
         G.step(1 / 60, true);
         if (window.moveProbe) window.moveProbe.step(); // MOVES=1 (test/moves.mjs): the movement check looks at every frame
+        if (window.weighProbe) window.weighProbe.step(); // WEIGH=1 (test/weigh.mjs)
         for (let k = 0; k < 24; k++) await null; // let the stage script's awaits run
         if (o.until && eval(o.until)) break;
       }
@@ -220,6 +248,7 @@ const play0 = (sec, o = {}) =>
   );
 const finish = async () => {
   if (MOVES) await movesReport(await page.evaluate(() => window.moveProbe.report()));
+  if (WEIGH) await weighReport(await page.evaluate(() => window.weighProbe.report()));
   console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors');
   await browser.close();
   server.close();

@@ -1,20 +1,12 @@
 import * as T from 'three';
 import { PI, clamp, lerp, sstep } from '../core/util.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {
-  toon,
-  shieldTex,
-  tabardTex,
-  plateTex,
-  mailTex,
-  clothTex,
-  tunicTex,
-  skirtTex,
-  wrapTex,
-} from '../gfx/materials.js';
+import { plateTex, mailTex, clothTex, tunicTex, skirtTex, wrapTex } from '../gfx/materials.js';
+import { coatOf, SHIELDS, slotColor, SLOTS, TABARD } from '../gfx/figure.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { halfBody, halfHead } from './halfface.js';
 import { CHEST, ELBOW, SPINE } from './wraps.js';
+import { joinFigure, setStill } from './join.js';
 
 // Procedural armored humanoid. Faces +Z; the sword hand is at -X.
 // Joints are plain groups so the animation system only writes rotations.
@@ -44,20 +36,83 @@ export const NJ = JN.length,
   PL = NJ * 3 + 3;
 
 const SEG = 20;
-// Shapes are shared between figures (nothing disposes them), so a raider spawning mid-fight
-// builds no geometry of its own for these.
+// Shapes are shared between figures, and kept: what is drawn is one shape joined from them (join.js). `f` makes one, and `r` the
+// rougher one that stands for it from some way off and in its shadow.
 const GC = new Map(),
-  memo = (k, f) => {
+  memo = (k, f, r) => {
     let g = GC.get(k);
-    if (!g) GC.set(k, (g = f()));
+    if (!g) {
+      GC.set(k, (g = f()));
+      if (r) g.userData.rough = r();
+    }
     return g;
   };
+// three.js's own shapes, each made once for the numbers it is asked for, and rougher with half as many sides
+const fewer = (n, least) => Math.max(least, Math.ceil(n / 2)),
+  box = (w, h, d) => memo(`B${w},${h},${d}`, () => new T.BoxGeometry(w, h, d)),
+  cyl = (rt, rb, h, seg = 32, rows = 1, open = false, from = 0, arc = PI * 2) =>
+    memo(
+      `C${rt},${rb},${h},${seg},${rows},${open},${from},${arc}`,
+      () => new T.CylinderGeometry(rt, rb, h, seg, rows, open, from, arc),
+      () => new T.CylinderGeometry(rt, rb, h, fewer(seg, 4), 1, open, from, arc),
+    ),
+  cone = (r, h, seg) => memo(`V${r},${h},${seg}`, () => new T.ConeGeometry(r, h, seg)),
+  sph = (r, seg, rows, from = 0, arc = PI * 2, top = 0, down = PI) =>
+    memo(
+      `D${r},${seg},${rows},${from},${arc},${top},${down}`,
+      () => new T.SphereGeometry(r, seg, rows, from, arc, top, down),
+      () => new T.SphereGeometry(r, fewer(seg, 8), fewer(rows, 4), from, arc, top, down),
+    ),
+  ring = (r, t, sides, seg, arc = PI * 2) =>
+    memo(
+      `O${r},${t},${sides},${seg},${arc}`,
+      () => new T.TorusGeometry(r, t, sides, seg, arc),
+      () => new T.TorusGeometry(r, t, fewer(sides, 3), fewer(seg, 6), arc),
+    ),
+  sheet = (w, h) => memo(`F${w},${h}`, () => new T.PlaneGeometry(w, h)),
+  // (and one cut to a point at the foot, as the tabard's skirt is)
+  pennon = (w, h) =>
+    memo(`N${w},${h}`, () => {
+      const g = new T.PlaneGeometry(w, h, 2, 1),
+        p = g.attributes.position,
+        uv = g.attributes.uv;
+      for (const i of [3, 5]) {
+        p.setY(i, h * -0.22);
+        uv.setY(i, 0.28);
+      }
+      return g;
+    });
 // A box with its edges and corners rounded off: hands, feet, plates. `r` defaults to a third of the thinnest side.
+const rounded = (w, h, d, n, r) => {
+  // (three.js leaves every triangle its own three points: put them back to one for each corner of the grid)
+  const g = new RoundedBoxGeometry(w, h, d, n, r),
+    ix = new T.BoxGeometry(1, 1, 1, n * 2 + 1, n * 2 + 1, n * 2 + 1).index,
+    out = new T.BufferGeometry(),
+    many = 6 * (n * 2 + 2) ** 2;
+  for (const [k, size] of [
+    ['position', 3],
+    ['normal', 3],
+    ['uv', 2],
+  ]) {
+    const from = g.attributes[k].array,
+      to = new Float32Array(many * size);
+    for (let i = 0; i < ix.count; i++) for (let j = 0; j < size; j++) to[ix.array[i] * size + j] = from[i * size + j];
+    out.setAttribute(k, new T.BufferAttribute(to, size));
+  }
+  return out.setIndex(ix);
+};
 const rbox = (w, h, d, r) =>
-  memo(`b${w},${h},${d},${r}`, () => new RoundedBoxGeometry(w, h, d, 2, r == null ? Math.min(w, h, d) * 0.33 : r));
+  memo(
+    `b${w},${h},${d},${r}`,
+    () => rounded(w, h, d, 2, r == null ? Math.min(w, h, d) * 0.33 : r),
+    () =>
+      Math.max(w, h, d) < 0.07 || Math.min(w, h, d) < 0.022
+        ? new T.BoxGeometry(w, h, d)
+        : rounded(w, h, d, 1, r == null ? Math.min(w, h, d) * 0.33 : r),
+  );
 // A flat plate with rounded corners and a soft edge (tassets, cheek plates, wings), centred.
-const slab = (w, h, t, cr) =>
-  memo(`p${w},${h},${t},${cr}`, () => {
+const slab = (w, h, t, cr) => {
+  const cut = (soft, turn) => {
     const sp = new T.Shape(),
       x = w / 2,
       y = h / 2,
@@ -77,17 +132,23 @@ const slab = (w, h, t, cr) =>
         bevelEnabled: true,
         bevelThickness: b,
         bevelSize: b,
-        bevelSegments: 2,
-        curveSegments: 5,
+        bevelSegments: soft,
+        curveSegments: turn,
       });
     g.translate(0, 0, -t / 2 + b);
     return g;
-  });
+  };
+  return memo(
+    `p${w},${h},${t},${cr}`,
+    () => cut(2, 5),
+    () => cut(1, 2),
+  );
+};
 // Hanging cloth: a panel bowed across its width (edges curling toward the body), wider at the
 // foot than the head, hung from its top edge. Smooth normals, so it shades as one soft sheet.
-const drape = (w0, w1, h, bow) =>
-  memo(`d${w0},${w1},${h},${bow}`, () => {
-    const g = new T.PlaneGeometry(1, h, 8, 3),
+const drape = (w0, w1, h, bow) => {
+  const hang = (across, down) => {
+    const g = new T.PlaneGeometry(1, h, across, down),
       p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const u = p.getX(i) * 2,
@@ -96,7 +157,13 @@ const drape = (w0, w1, h, bow) =>
     }
     g.computeVertexNormals();
     return g;
-  });
+  };
+  return memo(
+    `d${w0},${w1},${h},${bow}`,
+    () => hang(8, 3),
+    () => hang(4, 1),
+  );
+};
 // A sword blade: diamond in section, tapering, with the point built in. Flat-shaded, as steel is.
 function bladeGeo(len, w, t, tip, skew = 0) {
   // skew: the point off to one edge (a snapped blade's slanted break)
@@ -140,14 +207,6 @@ function bladeGeo(len, w, t, tip, skew = 0) {
   g.computeVertexNormals();
   return g;
 }
-const shields = [0, 1, 2].map(shieldTex);
-function mk(geo, mat, parent, x = 0, y = 0, z = 0) {
-  const m = new T.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.castShadow = !!mat.isMeshToonMaterial;
-  parent.add(m);
-  return m;
-}
 function joint(parent, x, y, z) {
   const g = new T.Group();
   g.position.set(x, y, z);
@@ -156,23 +215,35 @@ function joint(parent, x, y, z) {
 }
 // An arm or leg segment hanging from its joint: a slight swell along its length and rounded ends, not a straight tube.
 function limb(rt, rb, h) {
-  return memo(`l${rt},${rb},${h}`, () => {
-    const pts = [],
-      n = 12;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n,
-        e = Math.min(u, 1 - u) / 0.1,
-        cap = e < 1 ? 0.55 + 0.45 * Math.sqrt(1 - (1 - e) * (1 - e)) : 1;
-      pts.push(new T.Vector2((rb + (rt - rb) * u) * (1 + 0.1 * Math.sin(PI * u)) * cap, -h + h * u));
-    }
-    return new T.LatheGeometry(pts, SEG);
-  });
+  const turn = (us, seg) =>
+    new T.LatheGeometry(
+      us.map((u) => {
+        const e = Math.min(u, 1 - u) / 0.1,
+          cap = e < 1 ? 0.55 + 0.45 * Math.sqrt(1 - (1 - e) * (1 - e)) : 1;
+        return new T.Vector2((rb + (rt - rb) * u) * (1 + 0.1 * Math.sin(PI * u)) * cap, -h + h * u);
+      }),
+      seg,
+    );
+  return memo(
+    `l${rt},${rb},${h}`,
+    () =>
+      turn(
+        Array.from({ length: 13 }, (_, i) => i / 12),
+        SEG,
+      ),
+    () => turn([0, 0.06, 0.5, 0.94, 1], 10),
+  );
 }
-const ball = (r) => memo('s' + r, () => new T.SphereGeometry(r, 16, 12));
+const ball = (r) =>
+  memo(
+    's' + r,
+    () => new T.SphereGeometry(r, 16, 12),
+    () => (r < 0.03 ? new T.SphereGeometry(r, 6, 4) : new T.SphereGeometry(r, 10, 7)),
+  );
 // The skirt of a tunic: it flares from the belt in soft pleats that deepen toward an uneven hem (a smooth cone read as a toy's).
-const pleats = (r0, r1, len, n) =>
-  memo(`k${r0},${r1},${len},${n}`, () => {
-    const g = new T.CylinderGeometry(1, 1, 1, 48, 6, true),
+const pleats = (r0, r1, len, n) => {
+  const hang = (seg, rows) => {
+    const g = new T.CylinderGeometry(1, 1, 1, seg, rows, true),
       p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const a = Math.atan2(p.getX(i), p.getZ(i)),
@@ -190,8 +261,19 @@ const pleats = (r0, r1, len, n) =>
     }
     g.computeVertexNormals();
     return g;
-  });
-const ballS = (r) => memo('S' + r, () => new T.SphereGeometry(r, 28, 20)); // skin: enough segments that the toon bands don't follow the facets
+  };
+  return memo(
+    `k${r0},${r1},${len},${n}`,
+    () => hang(48, 6),
+    () => hang(n * 3, 3),
+  );
+};
+const ballS = (r) =>
+  memo(
+    'S' + r,
+    () => new T.SphereGeometry(r, 28, 20),
+    () => new T.SphereGeometry(r, 14, 10),
+  ); // skin: enough segments that the toon bands don't follow the facets
 // Glass grown over a body (o.crust, the Veiled): flat-faceted shapes shaded in their vertex colours, dark at the root and pale at
 // the point, each face its own tone (the vault's crystals, made small). Unlit, so they read as glass on cloth in any light; one
 // material for every figure, never flashed or disposed with a rig.
@@ -265,8 +347,8 @@ const CRUST = [
 ];
 // Cloth turned on a profile and then creased: `fold(a, v)` swells or draws in the radius at angle `a` round the body (0 is the
 // front) and `v` along the profile (0 at its first point). The seam is at the back, so the front is the middle of the texture.
-const folded = (k, pts, fold, seg = 36, n = 14) =>
-  memo(k, () => {
+const folded = (k, pts, fold, seg = 36, n = 14) => {
+  const turn = (seg, n) => {
     const g = new T.LatheGeometry(new T.SplineCurve(pts.map(([a, b]) => new T.Vector2(a, b))).getPoints(n), seg, PI),
       p = g.attributes.position,
       uv = g.attributes.uv,
@@ -299,12 +381,25 @@ const folded = (k, pts, fold, seg = 36, n = 14) =>
       nm.setXYZ(b, x / l, y / l, z / l);
     } // no crease down the seam
     return g;
-  });
+  };
+  return memo(
+    k,
+    () => turn(seg, n),
+    () => turn(Math.round(seg * 0.67), Math.round(n * 0.4)),
+  );
+};
 const GATHER = (a) => 0.022 * Math.cos(a * 6 + 0.6) + 0.009 * Math.cos(a * 3 + 1),
   sat = (x) => Math.max(0, Math.min(1, x)); // how a tunic bunches at the bottom of the ribs
-const turned = (k, pts, n = 10) =>
-  memo(k, () => new T.LatheGeometry(new T.SplineCurve(pts.map(([a, b]) => new T.Vector2(a, b))).getPoints(n), SEG));
-const band = (r, t) => memo(`o${r},${t}`, () => new T.TorusGeometry(r, t, 6, SEG)); // one turn of a wrapping
+const turned = (k, pts, n = 10) => {
+  const turn = (n, seg) =>
+    new T.LatheGeometry(new T.SplineCurve(pts.map(([a, b]) => new T.Vector2(a, b))).getPoints(n), seg);
+  return memo(
+    k,
+    () => turn(n, SEG),
+    () => turn(fewer(n, 4), SEG / 2),
+  );
+};
+const band = (r, t) => ring(r, t, 6, SEG); // one turn of a wrapping
 
 // A scabbard stands off the hip it hangs from. It goes on hanging as he stoops, its tip no lower than the ground (it stuck out level
 // behind him), and lies down along the leg as he does (it stood up out of the backs of the dead). `tip`: how far his hips are tipped
@@ -319,44 +414,49 @@ export function layScabbard(rig, tip) {
   s.rotation.y = lerp(0.1, s.userData.out ?? -0.2, Math.max(lie, stoop));
 }
 
-// A figure that will never move again (the dead in the halls): built, set in `pose`, and merged
-// into one mesh per material, so a body costs a handful of draw calls instead of a hundred and fifty.
+// A figure that will never move again (the dead in the halls): built, set in `pose`, and every point of it put where it lies.
 export function bakeFigure(look, pose, scale = 1) {
   const rig = buildHumanoid(look),
     J = rig.J,
-    by = new Map(),
     out = new T.Group();
   for (let i = 0; i < NJ; i++) J[JN[i]].rotation.set(pose[i * 3], pose[i * 3 + 1], pose[i * 3 + 2]);
   J.hips.position.set(pose[NJ * 3], HIP + pose[NJ * 3 + 1], pose[NJ * 3 + 2]);
   layScabbard(rig, pose[0]);
+  const at = new T.Group();
+  at.add(rig.root);
   rig.root.scale.setScalar(scale);
-  rig.root.updateMatrixWorld(true);
-  rig.root.traverse((m) => {
-    if (!m.isMesh) return;
-    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-    if (!g.attributes.normal) g.computeVertexNormals();
-    if (!g.attributes.uv)
-      g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    for (const k of Object.keys(g.attributes))
-      if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
-    g.applyMatrix4(m.matrixWorld);
-    if (!by.has(m.material)) by.set(m.material, []);
-    by.get(m.material).push(g);
-  });
-  for (const [mat, gs] of by) {
-    const mesh = new T.Mesh(mergeGeometries(gs), mat);
-    mesh.castShadow = !!mat.isMeshToonMaterial;
+  for (const mesh of setStill(at)) {
+    mesh.castShadow = !!mesh.material.isMeshToonMaterial;
     mesh.receiveShadow = true;
     out.add(mesh);
   }
+  rig.skel.dispose();
   return out;
 }
 
+// Glass a figure wears or carries: its own colour whatever the light, and just bright enough to bloom.
+const GLASS = new T.Color(0.3, 0.82, 0.74);
 export function buildHumanoid(o) {
-  const mats = [];
-  const M = (c, x) => {
-    const m = toon(c, { rim: o.rim == null ? 0x1c2a55 : o.rim, ...(x || {}) });
-    mats.push(m);
+  const mats = [],
+    pal = new Float32Array(SLOTS * 4),
+    parts = [];
+  let slots = 0;
+  // A colour of his: a slot of his palette, and how the shapes in it are drawn: `map` the painting on them, `side` whether both their
+  // sides are seen, `shine` how far they catch the light, `flat` whether they are their own colour whatever the light.
+  const M = (c, { map, side, shine = 0, flat } = {}) => {
+    const slot = slots++;
+    if (slot >= SLOTS) throw new Error('a figure of too many colours');
+    new T.Color(c).toArray(pal, slot * 4);
+    pal[slot * 4 + 3] = flat ? -1 : shine;
+    return { slot, two: side === T.DoubleSide, coat: coatOf(map) };
+  };
+  const also = (m, { map, side } = {}) => ({ ...m, two: side === T.DoubleSide, coat: coatOf(map) }); // (a colour he has already, worn another way)
+  // A piece of him, `x`, `y`, `z` from the joint it hangs on. What it returns is only its place, to be turned and stretched: the pieces
+  // are joined at the end (join.js). `own`: the mesh of its own it goes in (`set`), and that mesh's material (`raw`).
+  const mk = (geo, mat, parent, x = 0, y = 0, z = 0, own) => {
+    const m = new T.Object3D();
+    m.position.set(x, y, z);
+    parts.push({ geo, o: m, on: parent, mat, ...own });
     return m;
   };
   const plate = o.plain ? clothTex : plateTex,
@@ -365,60 +465,49 @@ export function buildHumanoid(o) {
   const mA = M(o.armor, { map: o.plain ? tunicTex : plate, shine: SH }),
     mT = M(o.trim, { shine: SH }),
     mU = M(o.under, { map: mail }),
-    mUF = M(o.under, { map: mail, side: T.DoubleSide }),
+    mUF = also(mU, { map: mail, side: T.DoubleSide }),
     mD = M(o.dark || 0x24252d),
     mS = M(o.steel || 0xdfe3ea, { shine: 0.9 });
-  const mEye = new T.MeshBasicMaterial({ color: o.eye || 0x08080c });
+  const mEye = M(o.eye || 0x08080c, { flat: true });
   const PLN = !!o.plain,
     bare = PLN || o.helm === 'open' || o.helm === 'none' || o.helm === 'wrap',
     mSkin = bare ? M(o.skin || 0xd9a77e) : null,
     mHair = bare ? M(o.hair || 0x7a5228) : null;
-  // The Usurper's glass (crown, growths, blade): unlit and just bright enough to bloom. The blade has its own material because blood tints it.
-  const glass = (x) => new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.82, 0.74), ...x }),
-    mGl = o.glass ? glass() : null,
-    mBlade = o.glass || o.edge === 'glass' ? glass({ vertexColors: !!o.half }) : mS; // edge: 'glass' is the blade alone (the Veiled)
+  // The Usurper's glass (crown, growths, blade). What he strikes with has a colour of its own, because blood tints it.
+  const glassy = o.glass || o.edge === 'glass', // (edge: 'glass' is the blade alone: the Veiled)
+    mGl = o.glass ? M(GLASS, { flat: true }) : null,
+    mEdge = glassy && !o.weapon ? M(GLASS, { flat: true }) : M(o.steel || 0xdfe3ea, { shine: 0.9 });
+  // (the caravan's first Veiled: his eyes and his blade are lit by materials of their own, halfface.js)
+  const light = o.half && new T.MeshBasicMaterial({ color: o.eye || 0x08080c }),
+    edge = o.half && new T.MeshBasicMaterial({ color: GLASS, vertexColors: true });
   const root = new T.Group(),
     J = {};
   const hips = (J.hips = joint(root, 0, HIP, 0));
   mk(rbox(0.33, 0.18, 0.22, 0.06), mU, hips, 0, -0.03, 0);
-  const mF = M(o.armor, { side: T.DoubleSide, map: PLN ? skirtTex : plate, shine: SH }),
-    mB = PLN ? M(o.armor, { map: clothTex, side: T.DoubleSide }) : mA; // (plain) mA carries the tunic's front, mF its skirt, mB the rest of it
+  const mF = also(mA, { side: T.DoubleSide, map: PLN ? skirtTex : plate }),
+    mB = PLN ? also(mA, { map: clothTex, side: T.DoubleSide }) : mA; // (plain) mA carries the tunic's front, mF its skirt, mB the rest of it
   if (o.half) {
     /* his robe and sash are his own: halfBody, below */
   } else if (PLN && o.robe)
     mk(pleats(0.2, 0.33, 0.77, 11), mF, hips, 0, 0, 0).scale.z = 0.9; // a robe to the shins
   else if (PLN)
     mk(pleats(0.2, 0.275, 0.35, 9), mF, hips, 0, 0, 0).scale.z = 0.8; // the skirt of a tunic, pleated, to just above the knee
-  else mk(new T.CylinderGeometry(0.215, 0.3, 0.27, SEG, 1, true), mF, hips, 0, -0.1, 0).scale.z = 0.8;
+  else mk(cyl(0.215, 0.3, 0.27, SEG, 1, true), mF, hips, 0, -0.1, 0).scale.z = 0.8;
   if (o.half) {
     /* (so) */
   } else if (o.sash) {
     // a cloth sash wound twice round the waist, knotted on the left hip, its ends hanging
     const mSa = M(o.sash, { map: clothTex, side: T.DoubleSide });
-    mk(new T.CylinderGeometry(0.217, 0.222, 0.075, SEG), mSa, hips, 0, 0.035, 0).scale.z = 0.8;
-    const up = mk(new T.CylinderGeometry(0.212, 0.219, 0.06, SEG), mSa, hips, 0, 0.085, 0);
+    mk(cyl(0.217, 0.222, 0.075, SEG), mSa, hips, 0, 0.035, 0).scale.z = 0.8;
+    const up = mk(cyl(0.212, 0.219, 0.06, SEG), mSa, hips, 0, 0.085, 0);
     up.scale.z = 0.8;
     up.rotation.z = 0.07;
     mk(ball(0.042), mSa, hips, 0.15, 0.05, 0.13).scale.set(1.1, 0.9, 0.75);
     mk(drape(0.07, 0.1, 0.3, 0.012), mSa, hips, 0.165, 0.03, 0.142).rotation.set(-0.1, 0.5, 0.07);
     mk(drape(0.06, 0.08, 0.21, 0.012), mSa, hips, 0.19, 0.03, 0.118).rotation.set(-0.06, 0.95, -0.05);
   } else {
-    mk(
-      new T.CylinderGeometry(PLN ? 0.212 : 0.225, PLN ? 0.212 : 0.225, PLN ? 0.045 : 0.06, SEG),
-      mT,
-      hips,
-      0,
-      0.05,
-      0,
-    ).scale.z = 0.8;
-    mk(
-      PLN ? rbox(0.05, 0.05, 0.02, 0.008) : new T.BoxGeometry(0.08, 0.08, 0.04),
-      PLN ? mD : mT,
-      hips,
-      0,
-      0.05,
-      PLN ? 0.172 : 0.18,
-    );
+    mk(cyl(PLN ? 0.212 : 0.225, PLN ? 0.212 : 0.225, PLN ? 0.045 : 0.06, SEG), mT, hips, 0, 0.05, 0).scale.z = 0.8;
+    mk(PLN ? rbox(0.05, 0.05, 0.02, 0.008) : box(0.08, 0.08, 0.04), PLN ? mD : mT, hips, 0, 0.05, PLN ? 0.172 : 0.18);
   }
   if (!PLN)
     for (const sd of [-1, 1]) {
@@ -447,7 +536,7 @@ export function buildHumanoid(o) {
       0,
       0,
     ).scale.z = 0.76; // the tunic bloused over the belt, in gathers
-  else mk(new T.CylinderGeometry(0.2, 0.2, 0.2, SEG), mU, spine, 0, 0.1, 0).scale.z = 0.74;
+  else mk(cyl(0.2, 0.2, 0.2, SEG), mU, spine, 0, 0.1, 0).scale.z = 0.74;
   const chest = (J.chest = joint(spine, 0, CHEST - SPINE, 0));
   // breastplate: turned on a curve, so it swells over the ribs and draws in to the waist and collar
   if (o.half) {
@@ -498,16 +587,15 @@ export function buildHumanoid(o) {
       0,
     ).scale.set(o.fem ? 0.9 : 1, 1, 0.8);
   mk(
-    new T.CylinderGeometry(PLN ? 0.085 : 0.12, PLN ? 0.165 : 0.21, PLN ? 0.06 : 0.07, SEG),
+    cyl(PLN ? 0.085 : 0.12, PLN ? 0.165 : 0.21, PLN ? 0.06 : 0.07, SEG),
     PLN ? mB : mT,
     chest,
     0,
     PLN ? 0.38 : 0.385,
     0,
   ).scale.z = 0.85; // the yoke: sloping shoulders up to the collar
-  if (!PLN) mk(new T.CylinderGeometry(0.212, 0.203, 0.045, SEG), mT, chest, 0, 0.03, 0).scale.z = 0.8; // waist band of the breastplate
-  if (!o.tabard && !o.cape && !o.plain)
-    mk(new T.BoxGeometry(0.03, 0.27, 0.03), mT, chest, 0, 0.18, -0.2).rotation.x = -0.18; // backplate ridge
+  if (!PLN) mk(cyl(0.212, 0.203, 0.045, SEG), mT, chest, 0, 0.03, 0).scale.z = 0.8; // waist band of the breastplate
+  if (!o.tabard && !o.cape && !o.plain) mk(box(0.03, 0.27, 0.03), mT, chest, 0, 0.18, -0.2).rotation.x = -0.18; // backplate ridge
   // belt pouch, and a scabbard on the left hip for sword-bearers
   mk(rbox(0.1, 0.1, 0.06, 0.02), mD, hips, -0.17, -0.05, -0.19);
   mk(rbox(0.105, 0.035, 0.065, 0.012), mT, hips, -0.17, -0.005, -0.19);
@@ -516,35 +604,35 @@ export function buildHumanoid(o) {
     scabbard = joint(hips, 0.255, 0.0, -0.02);
     scabbard.rotation.set(-0.62, 0.1, 0); // (as he stands: see layScabbard)
     if (o.half) scabbard.userData.out = -0.5; // (clear of his robe, which is wide at the foot and has his thighs under it)
-    mk(new T.BoxGeometry(0.03, 0.075, 0.66), mD, scabbard, 0, 0, -0.3);
-    mk(new T.BoxGeometry(0.036, 0.085, 0.07), mT, scabbard, 0, 0, 0.0);
-    mk(new T.BoxGeometry(0.036, 0.085, 0.08), mT, scabbard, 0, 0, -0.6);
+    mk(box(0.03, 0.075, 0.66), mD, scabbard, 0, 0, -0.3);
+    mk(box(0.036, 0.085, 0.07), mT, scabbard, 0, 0, 0.0);
+    mk(box(0.036, 0.085, 0.08), mT, scabbard, 0, 0, -0.6);
   }
   if (!o.tabard && !o.plain) {
-    mk(new T.BoxGeometry(0.1, 0.1, 0.03), mT, chest, 0, 0.22, 0.215).rotation.z = PI / 4;
-    mk(new T.BoxGeometry(0.028, 0.28, 0.03), mT, chest, 0, 0.17, 0.2).rotation.x = 0.18;
+    mk(box(0.1, 0.1, 0.03), mT, chest, 0, 0.22, 0.215).rotation.z = PI / 4;
+    mk(box(0.028, 0.28, 0.03), mT, chest, 0, 0.17, 0.2).rotation.x = 0.18;
   }
   if (o.tabard) {
     // White tabard front and back, a leather belt with a brass buckle, and a strap across the chest.
-    const mTop = M(0xffffff, { map: tabardTex('top'), alphaTest: 0.5, side: T.DoubleSide }),
-      mLow = M(0xffffff, { map: tabardTex('low'), alphaTest: 0.5, side: T.DoubleSide }),
-      mMid = M(0xffffff, { map: tabardTex('mid'), alphaTest: 0.5, side: T.DoubleSide });
+    const mTop = M(0xffffff, { map: TABARD.top, side: T.DoubleSide }),
+      mLow = also(mTop, { map: TABARD.low, side: T.DoubleSide }),
+      mMid = also(mTop, { map: TABARD.mid, side: T.DoubleSide });
     const mLeather = M(0x6a4428),
       mBrass = M(0xd9b24a);
     for (const sd of [1, -1]) {
-      const tp = mk(new T.PlaneGeometry(0.3, 0.4), mTop, chest, 0, 0.17, sd * 0.214);
+      const tp = mk(sheet(0.3, 0.4), mTop, chest, 0, 0.17, sd * 0.214);
       tp.rotation.set(-sd * 0.19, sd < 0 ? PI : 0, 0);
-      const lw = mk(new T.PlaneGeometry(0.3, 0.46), mLow, hips, 0, -0.19, sd * 0.248);
+      const lw = mk(pennon(0.3, 0.46), mLow, hips, 0, -0.19, sd * 0.248);
       lw.rotation.set(sd * 0.14, sd < 0 ? PI : 0, 0);
-      const md = mk(new T.PlaneGeometry(0.3, 0.26), mMid, spine, 0, 0.1, sd * 0.172);
+      const md = mk(sheet(0.3, 0.26), mMid, spine, 0, 0.1, sd * 0.172);
       md.rotation.y = sd < 0 ? PI : 0;
     }
-    const belt = mk(new T.CylinderGeometry(0.236, 0.236, 0.055, SEG), mLeather, hips, 0, 0.055, 0);
+    const belt = mk(cyl(0.236, 0.236, 0.055, SEG), mLeather, hips, 0, 0.055, 0);
     belt.scale.z = 0.82;
-    mk(new T.BoxGeometry(0.075, 0.06, 0.02), mBrass, hips, 0, 0.055, 0.2);
-    const strap = mk(new T.BoxGeometry(0.045, 0.56, 0.02), mLeather, chest, 0.01, 0.17, 0.226);
+    mk(box(0.075, 0.06, 0.02), mBrass, hips, 0, 0.055, 0.2);
+    const strap = mk(box(0.045, 0.56, 0.02), mLeather, chest, 0.01, 0.17, 0.226);
     strap.rotation.set(-0.19, 0, 0.62);
-    const back = mk(new T.BoxGeometry(0.045, 0.56, 0.02), mLeather, chest, 0.01, 0.17, -0.226);
+    const back = mk(box(0.045, 0.56, 0.02), mLeather, chest, 0.01, 0.17, -0.226);
     back.rotation.set(0.19, 0, -0.62);
   }
   if (o.rank) {
@@ -604,11 +692,11 @@ export function buildHumanoid(o) {
       [0.046, 0.26, 0.024],
       [0.0, 0.278, 0.022],
     ]) {
-      const m = mk(new T.TorusGeometry(r, t, 7, 26), mR, c, dx, 0, 0);
+      const m = mk(ring(r, t, 7, 26), mR, c, dx, 0, 0);
       m.rotation.y = PI / 2;
       m.scale.set(1, 1.28, 1);
     }
-    mk(new T.CylinderGeometry(0.034, 0.034, 0.09, 8), M(0x5a3c24), c, 0.01, 0.345, 0).rotation.z = PI / 2;
+    mk(cyl(0.034, 0.034, 0.09, 8), M(0x5a3c24), c, 0.01, 0.345, 0).rotation.z = PI / 2;
   }
   if (o.quiver) {
     // javelins slung on the back in a leather case, their heads up over the right shoulder, and the sling across the chest
@@ -616,14 +704,14 @@ export function buildHumanoid(o) {
       mW = M(0x7a5634),
       q = joint(chest, 0.04, 0.16, -0.21);
     q.rotation.set(0.14, 0, -0.42);
-    mk(new T.CylinderGeometry(0.07, 0.055, 0.46, 10), mL, q, 0, 0, 0);
+    mk(cyl(0.07, 0.055, 0.46, 10), mL, q, 0, 0, 0);
     for (const [x, z] of [
       [-0.022, 0.012],
       [0.026, 0.016],
       [0.002, -0.026],
     ]) {
-      mk(new T.CylinderGeometry(0.012, 0.012, 1.0, 5), mW, q, x, 0.36, z);
-      mk(new T.ConeGeometry(0.024, 0.13, 4), mS, q, x, 0.92, z);
+      mk(cyl(0.012, 0.012, 1.0, 5), mW, q, x, 0.36, z);
+      mk(cone(0.024, 0.13, 4), mS, q, x, 0.92, z);
     }
     mk(rbox(0.04, 0.54, 0.014, 0.005), mL, chest, 0, 0.17, 0.176).rotation.set(-0.2, 0, -0.6);
   }
@@ -674,7 +762,7 @@ export function buildHumanoid(o) {
       0,
       0,
     ).scale.z = 0.8;
-    mk(new T.CylinderGeometry(0.21, 0.224, 0.215, SEG, 1, true), mJ, spine, 0, 0.1, 0).scale.z = 0.78;
+    mk(cyl(0.21, 0.224, 0.215, SEG, 1, true), mJ, spine, 0, 0.1, 0).scale.z = 0.78;
     const hem = mk(band(0.224, 0.009), mJd, spine, 0, -0.005, 0);
     hem.rotation.x = PI / 2;
     hem.scale.y = 0.78;
@@ -699,26 +787,18 @@ export function buildHumanoid(o) {
   if (o.half) {
     /* the turns of cloth round his neck are his own: halfHead, below */
   } else if (PLN)
-    mk(new T.CylinderGeometry(0.075, 0.13, 0.05, SEG, 1, true), mF, neck, 0, -0.01, 0).scale.z = 0.92; // a soft collar
-  else
-    mk(
-      new T.CylinderGeometry(o.helm === 'open' ? 0.105 : 0.158, 0.2, 0.075, SEG, 1, true),
-      mUF,
-      neck,
-      0,
-      0.0,
-      0,
-    ).scale.z = 0.92; // mail collar
+    mk(cyl(0.075, 0.13, 0.05, SEG, 1, true), mF, neck, 0, -0.01, 0).scale.z = 0.92; // a soft collar
+  else mk(cyl(o.helm === 'open' ? 0.105 : 0.158, 0.2, 0.075, SEG, 1, true), mUF, neck, 0, 0.0, 0).scale.z = 0.92; // mail collar
   let half = null;
   if (o.half)
-    half = halfHead(J, o, mats, mEye); // the caravan's first Veiled, who is seen without his veil: a head of his own (halfface.js)
+    half = halfHead(J, o, mats, light); // the caravan's first Veiled, who is seen without his veil: a head of his own (halfface.js)
   else if (o.helm === 'open' || o.helm === 'none' || o.helm === 'wrap') {
     // A head with a face: skull, cheeks drawing in to a chin, nose, ears, eyes set under a brow, on a neck narrower than the jaw.
     // 'open' puts a brimmed helm with cheek plates on it, 'none' leaves it bare, 'wrap' winds a desert head-wrap round it that leaves only the eyes.
     // o.fem (owner, 14 Dec 2026: Wren read as a man): a woman's face: a slimmer neck, a narrower, shorter jaw and a small chin, a finer
     // nose, fuller lips, larger eyes and thin arched brows. Nothing else about the figure changes with it but the chest (below).
     const FM = !!o.fem;
-    mk(new T.CylinderGeometry(FM ? 0.043 : 0.05, FM ? 0.054 : 0.062, 0.13, 20), mSkin, neck, 0, 0.03, -0.008);
+    mk(cyl(FM ? 0.043 : 0.05, FM ? 0.054 : 0.062, 0.13, 20), mSkin, neck, 0, 0.03, -0.008);
     mk(ballS(0.112), mSkin, neck, 0, 0.172, 0).scale.set(FM ? 0.88 : 0.9, 1.05, 1.04);
     if (FM) mk(ballS(0.09), mSkin, neck, 0, 0.12, 0.022).scale.set(0.78, 0.9, 0.96);
     else mk(ballS(0.09), mSkin, neck, 0, 0.112, 0.024).scale.set(0.86, 0.95, 0.98);
@@ -814,20 +894,9 @@ export function buildHumanoid(o) {
     if (o.paint) {
       // painted eyes (the Veiled): a dark band across them, skin-close, and wings of the same paint out over the cloth at the temples
       const mP = M(o.paint);
-      mk(new T.CylinderGeometry(0.1145, 0.1145, 0.03, 24, 1, true, -1.15, 2.3), mP, neck, 0, 0.169, 0).scale.set(
-        0.9,
-        1,
-        1.04,
-      );
+      mk(cyl(0.1145, 0.1145, 0.03, 24, 1, true, -1.15, 2.3), mP, neck, 0, 0.169, 0).scale.set(0.9, 1, 1.04);
       for (const sd of [-1, 1]) {
-        const w = mk(
-          new T.CylinderGeometry(0.134, 0.13, 0.026, 12, 1, true, sd > 0 ? 0.42 : -1.62, 1.2),
-          mP,
-          neck,
-          0,
-          0.176,
-          -0.004,
-        );
+        const w = mk(cyl(0.134, 0.13, 0.026, 12, 1, true, sd > 0 ? 0.42 : -1.62, 1.2), mP, neck, 0, 0.176, -0.004);
         w.scale.set(0.98, 1, 1.12);
         w.rotation.z = sd * 0.1;
       }
@@ -835,7 +904,7 @@ export function buildHumanoid(o) {
     if (o.helm === 'wrap') {
       // cloth wound over the crown with a roll at the brow, a veil over nose and mouth, a turn round the neck and a tail down the back
       const mW = M(o.wrap || 0xcfc2a2, { map: clothTex, side: T.DoubleSide });
-      const top = mk(new T.SphereGeometry(0.128, SEG, 8, 0, PI * 2, 0, PI / 2), mW, neck, 0, 0.196, -0.004);
+      const top = mk(sph(0.128, SEG, 8, 0, PI * 2, 0, PI / 2), mW, neck, 0, 0.196, -0.004);
       top.scale.set(1, 0.9, 1.08);
       top.rotation.x = -0.12;
       mk(band(0.116, 0.027), mW, neck, 0, 0.203, 0.0).rotation.x = PI / 2 - 0.12;
@@ -878,21 +947,14 @@ export function buildHumanoid(o) {
     } else if (o.helm === 'none' && o.cloth) {
       // a head-cloth held by a cord: over the crown and down round the neck to the shoulders
       const mW = M(o.cloth, { map: clothTex, side: T.DoubleSide });
-      const top = mk(new T.SphereGeometry(0.127, SEG, 8, 0, PI * 2, 0, PI / 2), mW, neck, 0, 0.19, -0.006);
+      const top = mk(sph(0.127, SEG, 8, 0, PI * 2, 0, PI / 2), mW, neck, 0, 0.19, -0.006);
       top.scale.set(1, 0.95, 1.08);
       top.rotation.x = -0.14;
-      mk(
-        new T.CylinderGeometry(0.129, 0.19, 0.27, SEG, 3, true, 1.0, PI * 2 - 2.0),
-        mW,
-        neck,
-        0,
-        0.07,
-        -0.012,
-      ).scale.z = 1.02;
-      mk(new T.CylinderGeometry(0.128, 0.132, 0.05, SEG, 1, true), mW, neck, 0, 0.212, -0.004).rotation.x = -0.14;
+      mk(cyl(0.129, 0.19, 0.27, SEG, 3, true, 1.0, PI * 2 - 2.0), mW, neck, 0, 0.07, -0.012).scale.z = 1.02;
+      mk(cyl(0.128, 0.132, 0.05, SEG, 1, true), mW, neck, 0, 0.212, -0.004).rotation.x = -0.14;
       for (const y of [0.222, 0.238]) mk(band(0.127, 0.011), mD, neck, 0, y, -0.006).rotation.x = PI / 2 - 0.14;
     } else if (o.helm === 'none') {
-      const cap = mk(new T.SphereGeometry(0.119, 16, 8, 0, PI * 2, 0, PI * 0.56), mHair, neck, 0, 0.178, -0.008);
+      const cap = mk(sph(0.119, 16, 8, 0, PI * 2, 0, PI * 0.56), mHair, neck, 0, 0.178, -0.008);
       cap.scale.set(0.94, 1.05, 1.07);
       cap.rotation.x = o.fem ? -0.5 : -0.34; // hair: higher at the brow, down to the nape behind
       mk(ball(0.085), mHair, neck, 0, 0.128, -0.042).scale.set(1.02, 1, 0.8);
@@ -910,7 +972,7 @@ export function buildHumanoid(o) {
       if (o.hat) {
         // a soft felt cap: a band round the brow and a full crown pushed back and to one side
         const mHt = M(o.hat, { map: clothTex });
-        const dome = mk(new T.SphereGeometry(0.126, SEG, 8, 0, PI * 2, 0, PI / 2), mHt, neck, 0, 0.2, -0.004);
+        const dome = mk(sph(0.126, SEG, 8, 0, PI * 2, 0, PI / 2), mHt, neck, 0, 0.2, -0.004);
         dome.scale.set(0.98, 0.7, 1.08);
         dome.rotation.x = -0.16;
         const crown = mk(ballS(0.135), mHt, neck, 0.012, 0.268, -0.03);
@@ -919,7 +981,7 @@ export function buildHumanoid(o) {
         mk(band(0.121, 0.017), mHt, neck, 0, 0.212, -0.004).rotation.x = PI / 2 - 0.16;
       }
       if (o.bandage) {
-        const bd = mk(new T.CylinderGeometry(0.122, 0.122, 0.05, SEG), M(0xd8d0bc), neck, 0, 0.222, 0.004);
+        const bd = mk(cyl(0.122, 0.122, 0.05, SEG), M(0xd8d0bc), neck, 0, 0.222, 0.004);
         bd.rotation.set(0.1, 0, 0.16);
       }
     } else if (o.kettle) {
@@ -927,17 +989,10 @@ export function buildHumanoid(o) {
       const mI = M(o.kettle, { map: plateTex, shine: 0.5, side: T.DoubleSide }),
         mIt = M(new T.Color(o.kettle).multiplyScalar(0.7), { shine: 0.4 }),
         mCf = M(o.coif || o.under, { map: clothTex, side: T.DoubleSide });
-      const cap = mk(new T.SphereGeometry(0.121, SEG, 8, 0, PI * 2, 0, PI * 0.56), mCf, neck, 0, 0.176, -0.006);
+      const cap = mk(sph(0.121, SEG, 8, 0, PI * 2, 0, PI * 0.56), mCf, neck, 0, 0.176, -0.006);
       cap.scale.set(0.96, 1.04, 1.08);
       cap.rotation.x = -0.3;
-      mk(
-        new T.CylinderGeometry(0.117, 0.124, 0.2, SEG, 2, true, 0.8, PI * 2 - 1.6),
-        mCf,
-        neck,
-        0,
-        0.1,
-        -0.004,
-      ).scale.z = 1.06; // down over the ears and round the jaw, open at the face
+      mk(cyl(0.117, 0.124, 0.2, SEG, 2, true, 0.8, PI * 2 - 1.6), mCf, neck, 0, 0.1, -0.004).scale.z = 1.06; // down over the ears and round the jaw, open at the face
       mk(
         turned(
           'coifskirt',
@@ -955,7 +1010,7 @@ export function buildHumanoid(o) {
         0,
         -0.004,
       ); // and out onto the shoulders
-      const tie = mk(new T.TorusGeometry(0.1, 0.008, 5, 12, PI), mCf, neck, 0, 0.1, 0.012);
+      const tie = mk(ring(0.1, 0.008, 5, 12, PI), mCf, neck, 0, 0.1, 0.012);
       tie.rotation.set(0.5, 0, PI);
       tie.scale.set(1, 0.72, 1); // tied under the chin
       const hat = joint(neck, 0, 0, -0.008);
@@ -984,49 +1039,49 @@ export function buildHumanoid(o) {
       const rim = mk(band(0.25, 0.008), mIt, hat, 0, 0.2, 0);
       rim.rotation.x = PI / 2;
       rim.scale.y = 1.07;
-      const bd = mk(new T.CylinderGeometry(0.15, 0.154, 0.026, SEG, 1, true), mIt, hat, 0, 0.243, 0);
+      const bd = mk(cyl(0.15, 0.154, 0.026, SEG, 1, true), mIt, hat, 0, 0.243, 0);
       bd.scale.z = 1.07;
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * PI * 2 + 0.3;
         mk(ball(0.008), mI, hat, Math.sin(a) * 0.154, 0.243, Math.cos(a) * 0.165);
       }
-      const cb = mk(new T.TorusGeometry(0.146, 0.007, 4, 12, PI), mIt, hat, 0, 0.212, 0);
+      const cb = mk(ring(0.146, 0.007, 4, 12, PI), mIt, hat, 0, 0.212, 0);
       cb.rotation.y = PI / 2;
       cb.scale.set(1.07, 0.97, 1); // a low ridge over the crown
     } else {
-      const dome = mk(new T.SphereGeometry(0.168, SEG, 8, 0, PI * 2, 0, PI / 2), mA, neck, 0, 0.215, -0.01);
+      const dome = mk(sph(0.168, SEG, 8, 0, PI * 2, 0, PI / 2), mA, neck, 0, 0.215, -0.01);
       dome.scale.y = 0.85;
-      const brim = mk(new T.CylinderGeometry(0.2, 0.235, 0.025, SEG), mA, neck, 0, 0.215, 0.015);
+      const brim = mk(cyl(0.2, 0.235, 0.025, SEG), mA, neck, 0, 0.215, 0.015);
       brim.rotation.x = 0.16;
-      mk(new T.CylinderGeometry(0.172, 0.172, 0.03, SEG), mT, neck, 0, 0.235, -0.01);
-      mk(new T.BoxGeometry(0.02, 0.06, 0.24), mT, neck, 0, 0.36, -0.01);
+      mk(cyl(0.172, 0.172, 0.03, SEG), mT, neck, 0, 0.235, -0.01);
+      mk(box(0.02, 0.06, 0.24), mT, neck, 0, 0.36, -0.01);
       for (const sd of [-1, 1]) {
-        const ck = mk(new T.BoxGeometry(0.03, 0.15, 0.13), mA, neck, sd * 0.155, 0.12, 0.02);
+        const ck = mk(box(0.03, 0.15, 0.13), mA, neck, sd * 0.155, 0.12, 0.02);
         ck.rotation.z = sd * 0.12;
       }
-      mk(new T.BoxGeometry(0.26, 0.12, 0.05), mA, neck, 0, 0.13, -0.135);
+      mk(box(0.26, 0.12, 0.05), mA, neck, 0, 0.13, -0.135);
     }
   } else {
-    mk(new T.CylinderGeometry(0.15, 0.16, 0.24, SEG), mA, neck, 0, 0.135, 0);
-    const dome = mk(new T.SphereGeometry(0.15, SEG, 8, 0, PI * 2, 0, PI / 2), mA, neck, 0, 0.255, 0);
+    mk(cyl(0.15, 0.16, 0.24, SEG), mA, neck, 0, 0.135, 0);
+    const dome = mk(sph(0.15, SEG, 8, 0, PI * 2, 0, PI / 2), mA, neck, 0, 0.255, 0);
     dome.scale.y = 0.75;
-    mk(new T.CylinderGeometry(0.156, 0.156, 0.03, SEG), mT, neck, 0, 0.25, 0);
-    mk(new T.CylinderGeometry(0.157, 0.157, 0.042, 10, 1, true, -0.95, 1.9), mEye, neck, 0, 0.165, 0);
-    mk(new T.BoxGeometry(0.036, 0.19, 0.03), mT, neck, 0, 0.11, 0.15);
-    mk(new T.BoxGeometry(0.22, 0.09, 0.04), mA, neck, 0, 0.03, -0.125);
+    mk(cyl(0.156, 0.156, 0.03, SEG), mT, neck, 0, 0.25, 0);
+    mk(cyl(0.157, 0.157, 0.042, 10, 1, true, -0.95, 1.9), mEye, neck, 0, 0.165, 0);
+    mk(box(0.036, 0.19, 0.03), mT, neck, 0, 0.11, 0.15);
+    mk(box(0.22, 0.09, 0.04), mA, neck, 0, 0.03, -0.125);
     // a comb over the crown, a brow plate above the slit and breaths cut in the cheeks
-    const comb = mk(new T.TorusGeometry(0.152, 0.013, 4, 10, PI), mT, neck, 0, 0.255, 0);
+    const comb = mk(ring(0.152, 0.013, 4, 10, PI), mT, neck, 0, 0.255, 0);
     comb.rotation.y = PI / 2;
     comb.scale.y = 0.78;
-    mk(new T.CylinderGeometry(0.168, 0.162, 0.03, 10, 1, true, -1.05, 2.1), mF, neck, 0, 0.2, 0);
+    mk(cyl(0.168, 0.162, 0.03, 10, 1, true, -1.05, 2.1), mF, neck, 0, 0.2, 0);
     for (const sd of [-1, 1])
       for (let k = 0; k < 2; k++)
-        mk(new T.BoxGeometry(0.012, 0.05, 0.014), mD, neck, sd * (0.075 + k * 0.035), 0.075, 0.14 - k * 0.022);
+        mk(box(0.012, 0.05, 0.014), mD, neck, sd * (0.075 + k * 0.035), 0.075, 0.14 - k * 0.022);
   }
   if (o.plume && o.helm === 'open') {
     // a tall feathered crest rising from the crown and sweeping back
     const mP = M(o.plume);
-    mk(new T.CylinderGeometry(0.03, 0.04, 0.08, 8), mT, neck, 0, 0.39, -0.03);
+    mk(cyl(0.03, 0.04, 0.08, 8), mT, neck, 0, 0.39, -0.03);
     const tuft = (y, z, rx, w, h) => {
       const m = mk(ball(1), mP, neck, 0, y, z);
       m.scale.set(w, h, 0.07);
@@ -1049,16 +1104,20 @@ export function buildHumanoid(o) {
         sp.quadraticCurveTo(-0.27, 0.14, -0.21, 0.22);
         sp.quadraticCurveTo(-0.15, 0.3, -0.06, 0.34);
         sp.quadraticCurveTo(0.04, 0.36, 0.13, 0.3);
-        const g = new T.ExtrudeGeometry(sp, {
-          depth: 0.03,
-          bevelEnabled: true,
-          bevelThickness: 0.022,
-          bevelSize: 0.014,
-          bevelSegments: 3,
-          curveSegments: 10,
-        });
-        g.translate(0, 0, -0.015);
-        g.rotateY(-PI / 2);
+        const cut = (soft, turn) => {
+          const g = new T.ExtrudeGeometry(sp, {
+            depth: 0.03,
+            bevelEnabled: true,
+            bevelThickness: 0.022,
+            bevelSize: 0.014,
+            bevelSegments: soft,
+            curveSegments: turn,
+          });
+          g.translate(0, 0, -0.015);
+          return g.rotateY(-PI / 2);
+        };
+        const g = cut(3, 10);
+        g.userData.rough = cut(1, 4);
         return g;
       }),
       mP,
@@ -1081,15 +1140,17 @@ export function buildHumanoid(o) {
         sp.quadraticCurveTo(0.12, 0.5, 0.185, 0.425);
         sp.quadraticCurveTo(0.195, 0.36, 0.12, 0.335);
         sp.quadraticCurveTo(0, 0.35, -0.12, 0.335);
-        const g = new T.ExtrudeGeometry(sp, {
-          depth: 0.035,
-          bevelEnabled: true,
-          bevelThickness: 0.02,
-          bevelSize: 0.012,
-          bevelSegments: 3,
-          curveSegments: 10,
-        });
-        g.translate(0, 0, -0.0175);
+        const cut = (soft, turn) =>
+          new T.ExtrudeGeometry(sp, {
+            depth: 0.035,
+            bevelEnabled: true,
+            bevelThickness: 0.02,
+            bevelSize: 0.012,
+            bevelSegments: soft,
+            curveSegments: turn,
+          }).translate(0, 0, -0.0175);
+        const g = cut(3, 10);
+        g.userData.rough = cut(1, 4);
         return g;
       }),
       mR,
@@ -1099,34 +1160,19 @@ export function buildHumanoid(o) {
       -0.012,
     );
   }
-  if (o.horns)
-    for (const s of [-1, 1]) mk(new T.ConeGeometry(0.045, 0.26, 8), mT, neck, s * 0.2, 0.3, 0).rotation.z = -s * 1.0;
+  if (o.horns) for (const s of [-1, 1]) mk(cone(0.045, 0.26, 8), mT, neck, s * 0.2, 0.3, 0).rotation.z = -s * 1.0;
   if (o.crown === 'glass') {
     // a ring of glass shards on an iron band, some broken short
-    mk(new T.CylinderGeometry(0.164, 0.164, 0.045, SEG), mT, neck, 0, 0.3, 0);
+    mk(cyl(0.164, 0.164, 0.045, SEG), mT, neck, 0, 0.3, 0);
     [0.3, 0.1, 0.22, 0.16, 0.06, 0.2, 0.26, 0.12, 0.34].forEach((h, i, hs) => {
       const a = (i / hs.length) * PI * 2 - 0.35,
-        m = mk(
-          new T.ConeGeometry(0.024, h * 1.15, 4),
-          mGl,
-          neck,
-          Math.sin(a) * 0.155,
-          0.31 + h / 2,
-          Math.cos(a) * 0.155,
-        );
+        m = mk(cone(0.024, h * 1.15, 4), mGl, neck, Math.sin(a) * 0.155, 0.31 + h / 2, Math.cos(a) * 0.155);
       m.rotation.set(Math.cos(a) * 0.07, 0, -Math.sin(a) * 0.07);
     });
   } else if (o.crown)
     for (let i = 0; i < 5; i++) {
       const a = (i - 2) * 0.5;
-      mk(
-        new T.ConeGeometry(0.03, 0.16 + (i === 2 ? 0.08 : 0), 6),
-        mT,
-        neck,
-        Math.sin(a) * 0.15,
-        0.36,
-        Math.cos(a) * 0.15,
-      );
+      mk(cone(0.03, 0.16 + (i === 2 ? 0.08 : 0), 6), mT, neck, Math.sin(a) * 0.15, 0.36, Math.cos(a) * 0.15);
     }
   // o.legs thickens the leg armor and o.pads scales the pauldrons: proportions that put the
   // visual weight lower on the body.
@@ -1174,36 +1220,21 @@ export function buildHumanoid(o) {
     }
     if (mJ) {
       // a leather cap on the shoulder, close over the sleeve, with a stitched edge
-      mk(new T.SphereGeometry(0.106, SEG, 8, 0, PI * 2, 0, PI * 0.62), mJ, sh, s * 0.004, -0.005, 0).scale.set(
-        1.0,
-        1.0,
-        1.12,
-      );
+      mk(sph(0.106, SEG, 8, 0, PI * 2, 0, PI * 0.62), mJ, sh, s * 0.004, -0.005, 0).scale.set(1.0, 1.0, 1.12);
       const e = mk(band(0.099, 0.007), mJd, sh, s * 0.004, -0.044, 0);
       e.rotation.x = PI / 2;
       e.scale.y = 1.12;
     }
     if (o.lames) {
       // stacked plates stepping down the upper arm
-      mk(new T.SphereGeometry(0.15, SEG, 6, 0, PI * 2, 0, PI / 2.4), mA, sh, s * 0.035, 0.0, 0).scale.set(
-        1.15,
-        0.8,
-        1.2,
-      );
-      mk(new T.CylinderGeometry(0.105, 0.125, 0.06, SEG, 1, true), mA, sh, s * 0.03, -0.08, 0).scale.z = 1.15;
-      mk(new T.CylinderGeometry(0.095, 0.112, 0.05, SEG, 1, true), mA, sh, s * 0.025, -0.13, 0).scale.z = 1.1;
+      mk(sph(0.15, SEG, 6, 0, PI * 2, 0, PI / 2.4), mA, sh, s * 0.035, 0.0, 0).scale.set(1.15, 0.8, 1.2);
+      mk(cyl(0.105, 0.125, 0.06, SEG, 1, true), mA, sh, s * 0.03, -0.08, 0).scale.z = 1.15;
+      mk(cyl(0.095, 0.112, 0.05, SEG, 1, true), mA, sh, s * 0.025, -0.13, 0).scale.z = 1.1;
     }
     if (!PLN) mk(limb(0.07, 0.06, 0.27), mU, sh);
-    if (!PLN) mk(new T.CylinderGeometry(0.078, 0.078, 0.03, SEG), mT, sh, 0, -0.15, 0);
+    if (!PLN) mk(cyl(0.078, 0.078, 0.03, SEG), mT, sh, 0, -0.15, 0);
     if (o.stripe && s === -1)
-      mk(
-        new T.CylinderGeometry(0.088, 0.08, 0.09, SEG, 1, true),
-        M(o.stripe, { map: clothTex, side: T.DoubleSide }),
-        sh,
-        0,
-        -0.215,
-        0,
-      ); // a corporal's stripe: a band of cloth round the sword arm (the shield hides the other)
+      mk(cyl(0.088, 0.08, 0.09, SEG, 1, true), M(o.stripe, { map: clothTex, side: T.DoubleSide }), sh, 0, -0.215, 0); // a corporal's stripe: a band of cloth round the sword arm (the shield hides the other)
     const el = (J[b] = joint(sh, 0, -ELBOW, 0));
     if (o.half) {
       /* (so) */
@@ -1236,13 +1267,13 @@ export function buildHumanoid(o) {
     } // a rolled sleeve, and the forearm bound in cloth strips
     else if (PLN) {
       mk(limb(0.055, 0.043, 0.25), mSkin, el);
-      mk(new T.CylinderGeometry(0.064, 0.06, 0.04, SEG), mU, el, 0, 0.0, 0);
-      mk(new T.CylinderGeometry(0.049, 0.047, 0.05, SEG), mD, el, 0, -0.215, 0);
+      mk(cyl(0.064, 0.06, 0.04, SEG), mU, el, 0, 0.0, 0);
+      mk(cyl(0.049, 0.047, 0.05, SEG), mD, el, 0, -0.215, 0);
     } // a bare forearm below a rolled sleeve, and a leather wrist wrap
     else {
       mk(limb(0.062, 0.088, 0.25), mA, el);
       mk(ball(0.066), mT, el, 0, 0, -0.015);
-      mk(new T.CylinderGeometry(0.098, 0.098, 0.03, SEG), mT, el, 0, -0.235, 0);
+      mk(cyl(0.098, 0.098, 0.03, SEG), mT, el, 0, -0.235, 0);
     }
     if (mJ) {
       mk(limb(0.063, 0.052, 0.19), mJ, el, 0, -0.035, 0);
@@ -1254,7 +1285,7 @@ export function buildHumanoid(o) {
       cw.rotation.order = 'XZY';
       cw.rotation.set(0, PI / 2, s * 0.22);
     } // couter wing
-    if (!PLN) mk(new T.CylinderGeometry(0.112, 0.092, 0.085, SEG, 1, true), mF, el, 0, -0.175, 0); // flared gauntlet cuff
+    if (!PLN) mk(cyl(0.112, 0.092, 0.085, SEG, 1, true), mF, el, 0, -0.175, 0); // flared gauntlet cuff
     const ha = (J[c] = joint(el, 0, -0.25, 0));
     // a closed gauntlet: wrist, palm, curled fingers and a thumb (it used to be one block)
     const mH = PLN ? mSkin : mD; // a bare hand, or a gauntlet
@@ -1262,7 +1293,7 @@ export function buildHumanoid(o) {
       /* (so) */
     } else if (PLN) {
       // a bare hand, rounded: wrist, palm, the fingers curled in, the thumb forward
-      mk(new T.CylinderGeometry(0.04, 0.037, 0.035, 10), mH, ha, 0, -0.012, 0);
+      mk(cyl(0.04, 0.037, 0.035, 10), mH, ha, 0, -0.012, 0);
       mk(ball(0.05), mH, ha, 0, -0.052, 0.002).scale.set(0.62, 0.92, 0.95);
       const fg = mk(ball(0.046), mH, ha, -s * 0.013, -0.094, 0.004);
       fg.scale.set(0.56, 0.78, 0.95);
@@ -1271,7 +1302,7 @@ export function buildHumanoid(o) {
       tb.scale.set(0.85, 1.7, 0.85);
       tb.rotation.x = -0.5;
     } else {
-      mk(new T.CylinderGeometry(0.05, 0.046, 0.03, 10), mH, ha, 0, -0.012, 0);
+      mk(cyl(0.05, 0.046, 0.03, 10), mH, ha, 0, -0.012, 0);
       mk(rbox(0.07, 0.06, 0.092, 0.024), mH, ha, 0, -0.05, 0);
       mk(rbox(0.066, 0.05, 0.088, 0.022), mH, ha, -s * 0.012, -0.088, 0.004).rotation.z = -s * 0.45;
       mk(rbox(0.03, 0.055, 0.032, 0.013), mH, ha, -s * 0.02, -0.06, 0.058).rotation.x = -0.5;
@@ -1291,29 +1322,32 @@ export function buildHumanoid(o) {
       [0.1, 0.1, 0.04, 0.17, 0.3, -0.75],
       [0.03, 0.12, -0.07, 0.2, -0.45, -0.15],
     ])
-      mk(new T.ConeGeometry(h * 0.16, h, 4), mGl, J.shL, x, y, z).rotation.set(rx, 0, rz);
+      mk(cone(h * 0.16, h, 4), mGl, J.shL, x, y, z).rotation.set(rx, 0, rz);
     const mW = M(0x3d0a0d);
-    if (o.wound) mk(new T.BoxGeometry(0.26, 0.035, 0.02), mW, chest, -0.02, 0.2, 0.222).rotation.set(0.18, 0, 0.75);
-    if (o.wound) mk(new T.BoxGeometry(0.05, 0.12, 0.02), mW, chest, -0.09, 0.08, 0.2).rotation.z = 0.2;
+    if (o.wound) mk(box(0.26, 0.035, 0.02), mW, chest, -0.02, 0.2, 0.222).rotation.set(0.18, 0, 0.75);
+    if (o.wound) mk(box(0.05, 0.12, 0.02), mW, chest, -0.09, 0.08, 0.2).rotation.z = 0.2;
   }
   // o.crust (1..4): glass grown over a Veiled's sword arm, a tier for each life in his blade (docs/story.md, the rules of glass).
-  // Each tier is its own meshes (crust[i]), so a life spent breaks the outermost off him (Enemy.fell) with no rebuild.
+  // Each tier is a mesh of its own (crust[i].mesh), so a life spent breaks the outermost off him (Enemy.spend) with no rebuild; `at` is
+  // where its pieces grow, for the glass that flies.
   const crust = [];
-  for (let i = 0; i < Math.min(4, o.crust || 0); i++)
-    crust.push(
-      CRUST[i].map(([j, x, y, z, h, dx, dy, dz, w]) => {
-        const m = mk(xtalG(), crustMat(), J[j], x, y, z);
-        m.quaternion.setFromUnitVectors(UPV, tv.set(dx, dy, dz).normalize());
-        m.scale.set(h * w * 1.45, h * 0.85, h * w * 1.45);
-        m.rotateY(x * 40 + y * 17);
-        return m;
-      }),
-    ); // (chunky, so it reads as glass grown over him, not spines)
-  if (crust.length) {
-    const sh = mk(shellG(), crustMat(), J.haR, -0.003, -0.058, 0.006);
-    sh.scale.set(0.044, 0.06, 0.06);
-    crust[0].push(sh);
-  } // the hand in a casing of it
+  for (let i = 0; i < Math.min(4, o.crust || 0); i++) {
+    const own = { set: 'crust' + i, raw: crustMat() },
+      at = [];
+    for (const [j, x, y, z, h, dx, dy, dz, w] of CRUST[i]) {
+      const m = mk(xtalG(), {}, J[j], x, y, z, own);
+      m.quaternion.setFromUnitVectors(UPV, tv.set(dx, dy, dz).normalize());
+      m.scale.set(h * w * 1.45, h * 0.85, h * w * 1.45);
+      m.rotateY(x * 40 + y * 17);
+      at.push([J[j], m.position]);
+    } // (chunky, so it reads as glass grown over him, not spines)
+    if (!i) {
+      const sh = mk(shellG(), {}, J.haR, -0.003, -0.058, 0.006, own);
+      sh.scale.set(0.044, 0.06, 0.06);
+      at.push([J.haR, sh.position]);
+    } // the hand in a casing of it
+    crust.push({ mesh: null, at });
+  }
   if (o.skirt) {
     // long cloth panels hanging from the belt, front and back
     const mK = M(o.skirt, { side: T.DoubleSide, map: clothTex });
@@ -1347,14 +1381,14 @@ export function buildHumanoid(o) {
       // trousers into a tall soft boot with a turned-down top
       mk(ball(0.07 * LG), mU, kn, 0, 0, 0.012 * LG);
       mk(limb(0.074 * LG, 0.056 * LG, 0.38), mD, kn);
-      mk(new T.CylinderGeometry(0.083 * LG, 0.078 * LG, 0.05, SEG), mT, kn, 0, -0.06, 0);
+      mk(cyl(0.083 * LG, 0.078 * LG, 0.05, SEG), mT, kn, 0, -0.06, 0);
       mk(ball(0.066 * LG), mD, kn, 0, -0.14, -0.024 * LG).scale.set(0.95, 1.6, 0.85);
     } else {
       mk(ball(0.072 * LG), mT, kn, 0, 0, 0.035 * LG);
       mk(limb(0.078 * LG, 0.06 * LG, 0.38), mA, kn);
       mk(rbox(0.03, 0.3, 0.03, 0.013), mT, kn, 0, -0.2, 0.062 * LG);
       mk(ball(0.07 * LG), mA, kn, 0, -0.13, -0.028 * LG).scale.set(0.95, 1.6, 0.85); // calf
-      mk(new T.CylinderGeometry(0.1 * LG, 0.1 * LG, 0.028, SEG), mT, th, 0, -0.05, 0);
+      mk(cyl(0.1 * LG, 0.1 * LG, 0.028, SEG), mT, th, 0, -0.05, 0);
       mk(rbox(0.146 * LG, 0.03, 0.08 * LG, 0.012), mT, th, 0, -0.265, 0.058 * LG); // thigh strap, cuisse edge
     }
     if (mJ) {
@@ -1369,10 +1403,10 @@ export function buildHumanoid(o) {
       const wg = mk(slab(0.11, 0.17, 0.02, 0.045), mA, kn, s * 0.085 * LG, 0.05, 0.02);
       wg.rotation.order = 'XZY';
       wg.rotation.set(-0.15, PI / 2, -s * 0.45);
-      mk(new T.CylinderGeometry(0.095 * LG, 0.088 * LG, 0.12, SEG, 1, true), mA, kn, 0, -0.08, 0.008);
+      mk(cyl(0.095 * LG, 0.088 * LG, 0.12, SEG, 1, true), mA, kn, 0, -0.08, 0.008);
     }
     const an = (J[c] = joint(kn, 0, -0.38, 0));
-    if (o.knees) mk(new T.CylinderGeometry(0.085 * LG, 0.095 * LG, 0.05, SEG), mA, an, 0, 0.03, 0.01);
+    if (o.knees) mk(cyl(0.085 * LG, 0.095 * LG, 0.05, SEG), mA, an, 0, 0.03, 0.01);
     if (o.half) {
       /* (so) */
     } else if (PLN) {
@@ -1388,31 +1422,30 @@ export function buildHumanoid(o) {
   // weapon: blade along +Z of the hand, edge in the YZ plane
   const w = joint(haR, 0, -0.05, 0),
     len = o.blade || 0.92,
-    blade = []; // blade: the sword's blade and fuller, which a glass blade's breaking hides (Enemy.breakBlade)
+    blade = []; // blade: a glass sword's blade and fuller, a mesh of their own, which its breaking hides (Enemy.breakBlade)
   if (o.half)
-    blade.push(halfBody(J, w, o, mats, mBlade, half)); // the caravan's first Veiled again: his robe, his hands and his sword
+    blade.push(halfBody(J, w, o, mats, edge, half)); // the caravan's first Veiled again: his robe, his hands and his sword
   else if (o.weapon !== 'none') {
-    mk(new T.CylinderGeometry(0.02, 0.02, 0.24, 8), mD, w, 0, 0, -0.01).rotation.x = PI / 2;
+    mk(cyl(0.02, 0.02, 0.24, 8), mD, w, 0, 0, -0.01).rotation.x = PI / 2;
     mk(ball(0.036), mT, w, 0, 0, -0.14);
-    for (const z of [-0.07, 0.0])
-      mk(new T.CylinderGeometry(0.024, 0.024, 0.012, 8), mT, w, 0, 0, z).rotation.x = PI / 2; // grip bindings
+    for (const z of [-0.07, 0.0]) mk(cyl(0.024, 0.024, 0.012, 8), mT, w, 0, 0, z).rotation.x = PI / 2; // grip bindings
   }
   if (o.weapon === 'none' || o.half) {
     /* unarmed, or armed already */
   } else if (o.weapon === 'maul') {
-    mk(new T.CylinderGeometry(0.028, 0.028, len, 8), mD, w, 0, 0, len / 2).rotation.x = PI / 2;
-    mk(new T.BoxGeometry(0.12, 0.46, 0.3), mS, w, 0, 0, len);
-    mk(new T.BoxGeometry(0.14, 0.1, 0.34), mT, w, 0, 0, len);
+    mk(cyl(0.028, 0.028, len, 8), mD, w, 0, 0, len / 2).rotation.x = PI / 2;
+    mk(box(0.12, 0.46, 0.3), mEdge, w, 0, 0, len);
+    mk(box(0.14, 0.1, 0.34), mT, w, 0, 0, len);
   } else if (o.weapon === 'javelin') {
     // a light throwing spear held at its middle: ash shaft, small iron head
     const mW = M(0x7a5634);
-    mk(new T.CylinderGeometry(0.015, 0.015, 1.6, 6), mW, w, 0, 0, len / 2 - 0.25).rotation.x = PI / 2;
-    const hd = mk(new T.ConeGeometry(0.032, 0.2, 4), mS, w, 0, 0, len / 2 + 0.65);
+    mk(cyl(0.015, 0.015, 1.6, 6), mW, w, 0, 0, len / 2 - 0.25).rotation.x = PI / 2;
+    const hd = mk(cone(0.032, 0.2, 4), mEdge, w, 0, 0, len / 2 + 0.65);
     hd.rotation.x = PI / 2; // (at the shaft's far end)
   } else if (o.weapon === 'glaive') {
-    mk(new T.CylinderGeometry(0.022, 0.022, len, 8), mD, w, 0, 0, len / 2 - 0.25).rotation.x = PI / 2;
-    mk(new T.BoxGeometry(0.02, 0.16, 0.7), mS, w, 0, 0.03, len + 0.05);
-    const tp = mk(new T.CylinderGeometry(0, 0.08, 0.26, 4), mS, w, 0, 0.03, len + 0.53);
+    mk(cyl(0.022, 0.022, len, 8), mD, w, 0, 0, len / 2 - 0.25).rotation.x = PI / 2;
+    mk(box(0.02, 0.16, 0.7), mEdge, w, 0, 0.03, len + 0.05);
+    const tp = mk(cyl(0, 0.08, 0.26, 4), mEdge, w, 0, 0.03, len + 0.53);
     tp.rotation.x = PI / 2;
     tp.scale.set(0.14, 1, 1);
     mk(ball(0.05), mT, w, 0, 0, len - 0.3);
@@ -1422,57 +1455,50 @@ export function buildHumanoid(o) {
     mk(ball(0.032), mT, w, 0, -0.14, 0.115);
     // snap: the blade snapped off that far from the guard, with no point (a glass soldier lying dead: his blade broke as he fell)
     const bl = o.snap ? o.snap : len;
-    blade.push(
-      mk(
-        memo((o.snap ? 'snap' : 'blade') + bl, () =>
-          o.snap ? bladeGeo(bl, 0.066, 0.026, 0.07, 0.024) : bladeGeo(bl, 0.066, 0.026, 0.12),
-        ),
-        mBlade,
-        w,
-        0,
-        0,
-        0.13,
+    const own = glassy ? { set: 'blade' } : null;
+    mk(
+      memo((o.snap ? 'snap' : 'blade') + bl, () =>
+        o.snap ? bladeGeo(bl, 0.066, 0.026, 0.07, 0.024) : bladeGeo(bl, 0.066, 0.026, 0.12),
       ),
+      mEdge,
+      w,
+      0,
+      0,
+      0.13,
+      own,
     );
-    if (!o.snap) blade.push(mk(rbox(0.028, 0.016, len * 0.6, 0.007), mD, w, 0, 0, 0.15 + len * 0.3)); // fuller
+    if (!o.snap) mk(rbox(0.028, 0.016, len * 0.6, 0.007), mD, w, 0, 0, 0.15 + len * 0.3, own); // fuller
   }
   const reach = o.weapon === 'glaive' ? len + 0.7 : 0.13 + len + 0.1;
   const wBase = joint(w, 0, 0, o.weapon === 'glaive' ? len - 0.3 : 0.2),
     wTip = joint(w, 0, 0, reach);
   // shield
   J.shield = joint(J.elL, 0.075, -0.11, 0);
-  let shieldMat = null;
+  let mShield = null; // (its painted face)
   if (o.shield != null) {
-    const sp = new T.Shape();
-    sp.moveTo(-0.22, 0.27);
-    sp.lineTo(0.22, 0.27);
-    sp.lineTo(0.22, -0.04);
-    sp.lineTo(0, -0.35);
-    sp.lineTo(-0.22, -0.04);
-    sp.closePath();
-    const sm = (shieldMat = M(0xffffff, { map: shields[o.shield] }));
     // Face out from the forearm, with the point running across the arm (not along it), so a
     // raised guard holds the shield point-down in front of the body.
-    const sg = new T.ExtrudeGeometry(sp, { depth: 0.035, bevelEnabled: false });
-    sg.rotateY(PI / 2);
-    sg.rotateX(PI / 2);
-    mk(sg, sm, J.shield);
+    const heater = (k, up, deep, z) =>
+      memo(`h${k}`, () => {
+        const sp = new T.Shape();
+        sp.moveTo(-0.22 * k, 0.27 * k + up);
+        sp.lineTo(0.22 * k, 0.27 * k + up);
+        sp.lineTo(0.22 * k, -0.04 * k);
+        sp.lineTo(0, -0.35 * k);
+        sp.lineTo(-0.22 * k, -0.04 * k);
+        sp.closePath();
+        return new T.ExtrudeGeometry(sp, { depth: deep, bevelEnabled: false })
+          .translate(0, 0, z)
+          .rotateY(PI / 2)
+          .rotateX(PI / 2);
+      });
+    const face = heater(1, 0, 0.035, 0);
+    mShield = M(0xffffff, { map: SHIELDS[o.shield] });
+    mk(face, mShield, J.shield);
     // a metal rim behind the face, and a boss on the plain iron shield
-    const rp = new T.Shape(),
-      k = 1.09;
-    rp.moveTo(-0.22 * k, 0.27 * k + 0.004);
-    rp.lineTo(0.22 * k, 0.27 * k + 0.004);
-    rp.lineTo(0.22 * k, -0.04 * k);
-    rp.lineTo(0, -0.35 * k);
-    rp.lineTo(-0.22 * k, -0.04 * k);
-    rp.closePath();
-    const rg = new T.ExtrudeGeometry(rp, { depth: 0.021, bevelEnabled: false });
-    rg.translate(0, 0, 0.007);
-    rg.rotateY(PI / 2);
-    rg.rotateX(PI / 2);
-    mk(rg, o.shield === 1 ? mD : mT, J.shield);
+    mk(heater(1.09, 0.004, 0.021, 0.007), o.shield === 1 ? mD : mT, J.shield);
     if (o.shield === 1) {
-      const c = new T.Box3().setFromBufferAttribute(sg.attributes.position).getCenter(new T.Vector3());
+      const c = new T.Box3().setFromBufferAttribute(face.attributes.position).getCenter(new T.Vector3());
       mk(ball(0.065), mS, J.shield, c.x, c.y, c.z).scale.x = 0.55;
     }
   }
@@ -1502,21 +1528,47 @@ export function buildHumanoid(o) {
       } else p = joint(p, 0, -0.3, 0);
     }
   }
+  const joined = joinFigure({
+      root,
+      bones: [...JN.map((n) => J[n]), scabbard, ...(cape || [])].filter(Boolean),
+      held: { sword: w, shield: J.shield },
+      parts,
+      pal,
+      rim: o.rim == null ? 0x1c2a55 : o.rim,
+      lit: { sword: mEdge.slot, shield: mShield?.slot },
+    }),
+    { meshes } = joined;
+  for (const m of Object.values(meshes)) if (m.material.emissive) mats.push(m.material);
+  crust.forEach((c, i) => {
+    c.mesh = meshes['crust' + i];
+  });
+  if (meshes.blade) {
+    meshes.blade.castShadow = false; // (glass)
+    blade.push(meshes.blade);
+  }
+  const tone = (m) => m && slotColor(pal, m.slot),
+    glow = (m) => m?.material.glow && slotColor(m.material.glow, 0); // (of the blade alone, or the face of the shield)
   return {
     root,
     J,
     mats,
-    shieldMat,
+    shieldMat: meshes.shield ? { emissive: glow(meshes.shield) } : null,
     wBase,
     wTip,
-    bladeMat: o.weapon ? mS : mBlade,
+    bladeMat: edge || { color: tone(mEdge), emissive: glow(meshes.sword) || new T.Color() },
     blade,
     crust,
     cape,
     scabbard,
-    eye: mEye,
+    eye: light || { color: tone(mEye) },
+    hair: tone(mHair), // (a colour that can be changed: one casualty after another on the same litter, stretchers.js)
     half,
-    skel: half?.skel,
+    skel: {
+      dispose() {
+        joined.skel.dispose();
+        half?.skel.dispose();
+      },
+    },
     unveil: half?.unveil,
     update: half?.update,
   };

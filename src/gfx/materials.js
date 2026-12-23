@@ -2,7 +2,7 @@ import * as T from 'three';
 import { clamp, rng } from '../core/util.js';
 
 // Four-step ramp gives the cel-shaded bands.
-const ramp = new T.DataTexture(new Uint8Array([70, 135, 205, 255]), 4, 1, T.RedFormat);
+export const ramp = new T.DataTexture(new Uint8Array([70, 135, 205, 255]), 4, 1, T.RedFormat);
 ramp.minFilter = ramp.magFilter = T.NearestFilter;
 ramp.needsUpdate = true;
 // A face exactly edge-on to a light sits on the boundary between two bands and flips between them
@@ -24,7 +24,7 @@ T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment.re
 // `shine` (0..1) makes it metal: each light adds a hard-edged highlight in two steps, tinted
 // toward the metal's own colour and broken up by the texture (scratches and grime are duller),
 // and the lit side darkens a little so the highlight has something to stand against.
-const SHINE = T.ShaderChunk.lights_toon_pars_fragment.replace(
+export const SHINE = T.ShaderChunk.lights_toon_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
   `float nh = pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), 22.0 ) * step( 0.0, dot( geometryNormal, directLight.direction ) );
 	float sp = ( smoothstep( 0.34, 0.4, nh ) * 0.45 + smoothstep( 0.8, 0.85, nh ) * 0.55 ) * uShine * shineK;

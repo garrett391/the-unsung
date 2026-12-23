@@ -59,15 +59,19 @@ const cutVeil = (e) => {
 // the veil cut from him, the glass on his hand), for the two frames that a fade up draws before it begins (G.warm), and is gone.
 const readyLone = () => {
   readyHalf();
-  const { root } = buildHumanoid({ ...TYPES.lone.look, crust: 1 });
+  const { root, skel } = buildHumanoid({ ...TYPES.lone.look, crust: 1 });
   root.add(cutVeil(TYPES.lone));
+  let drawn = 0; // (the pieces of him that have been drawn twice)
+  const pieces = [];
   root.traverse((o) => {
-    let left = 2;
     o.visible = true;
     o.frustumCulled = false;
+    if (!o.isMesh) return;
+    pieces.push(o);
+    let left = 2;
     o.onAfterRender = () => {
       o.visible = --left > 0;
-      if (!left) o.skeleton?.dispose(); // (each has a picture of its joints on the graphics card, and there would be six more at every retry)
+      if (!left && ++drawn === pieces.length) skel.dispose(); // (each has a picture of its joints on the graphics card, and there would be more at every retry)
     };
   });
   G.prop(root);

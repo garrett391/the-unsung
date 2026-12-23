@@ -147,13 +147,12 @@ function litter() {
   J.anR.rotation.set(0.5, -0.3, 0);
   J.spine.rotation.set(-0.03, 0, 0);
   J.shield.rotation.set(0, 0, 0);
-  const hairMat = rig.mats.find((m) => m.color.getHex() === 0x7a5228);
   G.scene.add(g);
   // A different casualty each trip: hair and which arm has slipped off the side.
   const dress = (k) => {
     const s = k % 2 ? -1 : 1;
     g.userData.side = s;
-    if (hairMat) hairMat.color.setHex(HAIR[(k * 2) % HAIR.length]);
+    rig.hair.setHex(HAIR[(k * 2) % HAIR.length]);
     const out = s > 0 ? ['shL', 'elL'] : ['shR', 'elR'],
       inn = s > 0 ? ['shR', 'elR'] : ['shL', 'elL'];
     J[inn[0]].rotation.set(-0.3, s * 1.15, 0);
@@ -171,7 +170,7 @@ function litter() {
     J.neck.rotation.y = -s * 0.45 + Math.sin(time * 2.8 + k) * 0.05 * move;
     J.neck.rotation.z = Math.sin(time * 5.6 + k + 1) * 0.03 * move;
   };
-  return { g, dress, sway };
+  return { g, dress, sway, skel: rig.skel };
 }
 
 export function makeStretchers(total) {
@@ -277,6 +276,7 @@ export function makeStretchers(total) {
       for (const s of parties) {
         s.front.dispose();
         s.back.dispose();
+        s.l.skel.dispose();
         G.scene.remove(s.l.g);
       }
       parties.length = 0;

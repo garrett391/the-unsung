@@ -85,6 +85,12 @@ It clears enemies, allies, extras, props, blood, beams, glass, the letterbox and
 The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for the story behind it.
 
 **Figures.**
+- **How one is drawn** (23 Dec 2026; `src/actors/join.js`, `src/gfx/figure.js`): `rig.js` still builds a figure piece by piece, but the pieces are joined at the end into one skinned shape (`Worn`), with a second for his sword and a third for his shield (`Held`), all in one material that everybody shares. A person costs two or three draw calls, not 120.
+  - `M(colour, { map, side, shine, flat })` takes a slot in the figure's palette (`SLOTS`, 32 of them); `also(m, { map, side })` wears a slot another way; `mk(geo, m, joint, x, y, z)` puts a piece on and returns **only its place** (position, rotation, scale: set them at once, they are read when the pieces are joined). There is no mesh to a piece: nothing can be hidden, moved or recoloured by itself afterwards unless it hangs on a joint of its own or has a slot of its own.
+  - A colour of a figure is changed through its slot: `rig.hair.setHex`, `rig.bladeMat.color`, `slotColor(pal, i)`. `emissive` lights all of him (a hit); `glow` only the slot given as `lit` (the blade as it is charged, the shield's face as it comes up).
+  - Painted cloth and steel are layers of one texture array (`coatOf` in `figure.js`): a painting used on a figure must be in its list there.
+  - Shapes with a rougher self (`userData.rough`; `memo(key, fine, rough)`) draw it from some way off, and always for the shadow.
+  - `rig.skel.dispose()` when a figure is thrown away (`Char` does it). `trimFigures()` runs in `resetWorld`: joined shapes nobody wears any more are dropped there. `setStill` is for figures that never move (the dead in the halls, the glass drivers).
 - **`Player`** (`G.player`, `P` in stages):
   - `walk = { x, z, sp }` walks him to a point;
   - `state = 'cine'` lets a script play clips on him; `controlEnabled`, `calm`;
@@ -202,6 +208,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 **Test scripts.**
 - Most areas have their own scripts in `test/` (`snatch.mjs`, `bend.mjs`, `narrows.mjs`, `column.mjs`, `paths.mjs`, `cast.mjs`, `shot.mjs`, ...). Each one's header says what it shoots.
 - `test/cost.mjs` measures one moment on a phone's settings (time to draw, draw calls, triangles, memory, shaders loaded there), to compare with another build of the game (`DIST`). Run it when a figure or a place gets heavier.
+- `test/weigh.mjs phone` weighs the whole game: draw calls and triangles by chapter, the usual and the worst (as long as a playtest; `FROM` and `TO` for a part). Counts, so two builds compare exactly. **The owner's first concern is that phones stay as quick as they are (23 Dec 2026): weigh before and after anything that touches figures or places.**
 - `G.auto` shrinks waits, so the playtest can't judge timing. Scripts that play at real timing (`column.mjs`, `kick.mjs`, `opening.mjs`, ...) can.
 
 **The playtest.**

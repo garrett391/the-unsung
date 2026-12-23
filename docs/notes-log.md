@@ -997,3 +997,34 @@ Built:
   - What the code had wrong, all mended: the loose stones left out for good if the chapter was left in the middle of the shot, skeletons never freed, a turn of the head that jumped 14 degrees, no rag on the wall's retry, a strip of cloth 5 mm off another. The last look found nothing.
 - **Asked, not built: the graphics audit.** The advice given: keep this face, and bring the rest up toward it in steps, each measured with `test/cost.mjs`. From stills of the cast at the same distance, in order: the faces that get close shots (Corin, the sergeant, Hale, Brann, Wren, the drover, the elder: dot eyes, capsule noses and moustaches, cheek-plates hanging off the helms); the hero's back, which is on screen all game (his tabard and straps are loose cards); the ordinary Veiled, who can take this man's robe, sleeves, sash, hands, boots and blade nearly as they are, then the raiders and the Tallymen; cloth that follows the limbs for everyone in a robe. And smaller: the dust kicked up underfoot is puffs with a hard bright middle (`FX.dust`), and the frontier's loose stones are still pale balls (`rock.stones` would do them). The squad are on screen all the time, three or four at once, so theirs have to be lighter than his, with the lighter self at a distance.
 - **Checked:** in stills, of the built game: every beat from the cut to his getting up, at four places in the wash, on a desktop (960x540) and an upright phone (390x780), and at real timing on both (`veil.mjs`). The playtest from the forecourt to the lesson and from the caravan to the tracks on a desktop, and through the caravan on a phone; `narrows`, `snatch`, `moves` (43 notes, none of them in these beats), `paths` for the wash, and the dev menu: no page errors. **Not checked:** no real phone was tried, the sound is unheard, and nobody has played it by hand.
+
+## 23 Dec 2026 (twenty-eighth batch): the graphics audit, step 0: everybody is cheaper to draw
+
+**The owner**, on the advice to bring the rest of the art up to the Veiled's face in steps, each measured: "Yes. I'm very very concerned about performance but I loooooove the look you've done". Before that: "Im fine doing an audit on graphics as long as we can still play on mobile without impact".
+
+So the saving came first, with no change to the look, and the new faces are paid for before they are made.
+
+**What was wrong.** The whole game was weighed at phone size with a new test (`test/weigh.mjs`: the playtest's bot plays, and one frame a second is drawn and counted). A usual frame asked the phone for 1,564 separate things to draw, the worst 3,822. Eight in ten of them were people: each was 120 to 150 loose pieces, in five or six materials, and each piece was drawn again for the shadow. Every one of those is work for the phone's processor before its graphics chip has begun.
+
+**What was built.**
+- **`src/actors/join.js`**: when a figure has been built, its pieces are joined into one shape that bends with his joints, plus one for the sword and one for the shield. Each has lighter selves inside it, drawn from some way off and for the shadow. Figures dressed alike share the shape.
+- **`src/gfx/figure.js`**: one material for everybody. A colour is a slot in the figure's own palette, and every painting (plate, mail, cloth, tabard, shields) a layer of one stack of pictures, so nothing changes between one piece and the next. Its shadow has one material too.
+- Everything that reached into a figure's pieces was moved to the slots: the blade's blood, the charge, the shield's flare, the hit, hair of the wounded on the stretchers, the glass drivers in the hollow, the bare Veiled's own head and cloth.
+- `trimFigures()` in `resetWorld` drops joined shapes nobody wears; figures free their skeletons.
+
+**What it saved**, phone size, the whole game, before and after (counts, so exact):
+
+| | usual | one frame in ten is over | worst |
+| --- | --- | --- | --- |
+| things to draw | 1,564 to **211** | 2,482 to **646** | 3,822 to **1,253** |
+| triangles | 733,600 to **471,600** | 994,700 to **617,300** | 1,454,100 to **765,600** |
+
+By chapter, usual draw calls: forecourt 1,163 to 377, halls 1,534 to 385, door 863 to 367, ascent 412 to 149, road 873 to 131, waystation 1,469 to 588, muster 2,343 to 631, patrol 1,891 to 159, beacon 1,828 to 129, picket 1,414 to 189, lesson 1,675 to 198, caravan 1,357 to 202, tents 1,527 to 188, tracks 1,495 to 185. What is left in the waystation and the muster is the yard, not the people.
+
+Memory after sixteen chapter starts in a row: shapes held 5,251 to 1,814, pictures 176 to 79, shaders 128 to 111, script memory 262 to 229 MB. Chapters start as fast as they did.
+
+**What looks different, all of it small:** a glass blade's groove casts no shadow; the Usurper's glass crown now does; javelin heads in a quiver and the boss of a shield no longer redden with a wet blade. Otherwise everyone was photographed before and after at the same places, and at most one pixel in six hundred differs, at the edges of things.
+
+**Found on the way:** the charge first lit the hilt with the blade, and the shield's flare its rim (one material now where there had been several): `lit` in `figure.js` is the one slot that can glow by itself, and it was compared with the build before, frame by frame.
+
+**Checked:** format, lint, build; the playtest over the whole game, desktop and phone, no page errors; stills of the scenes most at risk (the dead in the halls, the blade broken in the door, the swords laid down and the grave at the waystation, the glass figures, the blade on the ground in the tracks, the bare Veiled, the camp at night) beside the build before; the `rules-reviewer` (two problems, the glows above; both mended). **Not checked:** no real phone was tried, and nobody has played it by hand. The counts say it must be quicker; by how much on a given phone they do not.

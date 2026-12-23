@@ -76,6 +76,7 @@ node test/fore.mjs                  # the forecourt (as the war left it, and who
 node test/places.mjs                # the camp (night and dawn) and the waystation yard, empty
 node test/gpu.mjs                   # graphics tiers: picked in the menu, a slow device, a PowerVR phone, a lost context, a refused one
 node test/cost.mjs                  # what one moment costs to draw on a phone's settings, to compare two builds
+node test/weigh.mjs phone           # draw calls and triangles over the whole game, by chapter, to compare two builds (test/shots/weigh.txt)
 ```
 
 ## Layout
@@ -87,6 +88,7 @@ node test/cost.mjs                  # what one moment costs to draw on a phone's
 | `public/music/`, `public/sfx/` | Music and recorded sword sounds, copied as-is into the build (sources and credits in `docs/music.md`) |
 | `src/gfx/` | Renderer and post-processing, toon materials and painted textures, particles and sword trails |
 | `src/actors/rig.js` | The procedural armored figure every character is built from |
+| `src/actors/join.js`, `src/gfx/figure.js` | The pieces of a figure joined into one shape, and the one material everybody is drawn in |
 | `src/actors/halfface.js`, `wraps.js`, `hands.js` | The half-glass head under the first Veiled's veil, the cloth he wears, his hands and boots |
 | `src/actors/anim.js` | Poses, attack clips and generated locomotion |
 | `src/actors/data.js` | Attack and enemy numbers: tune combat here |
