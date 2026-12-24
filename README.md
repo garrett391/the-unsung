@@ -101,7 +101,7 @@ node test/weigh.mjs phone           # draw calls and triangles over the whole ga
 | `src/actors/anim.js` | Poses, attack clips and generated locomotion |
 | `src/actors/data.js` | Attack and enemy numbers: tune combat here |
 | `src/actors/player.js`, `enemy.js`, `ally.js`, `extra.js`, `missile.js` | The captain, raiders and Vessa, Corin and the soldiers of the line, scripted bystanders, thrown javelins |
-| `src/world/` | Level geometry (the ruins and vault in `level.js`, the halls in `halls.js`, the forecourt in `forecourt.js`, the waystation in `waystation.js`, the open frontier in `front.js`, the hollow of the glass drivers in `hollow.js`, the wash of the lost caravan in `wash.js`, the clan's camp of the black tents in `tents.js`), collision, sky and lighting; camera |
+| `src/world/` | Level geometry (the ruins and vault in `level.js`, the halls in `halls.js`, the forecourt in `forecourt.js`, the waystation in `waystation.js`, the open frontier in `front.js`, the hollow of the glass drivers in `hollow.js`, the wash of the lost caravan in `wash.js`, the clan's camp of the black tents in `tents.js`; what is made by hand in them: its shapes in `craft.js`, gates, doors, carts and columns in `joinery.js`, the Glass Door in `glassdoor.js`, veins of glass and wards in `veins.js`), collision, sky and lighting; camera |
 | `src/story/director.js` | Awaitable waits, tweens and dialogue for stage scripts |
 | `src/story/chapters/` | The stages, one chapter to a file, written as straight-line scripts (`later.js`: the unplayed first night) |
 | `src/story/helpers.js` | What the chapters share: the stage list, shots, lines, moving people, props, the shard, the squad |

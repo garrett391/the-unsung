@@ -1369,3 +1369,63 @@ Triangles are the same but for what a played game differs by from one run to the
 **How it was judged:** two reviewers were given everybody twice, before and after, without being told which was which: the new one was taken for the more human in all 27 pairs. Two more listed what was still wrong, twice, and that was put right (the spurs, the beards, the ragged necks, the child's half shut eyes). What they said and was left: ears a little large on some, braids that stand off the back, helmets' cheek guards that cut a face into a mask from straight in front. Those were there before, and are helmets, hair and ears, not faces.
 
 **Checked:** the whole game played on both screens ("no page errors" in all ten parts), with a still every few seconds of every cutscene, by day, dusk and night, and after the last touch (the tone of the necks) the busiest six of the ten again; `test/broken.mjs` clean; `test/veil.mjs`; `test/people.mjs` on both screens (the switch to the old people and back); portraits of everybody from the front, three quarters and the side; near and far selves side by side; the bare Veiled and the captain against the build before; what each chapter weighs and who changes his detail in view; `rules-reviewer` five times (the shade of a socket painted at 0.4 of its height, the beard's missing column: put right; nothing the last time); format, lint with no errors, build. **Not checked:** a real phone.
+
+## 24 Dec 2026 (fortieth batch): things made as finely as the people (the Glass Door, the waystation's doors)
+
+**Asked.** "With the more realistic character art, should we make touches to important objects so the art doesn't look mismatched? For example, the glass door looks really blobby in its closeup. Like before, if we do, we don't want to make the performance any worse", and: "In another example, the way station doors". The two he named were built as samples, in the game, with what stands right beside them; the rest is in a list below, for him to say.
+
+**What was looked at.** Every thing a camera comes near, in every chapter (67 of them), and how near it comes. What looked wrong beside the people was mostly one thing: a box or a cone in one flat colour, with its boards and nails painted on.
+
+**What was built:**
+- **The Glass Door** (`src/world/glassdoor.js`): two leaves of thick old glass, cut like a pane that was shattered from its heart and leaded together again, each piece with its own cut edge and tone, and the light in it moving as one goes by; rime at the foot; a riveted iron grid; the seal of gold, two rings with marks nobody reads and the lozenge between them, held by four chains whose links fall one by one; a doorway of cut stone in two orders. The light behind it once it opens has depth, falls on the sides of the doorway, and is white only at its heart (the first draft burnt out whoever stood before it). The Usurper's shade is in the glass itself: the crown, a hand laid on it, two slits of light. It opens, breaks its seal and shuts as it did (`doorOpen`, `sealBreak`, `shade`; the script of the chapter is not touched).
+- **Glass that grows** (`crystals` there, `src/world/veins.js`): crystals are cut, with a facet to them, in the vault, the halls and the hollow of the tracks (paler there, `mDay`: by day the vault's own were black); veins of it stand out of the wall and taper, where they were a painted line; the ward on the floor is cut rings with signs in them.
+- **The waystation** (`src/world/waystation.js`): the gate's leaves are planks, rails, straps and nails, with a wicket in one; the house has a double door of six panels, painted blue-green and worn at the foot, in a carved frame; windows with turned bars and shutters; the cart has spokes, hubs and a bed of boards; the sacks are sacking, tied at the neck.
+- **The forecourt and the halls:** the leaf that hangs and the one thrown down, the leaves of the great doorway, the carts of the barricade (on the ground now, each with a wheel off: the old ones hung over it), and fluted columns with a leaved head, all from the same shapes.
+- **What they are made of** (`src/world/craft.js`, `joinery.js`): shapes of a few points each (a plank, a nail, a ring, a turned post) laid on a bench, which makes ONE shape of all that is wood and one of all that is iron. Four paintings for the whole game (timber, forged iron, dressed stone, sacking), near white; the colour is on the points. CLAUDE.md has how to use it.
+
+**How it is paid for.** What stands still in a place is joined, as it is loaded, by what it is made of (`settle`): the vault, the halls, the forecourt, the waystation and the hollow's glass. The camp of the ruins was being drawn behind the walls of the vault and the waystation: it has a group of its own (`campG`), shown only there. Nails and straps throw no shadow of their own.
+
+**What it costs on a phone** (`test/weigh.mjs`'s counts, the usual frame and the worst, against the live game):
+
+| chapter | draw calls, usual | draw calls, worst | triangles, usual | triangles, worst |
+|---|---|---|---|---|
+| forecourt | 294 → 248 | 920 → 320 | 468k → 484k | 564k → 590k |
+| halls | 359 → 244 | 936 → 395 | 264k → 311k | 384k → 449k |
+| door | 363 → 82 | 640 → 292 | 129k → 153k | 472k → 498k |
+| ascent | 147 → 88 | 227 → 154 | 52k → 101k | 388k → 397k |
+| waystation | 584 → 142 | 1230 → 180 | 176k → 229k | 334k → 348k |
+| muster | 624 → 168 | 1325 → 208 | 201k → 262k | 316k → 356k |
+| patrol | 155 → 150 | 812 → 241 | 536k → 527k | 638k → 616k |
+| beacon | 114 → 113 | 768 → 278 | 555k → 557k | 763k → 783k |
+| lesson | 168 → 167 | 662 → 210 | 527k → 523k | 567k → 567k |
+| caravan | 160 → 154 | 829 → 304 | 520k → 521k | 724k → 723k |
+| tents | 167 → 140 | 774 → 176 | 336k → 328k | 608k → 608k |
+| tracks | 173 → 110 | 749 → 205 | 306k → 316k | 476k → 442k |
+
+(The road and the picket are as they were.) The prologue and the waystation draw more triangles than they did, by 3 to 30% (the way up from the vault, 52,000 to 101,000), and are still far lighter than the caravan, which phones already play; in draw calls, which cost a phone most, every chapter is as it was or lighter, the two at the waystation by three quarters.
+
+One moment drawn over and over on a phone's settings (`test/cost.mjs`): before the Door 362 ms before, 327 now; in the waystation's yard 370 before, 374 now (software, so only to compare). Memory as each chapter starts is the same to three megabytes (a little less, mostly). Loading is as long as it was, as near as it can be measured here.
+
+**Found on the way, and put right:**
+- The playtest waits on `sealT` and `shadeK` of the level, and the new Door did not say them: the bot stood waiting in the scene between the two rounds, and was cut down in the second. "No page errors" was printed all the same: it was seen by two chapters missing from the weighing. Read how far a run got, not only its last line.
+- The wall's plinth ran across the new house door and hid its foot (`rules-reviewer`; the old door was a black opening above it).
+- The new fallen leaf is 3 cm thinner than the old: `onLeaf` in the forecourt's chapter, or whoever lies on it floats.
+- The rotunda's floor has to be turned before `veins` reads it, or its veins hang in the air.
+
+**What is left, in the order I would do it** (his to say):
+1. The caravan's wagons (`wash.js`): the drover sits and dies against one, in close shots.
+2. The shard in a hand (`helpers.js`), a metre from the camera in four chapters, and Wren's piece of it.
+3. The trough where the corporal dies, and his grave (`front.js`).
+4. The fires: their stones, logs and flames (`front.js`, `tents.js`, `wash.js`).
+5. The hollow's door of glass: its panes and the broken stone about it (`hollow.js`).
+6. Smaller things: crates and barrels (their boards are drawn on, with an outline), jars and bowls, the awning, the stall, the ladder, the wells, the tables, hay, torches.
+
+The frontier, the wash and the tents are not `settle`d yet: there is more to be saved there, which would pay for these.
+
+**What `shot-reviewer` found, and was put right:** the carts hung above the ground (they did in the live game too); the tower's foot stood through the hanging leaf; the waystation's leaves were hinged on the side one cannot see from the yard; the leaf in the court was too whole to have been torn off (its head has gone at one corner now); a thread of gold beside the Door looked like a stray wire (gone); the light in the open doorway was a hard-edged panel; the sacks were grey stones by day. Left: the flames, flat and hanging (on the list below).
+
+**Not touched:** any person, any clip, any number of a fight, any shot, any line. The old game under Trials is as it was.
+
+**Checked:** the whole game played on both screens, with a still every few seconds of every cutscene ("no page errors" in all ten parts), and after the last touches the prologue, the waystation and the muster again on both; the tracks once more on a phone (the shade behind the Door, made darker than the first draft: it had come out weaker than the old one); `test/opening.mjs` (nobody stands longer than 0.42 s, as before); `test/people.mjs` on both screens; `test/broken.mjs` clean; lint with no errors, format, build. `rules-reviewer` read the code and `shot-reviewer` the stills.
+
+**Not checked:** on a real phone; the numbers are counts, and the renderer here is software.

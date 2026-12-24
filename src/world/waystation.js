@@ -3,6 +3,8 @@ import { PI, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { work } from './craft.js';
+import { cart, casement, gateLeaf, houseDoor, sack as sackOf } from './joinery.js';
 
 // The waystation on the caravan road (prologue; docs/story.md): a walled yard of plastered
 // mud brick, a day's walk into the desert. The house closes the south side, the gate is in the
@@ -124,7 +126,6 @@ export function buildWaystation(scene, ox, oz) {
   const mAwn = toon(0xffffff, { map: stripe, side: T.DoubleSide }),
     mCrate = toon(0xffffff, { map: TEX.crate }),
     mBarrel = toon(0xffffff, { map: TEX.barrel }),
-    mSack = toon(0xa89674),
     mStraw = toon(0xb9a25a);
   const mJar = toon(0xb0653a),
     mFrond = toon(0x5d7838, { side: T.DoubleSide }),
@@ -134,6 +135,7 @@ export function buildWaystation(scene, ox, oz) {
     mWater = toon(0x2c4e58);
   let dest = null,
     mesaFn = null; // (dest: the frontier borrows the palm and the mesa, and has them built into its own group)
+  const bench = work(); // (what is made by hand in the yard and is of craft.js's stuffs: laid down where it stands, and joined at the end)
   const add = (geo, mat, x, y, z, ry, to = dest || g) => {
     const m = new T.Mesh(geo, mat);
     m.position.set(x, y, z);
@@ -338,10 +340,17 @@ export function buildWaystation(scene, ox, oz) {
         o.position.set(s * TX, y, 14.21);
         g.add(o);
       } // loops
-      // the leaves, swung in and back against the passage walls (a few centimetres clear of them: touching faces flicker)
-      box(0.14, 3.6, 2.9, mWood, s * 3.06, 1.85, 12.6);
-      for (const y of [0.6, 1.85, 3.1]) box(0.17, 0.12, 2.92, mIron, s * 3.06, y, 12.6);
     }
+    // the leaves, swung out and back against the passage walls (clear of the ledge at their foot), hung on the
+    // yard's side, where one sees what they hang on. There is a small door in the one the watch stands by.
+    for (const s of [-1, 1])
+      bench.within(
+        new T.Matrix4()
+          .makeRotationY((-s * PI) / 2)
+          .setPosition(s * 2.92, 0.05, 11.15)
+          .scale(new T.Vector3(s, 1, 1)),
+        () => gateLeaf(bench, 2.9, 3.62, { seed: s + 3, wicket: s < 0, dust: [0xb98d5c, 0.75] }),
+      );
     const sh = new T.Shape();
     sh.moveTo(-3.2, 3.3);
     sh.absellipse(0, 3.3, 3.2, 1.3, PI, 0, true);
@@ -387,7 +396,7 @@ export function buildWaystation(scene, ox, oz) {
   // the house: one long storey with roof beams poking through the front, and a domed tower at the west end
   box(25.2, 4.6, 5, mAdobe, 0, 2.3, -14.6, 0, 3.2);
   box(25.5, 0.36, 5.3, mCap, 0, 4.78, -14.6, 0, 3.2);
-  box(22.4, 0.6, 0.5, mBase, 0, 0.3, -12.0, 0, 3.2);
+  for (const s of [-1, 1]) box(10.2, 0.6, 0.5, mBase, s * 6.1, 0.3, -12.0, 0, 3.2); // (not across the door)
   for (let x = -10.6; x < 11; x += 2.36)
     add(new T.CylinderGeometry(0.09, 0.09, 1.0, 8), mWoodD, x, 3.95, -11.9).rotation.x = PI / 2;
   box(6, 3.3, 4.4, mAdobe, -8.6, 6.4, -14.9, 0, 3.2);
@@ -399,23 +408,11 @@ export function buildWaystation(scene, ox, oz) {
   }
   box(5.2, 1.5, 4.0, mAdobe, 8.4, 5.5, -15.0, 0, 3.2);
   box(5.5, 0.26, 4.3, mCap, 8.4, 6.38, -15.0, 0, 3.2); // a low upper room at the east end
-  const hole = (w, h, x, y, z) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), mIn);
-    m.position.set(x, y, z);
-    g.add(m);
-    return m;
-  };
-  hole(1.5, 2.6, 0, 1.3, -12.07);
-  for (const s of [-1, 1]) box(0.18, 2.75, 0.22, mWoodD, s * 0.84, 1.37, -12.05);
-  box(2.0, 0.22, 0.26, mWoodD, 0, 2.75, -12.05);
-  box(1.9, 0.1, 0.5, mStone, 0, 0.05, -11.95);
-  for (const x of [-8.6, -4.6, 4.6, 8.6]) {
-    hole(0.7, 0.9, x, 2.5, -12.07);
-    box(0.9, 0.1, 0.2, mWoodD, x, 2.0, -12.04);
-    for (const k of [-0.14, 0.14]) box(0.05, 0.9, 0.05, mWoodD, x + k, 2.5, -12.05);
-  }
-  hole(0.8, 1.2, -8.6, 6.6, -12.67);
-  box(1.0, 0.1, 0.2, mWoodD, -8.6, 5.95, -12.65);
+  bench.at(0, 0.08, -12.1, 0, () => houseDoor(bench, 1.5, 2.55, { dust: [0xb98d5c, 0.4] }));
+  box(2.1, 0.1, 0.62, mStone, 0, 0.05, -11.86);
+  for (const x of [-8.6, -4.6, 4.6, 8.6])
+    bench.at(x, 2.05, -12.1, 0, () => casement(bench, 0.7, 0.9, { seed: x + 10, shutters: true }));
+  bench.at(-8.6, 6.0, -12.7, 0, () => casement(bench, 0.8, 1.2, { seed: 7 }));
   // a cloth awning over the door, on two posts, and a bench under it
   const awning = (len, depth, yw, yp, x, z, ry) => {
     // hung along a wall at height yw, out to posts `depth` away at height yp, sagging between
@@ -555,30 +552,16 @@ export function buildWaystation(scene, ox, oz) {
     c.position.set(CX, 0, CZ);
     c.rotation.y = CR;
     g.add(c);
-    const put = (geo, mat, x, y, z) => add(geo, mat, x, y, z, 0, c);
-    box(1.5, 0.1, 2.7, mWood, 0, 0.95, 0, 0, 0, c);
-    for (const s of [-1, 1]) {
-      box(0.07, 0.42, 2.7, mWood, s * 0.73, 1.2, 0, 0, 0, c);
-      box(1.5, 0.42, 0.07, mWood, 0, 1.2, s * 1.32, 0, 0, c);
-    }
-    put(new T.CylinderGeometry(0.05, 0.05, 2.0, 8), mWoodD, 0, 0.62, 0).rotation.z = PI / 2;
-    for (const s of [-1, 1]) {
-      put(new T.TorusGeometry(0.58, 0.06, 6, 20), mWoodD, s * 0.95, 0.62, 0).rotation.y = PI / 2;
-      put(new T.CylinderGeometry(0.11, 0.11, 0.2, 10), mIron, s * 0.95, 0.62, 0).rotation.z = PI / 2;
-      for (let k = 0; k < 4; k++)
-        put(new T.BoxGeometry(0.05, 1.12, 0.06), mWood, s * 0.95, 0.62, 0).rotation.x = (k * PI) / 4;
-      stick(V(s * 0.55, 0.92, 1.3), V(s * 0.5, 0.07, 3.5), 0.045, mWood, c);
-    }
-    for (const [x, y, z, s] of [
-      [-0.3, 1.2, -0.7, 0.34],
-      [0.3, 1.18, -0.2, 0.3],
-      [-0.1, 1.42, -0.5, 0.28],
-    ]) {
-      const k = put(new T.SphereGeometry(s, 8, 6), mSack, x, y, z);
-      k.scale.set(1, 0.6, 0.85);
-      k.rotation.y = Q(0, 3);
-    }
-    box(0.6, 0.55, 0.6, mCrate, 0.15, 1.28, 0.75, 0.3, 0, c);
+    bench.at(CX, 0, CZ, CR, () => {
+      cart(bench, { seed: 3 });
+      for (const [x, y, z, s] of [
+        [-0.3, 0.97, -0.7, 0.34],
+        [0.3, 0.97, -0.2, 0.3],
+        [-0.1, 1.29, -0.5, 0.28],
+      ])
+        bench.at(x, y, z, Q(0, 3), () => sackOf(bench, s, { seed: s * 90 }));
+    });
+    box(0.6, 0.55, 0.6, mCrate, 0.15, 1.25, 0.75, 0.3, 0, c);
     const cs = Math.cos(CR),
       sn = Math.sin(CR);
     for (const [z, r] of [
@@ -614,8 +597,7 @@ export function buildWaystation(scene, ox, oz) {
     block(x, z, 0.5);
   };
   const sack = (x, z, s = 0.3, y = 0) => {
-    const k = add(new T.SphereGeometry(s, 8, 6), mSack, x, y + s * 0.62, z, Q(0, 3));
-    k.scale.set(1, 0.7, 0.8);
+    bench.at(x, y, z, Q(0, 3), () => sackOf(bench, s, { seed: x * 3 + z }));
   };
   crate(10.2, -10.8, 0.85, true);
   crate(9.15, -11.0, 0.7);
@@ -1407,6 +1389,7 @@ export function buildWaystation(scene, ox, oz) {
     }
   }
   muster.visible = false;
+  bench.done(g);
   const into = (grp, fn) => {
     dest = grp;
     try {

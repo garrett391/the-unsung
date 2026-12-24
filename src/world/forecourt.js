@@ -6,6 +6,8 @@ import { PZ } from '../actors/anim.js';
 import { LOOKS } from '../actors/data.js';
 import { wreckage } from './halls.js';
 import { lineOff } from './waystation.js';
+import { work } from './craft.js';
+import { cart, chest, gateLeaf, sack, wheel } from './joinery.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // The forecourt (prologue; owner, Nov 2026): where the game opens, in front of the building whose
@@ -376,6 +378,14 @@ export function buildFore(scene, kit) {
         else m();
       }
   }
+  // a leaf of it, by its middle; the back wall of a leaf swung against a tower is not made. `s` -1: hinged on the other side
+  const leafAt = (W, x, y, z, ry, rx, rz, o, s = 1) =>
+    W.within(
+      new T.Matrix4()
+        .compose(V(X(x), y, Z(z)), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), V(s, 1, 1))
+        .multiply(new T.Matrix4().makeTranslation(-1.15, -2.2, 0)),
+      () => gateLeaf(W, 2.3, 4.4, o),
+    );
   {
     const sh = new T.Shape();
     sh.moveTo(-2.4, 3.5);
@@ -386,17 +396,18 @@ export function buildFore(scene, kit) {
     put(new T.ExtrudeGeometry(sh, { depth: 1.6, bevelEnabled: false, curveSegments: 18 }), mWall, 0, 0, ZN - 0.8);
     box(5.0, 0.26, 1.9, mTrim, 0, 7.03, ZN);
     only(war, () => {
-      box(2.3, 4.4, 0.14, mWood, -2.55, 2.3, ZN - 1.5, -1.05, 0, 0.07);
-      for (const y of [0.9, 2.3, 3.7]) box(2.34, 0.12, 0.17, mIron, -2.55, y, ZN - 1.5, -1.05, 0, 0.07); // hanging open, off true
-      box(2.3, 0.14, 4.4, mWood, 3.9, 0.1, 9.6, 0.5);
-      for (const o of [-1.4, 0, 1.4])
-        box(2.34, 0.17, 0.12, mIron, 3.9 + Math.sin(0.5) * o, 0.12, 9.6 + Math.cos(0.5) * o, 0.5);
-    }); // torn off and thrown down
+      const W = work(),
+        o = { tint: 0x7d6450, dark: 0x5a4735, broken: true };
+      // hanging open, off true, clear of the tower's foot
+      leafAt(W, -3.33, 2.3, ZN - 2.02, 2.62, 0, -0.07, { ...o, seed: 11, back: true });
+      leafAt(W, 3.9, 0.075, 9.6, 0.5, -PI / 2, 0, { ...o, seed: 12, pull: [2.2, 1.7] }); // torn off and thrown down
+      W.done(scene);
+    });
     only(whole, () => {
-      for (const sd of [-1, 1]) {
-        box(2.3, 4.4, 0.14, mWood, sd * 3.62, 2.2, ZN - 1.5);
-        for (const y of [0.9, 2.3, 3.7]) box(2.34, 0.12, 0.17, mIron, sd * 3.62, y, ZN - 1.5);
-      }
+      const W = work();
+      for (const sd of [-1, 1])
+        leafAt(W, sd * 3.62, 2.2, ZN - 1.5, PI, 0, 0, { seed: 12 + sd, dust: [0xa8957c, 0.4] }, -sd);
+      W.done(scene);
     });
   } // both leaves, swung back against the towers
 
@@ -466,9 +477,17 @@ export function buildFore(scene, kit) {
     } // loops
   }
   // inside the doorway: the leaves stand open against the passage walls, and past them it is dark, with the Door's light coming up from below
-  for (const sd of [-1, 1]) {
-    box(0.13, 3.6, 1.5, mWood, sd * (DW - 0.14), 1.8, ZF - 1.5, sd * 0.12);
-    for (const y of [0.7, 1.9, 3.1]) box(0.17, 0.12, 1.52, mIron, sd * (DW - 0.14), y, ZF - 1.5, sd * 0.12);
+  {
+    const W = work();
+    for (const sd of [-1, 1])
+      W.within(
+        new T.Matrix4()
+          .makeRotationY((-sd * PI) / 2 + sd * 0.12)
+          .setPosition(X(sd * (DW - 0.14)), 0.01, Z(ZF - 0.75))
+          .scale(V(-sd, 1, 1)),
+        () => gateLeaf(W, 1.5, 3.6, { seed: 15 + sd, tint: 0x5f4c3b, dark: 0x453628 }),
+      );
+    W.done(scene);
   }
   {
     const t = canvasTex(64, (g, n) => {
@@ -633,7 +652,7 @@ export function buildFore(scene, kit) {
       const m = new T.Mesh(
         new T.PlaneGeometry(9, 7),
         new T.MeshBasicMaterial({
-          map: veinTex(1024, 512, 16, 83),
+          map: veinTex(1024, 512, 16, 83, true),
           color: new T.Color(0.3, 0.86, 0.76),
           transparent: true,
           blending: T.AdditiveBlending,
@@ -685,49 +704,32 @@ export function buildFore(scene, kit) {
 
   // ---- the barricade: carts, casks and stakes dragged across the court, and broken through in the middle
   const BZ = -3.4;
-  const cart = (x, z, ry, mat) => {
-    const g = new T.Group();
-    g.position.set(X(x), 0, Z(z));
-    g.rotation.set(0, ry, 0);
-    scene.add(g);
-    const a = (geo, m, px, py, pz) => {
-      const o = new T.Mesh(geo, m);
-      o.position.set(px, py, pz);
-      o.castShadow = o.receiveShadow = true;
-      g.add(o);
-      return o;
-    };
-    const b = new T.Group();
-    b.rotation.z = 1.15;
-    b.position.set(0.3, 0.75, 0);
-    g.add(b);
-    const ab = (geo, m, px, py, pz) => {
-      const o = new T.Mesh(geo, m);
-      o.position.set(px, py, pz);
-      o.castShadow = o.receiveShadow = true;
-      b.add(o);
-      return o;
-    }; // on its side
-    ab(new T.BoxGeometry(1.5, 0.12, 2.8), mat, 0, 0, 0);
-    for (const k of [-1, 1]) {
-      ab(new T.BoxGeometry(0.08, 0.6, 2.8), mat, k * 0.72, 0.3, 0);
-      ab(new T.BoxGeometry(0.07, 0.07, 1.9), mat, k * 0.5, 0, 2.3);
-    }
-    for (const k of [-1, 1]) {
-      const w = ab(new T.TorusGeometry(0.62, 0.07, 6, 18), mat, k * 0.86, -0.1, 0.2);
-      w.rotation.y = PI / 2;
-      for (let i = 0; i < 3; i++) {
-        const s = ab(new T.BoxGeometry(0.05, 1.2, 0.05), mat, k * 0.86, -0.1, 0.2);
-        s.rotation.x = (i * PI) / 3;
-      }
-    }
-    a(new T.BoxGeometry(0.9, 0.5, 0.7), mat, -0.9, 0.25, 0.9).rotation.y = 0.4;
+  const wreck = (W, x, z, ry, o) => {
+    W.at(X(x), 0, Z(z), ry, () => {
+      // on its side, the one wheel in the air; the other has come off, and lies by it
+      W.at(
+        0.3,
+        0.78,
+        0,
+        0,
+        () =>
+          W.at(0, -0.95, 0, 0, () =>
+            cart(W, { l: 2.8, side: 0.56, axle: 0.85, shafts: [0.5, 0.95, 3.3], off: true, ...o }),
+          ),
+        0,
+        1.5,
+      );
+      W.at(1.45, 0.05, -0.9, 0, () => wheel(W, 0.62, { seed: o.seed * 3, k: o.k, gone: o.gone }), PI / 2 - 0.05, 0.7);
+      W.at(-0.9, 0, 0.9, 0.4, () => chest(W, 0.9, 0.5, 0.7, o)); // (and what was in it)
+    });
     block(x, z, 1.5);
   };
   only(war, () => {
-    cart(4.2, BZ, 0.25, mChar);
-    cart(-6.6, BZ + 0.5, -0.2, mWood);
-    cart(-4.4, 25.5, 1.9, mWood); // and one that never reached the gate, off the side of the road
+    const W = work();
+    wreck(W, 4.2, BZ, 0.25, { seed: 21, k: 0.2, gone: 3, tint: 0x6b625c, dark: 0x4a4440 }); // (burnt)
+    wreck(W, -6.6, BZ + 0.5, -0.2, { seed: 22, k: 0.85 });
+    wreck(W, -4.4, 25.5, 1.9, { seed: 23, k: 0.9, gone: 2 }); // and one that never reached the gate, off the side of the road
+    W.done(scene);
     const frise = (x, z, ry, broken) => {
       const len = broken ? 1.5 : 3.0;
       put(new T.CylinderGeometry(0.1, 0.1, len, 7), mWood, x, 0.62, z, ry, 0, PI / 2); // a log set with crossed stakes
@@ -973,7 +975,6 @@ export function buildFore(scene, kit) {
     const mCloth = toon(0x8a2228),
       mGilt = toon(0xc9a24a),
       mCanvas = toon(0xd9cdae),
-      mSack = toon(0xb09a70),
       mBed = toon(0x3a2c22),
       mClay = toon(0xa8623c),
       mWater = toon(0x35546a);
@@ -1024,24 +1025,20 @@ export function buildFore(scene, kit) {
     {
       const x = 9.3,
         z = -3.2;
-      box(1.3, 0.1, 2.2, mWood, x, 0.72, z);
-      for (const k of [-1, 1]) {
-        box(0.07, 0.4, 2.2, mWood, x + k * 0.62, 0.95, z);
-        put(new T.TorusGeometry(0.55, 0.06, 6, 18), mWood, x + k * 0.78, 0.55, z, PI / 2);
-        for (let i = 0; i < 3; i++) box(0.05, 1.05, 0.05, mWood, x + k * 0.78, 0.55, z, 0, (i * PI) / 3);
-        box(0.07, 0.07, 1.7, mWood, x + k * 0.45, 0.42, z + 1.85, 0, 0.36);
-      }
-      const sack = (sx, sy, sz, ry) => {
-        const g = new T.SphereGeometry(0.36, 9, 6);
-        g.scale(1.25, 0.62, 0.85);
-        put(g, mSack, sx, sy, sz, ry);
-      };
-      sack(x - 0.1, 0.98, z - 0.5, 0.3);
-      sack(x + 0.1, 0.98, z + 0.4, 1.4);
-      sack(x, 1.36, z - 0.1, 0.8);
-      sack(x - 0.9, 0.22, z - 1.5, 0.5);
-      sack(x - 0.5, 0.22, z - 2.1, 2.0);
-      sack(x - 0.8, 0.62, z - 1.8, 1.2);
+      const W = work();
+      W.at(X(x), 0, Z(z), 0, () =>
+        cart(W, { w: 1.3, l: 2.2, y: 0.72, r: 0.55, side: 0.36, seed: 24, shafts: [0.45, 0.08, 2.6] }),
+      );
+      for (const [sx, sy, sz, ry] of [
+        [-0.1, 0.74, -0.5, 0.3],
+        [0.1, 0.74, 0.4, 1.4],
+        [0, 1.1, -0.1, 0.8],
+        [-0.9, 0.01, -1.5, 0.5],
+        [-0.5, 0.01, -2.1, 2.0],
+        [-0.8, 0.36, -1.8, 1.2],
+      ])
+        W.at(X(x + sx), sy, Z(z + sz), ry, () => sack(W, 0.34, { seed: sx * 9 + sz, tint: 0xbaa47c }));
+      W.done(scene);
       block(x, z, 1.25);
       block(x - 0.7, z - 1.8, 0.6);
     }

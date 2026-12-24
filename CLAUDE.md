@@ -26,6 +26,7 @@ A third-person sword-combat game for the browser, in three.js. It is a story cam
 - The caravan's duel ends in a short scene since 22 Dec 2026: the first Veiled is `spare`, and at 1 hp the corporal cuts his veil off, his half-glass face is shown, and a heavy blow puts him down (beats `bare`, `face`, `blow`; `test/veil.mjs` shoots it at real timing). His head and his cloth were made again on 23 Dec, before everybody else's (`halfface.js`, `wraps.js`, `hands.js`: "The bare Veiled" in the toolbox).
 - The graphics audit (23 Dec 2026) made everybody again: joined into one shape each (the notes log's twenty-eighth batch), then the faces (twenty-ninth), then the bodies (thirtieth), then how all of them look from farther off (thirty-first), each weighed against the build before. On `main` since 23 Dec 2026.
 - The faces were made again on 24 Dec 2026 (the thirty-ninth batch: the owner had found some of them uncanny). Judge any change to them on portraits beside the build before (`test/faces.mjs`).
+- The objects are being brought up to the people since 24 Dec 2026 (the fortieth batch): the Glass Door and the vault, the waystation's gate, doors, windows, cart and sacks, the forecourt's gate and carts are done; the notes log's entry has the rest in order (the caravan's wagons, the shard in the hand, the trough and the grave, the fires).
 - The code of that audit was looked over on 23 Dec 2026 (the notes log's thirty-sixth batch): a leak at every retry, empty draw calls and work on places not shown were put right; what is left for the owner is there (which self an upright phone draws, the shadow of a place as one shape, the memory places take).
 - **The old people can be switched back to** (Trials, CHARACTERS: NEW / OLD; owner, 23 Dec 2026, to compare them on his phone). OLD is the whole game as it was at `a156e0e`, before the first detailed face, built once and committed: `public/classic.html` and `public/classic/`. Never edit those by hand; `npm run classic` makes them again (`tools/classic.mjs`, `tools/classic.patch`). It is frozen: new chapters do not go into it, and for a checkpoint it does not know it has no CONTINUE, so take the switch away (the head of `tools/classic.mjs` says how) before a new chapter ships. `src/ui/people.js` is in both games. `test/people.mjs` checks it.
 - The black tents were reworked whole on 21 Dec 2026 (a short fire; the camp asleep under a moon, skies `moon` and `grey` in `level.js`; the way in played alone; the boy hauled for the big tent on a Tallyman's rope; the chief with the clan looking on; a shorter elder). The notes log's last entry has it.
@@ -151,6 +152,14 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - life: `idle` / `live` (breathing), `work` (chores: `crank`, `lift`, `carry`, `toss`, `reach`, `doze`, `press`, `shake`);
   - gestures: `sneak`, `plead`, `point`, `pant`, `voice`.
 
+**Things made by hand** (24 Dec 2026; `src/world/craft.js`, `joinery.js`, `glassdoor.js`, `veins.js`).
+- `work()` is a bench: `W.put(stuff, shape, { at, turn, size, tint, paint })` lays a piece on it, `W.at(x, y, z, ry, fn)` and `W.within(matrix, fn)` lay down all that `fn` puts in a place of its own, and `W.done(group)` makes ONE shape for each stuff: `wood`, `iron`, `stone`, `hemp`. The stuffs are near white, one material each for the whole game, and the colour is each piece's `tint`: so a gate of three hundred pieces is two draw calls, and a new thing should be made of these and not of a `toon` of its own.
+- The shapes (`plank`, `block`, `cut`, `nail`, `ring`, `turned`, `pole`, `arc`) are in metres, and so is their painting. A plank stands on end with its grain up: `turn: [0, 0, PI / 2]` lays it along x, `[PI / 2, 0, 0]` along z with its face up, `[PI / 2, PI / 2, 0]` along z on its edge. `back: false` where nobody sees behind it.
+- Ready made (`joinery.js`): `gateLeaf` (`wicket`, `broken`, `back`, `dust`), `houseDoor`, `casement` (a window), `cart`, `wheel`, `chest`, `sack`, `pillar`. In `forecourt.js`, `leafAt` and `wreck` place a fallen leaf and a cart on its side.
+- **`settle(group, { cell, keep, mine })`** joins what stands directly in a place's group and never moves, by what it is made of. A place calls it once it is built (the end of `level.js`). Whatever a script moves, hides or recolours by itself must hang in a group of its own (those are left alone) or be in `keep`. The frontier, the wash and the tents are not joined yet.
+- The camp of the ruins hangs in `campG`, and is shown only there: it used to be drawn behind the walls of the waystation and of the vault.
+- The Glass Door (`W.theDoor`): `doorOpen(u)`, `sealBreak(t)` and `shade(u, eyes)` on the level, as before; they set `doorU`, `sealT` and `shadeK`, which the playtest waits for. The Usurper's shade is in the shader of its glass.
+
 **Stage helpers** (`src/story/helpers.js`; a chapter imports the ones it uses).
 - Taking and giving control: `take()` / `give()` (per stage), `settled(d)`.
 - Lines: `pass(d, who, text, f)` (a timed line, with `f` as the cut).
@@ -243,7 +252,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 
 **The playtest.**
 - Keep it passing. When a stage's flow changes, update its bot or `until` conditions.
-- A lesson step that times out only logs and goes on. Read the shots, not only the log.
+- A lesson step that times out only logs and goes on. Read the shots, not only the log; and "no page errors" does not say how far the run got: look that its last chapters are there (24 Dec 2026: the bot was cut down at the Door, and two chapters were never played).
 - The waystation lesson fails about one run in five (the bot misses the heavy blow): rerun before suspecting a change.
 
 **Testing aids in the page.** `?dev` in the address (`DEV` in `src/main.js`): all chapters open, the starts inside a chapter listed (`SCENES`: add a label there when a stage gains a `seen*` level), SKIP (`G.skip`, N) and END FIGHT (`G.endFight`, X). `node test/dev.mjs` checks them.
