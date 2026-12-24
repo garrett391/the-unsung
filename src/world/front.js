@@ -1939,7 +1939,7 @@ export function buildFront(scene, kit) {
   // the level reads each frame (userData.w, h).
   for (const { userData: q } of beaconG.children) {
     q.w0 = q.w * 1.12;
-    q.h0 = q.h * 1.4; // (it has a wall round its foot, and is looked up at)
+    q.h0 = q.h * 1.18; // (it has a wall round its foot, and is looked up at; any taller and the wide shot of it cuts off its top)
   }
   const light = (on2, k = 1) => {
     beaconG.visible = !!on2;
