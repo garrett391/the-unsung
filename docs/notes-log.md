@@ -1310,3 +1310,31 @@ Triangles are the same but for what a played game differs by from one run to the
 **What the `rules-reviewer` found, and was put right:** a move of the camera begun in the middle of a shot did not look ahead to where it was going, and neither did the glide back to play after a scene (`cam.behind` with a time to it); somebody just past the line could change and change back as a `glance` began and ended without a cut; and the new count did not see the bare Veiled.
 
 **Checked:** the final build played through on both screens with stills ("no page errors", all ten parts); `broken` (nothing in 1488 pictures); contact sheets of eighty stills on each screen, looked at here and by the `shot-reviewer` (nothing broken, nobody cruder than those beside him); the run from behind, the side and the front, beside the build before, and into a blow, a stop, a turn and a raised guard. **Not checked:** a real phone, and the run in the hand.
+
+## 24 Dec 2026 (thirty-eighth batch): nobody waits his turn in the opening fight
+
+**Asked.** The owner, of the build with the detail fix and the looser run: "It looks better. With the hyper realism the fight scene in the beginning is weird with them all standing and waiting for their turn to get slashed."
+
+**He was right, and it was built so.** The three sentries of the opening (`forecourt`) were placed in a half ring with `freezeAI` on, and each stood frozen in his guard until the script came to him: up to thirteen seconds, in full view. With figures of a few blocks it read as the way such games are; with people who look real it reads as people waiting to be killed.
+
+**What was built** (`lastStand` in `src/story/chapters/forecourt.js`; it takes the place of the old fight, about 17 seconds from the fade to his being the player's). Nobody in it stands without something to do:
+- Two soldiers of the realm's line are still on their feet as it opens, each at swords with a sentry of his own (`bout`: blow for blow, shield and blade, a step round each other between the blows, their shields up). So there are three fights at once in the court, and the captain's is the middle one. The second pair stands side-on to the camera all through: in line with it, our man was a back that hid whoever he fought, and looked as if he only stood there.
+- Five sentries instead of three. The first is his from the start (two strokes turned, the parry, the riposte). As he falls, the first of ours is cut down behind them, and the one who did it comes at the captain over the body: three strokes. Two more run in from the road, side by side: the shield puts the one into the other, and the rising cut takes him; the one flung aside is at his back by then, he goes under the blade and up cutting. The last is the one the second of ours was holding: he falls when the captain is a step short of him, and the heavy blow answers it.
+- Then he is the only one standing, which is what the card before it says ("Many tried to intervene, but only one succeeded."). He looks down at the man, and walks out toward the doors; the camera goes on round behind him in the same take and is the play camera when it gets there. No cut and no fade between the fight and the game.
+- No new line, nobody says anything.
+
+**What it keeps** (owner, 5 and 6 Dec 2026): a fight already going on; the parry and the riposte in slow time; one take, low in the court with the gate and the red sky behind; the letterbox, and the buttons put away; and every blow of the captain's is one he has in play, at the speed it is played at. `ATK`, his clips and `TYPES` were not touched. The side fights have quick swings of their own (`QUICK`): the slow one the sentries have in play is there for a player to read, and from some way off it is a man standing with his blade drawn back.
+
+**Smaller:**
+- The two of ours lie where they fell afterwards, on a retry too (`FELL`). The second falls on the gate's fallen leaf, and whoever is on it stands and lies on top of the wood (`onLeaf`, by `yoff`): the ground there is level for the game, and he had sunk into it. The sentries are left lying until each is behind the camera.
+- `SFX.clang(k)` takes a loudness, for steel some way off.
+- An upright phone has a framing of its own (`tall`): nearer him, with less of the picture given to whoever he fights.
+- The camera keeps clear of the broken obelisk (`room`): in one of the drafts a phone looked at him from behind it for half a second.
+- `test/opening.mjs` fails now if anybody in the fight stands for longer than a second with no blow, no step and nothing done to him.
+- The rule is in the bible ("A staged fight"), and the two soldiers in the story outline.
+
+**Only the scene.** How foes take turns in play (they circle, and one or two come at a time, `G.maxAtk`) is as it was: that is how the fight plays, and it is the owner's to say.
+
+**What it costs on a phone** (the forecourt, against the build before; `test/weigh.mjs`'s counts): the usual frame 332 draw calls and 481,000 triangles to 294 and 468,000; the worst 596,000 triangles to 564,000, and 856 draw calls to 918 (ten people in the picture for a moment, not eight). The rest of the prologue is the same.
+
+**Checked:** `test/opening.mjs` on both screens (nobody stands longer than 0.42 s; before, thirteen); the scene filmed whole on a wide screen and an upright phone, and a still of every quarter second looked at; how near the camera comes to the obelisk on six shapes of screen, at 60 and at 20 frames a second (27 cm at the nearest, and he is never behind it); the prologue played through on both screens ("no page errors") and with the movement check (no note in the forecourt); the start after a retry; format, lint with no errors, build. `rules-reviewer` read the code twice: a man of ours who stood nearly two seconds and was not counted, one missing on a retry, the steel's loudness (all put right), and nothing the second time. `shot-reviewer` looked at two cuts: the pair in the background who stood, and stood in line with the camera; the two from the road in single file; the roll half out of the picture on a phone (all put right). **Not checked:** the sound (unheard), a real phone, and what was changed after the reviewers' last look, by them (the second pair side-on, the leaf: looked at and played here).
