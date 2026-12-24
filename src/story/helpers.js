@@ -743,7 +743,7 @@ export const rallyAll = () => {
 // Corin at the beacon: a runner too young for the line, years before he is the squire of the first night. No plate: the company's
 // navy under a leather jack and an iron hat, and a crimson neckcloth (the colour of the crest he wears later), so he is not one more steel figure.
 export const BOY = LOOKS.boy,
-  BOY_SCALE = 0.8;
+  BOY_SCALE = 0.84; // (in every chapter: until 24 Dec 2026 he was 0.8 up to the lesson and 0.86 from the caravan on, some weeks later)
 // The corporal, Corin's brother (owner, 15 Dec 2026: his face changed every scene: with none of his own he took the line's next one):
 // the boy's skin and hair, and a short beard, the same at the beacon and the picket.
 export const BRO = { skin: BOY.skin, hair: BOY.hair, beard: 1, locks: 1, face: FACE.brother };
@@ -1362,7 +1362,7 @@ export const squad = (at) => {
     hale: mk('HALE', SQ('hale'), SC('hale'), [4.2, 2.6], 0),
     brann: mk('BRANN', SQ('brann'), SC('brann'), SHOULDER_L, 1),
     wren: mk('WREN', WREN, SC('wren'), [0.9, 6.2], 2),
-    corin: mk('CORIN', LOOKS.lad, 0.86, [-1.6, 1.5], 3),
+    corin: mk('CORIN', LOOKS.lad, BOY_SCALE, [-1.6, 1.5], 3),
   };
   S.corin.hp = S.corin.maxHp = 150;
   return S;

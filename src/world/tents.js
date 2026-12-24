@@ -239,7 +239,7 @@ export function buildTents(scene, kit) {
       [[0.18, 0.12, CLAN[0], { wool: 0x4a2a24, turn: 1, n: 0, size: 0.92 }]],
       [
         [-0.22, -0.1, LOOKS.elder, { wool: 0x4a4438, turn: 1, n: 1, size: 0.96 }],
-        [0.17, 0.14, LOOKS.clanchild, { wool: 0x6a3026, turn: -1, n: 2, size: 0.58 }],
+        [0.17, 0.14, LOOKS.clanchild, { wool: 0x6a3026, turn: -1, n: 2, size: 0.66 }],
       ],
       [[0.18, 0.1, CLAN[1], { wool: 0x33343e, turn: -1, n: 2, size: 0.92 }]],
       [[-0.2, -0.12, CLAN[2], { wool: 0x5a4630, turn: 1, n: 0, size: 0.92 }]],

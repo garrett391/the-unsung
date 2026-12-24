@@ -3855,7 +3855,7 @@ stage('caravan', {
         ring = loopOf(0.25, 0.03);
       ring.position.set(0, 0.04, 0);
       ring.visible = false;
-      Co.rig.J.chest.add(ring); // (the loop round him, over his arms)
+      Co.rig.breast.add(ring); // (the loop round him, over his arms)
       const tie = (i, u = 1) => {
         hand(tk[i], ha);
         chestOf(Co, hb);

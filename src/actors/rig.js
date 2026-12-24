@@ -17,6 +17,7 @@ import { between, NECK } from './form.js';
 // Procedural armored humanoid. Faces +Z; the sword hand is at -X.
 // Joints are plain groups so the animation system only writes rotations.
 export const HIP = 0.9;
+const LEG = 0.8; // (from the joint of a hip to that of an ankle)
 export const JN = [
   'hips',
   'spine',
@@ -204,7 +205,7 @@ export function bakeFigure(look, pose, { scale = 1, shut = 0, afar } = {}) {
     J = rig.J,
     out = new T.Group();
   for (let i = 0; i < NJ; i++) J[JN[i]].rotation.set(pose[i * 3], pose[i * 3 + 1], pose[i * 3 + 2]);
-  J.hips.position.set(pose[NJ * 3], HIP + pose[NJ * 3 + 1], pose[NJ * 3 + 2]);
+  rig.stand(pose[NJ * 3], pose[NJ * 3 + 1], pose[NJ * 3 + 2]);
   layScabbard(rig, pose[0]);
   rig.face?.live(0, shut);
   const at = new T.Group();
@@ -490,7 +491,11 @@ export function buildHumanoid(look) {
       build,
       stiff: [scabbard],
     }),
-    { meshes } = joined;
+    { meshes } = joined,
+    tall = 1 + (build?.tall || 0) / LEG, // (how many times as long as the usual his legs are)
+    hipY = hips.position.y,
+    breast = joint(chest, 0, J.shL.position.y - high, 0);
+  if (build && build.skull !== 1) neck.scale.setScalar(build.skull);
   for (const m of Object.values(meshes)) if (m.material.emissive) mats.push(m.material);
   crust.forEach((c, i) => {
     c.mesh = meshes['crust' + i];
@@ -504,6 +509,13 @@ export function buildHumanoid(look) {
   return {
     root,
     J,
+    // where a script hangs what lies against his chest: his chest's joint is nearer his shoulders the longer his legs are (build.js), and
+    // this is as far under them as it was made to be
+    breast,
+    tall,
+    // Where his hips are, as a pose has it: made for legs of the usual length, and his are `tall` times as long. So his feet are on the
+    // ground in any pose, and a knee or a hip that rests on it does.
+    stand: (x, y, z) => hips.position.set(x * tall, hipY + y * tall, z * tall),
     mats,
     shieldMat: meshes.shield ? { emissive: glow(meshes.shield) } : null,
     wBase,

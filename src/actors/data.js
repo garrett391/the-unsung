@@ -1171,6 +1171,7 @@ export const LOOKS = {
     cloth: 0x1e1a18,
     robe: 1,
     fem: 1,
+    build: 'slight',
     sash: 0x6a2c22,
     hair: 0x141010,
     skin: 0x8a5a3c,
@@ -1180,7 +1181,7 @@ export const LOOKS = {
   },
   clanchild: {
     ...PLAIN,
-    build: 'boy',
+    build: 'child',
     armor: 0x5a4636,
     trim: 0x6a2c22,
     under: 0x6a5a44,
@@ -1304,7 +1305,7 @@ export const TYPES = {
     poise: 2,
     scale: 1.06,
     shield: true,
-    look: { ...PLATED, armor: 0x7a5a2c, trim: 0xc08a3a, shield: 1, build: 'heavy' },
+    look: { ...PLATED, armor: 0x7a5a2c, trim: 0xc08a3a, shield: 1, build: 'heavy', skull: 1.06 },
     moves: [{ style: 'thrust', wind: 0.7, rec: 0.85, dmg: 15, range: 2.75, lunge: 8.5 }],
   },
   brute: {
@@ -1530,7 +1531,7 @@ export const TYPES = {
     press: 0.45,
     tele: 0xd8ccff,
     trail: 0x8fd8cc,
-    look: { ...LOOKS.veiled, blade: 1.2 },
+    look: { ...LOOKS.veiled, blade: 1.2, skull: 1.09 },
     moves: [
       { style: 'slash', wind: 0.48, rec: 0.6, dmg: 16, range: 2.8, lunge: 8, chain: 0.7, then: 1 },
       { style: 'thrust', wind: 0.3, rec: 0.7, dmg: 14, range: 3.1, lunge: 10.5, follow: true, chain: 0.35, then: 2 },

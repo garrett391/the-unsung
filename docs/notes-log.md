@@ -1532,3 +1532,35 @@ Memory (`test/memory.mjs`, MB in all): title 245 → 246, forecourt 298 → 302,
 **For the owner to say** (`shot-reviewer`; all of it is so in the live game too, and is staging, not objects): on an upright phone, in the hollow, Brann and Corin speak over a shot with neither of them in it and a glass driver filling the middle ("That wasn't his voice"); at "Come away from it" the sergeant is out of the picture; as he is struck, so is the one who strikes him; and "Break it" shows a sliver of the door.
 
 **Not checked:** on a real phone; the numbers are counts, and the renderer here is software. Sound was not touched and not listened to.
+
+## 24 Dec 2026 (forty-third batch): the bodies, measured against real ones
+
+The owner had another model audit everybody's body shape and pasted its report: "Look into its response next. You don't have to act on something if you disagree." Each of its points was measured in the game itself first (`MEASURE=1 node test/bodies.mjs`), and tried beside the live build.
+
+**Taken:**
+- **Longer legs, a shorter trunk** (`tall` in `build.js`, 7 cm). The usual man had the joint of his hip at 47% of his height, where a real man's is at 52: a long box of a trunk on short legs, which beside a real face read as a toy soldier. Now 90 to 92 cm up, from 84 to 86. He is as tall as he was, his shoulders, his arms and his sword are where they were. The report took it for the dear one (every stride, footfall and pose made again). It is done once, as a figure is joined (`refit`), and `stand` in `rig.js` lifts his hips by as much as his legs are longer: no clip, no pose and no number of a fight was touched, and there is nothing more to draw. He takes a few steps fewer to the same ground (`setLoco`), so his feet slip no more than they did at a walk (0.71 m/s at 1.5, as before) and a little more at a full run (0.27 m/s for 0.17, of 5.6).
+- **Belts higher** (they came up with the legs) **and hems higher:** a tunic's skirt 5 to 6 cm shorter, the mail's 3, the tabard's 7 (`dress.js`, `gear.js`).
+- **The clan's child** has a body of its own (`child`): a large head, hardly any neck, small hands. It was a man drawn small. 0.58 → 0.66 of a man's size, for the head had been made of a doll's.
+- **Corin** is narrower, and all leg (`boy`). He is one size in every chapter, 0.84 (`BOY_SCALE`): he was 0.8 up to the lesson and 0.86 from the caravan on.
+- **The bulwark's and the pale blade's heads** were small for them (`skull` in their looks: 1.06, 1.09).
+- **The clan's women** (`slight`): the report had them stood 1.86 m tall, which is wrong (the game draws them at 0.92: 1.69 m), but they were square in the shoulder.
+
+**Not taken:**
+- **A leaner ordinary man.** The owner picked his build himself (body C, 23 Dec 2026), and on the new legs the leaner trunk could hardly be told from it.
+- **A longer upper arm.** His elbow and his wrist already hang where a real man's do (1.18 m and 0.93, for 1.16 and 0.89), and it would move every grip, two hands that meet, and the blade.
+- What the report itself said to leave. The bare Veiled has a measure of his own, and is as he was. Beside the others his sash sits about 5 cm low now; he fights alone, in a robe to the ground.
+
+**On the way:**
+- What a script hangs on somebody's chest (the rope round him, the raid leader's bead, an armful of hay) would have come up with the shorter trunk: it hangs on `rig.breast` now, which is as far under his shoulders as it was.
+- The elder's clasped hands sank into his robe over the longer thighs: his arms are a little higher there (`tents.js`). Every other way of sitting (`SEATS`), on a log and on the ground, was shot beside the live build from two sides: the feet and the seat are where they were.
+- Somebody asleep under a blanket is made without his build, and the child in the tent had a smaller head than the child who comes out of it: `skull` holds there too (`rules-reviewer`).
+- The boy's close-up at the beacon looks 3 cm higher: his hat had come up to the subtitle on a phone.
+
+**What it costs on a phone: nothing.** `test/cost.mjs`, live game and this one: the muster 108 draw calls and 248,378 triangles in both, the caravan 40 and 260,223, the same memory, no shader loaded in view.
+
+**Not touched:** any clip, any pose but the elder's arms, any number of a fight, any line, any other shot, anything one can walk into. The old game under Trials is as it was.
+
+**Checked:** the whole game played on both screens with a still every two seconds of every cutscene, the stills looked at, many beside the live game's ("no page errors" in all sixteen parts, each read to its last chapter), and the beacon and the tents once more after the last touches. `test/bodies.mjs` standing, on guard, kneeling, stunned and lying. `test/moves.mjs` from the patrol to the lesson beside the live game: nothing new in a cutscene or in quiet play. `test/broken.mjs` clean, `test/paths.mjs`, `test/opening.mjs`, `test/snare.mjs` and `test/people.mjs` pass. Lint with no errors, format, build. `shot-reviewer` on 23 stills: nothing new; the hand Corin gives his brother at the picket falls a little short of his, and did in the live game (by a little more).
+
+**Not checked:** on a real phone.
+

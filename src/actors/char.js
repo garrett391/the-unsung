@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, clamp, lerp, sstep, wrap, damp } from '../core/util.js';
-import { buildHumanoid, layScabbard, JN, NJ, PL, HIP, JI as PIN } from './rig.js';
+import { buildHumanoid, layScabbard, JN, NJ, PL, JI as PIN } from './rig.js';
 import { sample, locoPose } from './anim.js';
 import { TEX } from '../gfx/materials.js';
 import { drip } from '../gfx/fx.js';
@@ -217,7 +217,7 @@ export class Char {
     }
     this.strafe = sa;
     this.strafeS = damp(this.strafeS, f, 12, dt);
-    this.phase += (sp * 1.72 * dt * bk * gait) / this.scale; // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
+    this.phase += (sp * 1.72 * dt * bk * gait) / (this.scale * this.rig.tall); // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
     // A foot lands at each end of the stride (sin(phase) at +1 or -1): that is when a step sounds.
     const k = Math.floor((this.phase - PI / 2) / PI);
     if (k !== this.footK && this.footK != null && this.speedN > 0.12) footstep(this); // (footK, not stepK: Extra has a stepK of its own)
@@ -303,7 +303,7 @@ export class Char {
       o[PIN.neck * 3] += 0.1 * k;
     }
     for (let i = 0; i < NJ; i++) J[JN[i]].rotation.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
-    J.hips.position.set(c[NJ * 3], HIP + c[NJ * 3 + 1], c[NJ * 3 + 2]);
+    this.rig.stand(c[NJ * 3], c[NJ * 3 + 1], c[NJ * 3 + 2]);
     layScabbard(this.rig, c[0]);
     if (this.rig.update) this.rig.update(); // what follows no joint, or one only in part: a bare face's eye
     if (this.rig.face) this.rig.face.live(time, this.work?.kind === 'doze' ? 0.8 : this.lids);

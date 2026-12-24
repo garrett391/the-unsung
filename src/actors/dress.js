@@ -178,7 +178,7 @@ function inCloth(k) {
   mk(
     o.robe
       ? skirtG(fem, 0.74, 0.12, 11, { rows: 16, soil: 1 })
-      : skirtG(fem, 0.33, 0.065, 12, { under: hide && 'coat' }),
+      : skirtG(fem, 0.274, 0.048, 12, { under: hide && 'coat' }),
     { ...body, over: ON.skirt, two: true, bones: legs }, // (the inside of it is seen as he kneels, or falls)
     J.hips,
   );
@@ -243,7 +243,7 @@ function inBronze(k) {
   mk(shirtG(fem, 0.05, true), { ...body, bones: [...k.trunk, H.shL, H.shR] }, J.hips);
   mk(throatG(fem), { ...skin, bones: [J.chest, J.neck] }, J.hips);
   mk(
-    skirtG(fem, 0.34, 0.07, 12, { off: 0.016 }),
+    skirtG(fem, 0.284, 0.053, 12, { off: 0.016 }),
     { ...body, over: ON.skirt, two: true, bones: (k.tunic = sinks(k, 0.05, { prone: 0.09 })) },
     J.hips,
   );
@@ -295,7 +295,7 @@ function inPlate(k) {
   mk(backplateG(fem), { ...plate, bones: k.trunk }, J.hips);
   mk(fauldG(fem), { ...plate, bones: [...k.legs, J.spine] }, J.hips);
   mk(
-    skirtG(fem, 0.255, 0.05, 13, { rows: 8, off: 0.012, soil: 0, under: o.skirt && 'cloth' }),
+    skirtG(fem, 0.227, 0.036, 13, { rows: 8, off: 0.012, soil: 0, under: o.skirt && 'cloth' }),
     { ...mail, over: ON.skirt, two: true, bones: sinks(k, 0.045, { prone: 0.08 }) },
     J.hips,
   );

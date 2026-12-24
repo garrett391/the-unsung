@@ -399,7 +399,7 @@ function take(holder, victim) {
   const ring = loopOf(0.27),
     line = cord();
   ring.position.set(0, 0.04, 0);
-  victim.rig.J.chest.add(ring);
+  victim.rig.breast.add(ring);
   G.scene.add(line);
   const s = { holder, victim, ring, line, got: 0, t: 0, max: victim === G.player ? 12 : rnd(5.5, 8.5), jerk: 0 };
   HELD.push(s);

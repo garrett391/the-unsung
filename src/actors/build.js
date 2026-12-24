@@ -10,11 +10,17 @@ import { sm } from './wraps.js';
 //   chest, waist, hips     so many times as broad (and seven tenths of that deeper)
 //   upper, fore, hand, thigh, calf      so many times as thick
 //   foot   [broad, high, long]              neck  how much lower his head sits (m)
-// The bones of his arms and legs stay as long as they were, and he as tall to the shoulder; and from shoulders set farther out his arms come
-// in to the wrist again. So a stride, a blow and a grip land where they did, and two hands that meet (bound, clasped) still meet.
+//   tall   how much longer his legs are (m), and his trunk shorter by as much      skull   so many times as large a head
+// The bones of his arms stay as long as they were, and he as tall to the shoulder; and from shoulders set farther out his arms come in to
+// the wrist again. So a blow and a grip land where they did, and two hands that meet (bound, clasped) still meet.
+//   `tall` (24 Dec 2026): the usual man was made with his hip's joint at 47% of his height, where a real one has it at 52: legs nine
+// centimetres short under a long box of a trunk, and beside a real face he read as a toy soldier. Every pose is still keyed on the short
+// legs, and `stand` in rig.js puts his hips where the long ones have his feet, or his knee, on the ground (and setLoco, char.js, has him
+// take as many steps fewer). His elbow and his hand hang where a real man's do, so his arms are left alone.
 const BUILD = {
   // the line, and most men
   man: {
+    tall: 0.07,
     sh: 0.021,
     chest: 1.08,
     waist: 1.048,
@@ -30,6 +36,7 @@ const BUILD = {
   },
   // a knight of the realm: broad in the shoulder, and narrower under it
   elite: {
+    tall: 0.07,
     sh: 0.033,
     chest: 1.12,
     waist: 1.048,
@@ -45,6 +52,7 @@ const BUILD = {
   },
   // the Usurper (owner: the big ones may have more of it, "in moderation": at the fullest of the stills they looked blown up)
   great: {
+    tall: 0.07,
     sh: 0.056,
     chest: 1.19,
     waist: 1.07,
@@ -60,6 +68,7 @@ const BUILD = {
   },
   // ...and those who are big all the way down
   heavy: {
+    tall: 0.07,
     sh: 0.048,
     chest: 1.18,
     waist: 1.14,
@@ -75,6 +84,7 @@ const BUILD = {
   },
   // the desert's fighters, and old men
   lean: {
+    tall: 0.07,
     sh: 0.011,
     chest: 1.03,
     waist: 0.99,
@@ -89,6 +99,7 @@ const BUILD = {
     neck: -0.018,
   },
   woman: {
+    tall: 0.07,
     sh: 0.009,
     chest: 1.03,
     waist: 1.012,
@@ -102,19 +113,55 @@ const BUILD = {
     legs: 0.007,
     neck: -0.015,
   },
-  boy: {
-    sh: 0.003,
-    chest: 1,
-    waist: 1,
-    hips: 1,
-    upper: 1.06,
-    fore: 1.072,
-    hand: 1.036,
-    thigh: 1.06,
-    calf: 1.06,
-    foot: [1.09, 1.03, 1.06],
-    legs: 0.003,
+  // the women of the black tents: no broader than they need be, under all that cloth
+  slight: {
+    tall: 0.07,
+    skull: 1.03,
+    sh: -0.014,
+    chest: 0.95,
+    waist: 0.94,
+    hips: 0.98,
+    upper: 0.98,
+    fore: 1.03,
+    hand: 0.97,
+    thigh: 1.05,
+    calf: 1.05,
+    foot: [1.03, 1, 1],
+    legs: 0,
     neck: -0.015,
+  },
+  // Corin, at fourteen: all leg, and narrow in the shoulder yet
+  boy: {
+    tall: 0.08,
+    sh: -0.022,
+    chest: 0.93,
+    waist: 0.94,
+    hips: 0.94,
+    upper: 0.96,
+    fore: 1,
+    hand: 1.036,
+    thigh: 1,
+    calf: 1,
+    foot: [1.09, 1.03, 1.06],
+    legs: -0.004,
+    neck: -0.018,
+  },
+  // ...and a child of six or seven: a large head, hardly any neck, small hands
+  child: {
+    tall: 0.02,
+    skull: 1.24,
+    sh: -0.034,
+    chest: 0.9,
+    waist: 0.98,
+    hips: 0.95,
+    upper: 1,
+    fore: 1,
+    hand: 0.96,
+    thigh: 1.02,
+    calf: 1,
+    foot: [1.06, 1, 0.98],
+    legs: -0.006,
+    neck: -0.05,
   },
 };
 // His head, so many times as broad and as high: a closed helm was a tall narrow pipe; a face is let nearly be. (Not deeper: his eyes lie
@@ -123,6 +170,8 @@ const HELMED = [1.045, 0.915],
   GREAT = [1.055, 0.905],
   FACED = [1.022, 0.972];
 const NONE = {
+  tall: 0,
+  skull: 1,
   ...Object.fromEntries(['chest', 'waist', 'hips', 'upper', 'fore', 'hand', 'thigh', 'calf'].map((k) => [k, 1])),
   sh: 0,
   legs: 0,
@@ -133,9 +182,10 @@ const NONE = {
 export const buildOf = (o) => {
   if (o.half) return null; // (the bare Veiled is made to a measure of his own: halfface.js)
   const kind = kindOf(o),
-    bare = o.helm === 'open' || o.helm === 'none' || o.helm === 'wrap';
+    bare = o.helm === 'open' || o.helm === 'none' || o.helm === 'wrap',
+    B = { ...NONE, ...BUILD[kind], ...(o.skull && { skull: o.skull }) };
   return {
-    ...(o.bed || o.only === 'boots' ? NONE : BUILD[kind]), // (asleep under a blanket, that is his head; and see `bootOf`)
+    ...(o.bed || o.only === 'boots' ? { ...NONE, skull: B.skull } : B), // (asleep under a blanket, that is his head; and see `bootOf`)
     head: bare ? FACED : kind === 'great' ? GREAT : HELMED,
   };
 };
@@ -168,7 +218,12 @@ export function refit(B, bones, stiff, geos) {
     knY = at('knL')[13],
     anY = at('anL')[13],
     [wide, high] = B.head,
-    [fw, fh, fl] = B.foot;
+    [fw, fh, fl] = B.foot,
+    thY = at('thL')[13],
+    legK = 1 + B.tall / (thY - anY),
+    trunkK = 1 - B.tall / (shY - thY);
+  // how high a place of his legs or his trunk goes: his legs longer by `tall` from the ankle up, and his trunk shorter by as much
+  const up = (y) => (y < anY ? y : y < thY ? anY + (y - anY) * legK : y < shY ? shY - (shY - y) * trunkK : y);
   // where a place of his goes that is of such a part of him, on side `s` (1 his left)
   const move = (part, s, x, y, z) => {
     if (part === TRUNK) {
@@ -176,7 +231,7 @@ export function refit(B, bones, stiff, geos) {
         low = h < 0.13 ? lerp(B.hips, B.waist, sm(-0.02, 0.13, h)) : lerp(B.waist, B.chest, sm(0.16, 0.4, h)),
         k = h > 0.57 ? lerp(low, 1, sm(0.57, 0.66, h)) : low; // (his neck stays as it is, for his collar)
       out[0] = x * k;
-      out[1] = y;
+      out[1] = up(y);
       out[2] = z * (1 + (k - 1) * 0.7);
     } else if (part === HEAD) {
       out[0] = x * wide;
@@ -200,11 +255,11 @@ export function refit(B, bones, stiff, geos) {
           ? B.thigh
           : lerp(B.thigh, lerp(B.calf, fw, sm(anY + 0.08, anY, y)), sm(knY + 0.06, knY - 0.06, y));
       out[0] = s * (thX + B.legs) + (x - s * thX) * g;
-      out[1] = y;
+      out[1] = up(y);
       out[2] = z * g;
     } else {
       out[0] = s * (thX + B.legs) + (x - s * thX) * fw;
-      out[1] = y < anY ? y : anY + (y - anY) * fh; // (the sole stays on the ground)
+      out[1] = y < anY ? y : anY + (up(y) - anY) * fh; // (the sole stays on the ground)
       out[2] = z * fl;
     }
   };

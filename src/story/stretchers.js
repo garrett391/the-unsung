@@ -258,7 +258,7 @@ export function makeStretchers(total) {
           b.pos.set(p.x, 0, p.z);
           b.turnTo(p.face, 2.6, dt);
           b.setLoco(3.2, dt);
-          b.phase += sp * dt * (STEP - 1.72 / SC);
+          b.phase += (sp * dt * (STEP - 1.72 / SC)) / b.rig.tall;
           b.sN = damp(b.sN, Math.min(0.24, sp * 0.13), 6, dt);
           b.speedN = b.sN;
           b.strafe = b.strafeS = 0;
