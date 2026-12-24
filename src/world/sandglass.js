@@ -637,7 +637,7 @@ export const pan = (hl, [cx, cz], r, door) => {
           vec2 lean = ( crk.ba - 0.5 ) * 0.085 + ( in0.ag - 0.5 ) * 0.03;
           vec3 up = normalize( vec3( lean.x, 1.0, lean.y ) );
           vec3 R = reflect( - eye0, up );
-          float nv = max( dot( up, eye0 ), 0.0 ), F = 0.045 + 0.8 * pow( 1.0 - nv, 4.0 );
+          float nv = max( dot( up, eye0 ), 0.0 ), F = 0.045 + 0.8 * pow( 1.0 - nv, 4.0 ), F0 = F;
           vec3 sky = vec3( 0.5 );
           #if NUM_HEMI_LIGHTS > 0
             sky = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI;
@@ -647,6 +647,12 @@ export const pan = (hl, [cx, cz], r, door) => {
           #if NUM_DIR_LIGHTS > 0
             float g0 = max( dot( normalize( ( viewMatrix * vec4( R, 0.0 ) ).xyz ), directionalLights[ 0 ].direction ), 0.0 );
             sky += directionalLights[ 0 ].color * ( 0.35 * pow( g0, 10.0 ) + 1.6 * pow( g0, 160.0 ) ) * smoothstep( 0.05, 0.4, lum );
+            // and low down, all round, the sides of the hollow: seen from near the ground it is these that lie in it, not the sky
+            vec3 dune = vec3( 0.56, 0.35, 0.14 ) * directionalLights[ 0 ].color * RECIPROCAL_PI * ( 0.62 + 0.3 * in0.a );
+            float side = atan( R.x, R.z ), ridge = 0.2 + 0.035 * sin( side * 3.0 + 0.7 ) + 0.02 * sin( side * 7.0 );
+            float open = smoothstep( - 0.012, 0.03, R.y - ridge );
+            sky = mix( dune, sky, open );
+            F *= mix( 0.42, 1.0, open ); // (it is dark glass still, and not a sheet of sand)
           #endif
           float t0 = ( uAt.z - vAt.z ) / ( abs( R.z ) < 1e-3 ? 1e-3 : R.z );
           if ( uDoor > 0.0 && t0 > 0.0 ) {
@@ -658,7 +664,7 @@ export const pan = (hl, [cx, cz], r, door) => {
             float heart = exp( - ( h.x * h.x + ( h.y - 1.75 ) * ( h.y - 1.75 ) * 0.4 ) * 0.6 );
             sky = mix( sky, vec3( 0.05, 0.3, 0.29 ), jamb * uDoor );
             sky = mix( sky, mix( vec3( 0.06, 0.46, 0.43 ), vec3( 0.62, 1.12, 1.04 ), heart ), glassy * uDoor );
-            F = mix( F, min( 1.0, F * 1.4 + 0.1 ), glassy * uDoor ); // (its light is stronger than the day's)
+            F = mix( F, min( 1.0, F0 * 1.4 + 0.1 ), glassy * uDoor ); // (its light is stronger than the day's)
           }
           outgoingLight = mix( outgoingLight, sky, F * ( 1.0 - 0.7 * crk.r ) );
         }
@@ -709,9 +715,11 @@ void main() {
   vec3 R = reflect( - V, N );
   vec3 lie = abs( N );
   vec4 in0 = texture2D( uIn, ( lie.y > 0.6 ? vW.xz : lie.x > lie.z ? vW.yz : vW.xy ) * 0.9 );
-  // (drawn glass: it is not quite flat, and there are streaks along it)
+  // (drawn glass: it is not quite flat, and there are streaks along it; and from near by, the ripples it broke with and what is caught in it)
+  vec4 in1 = texture2D( uIn, vOn.xy * vec2( 0.21, 0.13 ) + vW.xz * 0.7 );
+  float by = smoothstep( 4.0, 1.2, distance( cameraPosition, vW ) );
   vec3 T0 = normalize( cross( N, vec3( 0.31, 0.2, 0.93 ) ) );
-  N = normalize( N + T0 * ( in0.a - 0.5 ) * 0.16 );
+  N = normalize( N + T0 * ( ( in0.a - 0.5 ) * 0.16 + ( in1.a - 0.5 ) * 0.5 * by ) );
   R = reflect( - V, N );
   // dull: one sees down through it to the dark of what it lies on, greener the farther in, and its broken edges are pale
   float F = 0.07 + 0.85 * pow( 1.0 - nv, 3.5 ), edge = vOn.z;
@@ -719,6 +727,8 @@ void main() {
   float sun = max( dot( R, normalize( uSun ) ), 0.0 );
   vec3 c = mix( vec3( 0.012, 0.07, 0.068 ), vec3( 0.04, 0.2, 0.18 ), in0.g );
   c += vec3( 0.03, 0.12, 0.11 ) * smoothstep( 0.55, 0.95, in0.r );
+  c *= 1.0 + by * ( 1.3 * in1.g - 0.65 );
+  c += vec3( 0.06, 0.2, 0.18 ) * smoothstep( 0.5, 0.9, in1.r ) * by;
   c = mix( c, vec3( 0.2, 0.5, 0.45 ) * ( 0.6 + 0.6 * in0.a ), edge * edge * 0.85 );
   c = mix( c, sky, F );
   c += vec3( 1.0, 0.86, 0.66 ) * ( 0.1 * pow( sun, 8.0 ) + 1.6 * pow( sun, 120.0 ) );

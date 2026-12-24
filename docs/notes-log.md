@@ -1510,18 +1510,25 @@ After the last touches (the logs, the beacon, a flame seen from very near) the b
 
 (The worst of the halls goes with where the bot's fight there happens to go: in 96 views down them, the same in both builds, every one asks for 1 to 5 draw calls fewer than the live game, the worst 325 → 322, and for 2k triangles more.)
 
-Fewer things to draw and more triangles, about 12% more of them in the waystation and the muster. Memory: the shapes held as the title opens are 101.7 MB, 102.5 in the live game (109.3 before `pack`).
+Fewer things to draw and more triangles, about 12% more of them in the waystation and the muster.
+
+`test/cost.mjs`, one moment at a time with nothing else running (this renderer is software: only the comparison says anything): the yard 427 → 411 ms and 137 → 95 draw calls; the hollow before the door 313 → 298 ms, 167 → 150 calls; the blade on the sand 307 → 317 ms, 126 → 99 calls. No shader loads in view in any of them.
+
+Memory (`test/memory.mjs`, MB in all): title 245 → 246, forecourt 298 → 302, halls 314 → 316, waystation 332 → 337, muster 355 → 358, tracks 355 → 359. (Before `pack` it was 10 to 14 MB more than the live game.)
 
 **Found on the way, and put right:**
 - A single sheet facing the sun casts no shadow (it is drawn from the faces turned away): the awnings lost theirs until their sheet faced down.
 - Colours above white were cut off by `pack`, and the crystals beside the lit door went dull: what is brighter than white keeps its colour as it was.
 - The well's bucket stood with its handle up in the foot of "Rope him": it has dropped to one side (`down`), at the picket too.
 - Three shots had something in the way (in the live game too), found while looking at every still. The spear that stood out of the captain's helm in the quiet after the opening fight is a metre and a half along the wall (`forecourt.js`). The blade that lights up in the hollow had a crystal, or a boot, in front of it on some screens: `layBlade` (`helpers.js`) looks from twice as many sides and wants nothing between it and the blade, and is told where the crystals stand (`L.hollow.grownAt`). "Break it. The door." was shot through the back of a kneeling driver's head on a phone: the camera is half a metre higher (`tracks.js`).
+- `shot-reviewer` on the hollow: seen from low down, among the pieces, the dark glass was one flat pale sheet, for it had nothing in it but sky. The sides of the hollow lie in it now, as they would (`dune` in `pan`). The pieces nearest that camera were slabs: they are half the size (`nearBy`, `hollow.js`), and close to, every piece has ripples and flaws in it.
 
 **Left as it was:** the camp of the ruins (its crates, barrels, table and tents). No chapter that is played shows it.
 
 **Not touched:** any person's shape, any clip, any number of a fight, any shot but the two in the tracks said above, any line, anything one can walk into (the walkable ground and all 401 obstacles of the eight places compared with the live game's: the same). The Glass Door of the vault is as it was. The old game under Trials is as it was.
 
-**Checked:** the whole game played on both screens with a still every few seconds of every cutscene, the stills looked at ("no page errors" in all sixteen parts, each read to its last chapter; the forecourt and the tracks are being played again with the three shots put right as this is written). The Glass Door in four views against the live game's: the same. `test/opening.mjs` on both screens (nobody stands longer than 0.42 s, as before), `test/broken.mjs` clean, the lit blade shot again on both screens and "Break it" on a phone's. Lint with no errors, format, build. `rules-reviewer` read the code twice (two leftovers taken out, no bug) and `shot-reviewer` the waystation's and the forecourt's stills.
+**Checked:** the whole game played on both screens with a still every few seconds of every cutscene, the stills looked at ("no page errors" in all sixteen parts, each read to its last chapter), and the forecourt and the tracks once more on both screens after the last touches. The Glass Door in four views against the live game's: the same. `test/opening.mjs` on both screens (nobody stands longer than 0.42 s, as before), `test/broken.mjs` clean, `test/paths.mjs` and `test/people.mjs` pass, the lit blade shot again on both screens and "Break it" on a phone's. Lint with no errors, format, build. `rules-reviewer` read the code three times (two leftovers taken out, no bug) and `shot-reviewer` the stills of the waystation, the forecourt and the hollow.
+
+**For the owner to say** (`shot-reviewer`; all of it is so in the live game too, and is staging, not objects): on an upright phone, in the hollow, Brann and Corin speak over a shot with neither of them in it and a glass driver filling the middle ("That wasn't his voice"); at "Come away from it" the sergeant is out of the picture; as he is struck, so is the one who strikes him; and "Break it" shows a sliver of the door.
 
 **Not checked:** on a real phone; the numbers are counts, and the renderer here is software. Sound was not touched and not listened to.

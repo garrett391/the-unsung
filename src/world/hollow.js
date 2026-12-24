@@ -391,7 +391,9 @@ export function buildHollow(scene, kit) {
         qt.setFromEuler(eu.set(-PI / 2 + tip, turn * 1.7, turn, 'YXZ')),
         one,
       ),
-    cutTo = (line, w, l) => line.map(([x, y]) => [x * w, y * l]);
+    cutTo = (line, w, l) => line.map(([x, y]) => [x * w, y * l]),
+    // (small ones where the shot along the ground is taken from, story/chapters/tracks.js: one filled the foot of the picture)
+    nearBy = (x, z) => (Math.hypot(x - dx + 2.9, z - dz + 4.4) < 1.15 ? 0.5 : 1);
   {
     const B = bits();
     for (let i = 0; i < 210; i++) {
@@ -399,7 +401,7 @@ export function buildHollow(scene, kit) {
         d = Q(0, 1) ** 0.7 * 9,
         x = dx + Math.sin(a) * d,
         z = dz - 3.5 + Math.cos(a) * d,
-        s = Q(0.02, 0.07);
+        s = Q(0.02, 0.07) * nearBy(x, z);
       if (Math.hypot(x - dx + 0.55, z - dz + 2.75) < 0.6) continue; // (the blade will lie there)
       if (i % 4) B.flat(lay(x, z, Q(0, 6.3), Q(-0.3, 0.3)), cutTo(outline(i * 7), s * 1.5, s * Q(1.5, 3.3)), 0.009, 2);
       else B.lump(lay(x, z, Q(0, 6.3), Q(-0.3, 0.3), s * 0.35), s * 2.4, s * 0.62, 2, q);
@@ -476,8 +478,10 @@ export function buildHollow(scene, kit) {
     // the far ones first, and in toward where he stands
     list.sort((p, q2) => q2.far - p.far);
     const B = bits();
-    list.forEach(({ x, z, s }, i) => {
-      const when = i / (list.length - 1),
+    list.forEach((o, i) => {
+      const { x, z } = o,
+        s = o.s * nearBy(x, z),
+        when = i / (list.length - 1),
         k = r2(),
         turn = R(0, 6.3);
       if (k < 0.62)
