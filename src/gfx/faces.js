@@ -747,7 +747,7 @@ export function paintEye() {
       c.arc(x, y, a, 0, 7);
       c.fill();
     };
-  g.fillStyle = '#e4e0dc';
+  g.fillStyle = '#d0c9c2';
   g.fillRect(0, 0, n, n);
   let q = g.createRadialGradient(C, C, D(26), C, C, D(74));
   q.addColorStop(0, 'rgba(190,150,140,0)');
@@ -792,12 +792,12 @@ export function paintEye() {
   g.beginPath();
   g.arc(C, C, D(27.5), 0, 7);
   g.fill();
-  disc(g, C, C, D(11), '#050404');
+  disc(g, C, C, D(12.5), '#050404');
   // the sky in it, and what the ground gives back
   for (const c of [g, m]) {
-    disc(c, C - D(9), C - D(11), D(5.6), c === g ? '#fff' : '#000');
-    c.globalAlpha = c === g ? 0.35 : 1;
-    if (c === g) disc(c, C + D(9), C + D(12), D(5), '#e8dccb');
+    disc(c, C - D(9), C - D(11), D(3.8), c === g ? '#f4f0ea' : '#000');
+    c.globalAlpha = c === g ? 0.22 : 1;
+    if (c === g) disc(c, C + D(9), C + D(12), D(4), '#e8dccb');
     c.globalAlpha = 1;
   }
   return joinedUp(g, m);

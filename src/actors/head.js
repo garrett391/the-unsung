@@ -742,7 +742,11 @@ const HAIR = {
 // small moves; and they shut when he sleeps, or is dead. `shut`: how far the lids turn to close. What it returns is asked each frame:
 // `time`, and how far something holds his eyes shut (`held`, 0 to 1), which it goes to over a second (at once, when he is first seen).
 const BLINK = [0.06, 0.1, 0.25]; // (seconds from its start: down, still down, up again)
-function lively(lids, eyes, shut) {
+// How far shut the upper lid is when his eyes are open (a face's own: `rest`). With the lids right up the whole iris stood clear, on some
+// with white over it: a man who has had a fright, on everybody. At rest a lid lies over the top of it. (Less on narrow eyes, which are half
+// way there.)
+const REST = 0.13;
+function lively(lids, eyes, shut, rest) {
   const rnd = (a, b) => a + Math.random() * (b - a),
     to = [0, 0],
     at = [0, 0];
@@ -777,7 +781,7 @@ function lively(lids, eyes, shut) {
       t = time - from,
       wink = t < a ? t / a : t < b ? 1 : t < c ? 1 - (t - b) / (c - b) : 0,
       k = ease(40);
-    const over = Math.max(wink, down);
+    const over = Math.max(wink, down, rest);
     lids.rotation.x = shut * over;
     for (const i of [0, 1]) at[i] += (to[i] - at[i]) * k;
     for (const e of eyes) {
@@ -825,7 +829,14 @@ export function headOf(o, { mk: put, M, also, joint, neck, mSkin, mHair, mEye, h
     mk(tuftG(f, f.tache || (o.beard ? 'short' : 'long'), TACHE[f.tache || (o.beard ? 'short' : 'long')]), chin, all);
   if (f.brows || wrap) mk(tuftG(f, 'brow', BROW), hair, all);
   const shut = 0.73 * H.F.eyes; // (how far the lids turn to close)
-  const whole = () => ({ lids, eyes, all, H, shut, live: lively(lids, eyes, shut) });
+  const whole = () => ({
+    lids,
+    eyes,
+    all,
+    H,
+    shut,
+    live: lively(lids, eyes, shut, f.rest ?? REST * Math.min(1.2, H.F.eyes ** 2)),
+  });
   if (wrap) return whole(); // (the rest of him is under it: wrapped.js)
   if (o.helm === 'none' && !(o.cloth && !o.fem)) mk(hairG(f.hair || 'crop', H), hair, all);
   else if (!o.kettle && !o.cloth) mk(hairG(o.fem ? 'under drawn' : 'under', H), hair, all);

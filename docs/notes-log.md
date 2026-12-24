@@ -1310,3 +1310,30 @@ Triangles are the same but for what a played game differs by from one run to the
 **What the `rules-reviewer` found, and was put right:** a move of the camera begun in the middle of a shot did not look ahead to where it was going, and neither did the glide back to play after a scene (`cam.behind` with a time to it); somebody just past the line could change and change back as a `glance` began and ended without a cut; and the new count did not see the bare Veiled.
 
 **Checked:** the final build played through on both screens with stills ("no page errors", all ten parts); `broken` (nothing in 1488 pictures); contact sheets of eighty stills on each screen, looked at here and by the `shot-reviewer` (nothing broken, nobody cruder than those beside him); the run from behind, the side and the front, beside the build before, and into a blow, a stop, a turn and a raised guard. **Not checked:** a real phone, and the run in the hand.
+
+## 24 Dec 2026 (thirty-eighth batch): the new look, looked at; the eyes, as a trial
+
+**Asked.** The owner: "I want you to audit the new realistic look. I like some directions but some of the faces feel uncanny now".
+
+**How it was looked at.** Everybody whose face is seen (46: the named ones, the squad, the ten faces of the line, the kinds), stood in the yard in the morning and shot from the front, three quarters and the side at a metre, and as a talk frames him (2.3 m); the eyes of six closer still; and the cutscene stills of the last playtest.
+
+**What holds.** Whatever is not a bare face: the closed helms, plate, mail, cloth, beards and hair, hands, the Veiled. And the faces themselves from about two metres off and farther, which is most of what is seen: there they read as people, each his own.
+
+**What is uncanny, close to** (the first three are on everybody):
+1. **The eyes stare.** The lids stood right up: the whole iris clear, on some with white over it (Corin, Wren, the clan's child: `eyes` 1.22 to 1.34), a small pupil, a hard white dot of light in the same place in both, and whites so bright that on a dark face they are the brightest thing in the picture. It is the look of a man who has had a fright, on all of them, all the time.
+2. **The brows** are heavy dark bars, high over the eye and alike on everybody: with the stare, alarm or a scowl.
+3. **Two kinds of light on one face.** The head is sculpted as a real one and painted with its own shade (under the cheekbone, beside the nose, the light down the nose), and then the game's four hard bands of light are laid over that: wedges with straight edges across the cheeks, a stripe down the nose, hollows that read as cuts (the scribe, the carter, the drover from three quarters).
+4. **Age is drawn as lines.** The sergeant, the clerk and the elder have their wrinkles as dark strokes with a lit lip, which read as scars or as carving; stubble as scratches (the carter, the scribe).
+5. **One mouth.** Thin, shut and turned down, on everybody.
+6. **The young are grown men made small**: Corin and the clan's child have a man's nose, jaw and brow in a smaller head.
+7. Smaller: a scarf is a great roll with no neck in it (Corin, Brann, the wayguard, the keeper); three pale stripes before the clerk's ear, seen from the side; and people are far finer than the places they stand in, which is felt most in a close shot against plain sand.
+
+**A trial of the first** (on the branch `claude/confident-rubin-jf5qd4`, not on `main`; nothing of it is the owner's yet):
+- The upper lid rests a little way shut when his eyes are open (`REST` in `head.js`, less on narrow eyes; a face may have its own, `rest`): it lies over the top of the iris. A blink, sleep and death are as they were.
+- The four widest pairs of eyes are less wide (`eyes` in `FACE`: 1.22 and 1.24 to 1.1, 1.34 to 1.16).
+- The painted eye (`paintEye`): its white a shade down, the pupil a little bigger, the light in it smaller and less hard.
+Thirteen of them before and after, side by side: calmer on all of them, and nobody asleep. The bare Veiled has eyes of his own and is as he was.
+
+**Not built, for the owner to say:** the brows (2), one light on a face (3: a softer step of light on skin, or the painted shade taken down), age without lines (4), mouths (5), the young (6), the scarf (7).
+
+**Checked:** format, lint with no errors, build, `test/broken.mjs` clean; the sheets looked at here; `rules-reviewer` read the trial (nothing: sleep and death shut as they did, and the wrapped heads of the raiders rest their lids too, which the labourer's sheet shows is no harm). **Not checked:** the whole game played with it, a phone, the cutscenes at their own timing.
