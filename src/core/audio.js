@@ -520,10 +520,11 @@ export const SFX = {
     if (!take('big', 1.0, 0.92)) noise(0.2, 0.6, 1800, 200, 'bandpass', 0.6);
     tone(90, 0.25, 'triangle', 0.45, 35);
   },
-  clang: () => {
-    if (!take('clang', 0.8)) {
-      steel(410, 0.09, 0.16);
-      noise(0.09, 0.3, 900, 300, 'bandpass', 0.8);
+  // (k: how loud, for steel some way off)
+  clang: (k = 1) => {
+    if (!take('clang', 0.8 * k)) {
+      steel(410, 0.09 * k, 0.16);
+      noise(0.09, 0.3 * k, 900, 300, 'bandpass', 0.8);
     }
   },
   // Glass breaking: a recorded small break for a glass blade; big adds a thick plate going over, for the door in the sand.

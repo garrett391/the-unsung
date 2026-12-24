@@ -141,6 +141,9 @@ Following from these:
 - **Nobody changes while he is looked at** (owner, 23 Dec 2026: people's detail changing, "especially in cut scenes", looked like "something isn't properly loading right"). What a phone saves by drawing people plainer is saved where they are small.
 - The line and the raiders are mixed in skin tone, and the line has women in it (`FACES`).
 
+**A staged fight.**
+- Nobody in it stands and waits his turn (owner, 24 Dec 2026, of the opening: "weird with them all standing and waiting for their turn to get slashed"). Whoever is in the picture is at swords with somebody, on his way, or off his balance, and the next is on the hero before the last is done with. If there are more foes than he can fight at once, others of ours are fighting them. (Of the scenes; how foes take turns in play is how the fight plays, and is the owner's.)
+
 **Camera.**
 - Use held set-ups, not shot and reverse shot.
 - Use inserts (a locked-off cutaway) instead of dips to black.
