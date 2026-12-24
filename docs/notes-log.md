@@ -1458,13 +1458,15 @@ The frontier, the wash and the tents are not `settle`d yet: there is more to be 
 
 (The prologue, the road and the waystation are as they were, but for their fires: the forecourt's worst frame 320 → 310, the halls' 395 → 383. A worst frame differs by some calls from one run to the next, with how many people the fight has in view: the patrol's and the tracks' two do.) The caravan's heaviest frame has 5% more triangles than it had and a fifth fewer draw calls.
 
+One moment drawn over and over on a phone's settings (`test/cost.mjs`, each build twice): close by the fire in the tents' first shot 364 to 369 ms before, 372 to 375 now; at the caravan's bend 342 to 345 before, 343 to 347 now (software, so only to compare). No shader loads in view. Memory as each chapter starts is 0 to 3 MB more (`test/memory.mjs`).
+
 **Found on the way, and put right:**
 - `sacking`, the painting the waystation's sacks have had since the fortieth batch, drew rings on them like a leopard's. It is even now, there too.
 - three.js draws a see-through thing with two sides twice over unless it is told not to (`forceSinglePass`); the fires were (`rules-reviewer`).
 - The cook's pot hung 22 cm under the end of its chain, and the clan's pot stood in the air (`rules-reviewer`).
 - A gap between two boards of a wagon's side was a bright line of sky over the drover's head, from under it. The boards are wider now.
 - A flame against a wall or a cart was cut off along a straight line: it counts as 11 cm nearer to whoever looks than it is (not when he is that close to it: `rules-reviewer`).
-- The beacon's new fire stood lower over its wall than the old, just where the corporal says "It's burning": it is taller there (`w0`, `h0` in `front.js`).
+- The beacon's new fire stood lower over its wall than the old, just where the corporal says "It's burning": it is a little taller there (`w0`, `h0` in `front.js`), and no more than a little, or the wide shot before that one cuts off its top.
 - A log lit from the front was a flat board (`shot-reviewer`, the first shot of the tents): logs are painted darker underneath.
 - The round stools of the tents hung above the ground, in the live game too: they are stuffed sacks now, and lie on it.
 
@@ -1474,8 +1476,6 @@ The frontier, the wash and the tents are not `settle`d yet: there is more to be 
 
 **Checked:** the whole game played on both screens, with a still every few seconds of every cutscene ("no page errors" in all twelve parts, each read to its last chapter); the wagons, the trough, the fires, the tents' camp and the shard beside the live game in the same views and the same light; `test/shard.mjs`, and `test/snatch.mjs` on an upright phone's screen, at real timing; `test/broken.mjs` clean; lint with no errors, format, build; the page is ready as soon as it was. `rules-reviewer` read the code twice and `shot-reviewer` 23 stills.
 
-After the last touches (the logs, the beacon, a flame seen from very near) the beacon, the picket, the tents and the tracks were played again on a phone's screen.
-
-**Still running as this was committed:** the caravan's end on a desktop (`snatch`, `narrows`), `people`, `opening`, `paths`, `memory`.
+After the last touches (the logs, the beacon, a flame seen from very near) the beacon and the picket were played again on both screens, the tents on both, the tracks on a phone. `test/snatch.mjs` and `test/narrows.mjs` on a desktop, `test/people.mjs` on both screens, `test/opening.mjs` (nobody stands longer than 0.42 s, as before) and `test/paths.mjs` pass.
 
 **Not checked:** on a real phone; the numbers are counts, and the renderer here is software.
