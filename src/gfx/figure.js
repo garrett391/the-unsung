@@ -214,7 +214,9 @@ export class FigureMaterial extends T.MeshToonMaterial {
 	diffuseColor.rgb *= coat.rgb * mix( vOver, vTone.rgb, coat.a );
 	shineK = smoothstep( 0.55, 0.95, coat.g );
 	uShine = max( vTone.a, 0.0 );
-	uSkin = vTone.a < -0.1 && vTone.a > -0.6 ? 1.0 : 0.0;`,
+	uSkin = vTone.a < -0.1 && vTone.a > -0.6 ? 1.0 : 0.0;
+	// (a painted face says where it shines; skin with no painting shines a little: at the collar it lay pale beside the neck)
+	if ( uSkin > 0.5 && vCoat.z < 0.5 ) shineK = 0.25;`,
       )
       .replace(
         '#include <emissivemap_fragment>',
