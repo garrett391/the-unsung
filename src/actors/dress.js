@@ -121,8 +121,8 @@ export function wardrobe(o, K) {
       worn(
         undefined,
         mSkin,
-        slot(new T.Color(o.skin || 0xd9a77e).multiply(SHADE)),
-        slot(lerped(o.skin || 0xd9a77e, NAIL, 0.28)),
+        M(new T.Color(o.skin).multiply(SHADE), { skin: true }),
+        M(lerped(o.skin, NAIL, 0.28), { skin: true }),
       ),
     legs: [J.hips, J.thL, J.knL, J.thR, J.knR],
     trunk: [J.hips, J.spine, J.chest],
@@ -404,11 +404,12 @@ function across(k) {
   }
   if (o.scarf) {
     const m = { ...cloth(o.scarf), over: ON.scarf },
-      wound = mk(neckclothG(), m, J.chest);
+      wound = mk(neckclothG(!o.helm && !o.plain), m, J.chest);
     if (o.mantle)
       wound.scale.set(1.04, 1.1, 1.08); // (over the mantle, and its ends under it)
     else {
-      if (on === 'plate') wound.scale.set(fem ? 0.98 : 1.06, 1, 1.04);
+      if (on === 'plate')
+        wound.scale.set(fem ? 1.08 : 1.17, 1.04, 1.16); // (over the collar of his mail)
       else if (fem) wound.scale.set(0.9, 1, 0.94);
       // (one end down his chest, on the side the strap across it does not come up, and one thrown back over his shoulder)
       const side = o.jack || on === 'plate' ? 0.055 : -0.05;

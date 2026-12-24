@@ -478,7 +478,7 @@ const COIF = [
 ];
 // (under a cloth wound round his neck it goes straight in)
 const TUCKED = COIF.map((r) =>
-  r[0] < 0.02 ? [r[0], r[1], ...[0.09, 0.092, 0.104].map((x, i) => Math.min(x, r[i + 2]))] : r,
+  r[0] < 0.02 ? [r[0], r[1], ...[0.074, 0.076, 0.094].map((x, i) => Math.min(x, r[i + 2]))] : r,
 );
 // `R`: rows as above, and how much lower the row is before and behind than at his sides, where it lies on his shoulders; `fold(a, y)`: what its
 // folds add; `lie`: how close its edge comes to the skin (m); `H`: whose head it is cut to (or the first one's); `shade(a, y)`: how light it is;

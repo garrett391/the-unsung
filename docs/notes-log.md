@@ -1338,3 +1338,34 @@ Triangles are the same but for what a played game differs by from one run to the
 **What it costs on a phone** (the forecourt, against the build before; `test/weigh.mjs`'s counts): the usual frame 332 draw calls and 481,000 triangles to 294 and 468,000; the worst 596,000 triangles to 564,000, and 856 draw calls to 918 (ten people in the picture for a moment, not eight). The rest of the prologue is the same.
 
 **Checked:** `test/opening.mjs` on both screens (nobody stands longer than 0.42 s; before, thirteen); the scene filmed whole on a wide screen and an upright phone, and a still of every quarter second looked at; how near the camera comes to the obelisk on six shapes of screen, at 60 and at 20 frames a second (27 cm at the nearest, and he is never behind it); the prologue played through on both screens ("no page errors") and with the movement check (no note in the forecourt); the start after a retry; format, lint with no errors, build. `rules-reviewer` read the code twice: a man of ours who stood nearly two seconds and was not counted, one missing on a retry, the steel's loudness (all put right), and nothing the second time. `shot-reviewer` looked at two cuts: the pair in the background who stood, and stood in line with the camera; the two from the road in single file; the roll half out of the picture on a phone (all put right). **Not checked:** the sound (unheard), a real phone, and what was changed after the reviewers' last look, by them (the second pair side-on, the leaf: looked at and played here).
+
+## 24 Dec 2026 (thirty-ninth batch): the faces, so that they are people
+
+**Asked.** The owner had found some of the new faces uncanny, and had them audited in another session (`claude/confident-rubin-jf5qd4`: a trial of the eyes, a list of causes, a portrait script). Then: "look at its audit, take what you want from it and ditch the rest. You have authority."
+
+**Taken from it:** `test/faces.mjs` (portraits of everybody on sheets, one build beside another; it has `LIDS` and `SKY` now), and its list of where each thing is. **Dropped:** its trial (the lids resting lower: it made everybody sleepy, and what was wrong was elsewhere), its sheets of pictures (2.5 MB) and its log entry. That branch was not merged.
+
+**What was wrong,** found by looking at all thirty of them side by side:
+- The eyes were wide open, small and staring straight ahead; and the lines of the lids and the shade of the sockets were painted some millimetres off the lids that are sculpted there. (The grid of the sculpt has the lids shut, and opens them as each face is made: what is painted near them has to be asked where it will come to lie. `underLid` in `skull.js`, `at` in `faces.js`.)
+- Every face was lit twice: hard bands of light from the game's four steps, over light and shade painted in as deep again. It read as carved wood, and on dark skin with a blue edge as bruises.
+- Age was drawn in dark strokes, which are scars.
+- Everybody's mouth was a straight line and his brows were high: at rest they looked startled.
+- A bare strip under the lower lip of a bearded man looked like a second lip, and the moustaches were a painted horseshoe.
+- The young had an old man's skull with the eyes of a doll.
+
+**What was built:**
+- **Skin has a light of its own** (`figure.js`: `SKINNED`, `fleshLight`, `flesh`; `skin: true` on a colour): soft, with a little red where it turns away, a fainter edge light, and dark skin warm and not purple. No new draw call: it is a sign in a number the shader already had.
+- **The paintings made again** (`faces.js`), all five kinds: far less light and shade in them; lines as wide faint folds; the lids, lashes, sockets and brows where the sculpt has them; the skin even, with a little red where blood is near.
+- **What a face says when it says nothing** is in its row of `FACE`: `corner`, `browIn`, `browY`, and `big` for the eyes of the young. Corin and the clan's child are rounder, shorter in the nose and chin, and near a smile. Brann too, a little.
+- **Beards** come close under the lip with a tuft in the middle, and run back into the hair before the ear; **moustaches** are hair, uneven at the edge. The cheekbone over a beard ran out into a spur: softer now. (From near by a beard had always stopped short of the ear in a straight edge: the grid it is made from has no line between 1.30 and 1.68 round, and the triangles across were left out. `rules-reviewer` found it.)
+- **A neck** and the chest under it are one tone where they meet: it was a ragged line between two.
+- **Scarves** of those whose faces are seen sit lower and slimmer (`neckclothG` in `straps.js`: `LOW`); Corin's had come up over his chin. **The captain keeps his own** (`HIGH`), exactly as he was: his pictures before and after are the same.
+- From far off: no white gaps beside an eye, no dark line down the middle of a small face.
+
+**Not touched:** the bare Veiled (his head is his own), the captain, any clip, any number of a fight.
+
+**What it costs on a phone:** nothing to speak of. A person is 0.1 to 0.3% more triangles, in as many draw calls, with as many pictures held; every chapter weighs what it did, as near as one playthrough is to the next (the caravan: 159 draw calls before and after in the usual frame, 521,000 triangles to 516,000).
+
+**How it was judged:** two reviewers were given everybody twice, before and after, without being told which was which: the new one was taken for the more human in all 27 pairs. Two more listed what was still wrong, twice, and that was put right (the spurs, the beards, the ragged necks, the child's half shut eyes). What they said and was left: ears a little large on some, braids that stand off the back, helmets' cheek guards that cut a face into a mask from straight in front. Those were there before, and are helmets, hair and ears, not faces.
+
+**Checked:** the whole game played on both screens ("no page errors" in all ten parts), with a still every few seconds of every cutscene, by day, dusk and night; `test/broken.mjs` clean; portraits of everybody from the front, three quarters and the side; near and far selves side by side; the bare Veiled and the captain against the build before; what each chapter weighs and who changes his detail in view; `rules-reviewer` three times (the shade of a socket painted at 0.4 of its height, the beard's missing column: put right); format, lint with no errors, build. **Not checked:** a real phone.

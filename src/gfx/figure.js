@@ -9,8 +9,8 @@ import { FAR } from './selves.js';
 // materials, and four in five of the draw calls of the whole game were pieces of people). A figure is joined into one shape
 // (actors/join.js), and what used to be a material is now a few numbers on each point of it:
 //   aTint  (a, b, k, shade): its colour is `a` of the figure's palette, or that much of the way (k, 0 to 255) from `a` to `b`, and
-//          darkened or lit by `shade` (200 is as it is). A palette entry is a colour and how much it shines; a shine under zero is
-//          something that is its own colour whatever the light: an eye that glows, glass.
+//          darkened or lit by `shade` (200 is as it is). A palette entry is a colour and how much it shines; a shine of -1 is
+//          something that is its own colour whatever the light: an eye that glows, glass; and `SKINNED` is skin (below).
 //   aMap   which of the paintings below lies on it. Where a painting is not solid (a face's, faces.js) the colour is `b` instead, by that
 //          much: hair, on skin. And how far out it lies on him (`ON`), for when he is a long way off.
 // So one draw call does for all of him, and every figure in the game shares one shader.
@@ -119,8 +119,35 @@ const AIR = `#if NUM_HEMI_LIGHTS > 0
 		vec3 air = mix( hemisphereLights[ 0 ].groundColor * ( 0.2 + 0.6 * smoothstep( - 0.9, 0.0, up ) ), hemisphereLights[ 0 ].skyColor * ( 1.4 - 1.0 * smoothstep( 0.05, 0.75, up ) ), smoothstep( - 0.08, 0.12, up ) );
 		outgoingLight = mix( outgoingLight, outgoingLight * 0.45 + air * diffuseColor.rgb * 0.5, min( uShine * 1.6, 1.0 ) );
 	}
+	if ( uSkin > 0.5 ) {
+		// (and skin a little of the sky, where it is turned up to it: in the shade of a helm it is all the shape he has)
+		float up = dot( normal, hemisphereLights[ 0 ].direction );
+		outgoingLight += hemisphereLights[ 0 ].skyColor * 0.032 * shineK * smoothstep( 0.0, 0.9, min( up, 0.35 ) + 0.6 * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) );
+	}
 #endif
 `;
+// Skin is not lit in the four bands everything else is (Dec 2026: across a face they were wedges with straight edges, and a stripe down the
+// nose; owner: "some of the faces feel uncanny"). Light goes round it softly, the red of it farthest, as it does through flesh, and it has a
+// faint sheen, which is most of what gives a dark face its shape. As light over all, at each turn from the light, as the bands are.
+export const SKINNED = -0.25;
+// (The colour asked for, and what he is given: the darker the skin the redder a light through it leaves it, so some of the red is taken out
+// of a dark one beforehand, and a little light put in.)
+export const flesh = (c = 0xd9a77e) => {
+  const o = new T.Color(c),
+    grey = 0.2126 * o.r + 0.7152 * o.g + 0.0722 * o.b,
+    k = 1 - Math.min(1, grey / 0.3);
+  return o.lerp(new T.Color(grey * 1.15, grey * 1.02, grey * 0.62), 0.32 * k).multiplyScalar(1 + 0.22 * k * k);
+};
+const FLESH = `vec3 fleshLight( float d ) {
+	return mix( vec3( 0.3, 0.27, 0.27 ), vec3( 1.0 ), smoothstep( vec3( -0.72, -0.56, -0.5 ), vec3( 0.7, 0.8, 0.84 ), vec3( d ) ) );
+}
+`;
+const LIT = SHINE.replace(
+  'vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;',
+  `float turned = dot( geometryNormal, directLight.direction );
+	vec3 irradiance = ( uSkin > 0.5 ? fleshLight( turned ) : getGradientIrradiance( geometryNormal, directLight.direction ) ) * directLight.color;
+	if ( uSkin > 0.5 ) reflectedLight.directDiffuse += directLight.color * RECIPROCAL_PI * 0.1 * shineK * saturate( turned * 1.6 ) * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), 11.0 );`,
+);
 // Most of a figure goes with one joint only: read no more of them than a point needs.
 const SKIN = `#ifdef USE_SKINNING
 	mat4 boneMatX = getBoneMatrix( skinIndex.x );
@@ -177,23 +204,25 @@ export class FigureMaterial extends T.MeshToonMaterial {
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <lights_toon_pars_fragment>',
-        'uniform sampler2DArray uSheets;\nuniform vec3 uRim;\nuniform vec4 uGlow;\ncentroid varying vec4 vTone;\ncentroid varying vec3 vOver;\nvarying vec4 vCoat;\nfloat shineK = 1.0;\nfloat uShine = 0.0;\n' +
-          SHINE,
+        'uniform sampler2DArray uSheets;\nuniform vec3 uRim;\nuniform vec4 uGlow;\ncentroid varying vec4 vTone;\ncentroid varying vec3 vOver;\nvarying vec4 vCoat;\nfloat shineK = 1.0;\nfloat uShine = 0.0;\nfloat uSkin = 0.0;\n' +
+          FLESH +
+          LIT,
       )
       .replace(
         '#include <map_fragment>',
         `vec4 coat = texture( uSheets, vec3( vCoat.xy, floor( vCoat.z + 0.5 ) ) );
 	diffuseColor.rgb *= coat.rgb * mix( vOver, vTone.rgb, coat.a );
 	shineK = smoothstep( 0.55, 0.95, coat.g );
-	uShine = max( vTone.a, 0.0 );`,
+	uShine = max( vTone.a, 0.0 );
+	uSkin = vTone.a < -0.1 && vTone.a > -0.6 ? 1.0 : 0.0;`,
       )
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n if ( vCoat.w > 0.5 ) totalEmissiveRadiance = max( totalEmissiveRadiance, uGlow.rgb );\n totalEmissiveRadiance += uRim * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);',
+        '#include <emissivemap_fragment>\n if ( vCoat.w > 0.5 ) totalEmissiveRadiance = max( totalEmissiveRadiance, uGlow.rgb );\n totalEmissiveRadiance += uRim * ( 1.0 - 0.7 * uSkin ) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);',
       )
       .replace(
         '#include <opaque_fragment>',
-        AIR + '\tif ( vTone.a < 0.0 ) outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>',
+        AIR + '\tif ( vTone.a < -0.6 ) outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>',
       );
   }
 }

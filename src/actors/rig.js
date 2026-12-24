@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { PI, clamp, lerp, sstep } from '../core/util.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { coatOf, ON, outermost, slotColor, SLOTS } from '../gfx/figure.js';
+import { coatOf, flesh, ON, outermost, SKINNED, slotColor, SLOTS } from '../gfx/figure.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { halfBody, halfHead } from './halfface.js';
 import { buildOf } from './build.js';
@@ -272,7 +272,8 @@ export function bakeGear(look, what) {
 // Glass a figure wears or carries: its own colour whatever the light, and just bright enough to bloom.
 const GLASS = new T.Color(0.3, 0.82, 0.74),
   SOFT = new T.Color(0x7a685c);
-export function buildHumanoid(o) {
+export function buildHumanoid(look) {
+  const o = { ...look, skin: flesh(look.skin) };
   const mats = [],
     pal = new Float32Array(SLOTS * 4),
     parts = [];
@@ -280,13 +281,13 @@ export function buildHumanoid(o) {
     over = 0;
   const had = new Map();
   // A colour of his: a slot of his palette, and how the shapes in it are drawn: `map` the painting on them, `side` whether both their
-  // sides are seen, `shine` how far they catch the light, `flat` whether they are their own colour whatever the light. The same colour
-  // asked for twice is the same slot, unless it is to change by itself (`own`: his eyes, his hair, his blade, the face of his shield), and
-  // a slot is taken only when something is made in it. (Out of slots, he makes do with the nearest colour he has: a figure that could not
+  // sides are seen, `shine` how far they catch the light, `flat` whether they are their own colour whatever the light, `skin` whether they are lit as
+  // skin is. The same colour asked for twice is the same slot, unless it is to change by itself (`own`: his eyes, his hair, his blade, the
+  // face of his shield), and a slot is taken only when something is made in it. (Out of slots, he makes do with the nearest colour he has: a figure that could not
   // be made stopped its whole chapter. `node test/broken.mjs` counts them.)
-  const M = (c, { map, side, shine = 0, flat, own } = {}) => {
+  const M = (c, { map, side, shine = 0, flat, skin, own } = {}) => {
     const col = new T.Color(c),
-      as = flat ? -1 : shine,
+      as = flat ? -1 : skin ? SKINNED : shine,
       key = [col.r, col.g, col.b, as].map((x) => x.toFixed(3)).join(' ');
     let mine;
     const slotOf = () => {
@@ -325,7 +326,7 @@ export function buildHumanoid(o) {
   const PLN = !!o.plain, // (o.plain: cloth and leather, not plate over mail)
     fem = !!o.fem,
     bare = PLN || o.helm === 'open' || o.helm === 'none' || o.helm === 'wrap',
-    mSkin = bare ? M(o.skin || 0xd9a77e) : null,
+    mSkin = bare ? M(o.skin, { skin: true }) : null,
     mHair = bare ? hairOf(o.hair || 0x7a5228) : null,
     mEye = M(o.eye || 0x08080c, { flat: true, own: true });
   // The Usurper's glass (crown, growths, blade). What he strikes with has a colour of its own, because blood tints it.

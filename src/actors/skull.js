@@ -155,17 +155,17 @@ const noseH = spline([
     [0.175, 0.0135],
     [0.19, 0.016],
   ]);
-export const EYE = { x: 0.0372, y: 0.163, z: 0.0752, r: 0.0158 }; // (the ball of the eye)
+export const EYE = { x: 0.0342, y: 0.163, z: 0.076, r: 0.0162 }; // (the ball of the eye)
 
 // ==== what stands out of it and what is hollow in it: each a number of a person's, by x across and y up (metres out, for 1)
 const OUT = {
   brow: (x, y) =>
-    0.0062 * seg(x, y, 0.014, 0.18, 0.04, 0.1865, 0.0075) +
-    0.0058 * seg(x, y, 0.04, 0.1865, 0.068, 0.178, 0.0075) +
+    0.0062 * seg(x, y, 0.014, 0.1785, 0.04, 0.1845, 0.0072) +
+    0.0058 * seg(x, y, 0.04, 0.1845, 0.068, 0.1765, 0.0072) +
     0.0028 * g2(x, y, 0, 0.183, 0.012, 0.008),
-  deep: (x, y) => -0.0125 * g2(x, y, 0.038, 0.1645, 0.021, 0.0125) - 0.006 * g2(x, y, 0.0185, 0.168, 0.0065, 0.0095),
-  cheek: (x, y) => 0.0062 * seg(x, y, 0.046, 0.137, 0.08, 0.149, 0.0105),
-  hollow: (x, y) => -0.0095 * g2(x, y, 0.058, 0.104, 0.0165, 0.0225, 0.25),
+  deep: (x, y) => -0.0125 * g2(x, y, 0.0358, 0.1645, 0.0225, 0.0122) - 0.0045 * g2(x, y, 0.0165, 0.168, 0.006, 0.0095),
+  cheek: (x, y) => 0.0056 * seg(x, y, 0.046, 0.136, 0.078, 0.147, 0.014),
+  hollow: (x, y) => -0.0082 * g2(x, y, 0.057, 0.103, 0.0195, 0.0265, 0.25),
   full: (x, y) => 0.0066 * g2(x, y, 0.045, 0.118, 0.024, 0.024) + 0.0056 * g2(x, y, 0.05, 0.078, 0.026, 0.026),
   bag: (x, y) =>
     0.0016 * seg(x, y, 0.024, 0.1525, 0.05, 0.1525, 0.0035) - 0.0018 * seg(x, y, 0.02, 0.1495, 0.045, 0.1455, 0.003),
@@ -175,9 +175,10 @@ const OUT = {
     0.0018 * seg(x, y, 0.034, 0.08, 0.036, 0.055, 0.0036),
   jowl: (x, y) => 0.0062 * g2(x, y, 0.047, 0.056, 0.014, 0.014),
   lips: (x, y) =>
-    0.0026 * seg(x, y, 0, 0.0885, 0.021, 0.0852, 0.0036) +
-    0.0036 * seg(x, y, 0, 0.0775, 0.016, 0.0792, 0.0042) -
-    0.0011 * seg(x, y, 0, 0.0832, 0.026, 0.0815, 0.0014),
+    0.0032 * seg(x, y, 0, 0.0884, 0.018, 0.0862, 0.0036) +
+    0.0048 * seg(x, y, 0, 0.0768, 0.0135, 0.0784, 0.0046) -
+    0.0016 * seg(x, y, 0, 0.083, 0.0245, 0.0828, 0.0016) -
+    0.0018 * g2(x, y, 0.0286, 0.0828, 0.0042, 0.0042),
   muzzle: (x, y) =>
     0.0045 * g2(x, y, 0, 0.088, 0.033, 0.026) -
     0.0014 * seg(x, y, 0, 0.093, 0, 0.106, 0.0028) -
@@ -213,9 +214,12 @@ export const MAN = {
   mouth: 1, // how wide
   mouthY: 0, // how much higher (m)
   eyes: 1, // how far open
+  big: 1, // and how big they are, lids and all: a child's are nearly a man's, in a smaller face
   gap: 0, // how much further apart, each (m)
   tilt: 0, // how much higher their outer corners are (m)
   browY: 0, // how much higher the brow is (m)
+  browIn: 0, // and its inner end by itself (m): up, he is troubled; down, stern
+  corner: 0, // how much higher the corners of the mouth are (m): what his face says when he says nothing
 };
 const KEYS = Object.keys(OUT);
 // and how far out a person's own is, which his hair lies on (over the top, where the sculpt ends, the first head's, as wide as his)
@@ -230,7 +234,7 @@ export const scalpOf = (H, th, y) => {
 };
 
 // ==== the lids: between them, from the inner corner to the outer
-export const LID = { xi: 0.0212, yi: 0.1612, xo: 0.0527, yo: 0.1628, up: 0.006, lo: 0.0046 };
+export const LID = { xi: 0.0164, yi: 0.1604, xo: 0.0526, yo: 0.1636, up: 0.0052, lo: 0.0051 };
 export const lidY = (x, up, shut = 0) => {
   const t = clamp((x - LID.xi) / (LID.xo - LID.xi), 0, 1),
     c = lerp(LID.yi, LID.yo, t),
@@ -238,25 +242,54 @@ export const lidY = (x, up, shut = 0) => {
     lo = c - LID.lo * Math.pow(Math.sin(PI * Math.pow(t, 1.15)), 0.85);
   return lerp(up ? hi : lo, lerp(lo, hi, 0.2), shut);
 };
+// The grid has the lids shut, and opens them as a face is made: the skin over and under a slit is drawn back from it, less the farther off
+// (`fall`). So a place seen on a face with its eyes open is another on the grid, and in the painting laid by it: `y` to that, at `x` across
+// and `th` round. (Lashes painted where the edges of the lids are seen lay four millimetres off them: every eye had a bare edge, and a line
+// over it.)
+const OVER = 0.0145,
+  UNDER = 0.0135,
+  fall = (d, r) => (d >= r ? 0 : (1 - d / r) ** 2 * (1 + (2 * d) / r));
+export const underLid = (x, y, th) => {
+  const X = Math.abs(x);
+  if (X <= LID.xi || X >= LID.xo) return y;
+  const yE = lerp(jaw(Math.abs(th)), YT, vOf(0, EYE.y)),
+    [hi, lo] = [lidY(X, true), lidY(X, false)],
+    up = y > (hi + lo) / 2,
+    r = up ? OVER : UNDER,
+    way = up ? 1 : -1,
+    shut = lidY(X, up, 1);
+  if (up ? y <= hi : y >= lo) return shut;
+  let a = 0,
+    b = r;
+  if ((y - yE) * way >= r) return y;
+  for (let i = 0; i < 14; i++) {
+    const d = (a + b) / 2;
+    if ((yE + way * d + ((up ? hi : lo) - yE) * fall(d, r) - y) * way < 0) a = d;
+    else b = d;
+  }
+  return yE + way * a + (shut - yE) * fall(a, r);
+};
 // and the line of the lips, from the middle to the corner
-export const lipLine = (x) => lerp(0.0834, 0.0812, clamp(Math.abs(x) / 0.0292, 0, 1.2) ** 2);
+export const lipLine = (x) => 0.0828 + 0.0008 * Math.sin(PI * Math.pow(clamp(Math.abs(x) / 0.0272, 0, 1), 0.75));
 
 // Where a full beard grows: how far inside its edge a place is (m; under 0: outside it). Its edge runs from before the ear down the cheek to
-// the corner of the mouth, and under the lower lip; what is over the upper lip is a moustache, and its own.
+// the corner of the mouth, and close under the lower lip, with a little of the skin bare either side of the tuft in the middle (a strip of
+// skin left all the way along looked like a second lip, as thick again); what is over the upper lip is a moustache, and its own.
 const EDGE = spline([
-  [0.026, 0.0738],
-  [0.031, 0.0795],
-  [0.036, 0.0868],
+  [0, 0.0757],
+  [0.005, 0.0752],
+  [0.013, 0.0737],
+  [0.02, 0.0752],
+  [0.026, 0.0792],
+  [0.031, 0.0832],
+  [0.036, 0.0878],
   [0.044, 0.0925],
   [0.054, 0.1005],
   [0.062, 0.1135],
   [0.068, 0.131],
   [0.073, 0.15],
 ]);
-export const beardIn = (x, y) => {
-  const a = Math.abs(x);
-  return (a < 0.026 ? 0.0738 - 0.0022 * Math.exp(-(((a - 0.015) / 0.006) ** 2)) : EDGE(a)) - y;
-};
+export const beardIn = (x, y) => EDGE(Math.abs(x)) - y;
 // Where the hair of the head begins: how high, by the angle round: across the forehead, back at the temples, down before the ear, over
 // it, and down to the nape.
 const HAIR = spline([
@@ -330,7 +363,7 @@ const along = (pts) => (x) => {
   return p + ((q - p) * (x - a)) / (b - a);
 };
 const ACROSS = along([
-    [0, 0.024],
+    [0, 0.055], // (far enough in that a small face does not get the dark of the back of the head, over the edge, as a line down its middle)
     [0.6, 0.6],
     [1.3, 0.88],
     [2.25, 0.96],
@@ -415,8 +448,7 @@ export function template() {
     hump = F32(), // the bump of its bridge,
     wing = F32(), // and its wings
     far = { wide: F32(), jaw: F32(), chinW: F32(), long: F32(), noseW: F32(), noseL: F32(), mouth: F32() },
-    more = { mouthY: F32(), gap: F32(), tilt: F32(), browY: F32(), chinZ: F32() },
-    fall = (d, r) => (d >= r ? 0 : (1 - d / r) ** 2 * (1 + (2 * d) / r));
+    more = { mouthY: F32(), gap: F32(), tilt: F32(), browY: F32(), browIn: F32(), corner: F32(), chinZ: F32() };
   list.forEach(([i, j, up], k) => {
     const th = cols[j],
       at = Math.abs(th),
@@ -434,7 +466,7 @@ export function template() {
       const above = i > iE || (i === iE && up > 0),
         yE = lerp(yj, YT, vE),
         x = Math.abs(lidX(th)),
-        f = fall(Math.abs(y - yE), above ? 0.0145 : 0.0135),
+        f = fall(Math.abs(y - yE), above ? OVER : UNDER),
         shut = lidY(x, above, 1) - yE;
       q.open[k] = (lidY(x, above) - lidY(x, above, 1)) * f;
       // (how far it goes with the upper lid when that comes down: as far, for each place along it, as the lids are apart there)
@@ -476,9 +508,11 @@ export function template() {
     far.noseL[k] = Math.exp(-(((y - 0.1145) / 0.0165) ** 2) - (x / 0.032) ** 2);
     far.mouth[k] = Math.exp(-(((y - 0.082) / 0.017) ** 2) - (x / 0.047) ** 4);
     more.mouthY[k] = Math.exp(-(((y - 0.084) / 0.016) ** 2) - (x / 0.05) ** 2);
-    more.gap[k] = Math.exp(-(((y - 0.163) / 0.026) ** 2)) * sm(0, 0.022, x) * sm(0.079, 0.056, x) * front;
-    more.tilt[k] = clamp((x - 0.037) / 0.0158, -1, 1.3) * Math.exp(-(((Y - 0.165) / 0.02) ** 2)) * sm(0.082, 0.06, x);
-    more.browY[k] = Math.exp(-(((y - 0.186) / 0.0115) ** 2)) * front;
+    more.gap[k] = Math.exp(-(((y - 0.163) / 0.026) ** 2)) * sm(0, 0.02, x) * sm(0.079, 0.056, x) * front;
+    more.tilt[k] = clamp((x - 0.0345) / 0.0181, -1, 1.3) * Math.exp(-(((Y - 0.165) / 0.02) ** 2)) * sm(0.082, 0.06, x);
+    more.browY[k] = Math.exp(-(((y - 0.183) / 0.0115) ** 2)) * front;
+    more.browIn[k] = Math.exp(-(((y - 0.181) / 0.0105) ** 2) - ((x - 0.017) / 0.013) ** 2);
+    more.corner[k] = Math.exp(-(((y - 0.083) / 0.014) ** 2) - ((x - 0.032) / 0.0125) ** 2);
     more.chinZ[k] = sm(0.085, 0.045, y) * sm(1.15, 0.35, at);
   });
   // The triangles: every line (`fine`), every second one, and few. A slit's own rows and corners are in all of them.
@@ -596,7 +630,8 @@ export function person(f) {
   const G = template(),
     { n, nc, i0, q, out, nose, hump, wing, far, more, id, list } = G,
     pos = new Float32Array(n * 3),
-    R = EYE.r + 0.0014;
+    R = EYE.r + 0.0014,
+    eye = { x: EYE.x * F.wide + F.gap, y: EYE.y, z: EYE.z, r: EYE.r * F.big };
   for (let k = 0; k < n; k++) {
     if (q.v[k] < 0) continue;
     let r = q.r[k],
@@ -620,10 +655,18 @@ export function person(f) {
     y +=
       more.mouthY[k] * F.mouthY +
       more.tilt[k] * F.tilt +
-      more.browY[k] * F.browY -
+      more.browY[k] * F.browY +
+      more.browIn[k] * F.browIn +
+      more.corner[k] * F.corner -
       far.long[k] * F.long -
       far.noseL[k] * F.noseL;
     z += more.chinZ[k] * F.chinZ;
+    if (F.big !== 1 && q.c[k] > 0) {
+      const w = (F.big - 1) * sm(0.032, 0.012, Math.hypot(Math.abs(x) - eye.x, y - EYE.y));
+      x += Math.sign(x) * (Math.abs(x) - eye.x) * w;
+      y += (y - EYE.y) * w;
+      z += (z - EYE.z) * w;
+    }
     pos[k * 3] = x;
     pos[k * 3 + 1] = y;
     pos[k * 3 + 2] = z;
@@ -709,7 +752,17 @@ export function person(f) {
         l = Math.hypot(x, y, z) || 1;
       s += clamp((x * nor[k * 3] + y * nor[k * 3 + 1] + z * nor[k * 3 + 2]) / l + 0.05, -0.2, 0.8);
     }
-    shade[k] = clamp(1 - s * 0.32, 0.45, 1.06);
+    shade[k] = clamp(1 - s * 0.23, 0.55, 1.05);
+  }
+  // (evened out down his face: what is 11 mm off is one row off, or two, and that showed as faint bars across his cheeks)
+  for (let j = 0; j < nc; j++) {
+    let was = shade[id(i0, j)];
+    for (let i = i0 + 1; i < G.nr - 1; i++) {
+      const k = id(i, j),
+        now = shade[k];
+      shade[k] = (was + 2 * now + shade[k + nc]) / 4;
+      was = now;
+    }
   }
   p = {
     F,
@@ -717,7 +770,7 @@ export function person(f) {
     pos,
     nor,
     shade,
-    eye: { x: EYE.x * F.wide + F.gap, y: EYE.y, z: EYE.z, r: EYE.r },
+    eye,
     // a place on him, by the two numbers: [x, y, z, and the way it faces]
     at(th, v) {
       const { rows, cols } = G,

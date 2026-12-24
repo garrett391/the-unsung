@@ -108,7 +108,7 @@ const skinG = (F, part = '') =>
       const th = q.th[k],
         v = q.v[k],
         y = H.pos[k * 3 + 1],
-        down = v < 0 ? lerp(1, 0.84, sm(0, -0.75, v)) : 1,
+        down = v < 0 ? lerp(1, 0.84, sm(0, -0.75, v)) + 0.1 * sm(-0.9, -1.7, v) : 1, // (and lighter again toward his chest)
         // (paint: from temple to temple, ragged at its edges, and thinner toward them)
         wing = Math.abs(th),
         paint =
@@ -165,7 +165,7 @@ const skinG = (F, part = '') =>
             sheet: 1,
             much: up ? q.lid[m] : 0,
           };
-        P.push({ ...o, at: a, c: 0.34 }, { ...o, at: d.map((c, j) => e[j] + c * l), c: 0.05 });
+        P.push({ ...o, at: a, c: up ? 0.4 : 0.92 }, { ...o, at: d.map((c, j) => e[j] + c * l), c: up ? 0.05 : 0.3 }); // (the lower one is wet, and lit)
         if (p !== null) {
           if (up === s > 0) out.push(p, p + 1, i + 1, p, i + 1, i);
           else out.push(p, i + 1, p + 1, p, i, i + 1);
@@ -184,8 +184,8 @@ const skinG = (F, part = '') =>
 // ==== the eyes: as much of the ball as can ever show, its middle the pupil's. Its colours: 0 the white, 1 the iris.
 const eyeG = () =>
   keep('eye', () => {
-    const cut = (rings, n) => {
-      const P = [{ at: [0, 0, EYE.r], uv: [0.5, 0.5], b: 1 }],
+    const cut = (rings, n, wide = 1, dim = 1) => {
+      const P = [{ at: [0, 0, EYE.r], uv: [0.5, 0.5], b: 1, c: dim }],
         ix = [];
       rings.forEach((deg, i) => {
         const a = (deg / 180) * PI;
@@ -195,10 +195,10 @@ const eyeG = () =>
             y = Math.sin(a) * Math.sin(t),
             k = 0.5 * (Math.min(deg, 80) / 80) * 0.985;
           P.push({
-            at: [x * EYE.r, y * EYE.r, Math.cos(a) * EYE.r],
+            at: [x * EYE.r * wide, y * EYE.r, Math.cos(a) * EYE.r],
             uv: [0.5 + Math.cos(t) * k, 0.5 + Math.sin(t) * k],
             b: 1,
-            c: lerp(1, 0.42, sm(0.08, 0.42, y + 0.1 * x * x)) * lerp(1, 0.6, sm(0.55, 0.95, Math.abs(x))), // (the lid's shade on it)
+            c: dim * lerp(1, 0.46, sm(0.06, 0.4, y + 0.1 * x * x)) * lerp(1, 0.6, sm(0.55, 0.95, Math.abs(x))), // (the lid's shade on it)
           });
           const p = 1 + i * n + j,
             q = 1 + i * n + ((j + 1) % n);
@@ -209,7 +209,7 @@ const eyeG = () =>
       return shapeOf(P, ix);
     };
     const g = cut([11, 20, 28, 42, 60, 80, 112], 16); // (round behind the corners of the lids)
-    g.userData.rough = cut([28, 74], 8);
+    g.userData.rough = cut([26, 86], 8, 1.3, 0.8); // (from far off the lids have no edges turned in to it: it fills all there is between them)
     return g;
   });
 
@@ -289,8 +289,8 @@ const beardG = (F, { len = 0.018, thick = 0.013, point = 0.3 }) =>
         t =
           thick *
             lerp(1, 0.5, sm(0.03, 0.062, Math.abs(x0))) *
-            sm(1.5, 1.2, at) *
-            lerp(1, 0.35, sm(0.115, 0.15, y)) *
+            sm(1.68, 1.3, at) * // (back to the ear)
+            lerp(1, 0.6, sm(0.115, 0.15, y)) *
             sm(-0.001, 0.014, d) *
             under *
             (0.82 + 0.3 * lock) -
@@ -325,7 +325,7 @@ const beardG = (F, { len = 0.018, thick = 0.013, point = 0.3 }) =>
       const out = [];
       for (let t = 0; t < ix.length; t += 3) {
         const three = [ix[t], ix[t + 1], ix[t + 2]];
-        if (three.every((k) => deep(k) < -0.0015) || three.some((k) => q.v[k] < -1 || Math.abs(q.th[k]) > 1.5))
+        if (three.every((k) => deep(k) < -0.0015) || three.some((k) => q.v[k] < -1 || Math.abs(q.th[k]) > 1.7))
           continue;
         out.push(...three.map(point_));
       }
@@ -385,8 +385,9 @@ const tuftG = (F, name, L) =>
               l = Math.hypot(dx, dy) || 1,
               w = Math.max(0.2, at(2));
             for (const k of W) {
-              const x = (at(0) - (dy / l) * k * w) / 1000,
-                y = (at(1) + (dx / l) * k * w) / 1000,
+              const e = k * w * (k === -1 && i % 2 ? 0.9 : 1), // (its lower edge uneven, as hair is)
+                x = (at(0) - (dy / l) * e) / 1000,
+                y = (at(1) + (dx / l) * e) / 1000,
                 th = angle(Math.max(0, x), y),
                 [px, py, pz, nx, ny, nz] = H.at(th, vOf(th, y)),
                 h = (at(3) * Math.pow(1 - k * k, 0.6) - 0.9) / 1000;
@@ -408,34 +409,35 @@ const tuftG = (F, name, L) =>
         }
         return ix;
       },
-      near = cut(10, [-1, -0.6, 0, 0.6, 1]);
+      near = cut(12, [-1, -0.6, 0, 0.6, 1]);
     return shapeOf(P, near, { far: cut(4, [-1, 0, 1]) });
   });
 const TACHE = {
   // trimmed to the corners of the mouth
   short: [
-    [0.6, 99.4, 3.6, 4.2],
-    [8, 100.2, 5.4, 6.4],
-    [18, 97, 5.2, 6.2],
-    [27, 90.4, 4, 4.8],
-    [34, 83.6, 1.3, 1.8],
+    [-0.6, 97.2, 5.6, 4.8], // (over the middle, or a line of skin shows between his two halves)
+    [8, 97.8, 7.2, 6.4],
+    [18, 94.4, 6.8, 6.2],
+    [27, 88.8, 5.6, 5.2],
+    [33, 82.5, 4.4, 4.2],
+    [36.5, 75, 2.2, 2.4],
   ],
   // long and heavy, its ends hanging past them
   long: [
-    [0.6, 98.6, 4.6, 5.2],
-    [9, 99.8, 7.2, 8.4],
-    [20, 95.6, 7.4, 8.8],
-    [30, 87, 6.4, 7.8],
-    [36.5, 75, 4.8, 6],
-    [39.5, 63, 1.6, 2.4],
+    [-0.6, 96, 7, 5.6],
+    [9, 96.4, 9, 8.2],
+    [20, 91.6, 9.4, 8.4],
+    [30, 83.6, 8, 7.2],
+    [36.5, 74, 5.6, 5.4],
+    [40, 65.5, 1.8, 2.2],
   ],
 };
 const BROW = [
-  [13, 181, 3.4, 3],
-  [24, 185.4, 4, 3.8],
-  [40, 187.8, 3.6, 4],
-  [55, 185, 2.8, 3.6],
-  [66, 178.6, 1.2, 2],
+  [14, 177, 2.8, 2.6],
+  [24, 181.4, 3.5, 3.4],
+  [40, 183.8, 3.2, 3.6],
+  [54, 181, 2.5, 3.2],
+  [64, 175, 1.1, 1.8],
 ];
 
 // The hair of the head: a cap over the scalp from where it begins (`hairLine`) to the crown, and locks laid on it that break its edge.
@@ -631,42 +633,42 @@ const HAIR = {
   mop: {
     T: 0.015,
     quiff: 0.007,
-    edge: 0.004,
-    ragged: 0.007,
+    edge: 0.003,
+    ragged: 0.0035,
     locks: [
       {
         L: [
           [0.34, 0.278, 6, 19],
-          [0.14, 0.262, 10, 24],
-          [-0.12, 0.243, 9, 17],
-          [-0.3, 0.219, 1.2, 6],
+          [0.1, 0.262, 11, 22],
+          [-0.2, 0.243, 11, 12],
+          [-0.52, 0.226, 3.5, 4],
         ],
         one: 1,
       },
       {
         L: [
           [0.62, 0.274, 6, 18],
-          [0.44, 0.259, 10, 23],
-          [0.24, 0.24, 9, 16],
-          [0.1, 0.214, 1.2, 6],
+          [0.42, 0.259, 11, 21],
+          [0.14, 0.24, 11, 11.5],
+          [-0.18, 0.223, 3.5, 4],
         ],
         one: 1,
       },
       {
         L: [
           [0.02, 0.279, 6, 19],
-          [-0.24, 0.263, 10, 23],
-          [-0.48, 0.242, 9, 16],
-          [-0.64, 0.219, 1.2, 5],
+          [-0.28, 0.263, 11, 21],
+          [-0.56, 0.242, 11, 11.5],
+          [-0.82, 0.219, 3.5, 4],
         ],
         one: 1,
       },
       {
         L: [
           [0.86, 0.268, 6, 17],
-          [0.76, 0.25, 9, 20],
-          [0.66, 0.231, 8, 14],
-          [0.54, 0.208, 1.2, 5],
+          [0.74, 0.25, 10, 19],
+          [0.52, 0.232, 10, 11],
+          [0.24, 0.217, 3.5, 4],
         ],
         one: 1,
       },
@@ -742,6 +744,7 @@ const HAIR = {
 // small moves; and they shut when he sleeps, or is dead. `shut`: how far the lids turn to close. What it returns is asked each frame:
 // `time`, and how far something holds his eyes shut (`held`, 0 to 1), which it goes to over a second (at once, when he is first seen).
 const BLINK = [0.06, 0.1, 0.25]; // (seconds from its start: down, still down, up again)
+const TOE = 0.045; // (how far each is turned in, toward what he looks at: with the two of them side by side he looked through everybody)
 function lively(lids, eyes, shut) {
   const rnd = (a, b) => a + Math.random() * (b - a),
     to = [0, 0],
@@ -780,10 +783,10 @@ function lively(lids, eyes, shut) {
     const over = Math.max(wink, down);
     lids.rotation.x = shut * over;
     for (const i of [0, 1]) at[i] += (to[i] - at[i]) * k;
-    for (const e of eyes) {
-      e.rotation.set(at[0], at[1], 0);
+    eyes.forEach((e, i) => {
+      e.rotation.set(at[0], at[1] + (i ? TOE : -TOE), 0);
       e.position.z = lids.position.z - 0.0026 * over; // (sunk a little, so that nothing of them comes through the lids)
-    }
+    });
   };
 }
 
@@ -796,7 +799,7 @@ export function headOf(o, { mk: put, M, also, joint, neck, mSkin, mHair, mEye, h
     H = person(f),
     s = H.F.size,
     col = (c, m) => new T.Color(c).multiplyScalar(m),
-    lit = M(col(o.skin || 0xd9a77e, 1.35)), // (a painting is laid a shade under white, to have room for light)
+    lit = M(col(o.skin, 1.35), { skin: true }), // (a painting is laid a shade under white, to have room for light)
     beard = typeof o.beard === 'number' && o.beard > 1 ? hairOf(o.beard) : mHair,
     all = joint(neck, 0, 0, 0);
   all.scale.setScalar(s);
@@ -812,11 +815,16 @@ export function headOf(o, { mk: put, M, also, joint, neck, mSkin, mHair, mEye, h
   // (`o.eye`: something looks out of him, and his eyes are lit with it, the white less than the iris)
   const lamp = new T.Color(o.eye || 0),
     lamped = !wrap && lamp.getHSL({}).l > 0.2,
-    white = lamped ? M(col(o.eye, 0.5), { flat: true }) : M(f.white || 0xf2e8dc),
+    // (the white of an eye is never the lightest thing in a dark face)
+    pale = lerp(0.62, 0.94, sm(0.02, 0.4, new T.Color(o.skin).getHSL({}).l)),
+    white = lamped ? M(col(o.eye, 0.5), { flat: true }) : M(col(f.white || 0xf2e8dc, pale), { skin: true }),
     // (a raider's are only bright; they flare as he winds up to strike: `mEye`, which the game lights)
-    iris = lamped ? M(col(o.eye, 2.2), { flat: true }) : wrap ? mEye : M(f.iris || 0x5a3a22),
+    iris = lamped ? M(col(o.eye, 2.2), { flat: true }) : wrap ? mEye : M(col(f.iris || 0x5a3a22, 1.7), { skin: true }),
     ball = { ...also(white, { map: 'eye' }), slots: [white.slot, iris.slot] };
-  for (const e of eyes) mk(eyeG(), ball, e);
+  for (const e of eyes) {
+    e.scale.setScalar(H.F.big);
+    mk(eyeG(), ball, e);
+  }
   // hair
   const hair = also(mHair, { map: 'hair' }),
     chin = { ...also(beard, { map: 'hair' }), over: ON.helm + 4, slots: [beard.slot, mHair.slot] };
@@ -824,7 +832,7 @@ export function headOf(o, { mk: put, M, also, joint, neck, mSkin, mHair, mEye, h
   if ((o.beard || o.tache) && !wrap)
     mk(tuftG(f, f.tache || (o.beard ? 'short' : 'long'), TACHE[f.tache || (o.beard ? 'short' : 'long')]), chin, all);
   if (f.brows || wrap) mk(tuftG(f, 'brow', BROW), hair, all);
-  const shut = 0.73 * H.F.eyes; // (how far the lids turn to close)
+  const shut = 0.675 * H.F.eyes; // (how far the lids turn to close)
   const whole = () => ({ lids, eyes, all, H, shut, live: lively(lids, eyes, shut) });
   if (wrap) return whole(); // (the rest of him is under it: wrapped.js)
   if (o.helm === 'none' && !(o.cloth && !o.fem)) mk(hairG(f.hair || 'crop', H), hair, all);

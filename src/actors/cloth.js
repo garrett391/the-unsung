@@ -124,9 +124,11 @@ export const throatG = (fem) =>
         c:
           lerp(1, 1.1, bone) *
           lerp(1, 0.66, pit) *
-          lerp(0.94, 0.78, top) *
+          lerp(0.94, 0.84, top) *
           lerp(1, 0.84, bell(y - ridge + 0.014, 0.009)) *
           lerp(0.72, 1, sm(0.53, 0.57, y)),
+        b: 1,
+        k: 0.4 * top, // (into the shade under his jaw, as the neck is painted: two tones met in a ragged line)
         on: [1 - 0.5 * top, 0.5 * top],
       };
     },
