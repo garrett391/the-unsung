@@ -7,6 +7,21 @@ import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bakeGear, bakeSleeper } from '../actors/rig.js';
 import { LOOKS, face } from '../actors/data.js';
+import { nail, plank, pole, turned as lathe, work } from './craft.js';
+import {
+  billet,
+  bucket,
+  cask,
+  chest,
+  cobble,
+  hearth,
+  jar as clayJar,
+  pot,
+  sack as fullSack,
+  trough,
+  well,
+  pool,
+} from './wares.js';
 
 // The frontier beyond the last wells (owner, Nov 2026: not another walled box with one way in, but open,
 // varied country). A fifth site, far from the others. Coordinates here are local: x east, z north, from FRONT.
@@ -385,6 +400,7 @@ function rockKit() {
     mRock: toon(0xffffff, { map: rockTex, vertexColors: true }),
     ROCKS: [rockGeo(1), rockGeo(2), rockGeo(3, true), rockGeo(4, true)],
     STONE: chipped(rockGeo(6, false, 1)),
+    PEBBLE: chipped(rockGeo(9, false, 0)),
   };
   return ROCKKIT;
 }
@@ -394,7 +410,7 @@ function rockKit() {
 // takes its random numbers, so the rocks after it stay where they were; o.shade false keeps it from
 // casting a shadow: the sand casts none, so under a low sun a rock high on a dune throws a dark blob through the dune onto the ground below); rock.done() draws them all.
 export function rockSet(g, hl, q, block) {
-  const { mRock, ROCKS, STONE } = rockKit(),
+  const { mRock, ROCKS, STONE, PEBBLE } = rockKit(),
     rockAt = ROCKS.map(() => []),
     flatAt = ROCKS.map(() => []),
     Q = (a, b) => a + q() * (b - a);
@@ -431,13 +447,24 @@ export function rockSet(g, hl, q, block) {
         g.add(im);
       }
     });
-  // loose stones, a matrix for each: small pieces of the same rock
+  // loose stones, a matrix for each: small pieces of the same rock. The smallest have a quarter of the faces. `set(i, m)` moves one afterwards
   rock.stones = (list) => {
-    const im = new T.InstancedMesh(STONE, mRock, list.length);
-    list.forEach((m, i) => im.setMatrixAt(i, m));
-    im.receiveShadow = true;
-    g.add(im);
-    return im;
+    const small = list.map((m) => m.getMaxScaleOnAxis() < 0.13),
+      im = [false, true].map((k) => {
+        const n = small.filter((e) => e === k).length,
+          x = new T.InstancedMesh(k ? PEBBLE : STONE, mRock, n);
+        x.receiveShadow = true;
+        if (n) g.add(x);
+        return x;
+      }),
+      n = [0, 0],
+      at = small.map((k) => [im[+k], n[+k]++]),
+      set = (i, m) => {
+        at[i][0].setMatrixAt(at[i][1], m);
+        at[i][0].instanceMatrix.needsUpdate = true;
+      };
+    list.forEach((m, i) => set(i, m));
+    return { set };
   };
   // stones somebody has laid (a grave's), all in one mesh: a matrix for each, and `flat` for a slab of it and not a lump
   rock.laid = (list) => {
@@ -634,9 +661,6 @@ export function buildFront(scene, kit) {
     mWoodD = toon(0x3e2c1c),
     mIron = toon(0x2a2c32),
     mRope = toon(0x8a7650),
-    mCrate = toon(0xffffff, { map: TEX.crate }),
-    mSack = toon(0xa89674),
-    mWater = toon(0x27444c),
     mCoal = new T.MeshBasicMaterial({ color: new T.Color(1.25, 0.3, 0.06) }),
     mDark = new T.MeshBasicMaterial({ color: 0x0c0a09 });
   const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 }),
@@ -658,115 +682,60 @@ export function buildFront(scene, kit) {
     put(geo, mat, m.x, m.y, m.z);
   };
 
+  // What people made is laid on one bench (craft.js, wares.js), and is one shape for each stuff it is made of. here(x, z, ry, fn): put down
+  // what `fn` lays on it at that place of the ground; `fn` is given how high the ground is about it there
+  const bench = work(),
+    here = (x, z, ry, fn, up = 0, rx = 0, rz = 0) => {
+      const y = on(x, z),
+        a = Math.sin(ry),
+        c = Math.cos(ry);
+      bench.at(x, y + up, z, ry, () => fn(bench, (u, v) => on(x + u * c + v * a, z - u * a + v * c) - y), rx, rz);
+    },
+    CRATE = { tint: 0x9c7a54, dark: 0x6e5138 },
+    SACKING = [0xb8a078, 0xc4ab7e, 0xa8926c];
+
   // the well picket: the well, a trough, the stores, a fire with somewhere to sit, a line of stakes to the north, the company's colours
   {
     const wx = -1.5,
-      wz = -45.5,
-      y = on(wx, wz); // (the well's wall is turned with an inside as well as an outside: it was one open cylinder, and from above its far side was missing)
-    put(
-      new T.LatheGeometry(
-        [
-          [1.12, 0.2],
-          [1.12, 0.82],
-          [1.25, 0.85],
-          [1.35, -0.03],
-        ].map(([a, b]) => new T.Vector2(a, b)),
-        20,
-      ),
-      mStone,
-      wx,
-      y - 0.03,
-      wz,
-    );
-    put(new T.TorusGeometry(1.25, 0.16, 8, 20), mStoneD, wx, y + 0.84, wz, 0, PI / 2);
-    put(new T.CylinderGeometry(1.75, 1.9, 0.14, 20), mStoneD, wx, y + 0.05, wz);
-    {
-      const w = new T.Mesh(new T.CircleGeometry(1.12, 18), mWater);
-      w.rotation.x = -PI / 2;
-      w.position.set(wx, y + 0.3, wz);
-      g.add(w);
-    }
-    for (const s of [-1, 1]) put(new T.CylinderGeometry(0.07, 0.08, 2.3, 8), mWood, wx + s * 1.3, y + 1.15, wz);
-    put(new T.CylinderGeometry(0.06, 0.06, 2.9, 8), mWood, wx, y + 2.2, wz, 0, 0, PI / 2);
-    put(new T.CylinderGeometry(0.13, 0.13, 0.8, 10), mWoodD, wx, y + 2.2, wz, 0, 0, PI / 2);
-    stick(V(wx, y + 2.1, wz), V(wx, y + 1.0, wz), 0.014, mRope);
-    put(new T.CylinderGeometry(0.17, 0.13, 0.3, 10), mWood, wx, y + 0.9, wz);
+      wz = -45.5;
+    here(wx, wz, 0, (W) => well(W, { seed: 4 }));
     block(wx, wz, 1.75);
     const tx = 2.6,
-      tz = -41.6,
-      ty = on(tx, tz);
-    put(new T.BoxGeometry(2.2, 0.36, 0.7), mWoodD, tx, ty + 0.3, tz, 0.4);
-    put(new T.BoxGeometry(2.0, 0.04, 0.5), mWater, tx, ty + 0.47, tz, 0.4);
-    for (const s of [-1, 1])
-      put(
-        new T.BoxGeometry(0.12, 0.3, 0.7),
-        mWoodD,
-        tx + s * 0.8 * Math.cos(0.4),
-        ty + 0.13,
-        tz - s * 0.8 * Math.sin(0.4),
-        0.4,
-      );
+      tz = -41.6;
+    here(tx, tz, 0.4, (W) => trough(W, { seed: 2, base: on(tx, tz) }));
     block(tx, tz, 1.0);
     for (const [x, z, s, ry] of [
       [-7.6, -38.2, 0.8, 0.3],
       [-8.5, -38.8, 0.65, 1.1],
       [-7.9, -39.3, 0.7, 0.7],
     ]) {
-      const yy = on(x, z);
-      put(new T.BoxGeometry(s, s, s), mCrate, x, yy + s / 2, z, ry);
+      here(x, z, ry, (W) => chest(W, s, s, s, { seed: s * 20, ...CRATE }));
     }
-    put(new T.BoxGeometry(0.5, 0.5, 0.5), mCrate, -7.7, on(-7.7, -38.3) + 1.05, -38.3, 0.9);
+    here(-7.7, -38.3, 0.9, (W) => chest(W, 0.5, 0.5, 0.5, { seed: 8, ...CRATE }), 0.81);
     block(-8.0, -38.8, 1.1);
     for (const [x, z] of [
       [-6.7, -39.6],
       [-9.2, -37.9],
       [-6.9, -37.5],
     ]) {
-      const sk = new T.SphereGeometry(0.3, 10, 7);
-      sk.scale(1, 0.7, 0.85);
-      put(sk, mSack, x, on(x, z) + 0.18, z, Q(0, 3));
+      here(x, z, Q(0, 3), (W) => fullSack(W, 0.27, { seed: x, tint: SACKING[0] }), -0.02);
     }
     const fx = 6.4,
       fz = -38.2,
       fy = on(fx, fz); // the picket's fire
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.7,
-        s = Q(0.13, 0.2),
-        st = new T.SphereGeometry(s, 7, 5);
-      st.scale(1, 0.7, 1);
-      put(st, mStoneD, fx + Math.sin(a) * 0.6, fy + s * 0.4, fz + Math.cos(a) * 0.6);
-    }
-    for (let i = 0; i < 5; i++)
-      put(
-        new T.CylinderGeometry(0.07, 0.08, 1.0, 6),
-        mWoodD,
-        fx + Math.sin(i * 1.26) * 0.25,
-        fy + 0.16,
-        fz + Math.cos(i * 1.26) * 0.25,
-        i * 1.26,
-        1.2,
-      );
     {
-      const co = new T.Mesh(new T.SphereGeometry(0.4, 10, 6), mCoal);
-      co.scale.y = 0.2;
-      co.position.set(fx, fy + 0.08, fz);
-      g.add(co);
+      const ring = Array.from({ length: 9 }, (_, i) => [i * 0.7, Q(0.13, 0.2)]);
+      here(fx, fz, 0, (W, ground) => hearth(W, 0.62, ring, { ground, seed: 1, long: 0.62, thick: 0.07 }));
     }
-    kit.fire(FRONT.x + fx, fy + 0.12, FRONT.z + fz, 1.2);
+    kit.fire(FRONT.x + fx, fy + 0.07, FRONT.z + fz, 1.2, { coals: 0.44 });
     block(fx, fz, 0.7);
     for (const [x, z, ry] of [
       [8.1, -37.6, 1.23],
       [5.6, -36.5, -0.44],
     ]) {
-      /* each log lies across the fire's line, so whoever sits on it faces the fire (the campfire in 'tracks') */ put(
-        new T.CylinderGeometry(0.2, 0.23, 1.7, 10),
-        mWood,
-        x,
-        on(x, z) + 0.2,
-        z,
-        ry,
-        0,
-        PI / 2,
+      // (each log lies across the fire's line, so whoever sits on it faces the fire: the campfire in 'tracks')
+      here(x, z, ry, (W) =>
+        billet(W, V(0.85, 0.215, 0), V(-0.85, 0.2, 0), 0.225, 0.205, { seed: x, n: 10, tint: 0x6a5138 }),
       );
       block(x, z, 0.5);
     }
@@ -774,13 +743,16 @@ export function buildFront(scene, kit) {
       const x = -9 + k * 1.5,
         z = -33.2 + Math.sin(k * 1.3) * 0.5;
       if (Math.abs(x - 2.5) < 2.4 || x > 8) continue;
-      /* the way out; the lookout's stones at the east end */ put(
-        new T.CylinderGeometry(0.02, 0.08, 2.0, 5),
-        mWood,
+      // (the way out; the lookout's stones at the east end)
+      here(
         x,
-        on(x, z) + 0.6,
         z,
         Q(-0.2, 0.2),
+        (W) => {
+          W.put('wood', pole(V(0, -1, 0), V(0, 0.72, 0), 0.06, 0.05, 7, false), { tint: 0x6e5438 });
+          W.put('wood', pole(V(0, 0.72, 0), V(0, 1.02, 0), 0.05, 0.005, 7, false), { tint: 0xb08c5c }); // (the point, cut lately)
+        },
+        0.6,
         0.95,
       );
     }
@@ -847,13 +819,11 @@ export function buildFront(scene, kit) {
       mBlanket = toon(0x6e5c44),
       mBlanket2 = toon(0x3e4a66),
       mRug = toon(0x7a3a2c),
-      mLeather = toon(0x5a3c24),
-      mClay = toon(0xa8643e);
+      mLeather = toon(0x5a3c24);
     const mPot = toon(0x2e2a28),
       mBread = toon(0xb98a4e),
       mMap = toon(0xd8c8a0, { side: T.DoubleSide }),
       mHelm = toon(0x8e949c, { shine: 0.6 }),
-      mBarrel = toon(0xffffff, { map: TEX.barrel }),
       mBone = toon(0xe8e0cc);
     // A frame turned to face `f` at (x, z): w() turns local x, z into the site's; p() a point at a height over y0 (the frame's floor),
     // gp() one on the ground itself; put() and gput() place a piece on the floor or on the ground there.
@@ -937,33 +907,21 @@ export function buildFront(scene, kit) {
     const rope = (a, b) => stick(a, b, 0.012, mRope);
     const roll = (F, lx, lz, ry, mat = mBlanket, len = 0.75) =>
       F.gput(new T.CylinderGeometry(0.14, 0.14, len, 9), mat, lx, 0.13, lz, ry, 0, PI / 2);
-    const sack = (x, z, s = 1) => {
-      const sk = new T.SphereGeometry(0.3 * s, 10, 7);
-      sk.scale(1, 0.72, 0.85);
-      put(sk, mSack, x, on(x, z) + 0.18 * s, z, D(0, 3));
-    };
-    const jar = (x, z, s = 1, mat = mClay) =>
-      put(
-        new T.LatheGeometry(
-          [
-            [0.01, 0],
-            [0.16, 0.02],
-            [0.25, 0.2],
-            [0.24, 0.42],
-            [0.12, 0.6],
-            [0.09, 0.66],
-            [0.12, 0.7],
-          ].map(([a, b]) => new T.Vector2(a * s, b * s)),
-          12,
-        ),
-        mat,
+    const sack = (x, z, s = 1) =>
+      here(
         x,
-        on(x, z) - 0.02,
         z,
+        D(0, 3),
+        (W) => fullSack(W, 0.27 * s, { seed: x + z, tint: SACKING[Math.abs(Math.round(x * 3)) % 3] }),
+        -0.02,
       );
+    const jar = (x, z, s = 1, tint = 0xa3694a) =>
+      here(x, z, x * 2, (W) => clayJar(W, s * 0.97, { seed: x, tint }), -0.03);
     const keg = (x, z, h = 0.43) =>
-      put(new T.CylinderGeometry(0.21, 0.23, h, 12), mBarrel, x, on(x, z) + h / 2, z, D(0, 3));
-    const crate = (x, z, s, ry, up = 0) => put(new T.BoxGeometry(s, s, s), mCrate, x, on(x, z) + up + s / 2, z, ry);
+      here(x, z, D(0, 3), (W) =>
+        cask(W, { r: 0.205, h, belly: h > 0.5 ? 0.17 : 0.1, staves: 11, seed: x, bands: [0.1, 0.3, 0.7, 0.9] }),
+      );
+    const crate = (x, z, s, ry, up = 0) => here(x, z, ry, (W) => chest(W, s, s, s, { seed: x, ...CRATE }), up);
     // What a soldier of the line has, laid by (the very helm, shield and sword they wear: rig.js), made when the frontier is first come to
     const LINE = LOOKS.soldier,
       had = {},
@@ -1087,25 +1045,71 @@ export function buildFront(scene, kit) {
         banners.push(piece);
       }
     }
+    // a table on two trestles, its top h up
+    const table = (W, w, d, h) => {
+      for (let i = 0; i < 4; i++)
+        W.put('wood', plank(d / 4 - 0.006, w, 0.04, { seed: i + w * 9, b: 0.006 }), {
+          at: [w / 2, h - 0.02, ((i + 0.5) / 4 - 0.5) * d],
+          turn: [PI / 2, 0, PI / 2],
+          tint: [0x8a6a48, 0x7c5e40, 0x94744f, 0x826343][i],
+        });
+      for (const s of [-1, 1]) {
+        for (const e of [-1, 1])
+          W.put('wood', pole(V(s * w * 0.4, 0, e * d * 0.46), V(s * w * 0.4, h - 0.07, e * d * 0.2), 0.03, 0.028, 6), {
+            tint: 0x64492f,
+          });
+        W.put('wood', plank(0.07, d * 0.9, 0.05, { seed: s + 5 }), {
+          at: [s * w * 0.4, h - 0.065, -d * 0.45],
+          turn: [PI / 2, 0, 0],
+          tint: 0x64492f,
+        });
+      }
+      W.put('wood', plank(0.06, w * 0.86, 0.03, { seed: 7 }), {
+        at: [w * 0.43, h * 0.42, 0],
+        turn: [0, 0, PI / 2],
+        tint: 0x64492f,
+      });
+    };
+    const stool = (W, h) => {
+      W.put('wood', pole(V(0, h - 0.055, 0), V(0, h, 0), 0.185, 0.19, 12), { tint: 0x8a6a48 });
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.094 + 0.3;
+        W.put(
+          'wood',
+          pole(
+            V(Math.sin(a) * 0.18, 0, Math.cos(a) * 0.18),
+            V(Math.sin(a) * 0.09, h - 0.05, Math.cos(a) * 0.09),
+            0.024,
+            0.028,
+            6,
+          ),
+          { tint: 0x64492f },
+        );
+      }
+    };
+    const log = (W, l, rad, seed) =>
+      billet(W, V(l / 2, 0, 0), V(-l / 2, 0, 0), rad, rad * 0.9, {
+        seed,
+        n: 8,
+        rows: 3,
+        caps: 2,
+        tint: seed % 2 ? 0x6e5640 : 0x7c6248,
+      });
     // the woodpile, and the men's spears stood together in a stack
     {
       const x = 19.8,
-        z = -38.4,
-        y = on(x, z);
+        z = -38.4;
       for (let r = 0; r < 3; r++)
         for (let k = 0; k < 4 - r; k++)
-          put(
-            new T.CylinderGeometry(0.1, 0.11, 1.1, 7),
-            k % 2 ? mWoodD : mWood,
+          here(
             x + (k - (3 - r) / 2) * 0.22 + D(-0.02, 0.02),
-            y + 0.1 + r * 0.19,
             z + D(-0.08, 0.08),
             0.4 + D(-0.1, 0.1),
-            0,
-            PI / 2,
+            (W) => log(W, 1.1, 0.105, r * 7 + k),
+            0.1 + r * 0.19,
           );
       block(x, z, 0.8);
-      put(new T.CylinderGeometry(0.03, 0.03, 0.7, 5), mWoodD, x + 0.9, y + 0.15, z - 0.6, 1.2, 0, PI / 2 - 0.2);
+      here(x + 0.9, z - 0.6, 1.2, (W) => log(W, 0.7, 0.035, 5), 0.05);
     }
     {
       const x = 11.2,
@@ -1383,57 +1387,38 @@ export function buildFront(scene, kit) {
         z = -36.4,
         y = on(x, z);
       lines.hearth = [x, z];
-      for (let i = 0; i < 8; i++) {
-        const a = i * 0.785 + D(-0.1, 0.1),
-          sz = D(0.12, 0.18),
-          st = new T.SphereGeometry(sz, 7, 5);
-        st.scale(1, 0.75, 1);
-        put(st, mStoneD, x + Math.sin(a) * 0.48, y + sz * 0.4, z + Math.cos(a) * 0.48);
-      }
       {
-        const co = new T.Mesh(new T.SphereGeometry(0.3, 10, 6), mCoal);
-        co.scale.y = 0.2;
-        co.position.set(x, y + 0.06, z);
-        g.add(co);
+        const ring = Array.from({ length: 8 }, (_, i) => [i * 0.785 + D(-0.1, 0.1), D(0.12, 0.18)]);
+        here(x, z, 0, (W, ground) => hearth(W, 0.48, ring, { ground, seed: 4, sticks: 4, long: 0.46, thick: 0.05 }));
       }
-      for (let i = 0; i < 4; i++)
-        put(
-          new T.CylinderGeometry(0.05, 0.06, 0.7, 6),
-          mWoodD,
-          x + Math.sin(i * 1.57) * 0.18,
-          y + 0.12,
-          z + Math.cos(i * 1.57) * 0.18,
-          i * 1.57,
-          1.25,
-        );
-      kit.fire(FRONT.x + x, y + 0.08, FRONT.z + z, 0.62);
-      const top = V(x, y + 1.35, z);
-      for (let k = 0; k < 3; k++) {
-        const a = k * 2.094 + 0.4;
-        stick(V(x + Math.sin(a) * 0.62, y - 0.05, z + Math.cos(a) * 0.62), top, 0.025, mWoodD);
-      }
-      stick(top, V(x, y + 0.72, z), 0.008, mIron);
-      put(new T.CylinderGeometry(0.2, 0.16, 0.26, 12), mPot, x, y + 0.58, z);
-      put(new T.TorusGeometry(0.2, 0.02, 5, 14), mPot, x, y + 0.71, z, 0, PI / 2);
-      put(new T.CylinderGeometry(0.18, 0.18, 0.01, 12), toon(0x6a5a3a), x, y + 0.69, z); // what's in it
-      put(new T.CylinderGeometry(0.012, 0.012, 0.55, 5), mWood, x + 0.12, y + 0.86, z, 0.5, 0.35); // the ladle
+      kit.fire(FRONT.x + x, y + 0.05, FRONT.z + z, 0.62, { coals: 0.31 });
+      here(x, z, 0, (W) => {
+        for (let k = 0; k < 3; k++) {
+          const a = k * 2.094 + 0.4;
+          W.put(
+            'wood',
+            pole(
+              V(Math.sin(a) * 0.62, -0.05, Math.cos(a) * 0.62),
+              V(Math.sin(a) * -0.05, 1.42, Math.cos(a) * -0.05),
+              0.028,
+              0.02,
+              6,
+            ),
+            { tint: 0x64492f },
+          );
+        }
+        W.put('hemp', nail(0.05, 0.05), { at: [0, 1.31, 0], turn: [-PI / 2, 0, 0], tint: 0x8a7650 });
+        W.put('iron', pole(V(0, 1.33, 0), V(0, 0.91, 0), 0.008, 0.008, 5), { tint: 0x4a4d55 });
+        W.at(0, 0.44, 0, 0.6, () => pot(W, 0.82, { hung: true })); // (its handle's top is where the chain ends)
+        W.put('stone', new T.CircleGeometry(0.17, 12), { at: [0, 0.7, 0], turn: [-PI / 2, 0, 0], tint: 0x6a5a3a }); // what's in it
+        W.put('wood', pole(V(0.03, 0.62, 0.02), V(0.17, 1.02, 0.16), 0.011, 0.013, 5), { tint: 0x9a7650 }); // the ladle
+      });
       // his table: bowls, a stack of loaves, a knife
       const tx = -13.9,
         tz = -35.1,
         ty = on(tx, tz),
         tf = 0.35;
-      put(new T.BoxGeometry(1.3, 0.05, 0.6), mWood, tx, ty + 0.74, tz, tf);
-      for (const s of [-1, 1])
-        put(
-          new T.BoxGeometry(0.06, 0.72, 0.52),
-          mWoodD,
-          tx + Math.cos(tf) * s * 0.5,
-          ty + 0.36,
-          tz - Math.sin(tf) * s * 0.5,
-          tf,
-          0,
-          s * 0.12,
-        );
+      here(tx, tz, tf, (W) => table(W, 1.3, 0.6, 0.765));
       for (let k = 0; k < 4; k++)
         put(new T.CylinderGeometry(0.09, 0.06, 0.06, 10), mWood, tx - 0.4 + k * 0.17, ty + 0.795, tz + D(-0.15, 0.1));
       for (let k = 0; k < 3; k++) {
@@ -1444,7 +1429,7 @@ export function buildFront(scene, kit) {
       put(new T.BoxGeometry(0.03, 0.01, 0.22), mIron, tx + 0.05, ty + 0.77, tz + 0.18, 0.9);
       block(tx, tz, 0.7);
       jar(-10.9, -35.6, 1.25);
-      jar(-11.2, -35.1, 0.8, mPot);
+      jar(-11.2, -35.1, 0.8, 0x7c6a5c);
       sack(-14.7, -36.2);
       sack(-14.4, -35.7, 0.8);
       sack(-13.2, -34.5, 0.75);
@@ -1452,20 +1437,10 @@ export function buildFront(scene, kit) {
       block(-14.5, -36.0, 0.45);
       {
         const wx = -14.9,
-          wz = -37.6,
-          wy = on(wx, wz);
+          wz = -37.6;
         for (let r = 0; r < 2; r++)
           for (let k = 0; k < 3 - r; k++)
-            put(
-              new T.CylinderGeometry(0.08, 0.09, 0.8, 7),
-              k % 2 ? mWoodD : mWood,
-              wx + (k - (2 - r) / 2) * 0.18,
-              wy + 0.08 + r * 0.15,
-              wz,
-              1.4,
-              0,
-              PI / 2,
-            );
+            here(wx + (k - (2 - r) / 2) * 0.18, wz, 1.4, (W) => log(W, 0.8, 0.085, r * 5 + k), 0.08 + r * 0.15);
         block(wx, wz, 0.5);
       }
       keg(-10.95, -37.35);
@@ -1480,16 +1455,55 @@ export function buildFront(scene, kit) {
         z = -44.6,
         y = on(x, z);
       lines.wheel = [x, z - 0.82];
-      for (const s of [-1, 1]) {
-        put(new T.BoxGeometry(0.08, 0.85, 0.08), mWood, x + s * 0.3, y + 0.42, z - 0.12, 0, 0.15);
-        put(new T.BoxGeometry(0.08, 0.85, 0.08), mWood, x + s * 0.3, y + 0.42, z + 0.12, 0, -0.15);
-      }
-      put(new T.CylinderGeometry(0.33, 0.33, 0.11, 18), toon(0x8a8478), x, y + 0.78, z, 0, 0, PI / 2);
-      put(new T.CylinderGeometry(0.025, 0.025, 0.8, 6), mIron, x, y + 0.78, z, 0, 0, PI / 2);
-      put(new T.BoxGeometry(0.03, 0.18, 0.03), mIron, x + 0.4, y + 0.7, z);
-      put(new T.BoxGeometry(0.5, 0.16, 0.36), mWoodD, x, y + 0.3, z);
-      put(new T.BoxGeometry(0.44, 0.02, 0.3), mWater, x, y + 0.37, z);
-      put(new T.CylinderGeometry(0.19, 0.17, 0.43, 10), mWood, x, y + 0.215, z - 0.82); // the stool
+      here(x, z, 0, (W) => {
+        for (const s of [-1, 1]) {
+          for (const e of [-1, 1])
+            W.put('wood', plank(0.075, 0.9, 0.07, { seed: s * 3 + e, b: 0.01 }), {
+              at: [s * 0.3, 0, e * 0.24],
+              turn: [e * -0.3, 0, 0],
+              tint: 0x7a5b3f,
+            });
+          W.put('wood', plank(0.07, 0.44, 0.05, { seed: s + 9 }), {
+            at: [s * 0.3, 0.3, -0.22],
+            turn: [PI / 2, 0, 0],
+            tint: 0x64492f,
+          });
+        }
+        // the wheel, its rim worn, and the crank
+        const g = new T.LatheGeometry(
+          [
+            [0.03, -0.055],
+            [0.3, -0.055],
+            [0.33, -0.04],
+            [0.322, 0],
+            [0.33, 0.04],
+            [0.3, 0.055],
+            [0.03, 0.055],
+          ].map(([a, b]) => new T.Vector2(a, b)),
+          20,
+        );
+        W.put('stone', g, { at: [0, 0.78, 0], turn: [0, 0, PI / 2], tint: 0xa09a8c });
+        W.put('iron', pole(V(-0.4, 0.78, 0), V(0.42, 0.78, 0), 0.022, 0.022, 7), { tint: 0x4a4d55 });
+        W.put('iron', pole(V(0.41, 0.8, 0), V(0.41, 0.58, 0.02), 0.016, 0.016, 6), { tint: 0x4a4d55 });
+        W.put('wood', pole(V(0.4, 0.59, 0.02), V(0.54, 0.59, 0.02), 0.02, 0.018, 7), { tint: 0x9a7650 });
+        W.at(0, 0.24, 0, 0, () => {
+          // (the box of water it turns in)
+          for (const e of [-1, 1]) {
+            W.put('wood', plank(0.17, 0.5, 0.03, { seed: e + 2 }), {
+              at: [0.25, 0.08, e * 0.165],
+              turn: [0, 0, PI / 2],
+              tint: 0x64492f,
+            });
+            W.put('wood', plank(0.17, 0.3, 0.03, { seed: e + 7 }), {
+              at: [e * 0.235, 0.08, -0.15],
+              turn: [PI / 2, PI / 2, 0],
+              tint: 0x64492f,
+            });
+          }
+          W.at(0, 0.12, 0, 0, () => pool(W, 0.44, 0.3, 3));
+        });
+      });
+      here(x, z - 0.82, 0, (W) => stool(W, 0.43)); // the stool
       // swords leaning on the end of its axle, waiting their turn: each from its point on the ground to there, and on past it
       for (let k = 0; k < 3; k++) {
         const px = x + 0.72 + k * 0.06,
@@ -1516,27 +1530,26 @@ export function buildFront(scene, kit) {
       const x = 9.4,
         z = -34.8;
       lines.lookout = [x, z - 0.35];
-      const mField = toon(0xb09474),
-        fs = new T.DodecahedronGeometry(1, 0); // fieldstones, picked up off the pan, laid in three courses
+      // fieldstones, picked up off the pan, laid in three courses
       for (let c = 0; c < 3; c++)
         for (let k = 0; k < 10 - c; k++) {
           const a = -1.3 + (k + c * 0.5) * (2.6 / 9),
             r = 1.3 + D(-0.08, 0.08) - c * 0.04,
-            sx = x + Math.sin(a) * r,
-            sz = z + Math.cos(a) * r,
             w = D(0.24, 0.3) - c * 0.02,
-            hh = D(0.15, 0.19);
-          const st = fs.clone();
-          st.scale(w, hh, D(0.2, 0.24));
-          put(
-            st,
-            (k + c) % 3 ? mStoneD : mField,
-            sx,
-            on(sx, sz) + hh * 0.85 + c * 0.29,
-            sz,
-            a + D(-0.3, 0.3),
-            D(-0.15, 0.15),
-            D(-0.15, 0.15),
+            hh = D(0.15, 0.19),
+            d = D(0.2, 0.24),
+            ry = a + D(-0.3, 0.3),
+            rx = D(-0.15, 0.15),
+            rz = D(-0.15, 0.15);
+          here(
+            x + Math.sin(a) * r,
+            z + Math.cos(a) * r,
+            ry,
+            (W) =>
+              cobble(W, k + c * 3, 1, { size: [w * 1.1, hh * 1.3, d * 1.15], tint: (k + c) % 3 ? 0xa8967c : 0xc0a47e }),
+            hh * 0.85 + c * 0.29,
+            rx,
+            rz,
           );
         }
       for (const a of [-0.95, 0, 0.95]) block(x + Math.sin(a) * 1.3, z + Math.cos(a) * 1.3, 0.45);
@@ -1585,7 +1598,7 @@ export function buildFront(scene, kit) {
     }
     // more of the post's things about the well and the fire: buckets, a bench, a mended shield, the night's wood
     // (owner, 8 Dec 2026: the bucket east of the well is gone; at the first lesson he walked round it, which looked odd)
-    put(new T.CylinderGeometry(0.17, 0.14, 0.3, 10), mWood, -3.6, on(-3.6, -47.0) + 0.15, -47.0, 0, 0.2);
+    here(-3.6, -47.0, 0.4, (W) => bucket(W, { seed: 3, r: 0.155 }), 0.01, 0.12);
 
     // ---- the ground worn where they walk: round the fire and the hearth, in front of the doors, the ways between, the boots
     {
@@ -1754,27 +1767,27 @@ export function buildFront(scene, kit) {
       const [hx, hz] = wl(-1.42, 0);
       gear('hat', hx, on(hx, hz) + top - 0.12, hz, turned(PI / 2 + f - 0.2, 0.1, 0.06), grave);
       const [cx, cz] = wl(-1.02, 0.5),
-        cup = new T.Mesh(
-          new T.LatheGeometry(
-            [
-              [0.0, 0.004],
-              [0.03, 0],
-              [0.036, 0.012],
-              [0.047, 0.05],
-              [0.046, 0.085],
-              [0.05, 0.092],
-              [0.045, 0.094],
-              [0.04, 0.084],
-              [0.041, 0.068],
-              [0.0, 0.066],
-            ].map(([a, b]) => new T.Vector2(a, b)),
-            18,
-          ),
-          mClay,
-        );
-      cup.position.set(cx, on(cx, cz) - 0.004, cz);
-      cup.castShadow = cup.receiveShadow = true;
-      grave.add(cup);
+        cup = work();
+      cup.put(
+        'stone',
+        lathe(
+          [
+            [0.001, 0.004],
+            [0.03, 0],
+            [0.036, 0.012],
+            [0.047, 0.05],
+            [0.046, 0.085],
+            [0.05, 0.092],
+            [0.045, 0.094],
+            [0.04, 0.084],
+            [0.041, 0.068],
+            [0.001, 0.066],
+          ],
+          14,
+        ),
+        { at: [cx, on(cx, cz) - 0.004, cz], tint: 0xa86a4a },
+      );
+      cup.done(grave);
     }
   }
   // the beacon: a round watchtower on the butte, its head broken on one side, an iron basket for the fire, and at the rock's
@@ -1887,26 +1900,26 @@ export function buildFront(scene, kit) {
   }
   // pebbles and small stones, everywhere
   {
-    const n = 520,
-      im = new T.InstancedMesh(new T.DodecahedronGeometry(1, 1), toon(0x9c8468), n);
-    for (let i = 0; i < n; i++) {
+    const list = [];
+    for (let i = 0; i < 520; i++) {
       const x = Q(-60, 60),
         z = Q(-65, 72),
         [wd] = nearLine(WADI, x, z),
         s = wd < 6 ? Q(0.06, 0.3) : Q(0.04, 0.16);
-      pv.set(x, hl(x, z) + s * 0.2, z);
-      qt.setFromEuler(eu.set(Q(0, 3), Q(0, 3), Q(0, 3)));
-      sv.set(s, s * Q(0.5, 0.8), s * Q(0.7, 1.2));
-      im.setMatrixAt(i, M4.compose(pv, qt, sv));
+      const ry = Q(0, 3);
+      qt.setFromEuler(eu.set((Q(0, 3) - 1.5) * 0.15, ry * 2.1, (Q(0, 3) - 1.5) * 0.15));
+      sv.set(s, s * Q(0.55, 0.85), s * Q(0.7, 1.2));
+      pv.set(x, hl(x, z) - s * 0.12, z);
+      list.push(new T.Matrix4().compose(pv, qt, sv));
     }
-    im.receiveShadow = true;
-    g.add(im);
+    rock0.stones(list);
   }
   for (const [mat, list] of parts) {
     const m = new T.Mesh(mergeGeometries(list), mat);
     m.castShadow = m.receiveShadow = mat.isMeshToonMaterial;
     g.add(m);
   }
+  bench.done(g);
 
   // ---- the picket's fire gives light (at night it is what the camp is seen by); `fireK` is the sky's share of it, set by setDawn
   const pfl = new T.PointLight(0xff8a3c, 0, 16, 2);
@@ -1914,7 +1927,7 @@ export function buildFront(scene, kit) {
   g.add(pfl);
   // ---- the beacon's fire: unlit until a stage lights it (`light`)
   const n0 = scene.children.length;
-  kit.fire(FRONT.x + bx, bt + 9.45, FRONT.z + bz, 3.4);
+  kit.fire(FRONT.x + bx, bt + 9.45, FRONT.z + bz, 3.4, { rate: 0.6 });
   const beaconG = new T.Group();
   for (const m of scene.children.slice(n0)) beaconG.add(m);
   scene.add(beaconG);
@@ -1923,23 +1936,17 @@ export function buildFront(scene, kit) {
   scene.add(bl);
   let lit = 0;
   // light(on, k): k is how far it has caught, 0 to 1 (a stage runs it up to show the fire catching). Flames are sized through the numbers
-  // the level's flicker reads (userData.w, h); the rest of the fire's pieces by their own scale.
-  for (const m of beaconG.children) {
-    const q = m.userData;
-    if (q && q.w != null) {
-      q.w0 = q.w;
-      q.h0 = q.h;
-    } else m.userData = { ...(q || {}), s0: m.scale.clone() };
+  // the level reads each frame (userData.w, h).
+  for (const { userData: q } of beaconG.children) {
+    q.w0 = q.w * 1.12;
+    q.h0 = q.h * 1.4; // (it has a wall round its foot, and is looked up at)
   }
   const light = (on2, k = 1) => {
     beaconG.visible = !!on2;
     lit = on2 ? k : 0;
-    for (const m of beaconG.children) {
-      const q = m.userData;
-      if (q.w0 != null) {
-        q.w = q.w0 * k;
-        q.h = q.h0 * k;
-      } else if (q.s0) m.scale.copy(q.s0).multiplyScalar(Math.max(0.02, k));
+    for (const { userData: q } of beaconG.children) {
+      q.w = q.w0 * k;
+      q.h = q.h0 * k;
     }
     if (!on2) bl.intensity = 0;
   };

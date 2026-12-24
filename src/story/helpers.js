@@ -15,12 +15,12 @@ import { HOLLOW } from '../world/hollow.js';
 import { TENTS } from '../world/tents.js';
 import { PZ, C, P as pose } from '../actors/anim.js';
 import { shock } from '../gfx/fx.js';
+import { shard } from '../gfx/shard.js';
 import { coarse } from '../core/input.js';
 import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
 import { brokenJavelin } from '../actors/missile.js';
 import { JI } from '../actors/rig.js';
-import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { LOOKS, TYPES, SQUAD, FACES, FACE } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
@@ -81,69 +81,12 @@ export const wy = (x, z) => [WAY.x + x, WAY.z + z],
 // him do it; at the muster it lights for a moment in his hand; on the frontier it is his secret, and it lights when they come
 // (the beacon) and when the Veiled stand (the caravan). Nobody speaks of it and it has no name. If it is lit, he is watching.
 // For now it is a plain bead: what it looks like up close, and whether anyone names it, is the owner's to say.
-const BEAD0 = new T.Color(0.05, 0.11, 0.1),
-  BEAD1 = new T.Color(0.75, 2.1, 1.9);
-// The shard's shape, made once: a convex hull round a sliver of broken glass. Its point is off to one side, as a break leaves it;
-// its base is snapped across unevenly; its faces are wider than they are thick, with a ridge down one face. Long axis is y.
-let BEAD_G = null,
-  BEAD_E = null,
-  BEAD_C = null;
-function beadGeo() {
-  if (BEAD_G) return;
-  const v = (x, y, z) => new T.Vector3(x, y, z),
-    pts = [
-      v(0.006, 0.05, 0.001),
-      v(-0.002, 0.043, 0.004), // the point, off centre, and a nick just under it
-      v(0.014, 0.012, 0.0),
-      v(0.011, 0.016, 0.007),
-      v(-0.012, 0.006, 0.006),
-      v(-0.014, 0.01, -0.004),
-      v(0.002, 0.02, -0.007), // the widest part, with a ridge down the front face
-      v(0.013, -0.026, 0.002),
-      v(0.006, -0.032, 0.006),
-      v(-0.004, -0.036, 0.004),
-      v(-0.011, -0.024, -0.001),
-      v(-0.003, -0.029, -0.005),
-      v(0.009, -0.03, -0.004), // the snapped base, uneven
-    ];
-  BEAD_G = new ConvexGeometry(pts);
-  BEAD_E = new T.EdgesGeometry(BEAD_G, 12);
-  BEAD_C = BEAD_G.clone();
-  BEAD_C.scale(0.45, 0.62, 0.4);
-}
-export function makeBead() {
-  // (Owner, 6 Dec 2026: it is a shard of glass, not a bead. Then, 5 Dec 2026: the flat diamond it was read as a rectangle, worse
-  // than the ball before it.) A broken sliver of pale sea-glass, about 13 cm long (17 in his hand, where it must clear his fingers): faceted faces that take the light, thin bright
-  // edges that say "cut glass" from a distance, and a core inside that the glow comes up from when lit. The helpers keep the name "bead".
-  beadGeo();
-  const m = new T.Mesh(
-    BEAD_G,
-    new T.MeshPhongMaterial({
-      color: 0x9fd0c8,
-      emissive: BEAD0.clone(),
-      specular: 0xffffff,
-      shininess: 160,
-      flatShading: true,
-      transparent: true,
-      opacity: 0.78,
-      depthWrite: false,
-    }),
-  );
-  const core = new T.Mesh(BEAD_C, new T.MeshBasicMaterial({ color: BEAD0.clone() })),
-    edge = new T.LineSegments(BEAD_E, new T.LineBasicMaterial({ color: 0xdffaf4, transparent: true, opacity: 0.85 }));
-  m.add(core, edge);
-  m.renderOrder = 2;
+// What it looks like is in gfx/shard.js: a splinter of a glass blade, some 13 cm long (17 in his hand, where it must clear his fingers). The helpers
+// keep the name "bead" (owner, 6 Dec 2026: it is a shard of glass, not a bead). `dull`: a dead piece, as Wren's is.
+export function makeBead(o) {
+  const m = shard(o);
   m.scale.setScalar(1.5);
   m.rotation.set(0.35, 0.5, 1.25); // (a holder sets its own turn: upright out of the top of the fist in takeOut, flat on the ground by the raid leader)
-  m.k = 0;
-  m.lit = (k) => {
-    m.k = k;
-    k = clamp(k, 0, 1);
-    m.material.emissive.copy(BEAD0).lerp(BEAD1, k * 0.55);
-    core.material.color.copy(BEAD0).lerp(BEAD1, k);
-    edge.material.color.setRGB(0.87 + k * 0.4, 0.98 + k * 1.1, 0.95 + k);
-    return m;
-  };
   return m;
 }
 export const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], neck: [0.42], chest: [0.1] }); // the off hand up before him, palm up, and his head bent to it

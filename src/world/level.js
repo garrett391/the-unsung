@@ -16,6 +16,7 @@ import { crystals, glassDoor } from './glassdoor.js';
 import { settle, work } from './craft.js';
 import { pillar } from './joinery.js';
 import { lightwork, veinwork, wardwork } from './veins.js';
+import { flame, flameMat } from './flame.js';
 
 // Layout (north = +z). A walled camp in front of a cliff. Raiders come through the
 // breach in the north wall and a gap in the east wall. South, a slot canyon
@@ -1358,72 +1359,12 @@ export function buildLevel() {
   banner(2.5, 6.3, -27.14, 0);
   const gateBanners = W.banners.slice(-2); // the company's colours hang at the sanctum, not at the Door
 
-  // fire: braziers and a campfire. Flames are unlit and bright so they bloom.
-  const mFlame = new T.MeshBasicMaterial({
-    color: new T.Color(1.7, 0.5, 0.11),
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false,
-    fog: false,
-  });
-  // Each fire: a ragged outer flame with two side tongues, a hotter body, a small bright core and a soft halo.
-  const mMid = new T.MeshBasicMaterial({
-    color: new T.Color(1.9, 1.0, 0.24),
-    transparent: true,
-    opacity: 0.9,
-    depthWrite: false,
-    fog: false,
-  });
-  const mCore = new T.MeshBasicMaterial({
-    color: new T.Color(2.1, 1.75, 0.9),
-    transparent: true,
-    opacity: 0.95,
-    depthWrite: false,
-    fog: false,
-  });
-  const mCoal = new T.MeshBasicMaterial({ color: new T.Color(1.25, 0.3, 0.06) });
-  const mHalo = new T.SpriteMaterial({
-    map: TEX.glow,
-    color: new T.Color(1.0, 0.4, 0.1),
-    blending: T.AdditiveBlending,
-    transparent: true,
-    opacity: 0.45,
-    depthWrite: false,
-    fog: false,
-  });
-  const flameG = new T.LatheGeometry(
-    [
-      [0.5, 0],
-      [0.92, 0.1],
-      [1, 0.26],
-      [0.84, 0.46],
-      [0.52, 0.68],
-      [0.22, 0.86],
-      [0, 1],
-    ].map(([a, b]) => new T.Vector2(a, b)),
-    8,
-  );
-  const fire = (x, y, z, s) => {
-    const ph = dr() * 6;
-    const mk = (mat, w, h, ox, oz, p, order, spark) => {
-      const f = new T.Mesh(flameG, mat);
-      f.position.set(x + ox * s, y, z + oz * s);
-      f.scale.set(w * s, h * s, w * s);
-      f.renderOrder = order;
-      f.userData = { w: w * s, h: h * s, ph: ph + p, spark };
-      scene.add(f);
-      W.flames.push(f);
-    };
-    mk(mFlame, 0.21, 0.66, 0, 0, 0, 1, true);
-    mk(mFlame, 0.12, 0.42, 0.13, 0.05, 2, 1);
-    mk(mFlame, 0.11, 0.36, -0.09, -0.11, 4, 1);
-    mk(mFlame, 0.09, 0.3, -0.06, 0.13, 5, 1);
-    mk(mMid, 0.14, 0.46, 0, 0, 1, 2);
-    mk(mCore, 0.075, 0.26, 0, 0, 3, 3);
-    const h = new T.Sprite(mHalo);
-    h.position.set(x, y + 0.3 * s, z);
-    h.scale.setScalar(2.3 * s);
-    scene.add(h);
+  // fire: braziers and a campfire. One is one thing to draw, and bright, so it blooms (flame.js). Its foot is at x, y, z; `s`: its size.
+  const fire = (x, y, z, s, o) => {
+    const f = flame(x, y, z, s, o);
+    dr();
+    scene.add(f);
+    W.flames.push(f);
   };
   const brazier = (x, z, lit) => {
     add(new T.CylinderGeometry(0.1, 0.2, 1.1, 8), mDark, x, 0.55, z);
@@ -1441,11 +1382,7 @@ export function buildLevel() {
         );
       lg.rotation.set(Math.cos(a) * -0.3, 0, Math.sin(a) * 0.3);
     }
-    const co = new T.Mesh(new T.SphereGeometry(0.38, 10, 6), mCoal);
-    co.scale.y = 0.22;
-    co.position.set(x, 1.36, z);
-    scene.add(co);
-    fire(x, 1.36, z, 1);
+    fire(x, 1.36, z, 1, { coals: 0.38 });
     OBSTACLES.push({ x, z, r: 0.5 });
     if (lit) {
       const l = new T.PointLight(0xff8a3c, FIRE, 15, 2);
@@ -1476,13 +1413,7 @@ export function buildLevel() {
       st = add(new T.DodecahedronGeometry(s, 0), mRock, 9 + Math.sin(a) * 0.62, s * 0.5, -2.5 + Math.cos(a) * 0.62);
     st.rotation.set(D(0, 3), D(0, 3), 0);
   }
-  {
-    const co = new T.Mesh(new T.SphereGeometry(0.42, 10, 6), mCoal);
-    co.scale.y = 0.2;
-    co.position.set(9, 0.1, -2.5);
-    scene.add(co);
-  }
-  fire(9, 0.14, -2.5, 1.45);
+  fire(9, 0.1, -2.5, 1.45, { coals: 0.44 });
   OBSTACLES.push({ x: 9, z: -2.5, r: 0.7 });
   const cfl = new T.PointLight(0xff8a3c, FIRE, 15, 2);
   cfl.position.set(9, 1.6, -2.5);
@@ -2093,7 +2024,7 @@ export function buildLevel() {
     stars.material.opacity = bright.material.opacity = mx('stars');
     moon.material.opacity = mx('moon');
     halo.material.opacity = 0.3 * mx('stars');
-    mHalo.opacity = 0.45 - warm * 0.2;
+    flameMat().uniforms.uGlow.value = 0.45 - warm * 0.2;
     halo.position.copy(moon.position).multiplyScalar(1.03);
     if (G.grade) G.grade.uniforms.uWarm.value = warm;
     FX.dark = mx('stars'); // (sand thrown up at night is dimmed to the light: unlit, it glowed like fog lamps)
@@ -2252,23 +2183,16 @@ export function buildLevel() {
   W.setDawn(0);
   const tmp = V(0, 0, 0);
   W.update = (dt, t) => {
+    flameMat().uniforms.uT.value = t;
     for (let i = 0; i < W.flames.length; i++) {
       const f = W.flames[i],
-        q = f.userData,
-        p = q.ph;
-      f.scale.set(
-        q.w * (1 + Math.sin(t * 13 + p) * 0.16),
-        q.h * (1 + Math.sin(t * 17 + p * 2) * 0.24 + Math.sin(t * 31 + p) * 0.08),
-        q.w * (1 + Math.cos(t * 11 + p) * 0.16),
-      );
-      f.rotation.y += dt * 3;
-      f.rotation.z = Math.sin(t * 6.3 + p) * 0.11;
-      f.rotation.x = Math.cos(t * 5.1 + p * 1.7) * 0.09;
+        q = f.userData;
+      f.scale.set(q.w, q.h, q.w); // (how it moves is in its shader)
       if (!q.spark || !f.parent.visible || (f.parent.parent && !f.parent.parent.visible)) continue; // no sparks off a fire that isn't there
-      tmp.copy(f.position).y += q.h * 0.6;
+      tmp.copy(f.position).y += q.h * 0.4;
       if (Math.random() < dt * 5) FX.sparks.emit(tmp, 1, 0.6, 0xff9a40, 1.1, { grav: -1.6, spread: 0.12, up: 0.6 });
       if (Math.random() < dt * 1.5) {
-        tmp.y += q.h * 0.5;
+        tmp.y += q.h * 0.33;
         FX.dust.emit(tmp, 1, 0.25, 0x2c2826, 1.8, { grav: -1.1, spread: 0.08, up: 0.7 });
       }
     }

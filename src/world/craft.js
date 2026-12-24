@@ -164,7 +164,7 @@ const sacking = () => {
         0.06 * slub(u, v) +
         0.05 * slub2(u, v) +
         0.04 * fine(u, v) -
-        0.12 * sm(0.3, 0, Math.abs(big(v, u + 0.3))),
+        0.04 * sm(0.5, 0, Math.abs(big(v, u + 0.3))),
       0.02 * big(v, u),
     ];
   });
@@ -177,6 +177,7 @@ export const STUFF = {
   stone: () => (made.stone ||= toon(0xffffff, { map: dressed(), vertexColors: true })),
   hemp: () => (made.hemp ||= toon(0xffffff, { map: sacking(), vertexColors: true })),
   iron: () => (made.iron ||= toon(0xffffff, { map: forged(), vertexColors: true, shine: 0.7 })),
+  water: () => (made.water ||= toon(0xffffff, { vertexColors: true, shine: 1 })),
 };
 
 // ---- shapes. Each has a place on it for the painting in metres, so one plank is as fine as the next whatever its length.
@@ -305,10 +306,10 @@ export const cut = (outline, d, b = 0.005, per = 0.4) => {
         k = Math.max(0.35, 1 + a[0] * c[0] + a[1] * c[1]);
       return [p[0] - ((a[0] + c[0]) / k) * b, p[1] - ((a[1] + c[1]) / k) * b];
     }),
-    v = (x, y, z, nx, ny, nz) => {
+    v = (x, y, z, nx, ny, nz, a = x, b = y) => {
       pos.push(x, y, z);
       nor.push(nx, ny, nz);
-      uv.push(x / per, y / per);
+      uv.push(a / per, b / per);
       return pos.length / 3 - 1;
     };
   const face = inner.map(([x, y]) => v(x, y, d, 0, 0, 1));
@@ -320,13 +321,84 @@ export const cut = (outline, d, b = 0.005, per = 0.4) => {
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n,
       [nx, ny] = side[i],
-      a = v(...outline[i], 0, nx, ny, 0),
-      c = v(...outline[j], 0, nx, ny, 0),
-      e = v(...outline[i], d - b, nx, ny, 0),
-      f = v(...outline[j], d - b, nx, ny, 0);
+      l = Math.hypot(outline[j][0] - outline[i][0], outline[j][1] - outline[i][1]),
+      // (on its edge the painting runs along it and through it, or it would be one line of it drawn out)
+      a = v(...outline[i], 0, nx, ny, 0, 0, 0),
+      c = v(...outline[j], 0, nx, ny, 0, l, 0),
+      e = v(...outline[i], d - b, nx, ny, 0, 0, d),
+      f = v(...outline[j], d - b, nx, ny, 0, l, d);
     idx.push(a, c, f, a, f, e, e, f, face[j], e, face[j], face[i]);
   }
   return shape(pos, nor, uv, idx);
+};
+// A skin laid over points: `at(u, v, i, j)` gives [x, y, z, u and v in the painting (metres), how light, its colour] for each of nu + 1 across by
+// nv + 1 along, u and v from 0 to 1. It faces the way that has v to the left of u. Points that lie on one another share the way they face, so a
+// round thing has no seam. `inside`: it has another side to it, that much darker.
+export const skin = (nu, nv, at, { inside = 0, per = 0.4 } = {}) => {
+  const pos = [],
+    uv = [],
+    col = [],
+    dye = [],
+    idx = [],
+    m = nu + 1;
+  for (let j = 0; j <= nv; j++)
+    for (let i = 0; i <= nu; i++) {
+      const [x, y, z, a, b, k = 1, c] = at(i / nu, j / nv, i, j);
+      pos.push(x, y, z);
+      uv.push(a / per, b / per);
+      col.push(k, 0, 0);
+      if (c) dye.push(c.r, c.g, c.b);
+      if (i < nu && j < nv) {
+        const p = j * m + i;
+        idx.push(p, p + 1, p + 1 + m, p, p + 1 + m, p + m);
+      }
+    }
+  const g = shape(
+    pos,
+    pos.map(() => 0),
+    uv,
+    idx,
+  );
+  g.computeVertexNormals();
+  const N = g.attributes.normal,
+    at1 = new Map(),
+    n = pos.length / 3;
+  for (let i = 0; i < n; i++) {
+    const key = [0, 1, 2].map((e) => Math.round(pos[i * 3 + e] * 5000)).join();
+    if (!at1.has(key)) at1.set(key, []);
+    at1.get(key).push(i);
+  }
+  for (const l of at1.values()) {
+    if (l.length < 2) continue;
+    let x = 0,
+      y = 0,
+      z = 0;
+    for (const i of l) {
+      x += N.getX(i);
+      y += N.getY(i);
+      z += N.getZ(i);
+    }
+    const d = Math.hypot(x, y, z) || 1;
+    for (const i of l) N.setXYZ(i, x / d, y / d, z / d);
+  }
+  const both = (a, w, f = (e) => e) => new T.Float32BufferAttribute(inside ? [...a, ...Array.from(a, f)] : a, w);
+  if (inside) {
+    const q = idx.length;
+    for (let i = 0; i < q; i += 3) idx.push(idx[i] + n, idx[i + 2] + n, idx[i + 1] + n);
+    g.setAttribute('position', both(pos, 3));
+    g.setAttribute(
+      'normal',
+      both(Array.from(N.array), 3, (e) => -e),
+    );
+    g.setAttribute('uv', both(uv, 2));
+    g.setIndex(idx);
+  }
+  g.setAttribute(
+    'color',
+    both(col, 3, (e) => e * inside),
+  );
+  if (dye.length) g.setAttribute('dye', both(dye, 3));
+  return g;
 };
 // the head of a forged nail: a few hammered flats. It stands on z = 0, facing z.
 const nails = {}; // (there are hundreds of a size)
@@ -352,9 +424,9 @@ export const turned = (rows, n = 12) =>
     rows.map(([r, y]) => new T.Vector2(r, y)),
     n,
   );
-// a pole from one place to another, thicker at one end or the other
-export const pole = (a, b, r0, r1 = r0, n = 8) => {
-  const g = new T.CylinderGeometry(r1, r0, a.distanceTo(b), n, 1),
+// a pole from one place to another, thicker at one end or the other; `caps: false`: its ends are in something
+export const pole = (a, b, r0, r1 = r0, n = 8, caps = true) => {
+  const g = new T.CylinderGeometry(r1, r0, a.distanceTo(b), n, 1, !caps),
     uv = g.attributes.uv,
     l = a.distanceTo(b);
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * r0 * 2 * PI) / GRAIN[0], (uv.getY(i) * l) / GRAIN[1]);
@@ -447,7 +519,7 @@ export const work = () => {
         Array.isArray(size) ? D3.set(...size) : D3.setScalar(size),
       ).premultiply(stack[stack.length - 1]);
       N3.getNormalMatrix(M4);
-      const { position: p, normal: nm, uv, color: own } = geo.attributes, // (some shapes bring a shade of their own: a flute is dark at its bottom)
+      const { position: p, normal: nm, uv, color: own, dye } = geo.attributes, // (some shapes bring a shade of their own: a flute is dark at its bottom; and some their colours, `dye`: striped cloth)
         n = p.count,
         pos = new Float32Array(n * 3),
         nor = new Float32Array(n * 3),
@@ -469,7 +541,8 @@ export const work = () => {
         D3.fromBufferAttribute(nm, i)
           .applyNormalMatrix(N3)
           .toArray(nor, i * 3);
-        C3.copy(Tint);
+        if (dye) C3.fromBufferAttribute(dye, i);
+        else C3.copy(Tint);
         if (own) C3.multiplyScalar(own.getX(i));
         if (paint) paint(P3, C3, D3);
         C3.toArray(col, i * 3);

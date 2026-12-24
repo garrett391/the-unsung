@@ -132,12 +132,10 @@ stage('tents', {
         wren = stand(WREN, ...WR, Math.atan2(HALT[0] - WR[0], HALT[1] - WR[1]), SC('wren'), 'WREN', 3.4);
       sgt.voice = 'SERGEANT'; // (he gestures as he speaks)
       wren.rig.wTip.parent.visible = false; // (her sword put up, as at the caravan: the piece is in that hand)
-      const piece = makeBead().lit(0);
+      const piece = makeBead({ dull: 1 }); // (dull: it doesn't shine as the corporal's shard does)
       piece.scale.setScalar(3.0);
       piece.position.set(0, -0.05, 0.05);
       piece.rotation.set(1.57, 0, 0.5);
-      piece.material.color.setHex(0x587f7a);
-      piece.children[1].material.opacity = 0.4; // (dull: its edges don't shine as the corporal's shard's do)
       wren.rig.J.haR.add(piece); // a hand's length of a Veiled's blade, dark
       const SHOW = pose({ shR: [-0.5, 0, 0.22], elR: [-1.5] }); // her hand up between them, the piece on it
       P.lookP = 0.32;

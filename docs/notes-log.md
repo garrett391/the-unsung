@@ -1429,3 +1429,53 @@ The frontier, the wash and the tents are not `settle`d yet: there is more to be 
 **Checked:** the whole game played on both screens, with a still every few seconds of every cutscene ("no page errors" in all ten parts), and after the last touches the prologue, the waystation and the muster again on both; the tracks once more on a phone (the shade behind the Door, made darker than the first draft: it had come out weaker than the old one); `test/opening.mjs` (nobody stands longer than 0.42 s, as before); `test/people.mjs` on both screens; `test/broken.mjs` clean; lint with no errors, format, build. `rules-reviewer` read the code and `shot-reviewer` the stills.
 
 **Not checked:** on a real phone; the numbers are counts, and the renderer here is software.
+
+## 24 Dec 2026 (forty-first batch): the caravan's wagons, the shard, the trough and the grave, the fires
+
+**Asked.** "Yes", to going on with the first four things on the list of the fortieth batch: the wagons, the shard in the hand, the trough and the grave, the fires. The rule is the same: "we don't want to make the performance any worse".
+
+**What was built:**
+- **The caravan's wagons** (`src/world/wares.js`, laid in `wash.js`): a bed of boards on two sills, two boards to a side with stakes, worn paint, iron straps and nails, axles, a pole, wheels with a rim in five pieces and an iron tyre, bent hoops and a torn cover that sags between them. Their loads are bales with ropes round them, bolts of striped cloth, casks of staves and hoops; the spill is casks broken open, with staves and hoops lying about; the beds, yokes, straps and jars of the camp are made the same way. No wagon is taller or longer than it was, and the side the drover sits against is as clear as it was.
+- **The shard** (`src/gfx/shard.js`): a splinter of a glass blade, flaked at its edges as struck glass is, with the shells of the blows in its faces, a bright broken edge, and depth inside (its back is seen bent through its front). It lights from its heart. Wren's piece is the same glass, dead (`makeBead({ dull: 1 })`).
+- **The picket** (`front.js`): the trough is boards, strapped with iron and pegged at the corners, on two blocks, with dark water in it; the well has cut stones, a windlass with a wound rope, and a bucket; the seats round the fire are logs, hewn a little askew at the ends; the stores, the cook's hearth with its pot on a chain, the dice crate, the whetstone and the woodpiles. The grave's cup is turned, and its stones are of the place's own rock.
+- **The black tents** (`tents.js`): the two hearths, the pot on three stones, the goat-skin bag on its tripod, chests, jars, the coil by the stake, the salt.
+- **Every fire** (`src/world/flame.js`): tongues that rise, part and go out, over embers, among burnt sticks and stones that lie on the ground. The torches of the halls, the braziers, the burning carts and the beacon are the same fire.
+- Loose stones under 13 cm have 20 triangles each (they had 80).
+
+**How it is paid for.** A fire was seven things to draw and is one, moved by the graphics chip; the shard was three and is one; what a place is made of is one shape for all its wood, one for its iron, and so on.
+
+**What it costs on a phone** (`test/weigh.mjs`'s counts, usual and worst, against the live game):
+
+| chapter | draw calls, usual | draw calls, worst | triangles, usual | triangles, worst |
+|---|---|---|---|---|
+| patrol | 150 → 145 | 241 → 247 | 527k → 484k | 616k → 605k |
+| beacon | 113 → 110 | 278 → 233 | 557k → 496k | 783k → 721k |
+| picket | 158 → 153 | 203 → 188 | 523k → 505k | 713k → 695k |
+| lesson | 167 → 158 | 210 → 195 | 523k → 501k | 567k → 548k |
+| caravan | 154 → 129 | 304 → 236 | 521k → 524k | 723k → 758k |
+| tents | 140 → 131 | 176 → 171 | 328k → 344k | 608k → 592k |
+| tracks | 110 → 109 | 205 → 215 | 316k → 321k | 442k → 459k |
+
+(The prologue, the road and the waystation are as they were, but for their fires: the forecourt's worst frame 320 → 310, the halls' 395 → 383. A worst frame differs by some calls from one run to the next, with how many people the fight has in view: the patrol's and the tracks' two do.) The caravan's heaviest frame has 5% more triangles than it had and a fifth fewer draw calls.
+
+**Found on the way, and put right:**
+- `sacking`, the painting the waystation's sacks have had since the fortieth batch, drew rings on them like a leopard's. It is even now, there too.
+- three.js draws a see-through thing with two sides twice over unless it is told not to (`forceSinglePass`); the fires were (`rules-reviewer`).
+- The cook's pot hung 22 cm under the end of its chain, and the clan's pot stood in the air (`rules-reviewer`).
+- A gap between two boards of a wagon's side was a bright line of sky over the drover's head, from under it. The boards are wider now.
+- A flame against a wall or a cart was cut off along a straight line: it counts as 11 cm nearer to whoever looks than it is (not when he is that close to it: `rules-reviewer`).
+- The beacon's new fire stood lower over its wall than the old, just where the corporal says "It's burning": it is taller there (`w0`, `h0` in `front.js`).
+- A log lit from the front was a flat board (`shot-reviewer`, the first shot of the tents): logs are painted darker underneath.
+- The round stools of the tents hung above the ground, in the live game too: they are stuffed sacks now, and lie on it.
+
+**Left** (his to say): the hollow's door of glass with the broken stone about it (`hollow.js`), and the small things: tables, awning, stall, ladder, the brackets of the torches, the crates and barrels of the forecourt and the ruins (their boards are still drawn on).
+
+**Not touched:** any person, any clip, any number of a fight, any shot, any line, anything one can walk into. The old game under Trials is as it was.
+
+**Checked:** the whole game played on both screens, with a still every few seconds of every cutscene ("no page errors" in all twelve parts, each read to its last chapter); the wagons, the trough, the fires, the tents' camp and the shard beside the live game in the same views and the same light; `test/shard.mjs`, and `test/snatch.mjs` on an upright phone's screen, at real timing; `test/broken.mjs` clean; lint with no errors, format, build; the page is ready as soon as it was. `rules-reviewer` read the code twice and `shot-reviewer` 23 stills.
+
+After the last touches (the logs, the beacon, a flame seen from very near) the beacon, the picket, the tents and the tracks were played again on a phone's screen.
+
+**Still running as this was committed:** the caravan's end on a desktop (`snatch`, `narrows`), `people`, `opening`, `paths`, `memory`.
+
+**Not checked:** on a real phone; the numbers are counts, and the renderer here is software.

@@ -559,8 +559,8 @@ export const casement = (W, w, h, o = {}) => {
 // ---- a cart of two wheels. Its bed is `y` off the ground, `w` across (x) and `l` long (z), its shafts toward +z, and x, z = 0 is the bed's middle.
 // o.r: its wheels; o.side: how high its sides are; o.shafts: where each ends, [out to the side, y, z]; o.gone: one wheel has lost some spokes; o.off: the other is not on it
 const WHEEL = { tint: 0x7c6248, dark: 0x5b4735 };
-export const wheel = (W, r, { tint = WHEEL.tint, dark = WHEEL.dark, seed = 1, gone = 0, k = 1 } = {}) => {
-  // standing in x, y, its middle at 0
+export const wheel = (W, r, { tint = WHEEL.tint, dark = WHEEL.dark, seed = 1, gone = 0, k = 1, per = 4 } = {}) => {
+  // standing in x, y, its middle at 0; `per`: how many lengths each piece of its rim is bent in
   const q = rng(seed * 53 + 7),
     n = 10,
     b = 0.034,
@@ -575,9 +575,9 @@ export const wheel = (W, r, { tint = WHEEL.tint, dark = WHEEL.dark, seed = 1, go
           [ri, -b],
           [ri, b],
         ],
-        (i / 5) * PI * 2 + 0.012,
-        (PI * 2) / 5 - 0.024,
-        4,
+        (i / 5) * PI * 2 + 0.005 / r,
+        (PI * 2) / 5 - 0.01 / r,
+        per,
       ),
       uv = g.attributes.uv;
     for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getY(j) / GRAIN[0], uv.getX(j) / GRAIN[1] + i * 0.37);
@@ -586,12 +586,17 @@ export const wheel = (W, r, { tint = WHEEL.tint, dark = WHEEL.dark, seed = 1, go
   }
   W.put(
     'iron',
-    arc([
-      [r, b - 0.004],
-      [r + 0.016, b - 0.004],
-      [r + 0.016, -b + 0.004],
-      [r, -b + 0.004],
-    ]),
+    arc(
+      [
+        [r - 0.004, b - 0.004],
+        [r + 0.016, b - 0.004],
+        [r + 0.016, -b + 0.004],
+        [r - 0.004, -b + 0.004],
+      ],
+      0,
+      PI * 2,
+      per * 5,
+    ),
     { tint: IRON, paint: (p, c) => c.multiplyScalar(k) },
   );
   for (let i = 0; i < n; i++) {
@@ -606,6 +611,7 @@ export const wheel = (W, r, { tint = WHEEL.tint, dark = WHEEL.dark, seed = 1, go
         0.027,
         0.019,
         5,
+        false,
       ),
       { tint, paint: (p, c) => c.multiplyScalar(t) },
     );
@@ -623,7 +629,7 @@ export const wheel = (W, r, { tint = WHEEL.tint, dark = WHEEL.dark, seed = 1, go
         [0.058, 0.14],
         [0.001, 0.14],
       ],
-      9,
+      per * 2 + 1,
     ),
     { turn: [PI / 2, 0, 0], tint: dark, paint: (p, c) => c.multiplyScalar(k) },
   );
@@ -642,7 +648,7 @@ export const wheel = (W, r, { tint = WHEEL.tint, dark = WHEEL.dark, seed = 1, go
         ],
         0,
         PI * 2,
-        9,
+        per * 2 + 1,
       ),
       { tint: IRON, paint: (p, c) => c.multiplyScalar(k) },
     );
