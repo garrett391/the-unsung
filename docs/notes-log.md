@@ -1479,3 +1479,49 @@ One moment drawn over and over on a phone's settings (`test/cost.mjs`, each buil
 After the last touches (the logs, the beacon, a flame seen from very near) the beacon and the picket were played again on both screens, the tents on both, the tracks on a phone. `test/snatch.mjs` and `test/narrows.mjs` on a desktop, `test/people.mjs` on both screens, `test/opening.mjs` (nobody stands longer than 0.42 s, as before) and `test/paths.mjs` pass.
 
 **Not checked:** on a real phone; the numbers are counts, and the renderer here is software.
+
+## 24 Dec 2026 (forty-second batch): the hollow's door of glass, and all the small things
+
+**Asked.** "Yes", to going on with what the forty-first batch had left in the old style, "starting with the hollow's glass door". The rule is the same: "we don't want to make the performance any worse".
+
+**What was built:**
+- **The hollow** (`src/world/sandglass.js`, laid in `hollow.js`): the door's two sides are sheaves of cut crystals that cross at its head, with flaws and depth in them; between them is a leaded pane, a sun of glass in it; the sand before it has run to dark glass, cracked, and the door stands in it upside down. When it breaks, stumps and pieces of the same pane are left, and the point of his sword among them; they light as before. The glass people round it were one flat mint: they have the crystals' light now, deep where one looks into them and bright at their edges. They are not lit from inside (lit glass is the Usurper watching).
+- **The waystation** (`waystation.js`, from `src/world/fittings.js`): the awnings hang from laced poles with a cut edge, the stable has a roof of thatch, tied sheaves and a trough, the well its roof, crank, rope and bucket; the stall has a trestle, baskets, jars and cloth; crates of boards, casks of staves, benches, the ladder, the lanterns, the cloths on the lines, the way-marks of piled stones, and the muster's table with its book and its ink. The hay the keeper carries is a tied sheaf.
+- **The forecourt** (`forecourt.js`): in the burning one the stakes, crates, casks, spears and charred beams, and a brazier kicked over with its coals spilt; in the whole one the stone tubs, benches, braziers, the watch's awning, table and spears, the horses' trough and rail. **The halls:** the irons that hold the torches.
+- Iron was a little blue, and in the evening's shade the hoops of a cask looked painted: it is iron's own grey now, everywhere (`STUFF.iron` in `craft.js`).
+
+**How it is paid for:**
+- What a place is made of is one shape for each stuff, as before: the waystation's yard went from 93 draw calls to 56.
+- A shadow is drawn from every triangle that casts one, so a thing of many pieces casts the shadow of a plain box or drum in its place (`shade`, `seen`, `simply`, `Laid` in `craft.js`). On the ground one cannot tell them apart.
+- `pack` (`craft.js`, called once at the end of `level.js`) keeps the directions and the colours of what is built in less room. It touches every place, and nothing one can see: twelve views of the seven places and the vault, before and after, differ in less than 0.6% of their points, and those are flames and dust.
+
+**What it costs on a phone** (`test/weigh.mjs`'s counts, live game → now):
+
+| chapter | draw calls, usual | worst | triangles, usual | worst |
+|---|---|---|---|---|
+| forecourt | 248 → 243 | 310 → 306 | 460k → 457k | 592k → 600k |
+| halls | 244 → 241 | 386 → 413 | 303k → 307k | 431k → 450k |
+| door | 83 → 83 | 281 → 276 | 155k → 158k | 496k → 504k |
+| ascent | 88 → 88 | 154 → 149 | 101k → 101k | 396k → 415k |
+| road (as it goes over from the ascent) | 127 → 120 | 128 → 121 | 389k → 405k | 390k → 405k |
+| waystation | 144 → 108 | 178 → 136 | 210k → 234k | 285k → 309k |
+| muster | 183 → 124 | 204 → 160 | 234k → 264k | 309k → 348k |
+| tracks | 110 → 105 | 210 → 209 | 312k → 336k | 435k → 474k |
+
+(The worst of the halls goes with where the bot's fight there happens to go: in 96 views down them, the same in both builds, every one asks for 1 to 5 draw calls fewer than the live game, the worst 325 → 322, and for 2k triangles more.)
+
+Fewer things to draw and more triangles, about 12% more of them in the waystation and the muster. Memory: the shapes held as the title opens are 101.7 MB, 102.5 in the live game (109.3 before `pack`).
+
+**Found on the way, and put right:**
+- A single sheet facing the sun casts no shadow (it is drawn from the faces turned away): the awnings lost theirs until their sheet faced down.
+- Colours above white were cut off by `pack`, and the crystals beside the lit door went dull: what is brighter than white keeps its colour as it was.
+- The well's bucket stood with its handle up in the foot of "Rope him": it has dropped to one side (`down`), at the picket too.
+- Three shots had something in the way (in the live game too), found while looking at every still. The spear that stood out of the captain's helm in the quiet after the opening fight is a metre and a half along the wall (`forecourt.js`). The blade that lights up in the hollow had a crystal, or a boot, in front of it on some screens: `layBlade` (`helpers.js`) looks from twice as many sides and wants nothing between it and the blade, and is told where the crystals stand (`L.hollow.grownAt`). "Break it. The door." was shot through the back of a kneeling driver's head on a phone: the camera is half a metre higher (`tracks.js`).
+
+**Left as it was:** the camp of the ruins (its crates, barrels, table and tents). No chapter that is played shows it.
+
+**Not touched:** any person's shape, any clip, any number of a fight, any shot but the two in the tracks said above, any line, anything one can walk into (the walkable ground and all 401 obstacles of the eight places compared with the live game's: the same). The Glass Door of the vault is as it was. The old game under Trials is as it was.
+
+**Checked:** the whole game played on both screens with a still every few seconds of every cutscene, the stills looked at ("no page errors" in all sixteen parts, each read to its last chapter; the forecourt and the tracks are being played again with the three shots put right as this is written). The Glass Door in four views against the live game's: the same. `test/opening.mjs` on both screens (nobody stands longer than 0.42 s, as before), `test/broken.mjs` clean, the lit blade shot again on both screens and "Break it" on a phone's. Lint with no errors, format, build. `rules-reviewer` read the code twice (two leftovers taken out, no bug) and `shot-reviewer` the waystation's and the forecourt's stills.
+
+**Not checked:** on a real phone; the numbers are counts, and the renderer here is software. Sound was not touched and not listened to.

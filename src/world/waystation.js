@@ -3,8 +3,28 @@ import { PI, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { work } from './craft.js';
-import { cart, casement, gateLeaf, houseDoor, sack as sackOf } from './joinery.js';
+import { plank, pole, work } from './craft.js';
+import { cart, casement, chest, gateLeaf, houseDoor, sack as sackOf } from './joinery.js';
+import { bale, bolt, bucket, cask, cobble, jar as clayJar, trough, wellHouse } from './wares.js';
+import {
+  basket as plaited,
+  bench as seat,
+  book,
+  bowl,
+  broom,
+  canopy,
+  hung,
+  inkpot,
+  ladder,
+  lampLight,
+  lantern,
+  post,
+  rod,
+  sherd,
+  straw as sheafOf,
+  thatch,
+  trestle,
+} from './fittings.js';
 
 // The waystation on the caravan road (prologue; docs/story.md): a walled yard of plastered
 // mud brick, a day's walk into the desert. The house closes the south side, the gate is in the
@@ -52,8 +72,7 @@ export function buildWaystation(scene, ox, oz) {
     banners = [],
     q = rng(311),
     Q = (a, b) => a + q() * (b - a);
-  const V = (x, y, z) => new T.Vector3(x, y, z),
-    UP = V(0, 1, 0);
+  const V = (x, y, z) => new T.Vector3(x, y, z);
   const block = (x, z, r, list = obs) => list.push({ x: ox + x, z: oz + z, r });
 
   // sun-bleached plaster: soft patches, a few cracks, rain streaks, and brick showing through low down
@@ -96,21 +115,7 @@ export function buildWaystation(scene, ox, oz) {
       for (let r = 0; r < 2; r++) for (let b = 0; b < 2; b++) c.fillRect(x + b * 22 + (r ? 10 : 0), y + r * 10, 20, 8);
     } // a patch where the plaster has fallen off the brick
   });
-  // awning cloth: cream with faded indigo stripes
-  const stripe = canvasTex(
-    64,
-    (c, n) => {
-      speck(c, n, [206, 190, 158], 10, q);
-      c.fillStyle = 'rgba(52,72,112,.75)';
-      for (let x = 6; x < n; x += 32) c.fillRect(x, 0, 12, n);
-      c.fillStyle = 'rgba(52,72,112,.4)';
-      for (let x = 22; x < n; x += 32) c.fillRect(x, 0, 2, n);
-      c.fillStyle = 'rgba(110,90,66,.10)';
-      for (let i = 0; i < n; i += 4) c.fillRect(0, i, n, 1);
-    },
-    3,
-    1,
-  );
+  for (let i = 0; i < 4096; i++) q(); // (the draws an old painting of the awnings took: keep all that comes after it where it was)
   const rep = (t, rx, ry) => {
     const c = t.clone();
     c.repeat.set(rx, ry);
@@ -119,20 +124,10 @@ export function buildWaystation(scene, ox, oz) {
   };
   const mAdobe = toon(0xffffff, { map: adobe }),
     mCap = toon(0xa8937a, { map: adobe }),
-    mWood = toon(0x6a4a2c),
-    mWoodD = toon(0x46301e),
-    mStone = toon(0xb09a78),
-    mIron = toon(0x2a2c32);
-  const mAwn = toon(0xffffff, { map: stripe, side: T.DoubleSide }),
-    mCrate = toon(0xffffff, { map: TEX.crate }),
-    mBarrel = toon(0xffffff, { map: TEX.barrel }),
-    mStraw = toon(0xb9a25a);
-  const mJar = toon(0xb0653a),
-    mFrond = toon(0x5d7838, { side: T.DoubleSide }),
+    mStone = toon(0xb09a78);
+  const mFrond = toon(0x5d7838, { side: T.DoubleSide }),
     mTrunk = toon(0x7d6546),
-    mRope = toon(0x8a7650),
-    mIn = new T.MeshBasicMaterial({ color: 0x0c0a09 }),
-    mWater = toon(0x2c4e58);
+    mIn = new T.MeshBasicMaterial({ color: 0x0c0a09 });
   let dest = null,
     mesaFn = null; // (dest: the frontier borrows the palm and the mesa, and has them built into its own group)
   const bench = work(); // (what is made by hand in the yard and is of craft.js's stuffs: laid down where it stands, and joined at the end)
@@ -144,6 +139,8 @@ export function buildWaystation(scene, ox, oz) {
     to.add(m);
     return m;
   };
+  // the end of a roof beam, or any round timber
+  const beam = (a, b, r0, r1 = r0) => bench.put('wood', pole(a, b, r0, r1, 8), { tint: 0x7a5b3f });
   // A box whose texture is laid at a fixed size in metres (`tile`), so long walls aren't smeared.
   const box = (w, h, d, mat, x, y, z, ry, tile, to) => {
     const geo = new T.BoxGeometry(w, h, d);
@@ -165,13 +162,6 @@ export function buildWaystation(scene, ox, oz) {
     }
     return add(geo, mat, x, y, z, ry, to);
   };
-  const stick = (a, b, rad, mat, to = g) => {
-    const m = add(new T.CylinderGeometry(rad, rad, a.distanceTo(b), 7), mat, 0, 0, 0, 0, to);
-    m.position.copy(a).lerp(b, 0.5);
-    m.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
-    return m;
-  };
-
   // ---- The yard is small and closed in: 22 m by 24 between walls well over head height, so that from anywhere
   // in it the eye runs down two walls to the gatehouse, as it runs down the halls to the Door. What stands in it
   // is gathered into corners that are each somebody's (the stable, the well, the stall, the stores) and the
@@ -330,7 +320,7 @@ export function buildWaystation(scene, ox, oz) {
           box(0.62, mh, 0.7, mAdobe, s * TX + a * 0.98, TH + 0.26 + mh / 2, 12.6 + b * 1.2, 0, 3.2);
         }
       for (const z of [11.5, 12.6, 13.7])
-        add(new T.CylinderGeometry(0.08, 0.08, 0.9, 7), mWoodD, s * (TX - TW / 2 - 0.1), 5.9, z).rotation.z = PI / 2; // beam ends
+        beam(V(s * (TX - TW / 2 - 0.55), 5.9, z), V(s * (TX - TW / 2 + 0.35), 5.9, z), 0.08); // beam ends
       for (const y of [3.0, 4.6]) {
         const m = new T.Mesh(new T.PlaneGeometry(0.22, 0.8), mIn);
         m.position.set(s * TX, y, 10.99);
@@ -368,11 +358,16 @@ export function buildWaystation(scene, ox, oz) {
     for (const x of [-2.3, -0.8, 0.8, 2.3])
       for (const z of [11.5, 13.7]) box(0.7, Q(0.34, 0.5), 0.5, mAdobe, x, 7.03, z, 0, 3.2);
     for (const x of [-2.4, -1.2, 0, 1.2, 2.4])
-      for (const z of [11.2, 14.0])
-        add(new T.CylinderGeometry(0.075, 0.075, 0.7, 7), mWoodD, x, 5.45, z).rotation.x = PI / 2;
-    box(1.6, 0.5, 0.08, mWood, 0, 5.95, 14.0); // a weathered signboard, facing the road
+      for (const z of [11.2, 14.0]) beam(V(x, 5.45, z - 0.35), V(x, 5.45, z + 0.35), 0.075);
+    for (let i = 0; i < 3; i++)
+      bench.put('wood', plank(0.164, 1.6, 0.05, { rows: 3, seed: i + 3, b: 0.01, wander: 0.008 }), {
+        at: [0.8, 5.785 + i * 0.167, 14.0],
+        turn: [0, 0, PI / 2],
+        tint: 0x8a6a48,
+        paint: (p, c) => c.multiplyScalar(0.8 + 0.12 * i),
+      }); // a weathered signboard, facing the road
     // a pole on the west tower with a long faded pennant
-    add(new T.CylinderGeometry(0.035, 0.05, 3.4, 6), mWoodD, -TX, TH + 1.9, 12.6);
+    beam(V(-TX, TH + 0.2, 12.6), V(-TX, TH + 3.6, 12.6), 0.05, 0.035);
     {
       const b = new T.Group();
       b.position.set(-TX, TH + 3.3, 12.6);
@@ -397,14 +392,13 @@ export function buildWaystation(scene, ox, oz) {
   box(25.2, 4.6, 5, mAdobe, 0, 2.3, -14.6, 0, 3.2);
   box(25.5, 0.36, 5.3, mCap, 0, 4.78, -14.6, 0, 3.2);
   for (const s of [-1, 1]) box(10.2, 0.6, 0.5, mBase, s * 6.1, 0.3, -12.0, 0, 3.2); // (not across the door)
-  for (let x = -10.6; x < 11; x += 2.36)
-    add(new T.CylinderGeometry(0.09, 0.09, 1.0, 8), mWoodD, x, 3.95, -11.9).rotation.x = PI / 2;
+  for (let x = -10.6; x < 11; x += 2.36) beam(V(x, 3.95, -12.4), V(x, 3.95, -11.4), 0.095, 0.085);
   box(6, 3.3, 4.4, mAdobe, -8.6, 6.4, -14.9, 0, 3.2);
   box(6.3, 0.3, 4.7, mCap, -8.6, 8.15, -14.9, 0, 3.2);
   {
     const d = add(new T.SphereGeometry(1.9, 18, 8, 0, PI * 2, 0, PI / 2), mAdobe, -8.6, 8.28, -14.9);
     d.scale.y = 0.8;
-    add(new T.ConeGeometry(0.08, 0.5, 6), mIron, -8.6, 10.0, -14.9);
+    bench.put('iron', new T.ConeGeometry(0.08, 0.5, 6), { at: [-8.6, 10.0, -14.9], tint: 0x4a4d55 });
   }
   box(5.2, 1.5, 4.0, mAdobe, 8.4, 5.5, -15.0, 0, 3.2);
   box(5.5, 0.26, 4.3, mCap, 8.4, 6.38, -15.0, 0, 3.2); // a low upper room at the east end
@@ -414,126 +408,64 @@ export function buildWaystation(scene, ox, oz) {
     bench.at(x, 2.05, -12.1, 0, () => casement(bench, 0.7, 0.9, { seed: x + 10, shutters: true }));
   bench.at(-8.6, 6.0, -12.7, 0, () => casement(bench, 0.8, 1.2, { seed: 7 }));
   // a cloth awning over the door, on two posts, and a bench under it
-  const awning = (len, depth, yw, yp, x, z, ry) => {
-    // hung along a wall at height yw, out to posts `depth` away at height yp, sagging between
-    const geo = new T.PlaneGeometry(len, 1, 8, 4),
-      p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) / len + 0.5,
-        v = p.getY(i) + 0.5,
-        sag = Math.sin(PI * u) * Math.sin(PI * v) * 0.22 + Math.sin(PI * u) * v * 0.1;
-      p.setXYZ(i, p.getX(i), yw + (yp - yw) * v - sag, depth * v);
-    }
-    geo.computeVertexNormals();
-    return add(geo, mAwn, x, 0, z, ry);
-  };
-  awning(6.8, 2.85, 3.8, 3.15, 0, -12.05, 0);
+  bench.at(0, 0, -12.05, 0, () => canopy(bench, 6.7, 3.8, 3.2, 2.85, { seed: 2 }));
   for (const s of [-1, 1]) {
-    add(new T.CylinderGeometry(0.07, 0.09, 3.2, 8), mWood, s * 3.3, 1.6, -9.2);
+    post(bench, s * 3.3, -9.2, 3.15, 0.085, { seed: 4 + s });
     block(s * 3.3, -9.2, 0.28);
   }
-  stick(V(-3.5, 3.17, -9.2), V(3.5, 3.17, -9.2), 0.05, mWood);
-  box(2.2, 0.08, 0.42, mWood, -5.6, 0.48, -11.72);
-  for (const x of [-6.5, -4.7]) box(0.1, 0.46, 0.36, mWoodD, x, 0.23, -11.72);
+  bench.at(-5.6, 0, -11.72, 0, () => seat(bench, 2.2, 0.42, 0.52, { seed: 1 }));
 
-  // the well, west of the way in, under a small pitched roof, on its own round of stone
-  {
-    const x = -6.0,
-      z = 5.4;
-    add(new T.CylinderGeometry(1.12, 1.24, 0.86, 18, 1, true), mStone, x, 0.43, z);
-    /* open: a closed drum capped the shaft */ add(
-      new T.TorusGeometry(1.06, 0.13, 8, 20),
-      mStone,
-      x,
-      0.86,
-      z,
-    ).rotation.x = PI / 2;
-    // (Owner, 6 Dec 2026: the well had no water: its mouth was a flat black disc at the rim.) A stone shaft inside the rim,
-    // and the water standing in it about a hand's span down, catching the sky, with a pale line where it meets the stone.
-    {
-      const WY = 0.56,
-        sh = toon(0x5e523f, { side: T.BackSide });
-      add(new T.CylinderGeometry(0.98, 0.98, 0.86 - WY + 0.02, 18, 1, true), sh, x, (0.86 + WY) / 2, z).castShadow =
-        false;
-      const wm = toon(0x24383a, { shine: 0.5 }),
-        w = new T.Mesh(new T.CircleGeometry(0.98, 24), wm);
-      w.rotation.x = -PI / 2;
-      w.position.set(x, WY, z);
-      w.receiveShadow = true;
-      g.add(w);
-      const rim = new T.Mesh(
-        new T.RingGeometry(0.9, 0.98, 24),
-        new T.MeshBasicMaterial({ color: 0xbcd2cc, transparent: true, opacity: 0.22, depthWrite: false }),
-      );
-      rim.rotation.x = -PI / 2;
-      rim.position.set(x, WY + 0.004, z);
-      g.add(rim);
-      const ring = new T.Mesh(new T.RingGeometry(0.05, 0.075, 16), rim.material);
-      ring.rotation.x = -PI / 2;
-      ring.position.set(x, WY + 0.005, z);
-      g.add(ring);
-    } // where the rope goes in
-    for (const s of [-1, 1]) {
-      box(0.15, 2.5, 0.15, mWood, x + s * 1.12, 1.25, z);
-      const r = box(2.7, 0.07, 1.0, mWoodD, x, 2.78, z + s * 0.4);
-      r.rotation.x = s * 0.62;
-    }
-    add(new T.CylinderGeometry(0.09, 0.09, 2.5, 8), mWoodD, x, 2.1, z).rotation.z = PI / 2;
-    stick(V(x + 1.3, 2.1, z), V(x + 1.3, 1.8, z + 0.25), 0.03, mIron);
-    stick(V(x, 2.1, z), V(x, 0.5, z), 0.022, mRope);
-    add(new T.CylinderGeometry(0.19, 0.15, 0.32, 10), mWood, x + 0.55, 1.06, z + 0.9);
-    add(new T.TorusGeometry(0.185, 0.02, 5, 12), mIron, x + 0.55, 1.2, z + 0.9).rotation.x = PI / 2;
-    block(x, z, 1.5);
-  }
+  // the well, west of the way in, under a small pitched roof, on its own round of stone. Its water stands about a hand's span down (owner,
+  // 6 Dec 2026: it had none), and its crank is on the yard's side
+  bench.at(-6.0, 0, 5.4, 0, () => wellHouse(bench, { seed: 4 }));
+  block(-6.0, 5.4, 1.5);
 
-  // lean-to stable against the west wall: thatch on posts, a trough, hay
+  // lean-to stable against the west wall: thatch on posts, a trough, straw
   {
     const o = 4.4;
     for (const z of [-8.5, -4.5, -0.5]) {
-      add(new T.CylinderGeometry(0.09, 0.11, 2.5, 8), mWood, -11.7 + o, 1.25, z);
+      post(bench, -11.7 + o, z, 2.46, 0.1, { seed: z });
       block(-11.7 + o, z, 0.3);
-      stick(V(-11.6 + o, 2.48, z), V(-15.55 + o, 3.14, z), 0.06, mWoodD);
+      bench.put('wood', pole(V(-11.35 + o, 2.44, z), V(-15.6 + o, 3.14, z), 0.062, 0.055, 7), { tint: 0x7a5b3f });
     }
-    const r = box(4.1, 0.14, 8.8, mStraw, -13.5 + o, 2.88, -4.5);
-    r.rotation.z = -0.17;
-    stick(V(-11.7 + o, 1.0, -8.5), V(-11.7 + o, 1.0, -4.5), 0.05, mWood);
-    box(2.4, 0.5, 0.7, mWoodD, -13.5 + o, 0.3, -2.0);
-    const w = box(2.2, 0.02, 0.5, mWater, -13.5 + o, 0.5, -2.0);
-    w.castShadow = false;
+    bench.at(-15.6 + o, 3.32, -4.5, PI / 2, () => thatch(bench, 8.8, 4.15, 0.7, { seed: 5 }));
+    bench.put('wood', pole(V(-11.7 + o, 1.0, -8.6), V(-11.7 + o, 1.03, -4.35), 0.05, 0.042, 7), { tint: 0x8c6d4a });
+    bench.at(-13.5 + o, 0, -2.0, 0, () => trough(bench, { seed: 6 }));
+    // straw, tied and stacked, and what has been forked down
     for (const [x, y, z, ry] of [
-      [-13.9, 0.26, -6.9, 0.2],
-      [-13.0, 0.26, -6.2, -0.4],
-      [-13.7, 0.78, -6.7, 0.5],
-      [-14.2, 0.26, -4.4, 0],
+      [-13.95, 0, -7.25, 0.12],
+      [-13.9, 0, -6.72, 0.06],
+      [-13.97, 0, -6.18, 0.16],
+      [-13.92, 0.37, -7.0, 0.1],
+      [-13.88, 0.37, -6.45, 0.02],
+      [-12.75, 0, -6.35, 1.35],
     ])
-      box(0.95, 0.52, 0.6, mStraw, x + o, y, z, ry);
+      bench.at(x + o, y, z, ry, () => sheafOf(bench, 1.15, 0.27, { seed: z * 7 }));
+    for (const [x, z, ry] of [
+      [-14.15, -4.75, 1.2],
+      [-13.95, -4.1, 0.35],
+    ])
+      bench.at(x + o, 0, z, ry, () => sheafOf(bench, 1.1, 0.25, { seed: z * 5 }));
     for (const z of [-7.0, -4.5, -2.0]) block(-13.6 + o, z, 1.5);
   }
 
   // a stall on the east wall, by the gate: striped cloth, a trestle with jars. SX, SZ: where it stands (the dressing below uses them too).
   const SX = -3.9,
     SZ = 8.3;
-  const jarG = new T.LatheGeometry(
-    [
-      [0.1, 0],
-      [0.2, 0.1],
-      [0.27, 0.3],
-      [0.24, 0.5],
-      [0.12, 0.62],
-      [0.11, 0.68],
-      [0.15, 0.72],
-    ].map(([a, b]) => new T.Vector2(a, b)),
-    12,
-  );
-  const jar = (x, z, s, y = 0) => add(jarG, mJar, x, y, z, Q(0, 3)).scale.setScalar(s);
+  const CLAY = [0xb0704c, 0xa3694a, 0xbd8a62, 0x94583e],
+    jar = (x, z, s, y = 0, ry = Q(0, 3), rough = false) =>
+      bench.at(x, y, z, ry, () =>
+        clayJar(bench, s, { rough, seed: x + z * 3, tint: CLAY[Math.round(Math.abs(x * 7 + z * 13)) % 4] }),
+      );
   {
-    awning(5.4, 3.4, 3.4, 2.75, 15.1 + SX, -4.5 + SZ, -PI / 2);
+    bench.at(15.1 + SX, 0, -4.5 + SZ, -PI / 2, () =>
+      canopy(bench, 5.4, 3.4, 2.72, 3.4, { seed: 5, base: 0xd2bc92, band: 0x8a3a2e }),
+    );
     for (const z of [-7.1, -1.9]) {
-      add(new T.CylinderGeometry(0.07, 0.09, 2.75, 8), mWood, 11.7 + SX, 1.37, z + SZ);
+      post(bench, 11.7 + SX, z + SZ, 2.7, 0.08, { seed: z });
       block(11.7 + SX, z + SZ, 0.28);
     }
-    box(1.0, 0.08, 2.8, mWood, 13.7 + SX, 0.9, -4.5 + SZ);
-    for (const z of [-5.6, -3.4]) box(0.8, 0.9, 0.08, mWoodD, 13.7 + SX, 0.45, z + SZ);
+    bench.at(13.7 + SX, 0, -4.5 + SZ, PI / 2, () => trestle(bench, 2.8, 0.95, 0.94));
     jar(13.6 + SX, -5.3 + SZ, 0.55, 0.94);
     jar(13.9 + SX, -4.6 + SZ, 0.45, 0.94);
     jar(13.5 + SX, -3.8 + SZ, 0.6, 0.94);
@@ -548,10 +480,6 @@ export function buildWaystation(scene, ox, oz) {
     CZ = -1.7,
     CR = 0.35;
   {
-    const c = new T.Group();
-    c.position.set(CX, 0, CZ);
-    c.rotation.y = CR;
-    g.add(c);
     bench.at(CX, 0, CZ, CR, () => {
       cart(bench, { seed: 3 });
       for (const [x, y, z, s] of [
@@ -560,8 +488,8 @@ export function buildWaystation(scene, ox, oz) {
         [-0.1, 1.29, -0.5, 0.28],
       ])
         bench.at(x, y, z, Q(0, 3), () => sackOf(bench, s, { seed: s * 90 }));
+      bench.at(0.15, 0.975, 0.75, 0.3, () => chest(bench, 0.6, 0.55, 0.6, { seed: 31 }));
     });
-    box(0.6, 0.55, 0.6, mCrate, 0.15, 1.25, 0.75, 0.3, 0, c);
     const cs = Math.cos(CR),
       sn = Math.sin(CR);
     for (const [z, r] of [
@@ -574,26 +502,15 @@ export function buildWaystation(scene, ox, oz) {
 
   // goods, each lot in its own corner: the house's stores under a shade cloth in the south-east, water and oil by the
   // gate on the stall's side, a carter's load set down in the north-west, the big jars by the stable
-  const barrelG = new T.CylinderGeometry(0.33, 0.33, 0.9, 12, 4);
-  {
-    const p = barrelG.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const f = 1 + 0.14 * Math.cos(((p.getY(i) / 0.45) * PI) / 2);
-      p.setX(i, p.getX(i) * f);
-      p.setZ(i, p.getZ(i) * f);
-    }
-    barrelG.computeVertexNormals();
-  }
+  const crateAt = (x, y, z, s, ry) =>
+    bench.at(x, y, z, ry, () => chest(bench, s, s, s, { seed: Math.round(x * 7 + z * 3 + y * 5) }));
   const crate = (x, z, s, top) => {
-    box(s, s, s, mCrate, x, s / 2, z, Q(0, 1.5));
+    crateAt(x, 0, z, s, Q(0, 1.5));
     block(x, z, s * 0.7);
-    if (top) {
-      const t = s * 0.65;
-      box(t, t, t, mCrate, x + Q(-0.06, 0.06), s + t / 2, z + Q(-0.06, 0.06), Q(0, 1.5));
-    }
+    if (top) crateAt(x + Q(-0.06, 0.06), s, z + Q(-0.06, 0.06), s * 0.65, Q(0, 1.5));
   };
-  const barrel = (x, z) => {
-    add(barrelG, mBarrel, x, 0.45, z, Q(0, 3));
+  const barrel = (x, z, ry = Q(0, 3)) => {
+    bench.at(x, 0, z, ry, () => cask(bench, { seed: Math.round(x * 5 + z * 3) }));
     block(x, z, 0.5);
   };
   const sack = (x, z, s = 0.3, y = 0) => {
@@ -626,8 +543,7 @@ export function buildWaystation(scene, ox, oz) {
   jar(-10.1, -10.1, 0.65);
   jar(-9.2, -10.0, 0.5);
   block(-9.9, -10.5, 0.9);
-  box(1.9, 0.08, 0.4, mWood, 9.0, 0.46, -6.2, PI / 2);
-  for (const z of [-7.0, -5.4]) box(0.34, 0.44, 0.1, mWoodD, 10.4 - 1.4, 0.22, z);
+  bench.at(9.0, 0, -6.2, PI / 2, () => seat(bench, 1.9, 0.4, 0.5, { seed: 2 }));
   block(9.0, -6.2, 0.6); // a bench in the east wall's shade
   // sand, blown over the walls and banked against their feet, deepest in the corners
   {
@@ -831,13 +747,17 @@ export function buildWaystation(scene, ox, oz) {
   // baskets out at the stall. Dressing only, with its own numbers.
   {
     const wq = rng(417),
-      C = (a, b) => a + wq() * (b - a);
-    const mCloths = [0x39507e, 0xd8ccb0, 0x9a4a30, 0xc9b98f, 0x6a3a52, 0x4c6a5a].map((c) =>
-        toon(c, { side: T.DoubleSide }),
-      ),
-      mBasket = toon(0xa98450),
-      mDate = toon(0x4a2a1c),
-      mGrain = toon(0xd2b877);
+      C = (a, b) => a + wq() * (b - a),
+      cord = (a, b, r) => bench.put('hemp', pole(a, b, r, r, 4, false), { tint: 0xa88f60 });
+    // [its colour, and the colour woven across its foot]
+    const CLOTHS = [
+      [0x4c659a, 0xcdbf98],
+      [0xd8ccb0, 0x8a3a2e],
+      [0xa8523a, 0xd6b878],
+      [0xc9b98f, 0x4c659a],
+      [0x7a4660, 0xc9a878],
+      [0x587a68, 0xd8ccb0],
+    ];
     const rug = canvasTex(64, (c, n) => {
       speck(c, n, [142, 44, 40], 16, wq);
       c.fillStyle = '#2f3f66';
@@ -869,43 +789,27 @@ export function buildWaystation(scene, ox, oz) {
       r.rotation.set(-PI / 2, 0, 0.06);
       r.castShadow = false;
     }
-    for (const [x, z, ry] of [
-      [12.2, -6.75, 0.2],
-      [12.35, -6.95, 0.05],
+    for (const [x, z, ry, y] of [
+      [12.2, -6.75, 0.2, 0],
+      [12.35, -6.95, 0.05, 0.225],
     ])
-      add(new T.CylinderGeometry(0.13, 0.13, 1.5, 10), mRug, x + SX, 0.14 + (ry < 0.1 ? 0.2 : 0), z + SZ).rotation.set(
-        0,
-        ry,
-        PI / 2,
+      bench.at(x + SX, y, z + SZ, ry + PI / 2, () =>
+        bolt(bench, 0.13, 1.5, { tint: y ? 0x3f5586 : 0x9a3630, edge: 0xd9c08a, seed: x }),
       );
-    const basketG = new T.LatheGeometry(
-      [
-        [0.16, 0],
-        [0.22, 0.1],
-        [0.26, 0.24],
-        [0.25, 0.3],
-      ].map(([a, b]) => new T.Vector2(a, b)),
-      12,
-    );
-    const basket = (x, z, s, mFill) => {
-      add(basketG, mBasket, x, 0, z, C(0, 3)).scale.setScalar(s);
-      const f = add(new T.SphereGeometry(0.235 * s, 10, 5, 0, PI * 2, 0, PI / 2), mFill, x, 0.24 * s, z);
-      f.scale.y = 0.4;
-      add(new T.TorusGeometry(0.25 * s, 0.022 * s, 5, 12), mBasket, x, 0.3 * s, z).rotation.x = PI / 2;
-    };
-    basket(12.0 + SX, -5.2 + SZ, 1, mDate);
-    basket(11.95 + SX, -3.7 + SZ, 1.1, mGrain);
-    basket(12.1 + SX, -4.45 + SZ, 0.85, mDate);
-    basket(2.4, -11.4, 1.1, mGrain);
-    basket(3.0, -11.0, 0.9, mDate);
-    basket(8.9, -9.3, 1.0, mGrain);
-    stick(V(11.7 + SX, 2.62, -7.1 + SZ), V(11.7 + SX, 2.62, -1.9 + SZ), 0.035, mWood);
+    const basket = (x, z, s, fill) =>
+      bench.at(x, 0, z, C(0, 3), () => plaited(bench, s, { fill, seed: x * 3 + z, scoop: fill === 'grain' && x > 7 }));
+    basket(12.0 + SX, -5.2 + SZ, 1, 'dates');
+    basket(11.95 + SX, -3.7 + SZ, 1.1, 'grain');
+    basket(12.1 + SX, -4.45 + SZ, 0.85, 'dates');
+    basket(2.4, -11.4, 1.1, 'grain');
+    basket(3.0, -11.0, 0.9, 'dates');
+    basket(8.9, -9.3, 1.0, 'grain');
     for (let k = 0; k < 6; k++) {
       const z = -6.5 + k * 0.82 + C(-0.1, 0.1) + SZ,
         l = C(0.12, 0.3),
         sc = k % 3 === 1 ? 0.2 : 0.26;
-      stick(V(11.7 + SX, 2.6, z), V(11.7 + SX, 2.6 - l, z), 0.008, mRope);
-      add(jarG, mJar, 11.7 + SX, 2.6 - l - 0.7 * sc, z, C(0, 3)).scale.setScalar(sc);
+      cord(V(11.7 + SX, 2.66, z), V(11.7 + SX, 2.6 - l, z), 0.007);
+      jar(11.7 + SX, z, sc, 2.6 - l - 0.7 * sc, C(0, 3), true);
     } // well over head height
     // what came off the cart, between it and the stall
     for (const [x, z, s2] of [
@@ -914,43 +818,36 @@ export function buildWaystation(scene, ox, oz) {
       [6.6, 0.45, 0.24],
     ])
       sack(x, z, s2);
-    add(barrelG, mBarrel, 6.3, 0.45, -2.9, 1);
-    block(6.3, -2.9, 0.5);
+    barrel(6.3, -2.9, 1);
     // a ladder against the house, a broom by the door, a bowl on the bench
     {
       const x = 7.3;
-      for (const s of [-1, 1]) stick(V(x + s * 0.22, 0, -10.95), V(x + s * 0.22, 4.7, -12.0), 0.035, mWood);
-      for (let k = 0; k < 9; k++) {
-        const u = (k + 1) / 10;
-        stick(V(x - 0.24, 4.7 * u, -10.95 - 1.05 * u), V(x + 0.24, 4.7 * u, -10.95 - 1.05 * u), 0.022, mWoodD);
-      }
+      bench.at(x, 0, -10.95, 0, () => ladder(bench, 4.7, -1.05, { seed: 3 }));
       block(x, -11.3, 0.5);
     }
-    stick(V(-1.5, 0.1, -11.6), V(-1.42, 1.55, -11.98), 0.02, mWood);
-    add(new T.ConeGeometry(0.11, 0.34, 8), mStraw, -1.51, 0.19, -11.57).rotation.x = 0.25;
-    add(new T.CylinderGeometry(0.1, 0.06, 0.07, 10), mJar, -5.2, 0.555, -11.72);
+    bench.at(-1.5, 0, -11.58, 0, () => broom(bench, [0.08, 1.55, -0.4]));
+    bench.at(-5.2, 0.52, -11.72, 0, () => bowl(bench, 0.1));
     // Cloth overhead, where nobody walks under it with a camera: lines of dyed lengths across the two corners by the
     // gate, and a patched shade cloth over the stores. Looking up the yard they hang in the top of the picture, either side of the gatehouse.
     const line = (a, b, sagM, n, lo) => {
+      const e = new T.Euler(),
+        m = new T.Matrix4();
       const pt = (u) =>
         a
           .clone()
           .lerp(b, u)
           .setY(a.y + (b.y - a.y) * u - Math.sin(PI * u) * sagM);
-      for (let k = 0; k < 8; k++) stick(pt(k / 8), pt((k + 1) / 8), 0.012, mRope);
+      for (let k = 0; k < 8; k++) cord(pt(k / 8), pt((k + 1) / 8), 0.012);
       const ry = Math.atan2(b.x - a.x, b.z - a.z) - PI / 2;
       for (let k = 0; k < n; k++) {
         const u = (k + 0.8 + C(-0.15, 0.15)) / (n + 0.6),
           p = pt(u),
           w = C(0.6, 1.0),
           h = C(0.8, lo),
-          cg = new T.PlaneGeometry(w, h, 2, 4),
-          cp = cg.attributes.position;
-        for (let i = 0; i < cp.count; i++)
-          cp.setZ(i, Math.sin((cp.getY(i) / h + 0.5) * 2.4 + k) * 0.05 * (0.5 - cp.getY(i) / h));
-        cg.computeVertexNormals();
-        const c = add(cg, mCloths[(k + n) % mCloths.length], p.x, p.y - h / 2, p.z, ry + C(-0.08, 0.08));
-        c.rotation.z = C(-0.03, 0.03);
+          turn = ry + C(-0.08, 0.08),
+          [tint, edge] = CLOTHS[(k + n) % CLOTHS.length];
+        m.makeRotationFromEuler(e.set(0, turn, C(-0.03, 0.03))).setPosition(p);
+        bench.within(m, () => hung(bench, w, h, { tint, edge, seed: k * 1.7 + n }));
       }
     };
     line(V(-5.9, 4.9, 11.3), V(-XW, 4.25, 4.6), 0.3, 6, 1.5);
@@ -975,24 +872,22 @@ export function buildWaystation(scene, ox, oz) {
       }
       sg.computeVertexNormals();
       add(sg, mShade, 0, 0, 0);
-      stick(a, a.clone().setY(4.75), 0.02, mRope);
+      cord(a, a.clone().setY(4.75), 0.02);
     }
     // a second bucket at the well, bundles off a pack animal by the stable, broken pots swept to the gate tower
-    add(new T.CylinderGeometry(0.19, 0.15, 0.32, 10), mWood, -4.2, 0.16, 6.3, 0.4);
-    add(new T.TorusGeometry(0.185, 0.02, 5, 12), mIron, -4.2, 0.3, 6.3).rotation.x = PI / 2;
+    bench.at(-4.2, 0, 6.3, 0.4, () => bucket(bench, { r: 0.17, h: 0.32, seed: 3, water: true, down: true }));
     for (const [x, z, s] of [
       [-6.6, 1.2, 0.3],
       [-6.2, 0.5, 0.26],
       [-6.8, 0.45, 0.24],
     ])
       sack(x, z, s);
-    box(0.7, 0.3, 0.4, mCloths[2], -5.9, 0.15, 1.35, 0.5);
-    stick(V(-6.3, 0.32, 1.1), V(-5.55, 0.32, 1.6), 0.015, mRope);
+    bench.at(-5.9, 0, 1.35, 0.5 + PI / 2, () => bale(bench, 0.42, 0.32, 0.72, { tint: 0x9a4a30, seed: 5 }));
     for (let k = 0; k < 7; k++) {
       const s = C(0.06, 0.15),
-        p = add(new T.DodecahedronGeometry(s, 0), mJar, 3.6 + C(-0.4, 0.4), s * 0.25, 10.4 + C(-0.4, 0.3));
-      p.scale.y = 0.35;
-      p.rotation.y = C(0, 3);
+        x = 3.6 + C(-0.4, 0.4),
+        z = 10.4 + C(-0.4, 0.3);
+      bench.at(x, 0, z, C(0, 3), () => sherd(bench, s * 1.5, { seed: k, tint: CLAY[k % 2] }));
     }
     // way-marks along the road outside: cairns of three stones
     for (const [x, z] of [
@@ -1006,15 +901,8 @@ export function buildWaystation(scene, ox, oz) {
     ])
       for (let k = 0; k < 3; k++) {
         const s = 0.4 - k * 0.11,
-          c = add(
-            new T.DodecahedronGeometry(s, 0),
-            mStone,
-            x + C(-0.05, 0.05),
-            [0.24, 0.62, 0.9][k],
-            z + C(-0.05, 0.05),
-            C(0, 3),
-          );
-        c.scale.y = 0.7;
+          at = [x + C(-0.05, 0.05), [0.24, 0.62, 0.9][k], z + C(-0.05, 0.05)];
+        cobble(bench, k + Math.round(z), s, { at, ry: C(0, 3), tint: 0xc4a884, size: [s * 1.1, s * 0.72, s * 1.1] });
       }
     // the ground: every way people go is worn into it
     const ruts = decals(DECAL.ruts, 0x46321e, 0.85),
@@ -1145,17 +1033,16 @@ export function buildWaystation(scene, ox, oz) {
 
   // ---- light and air. Lanterns at the gate and the house door, which come up as the day goes (`update`); dust
   // hanging in the yard; and a low glow in the sky where the sun stands.
-  const mLamp = new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.2, 0.1), fog: false }),
+  const mLamp = new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.2, 0.1), fog: false, vertexColors: true }),
+    lit = lampLight(),
     lamps = [];
   for (const [x, y, z] of [
     [-3.75, 3.1, 10.75],
     [3.75, 3.1, 10.75],
     [1.35, 2.5, -11.8],
   ]) {
-    box(0.26, 0.05, 0.26, mIron, x, y + 0.2, z);
-    add(new T.BoxGeometry(0.15, 0.26, 0.15), mLamp, x, y, z);
-    box(0.2, 0.04, 0.2, mIron, x, y - 0.16, z);
-    stick(V(x, y + 0.22, z), V(x, y + 0.5, z + (z > 0 ? 0.25 : -0.25)), 0.014, mIron);
+    bench.at(x, y, z, 0, () => lantern(bench, { arm: z > 0 ? 0.24 : -0.27 }));
+    add(lit, mLamp, x, y, z);
     const l = new T.PointLight(0xff9a4c, 0, 11, 2);
     l.position.set(x, y - 0.1, z + (z > 0 ? -0.5 : 0.5));
     g.add(l);
@@ -1359,34 +1246,30 @@ export function buildWaystation(scene, ox, oz) {
     muster.add(ring);
     const tx = 7.6,
       tz = -7.6;
-    box(1.8, 0.08, 0.9, mWood, tx, 0.82, tz, 0, 0, muster);
-    for (const a of [-1, 1])
-      for (const b of [-1, 1]) box(0.08, 0.8, 0.08, mWoodD, tx + a * 0.8, 0.4, tz + b * 0.36, 0, 0, muster);
-    box(0.5, 0.04, 0.36, toon(0xe6dcc0), tx - 0.2, 0.88, tz + 0.05, 0.1, 0, muster);
-    add(new T.CylinderGeometry(0.04, 0.05, 0.09, 8), mIron, tx + 0.35, 0.9, tz + 0.15, 0, muster);
+    const own = work(); // (a bench of its own: it is shown only for the muster)
+    own.at(tx, 0, tz, 0, () => trestle(own, 1.8, 0.9, 0.86));
+    own.at(tx - 0.2, 0.86, tz + 0.05, 0.1, () => book(own, { seed: 3 }));
+    own.at(tx + 0.35, 0.86, tz + 0.15, 0, () => inkpot(own));
     block(tx, tz, 1.15, obsMuster);
-    const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 }),
-      mGold = toon(0xd9b24a);
+    const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 });
     for (const s of [-1, 1]) {
       const x = tx + s * 1.9,
         z = tz - 1.6;
-      add(new T.CylinderGeometry(0.045, 0.055, 4.4, 8), mWood, x, 2.2, z, 0, muster);
+      post(own, x, z, 4.4, 0.055, { seed: s + 2, tied: false });
       block(x, z, 0.3, obsMuster);
       const b = new T.Group();
       b.position.set(x, 4.2, z + 0.08);
       muster.add(b);
-      b.add(new T.Mesh(new T.BoxGeometry(1.2, 0.08, 0.08), mWood));
+      const r = work();
+      rod(r, 1.24);
+      r.done(b);
       const cl = new T.Mesh(new T.PlaneGeometry(1.0, 2.6, 1, 6), mBanner);
       cl.position.y = -1.32;
       cl.castShadow = true;
       b.add(cl);
-      for (const e of [-1, 1]) {
-        const k = new T.Mesh(new T.SphereGeometry(0.07, 8, 6), mGold);
-        k.position.x = e * 0.62;
-        b.add(k);
-      }
       banners.push(b);
     }
+    own.done(muster);
   }
   muster.visible = false;
   bench.done(g);

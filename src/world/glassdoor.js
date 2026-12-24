@@ -14,10 +14,11 @@ import { arc, block, cut, nail, noise, ring, sm, turned, work } from './craft.js
 // with the glass's own light along its edges (`metal`). None of it asks anything of the lamps, so it is cheaper than what it replaced.
 const Z = -27.75, // the glass
   ZF = -27.68, // the iron before it
-  HEART = [0, 3.3], // the middle of the seal
+  HEART = [0, 3.3], // the middle of the seal, and of the breaks in the glass
   W2 = 1.9, // half as wide as the doorway
   Y0 = 0.1,
   Y1 = 6.5;
+export { HEART };
 
 // ---- the metals: how one looks from each side of a ball of it, standing before the Door
 const metal = (of) => {
@@ -56,7 +57,9 @@ const lit = (low, mid, high, edge) => (x, y, z) => {
 // ---- the glass
 // What is in it, painted once (four things, a colour each): light moving deep in it; the streaks it was drawn with, and bubbles; frost;
 // and the streaks alone, wide.
-const inGlass = () => {
+let within;
+export const inGlass = () => (within ||= paintGlass());
+const paintGlass = () => {
   const n = 256,
     a = noise(61, 4),
     b = noise(63, 9),
@@ -364,7 +367,7 @@ void main() {
 }`;
 
 // ---- how it broke: rays out from the heart, and between each two of them breaks across, no two alike
-const clip = (poly, ax, ay, c) => {
+export const clip = (poly, ax, ay, c) => {
   // the part of it where ax * x + ay * y >= c
   const out = [];
   poly.forEach((p, i) => {
@@ -379,7 +382,7 @@ const clip = (poly, ax, ay, c) => {
   });
   return out;
 };
-const inset = (poly, d) =>
+export const inset = (poly, d) =>
   poly.map((p, i) => {
     const n = poly.length,
       a = poly[(i + n - 1) % n],
@@ -393,20 +396,21 @@ const inset = (poly, d) =>
       k = Math.max(0.3, 1 + s[0] * t[0] + s[1] * t[1]);
     return [p[0] + ((s[0] + t[0]) / k) * d, p[1] + ((s[1] + t[1]) / k) * d];
   });
-const areaOf = (poly) =>
+export const areaOf = (poly) =>
   poly.reduce((s, p, i) => {
     const r = poly[(i + 1) % poly.length];
     return s + (p[0] * r[1] - r[0] * p[1]) / 2;
   }, 0);
-const shattered = () => {
-  const q = rng(417),
+const RINGS = [0, 0.62, 1.12, 1.72, 2.45, 3.25, 4.6];
+// (`whole`: at its heart one piece is left, of five corners or so, in place of a star of thin ones)
+export const shattered = ({ seed = 417, rays: RAYS = 17, rings = RINGS, whole = false } = {}) => {
+  const q = rng(seed),
     Q = (a, b) => a + q() * (b - a),
-    RAYS = 17,
     rays = Array.from({ length: RAYS }, (_, i) => ((i + Q(-0.24, 0.24)) / RAYS) * PI * 2 + 0.11),
-    rings = [0, 0.62, 1.12, 1.72, 2.45, 3.25, 4.6],
+    last = rings.length - 1,
     knot = rays.map((a) =>
       rings.map((r, j) => {
-        const R = r * (j && j < 6 ? Q(0.88, 1.13) : 1),
+        const R = r * (j && j < last ? Q(0.88, 1.13) : 1),
           A = a + (j > 1 ? Q(-0.035, 0.035) : 0);
         return [HEART[0] + Math.sin(A) * R, HEART[1] + Math.cos(A) * R];
       }),
@@ -415,11 +419,11 @@ const shattered = () => {
   for (let i = 0; i < RAYS; i++) {
     const a = knot[i],
       b = knot[(i + 1) % RAYS];
-    let j = 0;
-    while (j < rings.length - 1) {
+    let j = whole ? 1 : 0;
+    while (j < last) {
       // (some breaks are missing, so the panes are not all of a size)
-      const s = j > 0 && j < 5 && q() < 0.26 ? 2 : 1,
-        e = Math.min(rings.length - 1, j + s),
+      const s = j > 0 && j < last - 1 && q() < 0.26 ? 2 : 1,
+        e = Math.min(last, j + s),
         poly = j ? [a[j], a[e], b[e], b[j]] : [a[0], a[e], b[e]];
       // now and then one is cracked across once more
       const clear = Math.hypot((poly[0][0] + poly[2][0]) / 2 - 0.5, (poly[0][1] + poly[2][1]) / 2 - 2) < 0.75; // (his face is seen there)
@@ -433,6 +437,7 @@ const shattered = () => {
       j = e;
     }
   }
+  if (whole) panes.push(knot.map((k) => k[1]));
   return panes.map((p) => (areaOf(p) < 0 ? [...p].reverse() : p));
 };
 
@@ -1094,7 +1099,7 @@ export const glassDoor = (stone) => {
 };
 
 // a strip of lead, seen from before it: two slopes and a flat between
-const came = (l, a, b) => {
+export const came = (l, a, b) => {
   const x = l / 2,
     s = [
       [-a, 0, -0.8],
@@ -1155,6 +1160,7 @@ export const crystals = () => {
       pos = [],
       nor = [],
       col = [],
+      uv = [],
       idx = [],
       sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
       face = (poly, tone) => {
@@ -1173,6 +1179,7 @@ export const crystals = () => {
               e = t ? 0 : 1;
             pos.push(...o);
             nor.push(n.x, n.y, n.z);
+            uv.push(seed * 0.13 + (o[0] * n.z - o[2] * n.x), y * 0.8);
             const k = deep * (e ? 1.5 : tone);
             col.push(k * (0.62 + 0.38 * y * y + e * 0.25), k, k * 0.96);
           }
@@ -1193,6 +1200,7 @@ export const crystals = () => {
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     g.setIndex(idx);
     return g;
   };

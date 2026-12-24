@@ -176,7 +176,7 @@ export const STUFF = {
   wood: () => (made.wood ||= toon(0xffffff, { map: timber(), vertexColors: true })),
   stone: () => (made.stone ||= toon(0xffffff, { map: dressed(), vertexColors: true })),
   hemp: () => (made.hemp ||= toon(0xffffff, { map: sacking(), vertexColors: true })),
-  iron: () => (made.iron ||= toon(0xffffff, { map: forged(), vertexColors: true, shine: 0.7 })),
+  iron: () => (made.iron ||= toon(0xfff0d6, { map: forged(), vertexColors: true, shine: 0.7 })),
   water: () => (made.water ||= toon(0xffffff, { vertexColors: true, shine: 1 })),
 };
 
@@ -353,6 +353,25 @@ export const skin = (nu, nv, at, { inside = 0, per = 0.4 } = {}) => {
         idx.push(p, p + 1, p + 1 + m, p, p + 1 + m, p + m);
       }
     }
+  const at1 = new Map(),
+    n = pos.length / 3,
+    same = [];
+  for (let i = 0; i < n; i++) {
+    const key = [0, 1, 2].map((e) => Math.round(pos[i * 3 + e] * 5000)).join();
+    if (!at1.has(key)) at1.set(key, []);
+    at1.get(key).push(i);
+    same.push(at1.get(key)[0]);
+  }
+  // (where points lie on one another, at a tip or where a colour ends, there is nothing between them to draw)
+  let kept = 0;
+  for (let i = 0; i < idx.length; i += 3) {
+    const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]];
+    if (same[a] === same[b] || same[b] === same[c] || same[c] === same[a]) continue;
+    idx[kept++] = a;
+    idx[kept++] = b;
+    idx[kept++] = c;
+  }
+  idx.length = kept;
   const g = shape(
     pos,
     pos.map(() => 0),
@@ -360,14 +379,7 @@ export const skin = (nu, nv, at, { inside = 0, per = 0.4 } = {}) => {
     idx,
   );
   g.computeVertexNormals();
-  const N = g.attributes.normal,
-    at1 = new Map(),
-    n = pos.length / 3;
-  for (let i = 0; i < n; i++) {
-    const key = [0, 1, 2].map((e) => Math.round(pos[i * 3 + e] * 5000)).join();
-    if (!at1.has(key)) at1.set(key, []);
-    at1.get(key).push(i);
-  }
+  const N = g.attributes.normal;
   for (const l of at1.values()) {
     if (l.length < 2) continue;
     let x = 0,
@@ -500,6 +512,36 @@ export const arc = (rows, a = 0, l = PI * 2, n = 20) => {
 // `work()` is a bench. `put(stuff, shape, { at, turn, size, tint, paint })` lays a piece on it: where, turned how (three angles), how big, of
 // what colour (hex), and `paint(p, c, n)`, which may change the colour `c` at a point `p` that faces `n`. `within(matrix, fn)` lays all
 // that `fn` puts down in a place of its own. `done(group, o)` makes the shapes: one for each stuff, given back by its name.
+//
+// A shadow is drawn from every triangle that casts it, and at the size a shadow has on the ground a cask is a drum and a crate a box. So
+// `shade(list, fn)`: what `fn` lays down is in the picture only, and `list` ([stuff, shape, { at, turn, size }], as few triangles as will do) is
+// in the shadow only; `seen(fn)`: in the picture only, and nothing for its shadow (what is small, or lies flat on something). `simply(shapeOf, fn)`
+// makes a thing with a plain shadow of its own: `shapeOf` is given what `fn` is given, and gives back such a list (null: as it is drawn).
+// (A shadow is made by the sides turned from the sun: a sheet in such a list faces away from it, or is a thin box.)
+// They are one shape all the same, in three parts: what is only seen, what is both, what only casts. `Laid` draws the parts that are asked for.
+export class Laid extends T.Mesh {
+  onBeforeShadow() {
+    const p = this.geometry.userData.parts;
+    if (p) this.geometry.setDrawRange(p[0], p[1] + p[2]);
+  }
+  onAfterShadow() {
+    const p = this.geometry.userData.parts;
+    if (p) this.geometry.setDrawRange(0, p[0] + p[1]);
+  }
+}
+const inParts = (g, parts) => {
+  g.userData = { parts };
+  g.setDrawRange(0, parts[0] + parts[1]);
+  return g;
+};
+export const simply =
+  (shapeOf, fn) =>
+  (W, ...a) => {
+    const list = shapeOf(...a);
+    if (list) W.shade(list, () => fn(W, ...a));
+    else fn(W, ...a);
+    return W;
+  };
 const E = new T.Euler(),
   Qt = new T.Quaternion(),
   M4 = new T.Matrix4(),
@@ -511,7 +553,23 @@ const E = new T.Euler(),
 export const work = () => {
   const lots = new Map(),
     stack = [new T.Matrix4()];
+  let part = 1; // (which part what is laid down now belongs to: 0 seen only, 1 both, 2 casts only)
   const W = {
+    seen(fn) {
+      const was = part;
+      part = 0;
+      fn(W);
+      part = was;
+      return W;
+    },
+    shade(list, fn) {
+      if (part === 1) {
+        part = 2;
+        for (const l of list) W.put(...l);
+        part = 1;
+      }
+      return W.seen(fn);
+    },
     put(stuff, geo, { at = [0, 0, 0], turn, size = 1, tint = 0xffffff, paint } = {}) {
       M4.compose(
         P3.set(...at),
@@ -548,7 +606,7 @@ export const work = () => {
         C3.toArray(col, i * 3);
       }
       if (!lots.has(stuff)) lots.set(stuff, []);
-      lots.get(stuff).push({ position: pos, normal: nor, uv: uv.array.slice(0, n * 2), color: col, idx });
+      lots.get(stuff).push({ position: pos, normal: nor, uv: uv.array.slice(0, n * 2), color: col, idx, part });
       return W;
     },
     within(m, fn) {
@@ -587,22 +645,30 @@ export const work = () => {
           g.setAttribute(name, new T.BufferAttribute(all, size));
         }
         const idx = new (n > 65535 ? Uint32Array : Uint16Array)(list.reduce((s, l) => s + l.idx.length, 0));
-        let o = 0,
-          from = 0;
-        for (const l of list) {
-          for (let i = 0; i < l.idx.length; i++) idx[o + i] = l.idx[i] + from;
-          o += l.idx.length;
-          from += l.position.length / 3;
+        const parts = [0, 0, 0];
+        let o = 0;
+        for (const p of [0, 1, 2]) {
+          let from = 0;
+          for (const l of list) {
+            if (l.part === p) {
+              for (let i = 0; i < l.idx.length; i++) idx[o + i] = l.idx[i] + from;
+              o += l.idx.length;
+              parts[p] += l.idx.length;
+            }
+            from += l.position.length / 3;
+          }
         }
         g.setIndex(new T.BufferAttribute(idx, 1));
+        if (parts[0] || parts[2]) inParts(g, parts);
       }
       return out;
     },
     done(to, { cast = true, receive = true, stuffs = {} } = {}) {
       const out = {};
       for (const [k, g] of Object.entries(W.shapes())) {
-        const m = new T.Mesh(g, stuffs[k] || STUFF[k]());
-        m.castShadow = cast && (k !== 'iron' || !!stuffs.iron); // (nails and straps lie on wood, and it is the wood's shadow one sees)
+        const m = new Laid(g, stuffs[k] || STUFF[k]()),
+          p = g.userData.parts;
+        m.castShadow = cast && (k !== 'iron' || !!stuffs.iron) && (!p || p[1] + p[2] > 0); // (nails and straps lie on wood, and it is the wood's shadow one sees)
         m.receiveShadow = receive;
         if (to) to.add(m);
         out[k] = m;
@@ -630,7 +696,7 @@ export const settle = (group, { cell = 16, keep = [], mine = () => true } = {}) 
     )
       continue;
     const g = m.geometry;
-    if (g.morphAttributes.position || g.drawRange.count !== Infinity) continue;
+    if (g.morphAttributes.position || (g.drawRange.count !== Infinity && !g.userData.parts)) continue;
     m.updateMatrix();
     if (!g.boundingSphere) g.computeBoundingSphere();
     c.copy(g.boundingSphere.center).applyMatrix4(m.matrix);
@@ -661,7 +727,25 @@ export const settle = (group, { cell = 16, keep = [], mine = () => true } = {}) 
     });
     const one = mergeGeometries(parts);
     if (!one) continue;
-    const o = new T.Mesh(one, list[0].material);
+    if (parts.some((g) => g.userData.parts)) {
+      // (each has its three parts: all that is only seen comes first again, and so on)
+      const all = one.index.array.slice(),
+        now = [0, 0, 0],
+        of = parts.map((g) => g.userData.parts || [0, g.index.count, 0]);
+      let to = 0;
+      for (const p of [0, 1, 2]) {
+        let from = 0;
+        for (const n of of) {
+          const a = from + (p > 0 ? n[0] : 0) + (p > 1 ? n[1] : 0);
+          one.index.array.set(all.subarray(a, a + n[p]), to);
+          to += n[p];
+          now[p] += n[p];
+          from += n[0] + n[1] + n[2];
+        }
+      }
+      inParts(one, now);
+    }
+    const o = new Laid(one, list[0].material);
     o.castShadow = list[0].castShadow;
     o.receiveShadow = list[0].receiveShadow;
     o.frustumCulled = list[0].frustumCulled;
@@ -670,4 +754,37 @@ export const settle = (group, { cell = 16, keep = [], mine = () => true } = {}) 
     n += list.length - 1;
   }
   return n;
+};
+// ---- and in less room. Which way a point faces fits in a byte a number (in two, on land: a dune is smooth, and one would see the steps), and
+// its colour in two: a third less for a phone to hold, and nothing one can see. For everything under `root` that was laid on a bench or
+// settled, and whatever else has points by the thousand, once it is all built. (A shape packed can still be drawn, moved and hidden, but no
+// longer merged with one that is not.) The colour stays three numbers: with a fourth, three.js takes it for a thing one sees through, and
+// loads another shader; and what is brighter than white (the crystals the door of glass shines on) keeps its colour as it is.
+export const pack = (root) => {
+  const done = new Set();
+  root.traverse((o) => {
+    const g = o.geometry;
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || done.has(g)) return;
+    done.add(g);
+    const { position, normal: n, color: c } = g.attributes,
+      laid = o instanceof Laid;
+    if (!laid && position.count < 3000) return;
+    const small = (a, To, most) => {
+      const to = new To(a.count * 4);
+      for (let i = 0; i < a.count; i++)
+        for (let k = 0; k < 3; k++) to[i * 4 + k] = Math.round(a.array[i * 3 + k] * most);
+      return to;
+    };
+    const plain = (a) => a?.isBufferAttribute && a.array instanceof Float32Array && a.itemSize === 3;
+    if (plain(n)) {
+      g.setAttribute(
+        'normal',
+        new T.BufferAttribute(laid ? small(n, Int8Array, 127) : small(n, Int16Array, 32767), 4, true),
+      );
+    }
+    if (plain(c) && c.array.every((v) => v <= 1)) {
+      const b = new T.InterleavedBuffer(small(c, Uint16Array, 65535), 4);
+      g.setAttribute('color', new T.InterleavedBufferAttribute(b, 3, 0, true));
+    }
+  });
 };

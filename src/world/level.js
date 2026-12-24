@@ -11,9 +11,10 @@ import { buildFore, FORE, FCOURT, FGATE, FDOOR, FROAD } from './forecourt.js';
 import { buildFront, FRONT, FAREA, frontRoute } from './front.js';
 import { buildWash, WASH, WAREA, washRoute } from './wash.js';
 import { buildHollow, HOLLOW, HAREA, hollowRoute } from './hollow.js';
+import { deepen } from './sandglass.js';
 import { buildTents, TENTS, TAREA, tentsRoute } from './tents.js';
 import { crystals, glassDoor } from './glassdoor.js';
-import { settle, work } from './craft.js';
+import { pack, settle, work } from './craft.js';
 import { pillar } from './joinery.js';
 import { lightwork, veinwork, wardwork } from './veins.js';
 import { flame, flameMat } from './flame.js';
@@ -1812,7 +1813,7 @@ export function buildLevel() {
   scene.add(washG);
   W.wash = wash;
   const on0 = scene.children.length,
-    hollow = buildHollow(scene, { ...W.kit, ...way.kit }),
+    hollow = buildHollow(scene, { ...W.kit, ...way.kit, day: deepen(W.vault.day) }),
     hollowG = new T.Group();
   SITES.hollow.obs = hollow.obs;
   SITES.hollow.ground = hollow.height;
@@ -2324,6 +2325,7 @@ export function buildLevel() {
     m.quaternion.copy(qa.setFromUnitVectors(UP, nv)).multiply(FLAT);
     if (spin) m.quaternion.multiply(qb.setFromAxisAngle(ZAX, spin));
   };
+  pack(scene);
   G.level = W;
   return W;
 }

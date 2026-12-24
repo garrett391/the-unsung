@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { PI, clamp, lerp, rng } from '../core/util.js';
-import { GRAIN, arc, cut, nail, noise, plank, pole, ring, shape, sm, turned } from './craft.js';
+import { arc, cut, GRAIN, nail, noise, plank, pole, ring, shape, simply, sm, turned } from './craft.js';
 
 // What a joiner, a smith and a mason have made for a place, out of the shapes in craft.js: gates and doors, a window, a cart, a sack, a
 // column. Each lays itself on a bench (`W`, craft.js's `work`), standing on y = 0 where the bench is, and is made of nothing but wood, iron,
@@ -12,7 +12,7 @@ import { GRAIN, arc, cut, nail, noise, plank, pole, ring, shape, sm, turned } fr
 //   o.tint, o.dark: its wood, and the frame's; o.wicket: a small door in it; o.dust: [colour, how high] blown against its foot;
 //   o.broken: some of its boards are gone short at the free end; o.back: its other side is seen too (ledges and a brace)
 const IRON = 0x54565e;
-export const gateLeaf = (W, w, h, o = {}) => {
+const makeGateLeaf = (W, w, h, o = {}) => {
   const { tint = 0x8d7458, dark = 0x6b5641, wicket, dust, seed = 1, thick = 0.12, broken, back } = o,
     q = rng(seed * 101 + 3),
     Q = (a, b) => a + q() * (b - a),
@@ -284,6 +284,11 @@ export const gateLeaf = (W, w, h, o = {}) => {
   }
   return W;
 };
+export const gateLeaf = simply(
+  (w, h, { broken, thick = 0.12 } = {}) =>
+    broken ? null : [['wood', new T.BoxGeometry(w, h, thick * 0.9), { at: [w / 2, h / 2, 0] }]],
+  makeGateLeaf,
+);
 const strapOn = (W, l, s, z, Q) => {
   const a = 0.05 * s,
     e = 0.034 * s;
@@ -315,7 +320,7 @@ const strapOn = (W, l, s, z, Q) => {
 // ---- a door of a house: two narrow leaves of panelled board, painted once and the paint long gone from the edges, in a heavy frame with
 // a carved head. It stands on y = 0 with its middle at x = 0 and the wall at z = 0, and w and h are the opening's. `o.paint`: the paint's colour.
 const PAINT = 0x3f7d80;
-export const houseDoor = (W, w, h, o = {}) => {
+const makeHouseDoor = (W, w, h, o = {}) => {
   const { colour = PAINT, tint = 0x8d7458, dark = 0x5f4a36, seed = 5, dust } = o,
     q = rng(seed * 131 + 9),
     Q = (a, b) => a + q() * (b - a),
@@ -450,6 +455,10 @@ export const houseDoor = (W, w, h, o = {}) => {
     );
   return W;
 };
+export const houseDoor = simply(
+  (w, h) => [['wood', new T.BoxGeometry(w + 0.36, h + 0.2, 0.14), { at: [0, h / 2 + 0.08, 0.06] }]],
+  makeHouseDoor,
+);
 const hinge = (W, s, Q) => {
   const l = 0.34,
     pts = [
@@ -468,7 +477,7 @@ const hinge = (W, s, Q) => {
 
 // ---- a window of a house, standing out from the wall at z = 0, its sill at y = 0: the dark inside, a frame, a grille of turned
 // spindles, and, with `shutters`, two small ones folded back against the wall, painted as the door is.
-export const casement = (W, w, h, o = {}) => {
+const makeCasement = (W, w, h, o = {}) => {
   const { colour = PAINT, tint = 0x8d7458, dark = 0x5f4a36, seed = 1, shutters } = o,
     q = rng(seed * 67 + 5),
     Q = (a, b) => a + q() * (b - a),
@@ -555,6 +564,13 @@ export const casement = (W, w, h, o = {}) => {
     }
   return W;
 };
+export const casement = simply(
+  (w, h, { shutters } = {}) => [
+    ['wood', new T.BoxGeometry(w + 0.18, h + 0.16, 0.1), { at: [0, h / 2, 0.05] }],
+    ...(shutters ? [['wood', new T.BoxGeometry(w * 2 + 0.26, h, 0.04), { at: [0, h / 2, 0.025] }]] : []),
+  ],
+  makeCasement,
+);
 
 // ---- a cart of two wheels. Its bed is `y` off the ground, `w` across (x) and `l` long (z), its shafts toward +z, and x, z = 0 is the bed's middle.
 // o.r: its wheels; o.side: how high its sides are; o.shafts: where each ends, [out to the side, y, z]; o.gone: one wheel has lost some spokes; o.off: the other is not on it
@@ -760,7 +776,7 @@ export const cart = (W, o = {}) => {
 };
 
 // ---- a box of boards nailed to four posts, standing on y = 0
-export const chest = (W, w, h, d, { tint = 0x86694c, dark = 0x604a36, seed = 1, k = 1 } = {}) => {
+const makeChest = (W, w, h, d, { tint = 0x86694c, dark = 0x604a36, seed = 1, k = 1 } = {}) => {
   const q = rng(seed * 37 + 3),
     paint = () => {
       const t = k * (0.8 + q() * 0.3);
@@ -801,11 +817,15 @@ export const chest = (W, w, h, d, { tint = 0x86694c, dark = 0x604a36, seed = 1, 
     });
   return W;
 };
+export const chest = simply(
+  (w, h, d) => [['wood', new T.BoxGeometry(w - 0.01, h - 0.01, d - 0.01), { at: [0, h / 2, 0] }]],
+  makeChest,
+);
 
 // ---- a sack: filled, tied at the neck, lying on its side with its neck toward +x and its weight settled under it. It stands on y = 0 at
 // x, z = 0, and `s` is what a round one of the same size would measure from its middle.
 let folds;
-export const sack = (W, s, { tint = 0xc9a268, seed = 1, k = 1 } = {}) => {
+const makeSack = (W, s, { tint = 0xc9a268, seed = 1, k = 1 } = {}) => {
   folds ||= noise(71, 6);
   const m = 10,
     pos = [],
@@ -872,6 +892,10 @@ export const sack = (W, s, { tint = 0xc9a268, seed = 1, k = 1 } = {}) => {
   });
   return W;
 };
+export const sack = simply(
+  (s) => [['hemp', new T.SphereGeometry(s, 7, 5), { at: [0, 0.42 * s, 0], size: [1.16, 0.66, 0.92] }]],
+  makeSack,
+);
 
 // ---- a column, fluted: a foot of three mouldings, a shaft, and a head of leaves under a plate. It stands on y = 0 at x, z = 0 and is `h`
 // high. `half`: only the side toward +z (it stands in a wall). `r`: how thick at the foot. `short`: it is broken off that high.

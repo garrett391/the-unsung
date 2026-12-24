@@ -581,7 +581,7 @@ export const lieOn = (c, k = 1) => {
 // A man lying face down has his sword under him and in the sand: lay a copy of it out flat by his hand (sharing his blade's
 // material, so it lights with it), along whichever way lies clearest of everyone in `who`, and find a low camera side on to
 // it with nobody's boots in the frame. Give it back with `wj.visible = true; sw.removeFromParent()`.
-export const layBlade = (V, who) => {
+export const layBlade = (V, who, grown = []) => {
   const wj = V.rig.wTip.parent,
     sw = new T.Group(),
     L = G.level;
@@ -632,8 +632,8 @@ export const layBlade = (V, who) => {
     // from the side of it (it reads side on) and clear of everyone standing about (a boot filled the first try)
     let at = null,
       bs = 1e9;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * PI * 2,
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * PI * 2,
         c = new T.Vector3(mid.x + Math.sin(a) * R, 0, mid.z + Math.cos(a) * R);
       c.y = L.height(c.x, c.z) + 0.4;
       const v = mid.clone().sub(c).setY(0).normalize();
@@ -647,6 +647,13 @@ export const layBlade = (V, who) => {
           ang = Math.acos(Math.max(-1, Math.min(1, w.dot(v) / (l || 1))));
         if (l < 1.3) sc += 10;
         else if (ang < 0.7 && l < R + 3.4) sc += R + 4.9 - l;
+      }
+      // (and nothing stands between it and the blade: not a leg, nor a crystal; `grown`, places that stand up out of the ground)
+      for (const u of [0, 0.35, 0.7, 1.05]) {
+        const x = sw.position.x + dir.x * u * k,
+          z = sw.position.z + dir.z * u * k;
+        for (const o of figs) if (segD(o.pos, c.x, c.z, x, z) < 0.4) sc += 4;
+        for (const g of grown) if (segD(g, c.x, c.z, x, z) < 0.22) sc += 3;
       }
       if (sc < bs) {
         bs = sc;

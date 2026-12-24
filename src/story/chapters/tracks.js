@@ -335,7 +335,7 @@ stage('tracks', {
     // player knows (a blade that hasn't broken is a man not finished, and lit glass is the one behind it watching) before anyone
     // in the scene does. Nothing is said over it. Lying face down his sword would be under him and in the sand, so it is laid
     // out flat beside his hand (a copy, sharing his blade's material, so it lights with it) and given back as he gets up.
-    const { wj, sw, at, mid } = layBlade(V, [P, sg, ...G.allies]);
+    const { wj, sw, at, mid } = layBlade(V, [P, sg, ...G.allies], L.hollow.grownAt);
     {
       const to = [mid.x, mid.y, mid.z],
         away = at.clone().sub(mid).setY(0).normalize();
@@ -502,8 +502,8 @@ stage('tracks', {
       ['Brann', "That wasn't his voice. Corporal, who was he talking to?"],
       ['Corin', 'He was talking to you.'],
     ]);
-    cam.shot(ho3(-2.4, 1.5, 0.9), eye(P, 1.55));
-    cam.shot(ho3(-2.2, 1.5, 1.1), eye(P, 1.55), 8);
+    cam.shot(ho3(-2.4, 2.05, 0.9), eye(P, 1.45)); // (over the bowed head of the driver who kneels there, not through it)
+    cam.shot(ho3(-2.2, 2.05, 1.1), eye(P, 1.45), 8);
     await d.wait(1.5);
     await d.talk([
       [CPL, 'Break it. The door. Every piece of it.'],

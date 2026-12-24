@@ -22,6 +22,7 @@ import {
   well,
   pool,
 } from './wares.js';
+import { stool, trestle } from './fittings.js';
 
 // The frontier beyond the last wells (owner, Nov 2026: not another walled box with one way in, but open,
 // varied country). A fifth site, far from the others. Coordinates here are local: x east, z north, from FRONT.
@@ -1046,47 +1047,6 @@ export function buildFront(scene, kit) {
       }
     }
     // a table on two trestles, its top h up
-    const table = (W, w, d, h) => {
-      for (let i = 0; i < 4; i++)
-        W.put('wood', plank(d / 4 - 0.006, w, 0.04, { seed: i + w * 9, b: 0.006 }), {
-          at: [w / 2, h - 0.02, ((i + 0.5) / 4 - 0.5) * d],
-          turn: [PI / 2, 0, PI / 2],
-          tint: [0x8a6a48, 0x7c5e40, 0x94744f, 0x826343][i],
-        });
-      for (const s of [-1, 1]) {
-        for (const e of [-1, 1])
-          W.put('wood', pole(V(s * w * 0.4, 0, e * d * 0.46), V(s * w * 0.4, h - 0.07, e * d * 0.2), 0.03, 0.028, 6), {
-            tint: 0x64492f,
-          });
-        W.put('wood', plank(0.07, d * 0.9, 0.05, { seed: s + 5 }), {
-          at: [s * w * 0.4, h - 0.065, -d * 0.45],
-          turn: [PI / 2, 0, 0],
-          tint: 0x64492f,
-        });
-      }
-      W.put('wood', plank(0.06, w * 0.86, 0.03, { seed: 7 }), {
-        at: [w * 0.43, h * 0.42, 0],
-        turn: [0, 0, PI / 2],
-        tint: 0x64492f,
-      });
-    };
-    const stool = (W, h) => {
-      W.put('wood', pole(V(0, h - 0.055, 0), V(0, h, 0), 0.185, 0.19, 12), { tint: 0x8a6a48 });
-      for (let k = 0; k < 3; k++) {
-        const a = k * 2.094 + 0.3;
-        W.put(
-          'wood',
-          pole(
-            V(Math.sin(a) * 0.18, 0, Math.cos(a) * 0.18),
-            V(Math.sin(a) * 0.09, h - 0.05, Math.cos(a) * 0.09),
-            0.024,
-            0.028,
-            6,
-          ),
-          { tint: 0x64492f },
-        );
-      }
-    };
     const log = (W, l, rad, seed) =>
       billet(W, V(l / 2, 0, 0), V(-l / 2, 0, 0), rad, rad * 0.9, {
         seed,
@@ -1418,7 +1378,7 @@ export function buildFront(scene, kit) {
         tz = -35.1,
         ty = on(tx, tz),
         tf = 0.35;
-      here(tx, tz, tf, (W) => table(W, 1.3, 0.6, 0.765));
+      here(tx, tz, tf, (W) => trestle(W, 1.3, 0.6, 0.765));
       for (let k = 0; k < 4; k++)
         put(new T.CylinderGeometry(0.09, 0.06, 0.06, 10), mWood, tx - 0.4 + k * 0.17, ty + 0.795, tz + D(-0.15, 0.1));
       for (let k = 0; k < 3; k++) {
@@ -1598,7 +1558,7 @@ export function buildFront(scene, kit) {
     }
     // more of the post's things about the well and the fire: buckets, a bench, a mended shield, the night's wood
     // (owner, 8 Dec 2026: the bucket east of the well is gone; at the first lesson he walked round it, which looked odd)
-    here(-3.6, -47.0, 0.4, (W) => bucket(W, { seed: 3, r: 0.155 }), 0.01, 0.12);
+    here(-3.6, -47.0, 0.4, (W) => bucket(W, { seed: 3, r: 0.155, down: true }), 0.01, 0.12);
 
     // ---- the ground worn where they walk: round the fire and the hearth, in front of the doors, the ways between, the boots
     {

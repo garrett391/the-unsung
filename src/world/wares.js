@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PI, clamp, lerp, rng } from '../core/util.js';
-import { GRAIN, arc, cut, nail, noise, plank, pole, ring, skin, sm, turned } from './craft.js';
+import { arc, cut, GRAIN, nail, noise, plank, pole, ring, simply, skin, sm, turned } from './craft.js';
 import { chest, sack, wheel } from './joinery.js';
 
 // What people carry about with them and live beside (Dec 2026, the objects' audit, its second batch): a wagon and what is on it, casks,
@@ -332,7 +332,7 @@ const cover = (W, l, { seed = 1, stripe, k = 1, tint = 0xd9cbaa } = {}) => {
 
 // ---- a cask. o.lid: it is headed; o.bands: where its hoops are (0 to 1 up it); o.broken: it has been stove in, and no stave of it is whole
 const bulge = (r, belly) => (v) => r * (1 + belly * Math.sin(PI * v));
-export const cask = (W, o = {}) => {
+const makeCask = (W, o = {}) => {
   const {
       r = 0.33,
       h = 0.9,
@@ -417,11 +417,20 @@ export const cask = (W, o = {}) => {
           for (let i = 0; i <= 3; i++) pts.push([lerp(x0, x1, i / 3), -f(lerp(x0, x1, i / 3))]);
           for (let i = 3; i >= 0; i--) pts.push([lerp(x0, x1, i / 3), f(lerp(x0, x1, i / 3))]);
           const g = flat(pts);
-          W.put('wood', g, { at: [0, y, 0], turn: [end ? -PI / 2 : PI / 2, 0, 0], tint, paint: shade(k * Q(0.78, 1)) });
+          W.put('wood', g, {
+            at: [0, y, 0],
+            turn: [end ? -PI / 2 : PI / 2, 0, 0],
+            tint,
+            paint: shade(k * Q(0.78, 1)),
+          });
         }
       }
     else
-      W.put('wood', new T.CircleGeometry(r * 0.97, 10), { at: [0, h * 0.8, 0], turn: [-PI / 2, 0, 0], tint: 0x120d0a });
+      W.put('wood', new T.CircleGeometry(r * 0.97, 10), {
+        at: [0, h * 0.8, 0],
+        turn: [-PI / 2, 0, 0],
+        tint: 0x120d0a,
+      });
   } else
     for (let i = 0; i < staves; i++) {
       if (q() < 0.14) continue;
@@ -458,6 +467,11 @@ export const cask = (W, o = {}) => {
   }
   return W;
 };
+export const cask = simply(
+  ({ r = 0.33, h = 0.9, broken } = {}) =>
+    broken ? null : [['wood', new T.CylinderGeometry(r * 1.07, r * 1.07, h - 0.02, 10), { at: [0, h / 2, 0] }]],
+  makeCask,
+);
 // a flat piece cut to an outline, lying in x, y and facing z, with nothing behind it
 const flat = (pts, per = 0.5) => {
   const g = new T.BufferGeometry(),
@@ -554,7 +568,7 @@ export const looseHoop = (W, r = 0.36) =>
   );
 
 // ---- a bale: goods pressed square and sewn up in sacking, corded across. Its long side lies along z; w, h, d are its own
-export const bale = (W, w, h, d, { tint = 0xc4a878, cords = 2, seed = 1, k = 1 } = {}) => {
+const makeBale = (W, w, h, d, { tint = 0xc4a878, cords = 2, seed = 1, k = 1 } = {}) => {
   const nu = 12,
     at = [],
     rope = 0.014,
@@ -608,6 +622,10 @@ export const bale = (W, w, h, d, { tint = 0xc4a878, cords = 2, seed = 1, k = 1 }
   W.put('hemp', knot(0.03), { at: [w * 0.12, h * 0.985, -ties[0]], tint: 0x7d6640 });
   return W;
 };
+export const bale = simply(
+  (w, h, d) => [['hemp', new T.BoxGeometry(w * 0.95, h * 0.96, d * 0.97), { at: [0, h / 2, 0] }]],
+  makeBale,
+);
 const knot = (r) => {
   const g = new T.IcosahedronGeometry(r, 0);
   g.scale(1.3, 0.7, 1);
@@ -617,7 +635,7 @@ const knot = (r) => {
 // ---- cloth. A bolt of it, rolled, lying along z: `loose`: how far it has run out over the ground to its side (toward -x)
 const DYED = { indigo: 0x33456e, madder: 0x8e3a2c, weld: 0xb98a3a, green: 0x5a6b42 };
 export const DYES = Object.values(DYED);
-export const bolt = (W, r, l, { tint = DYES[0], edge = 0xd8c8a0, loose = 0, seed = 1, k = 1, ground } = {}) => {
+const makeBolt = (W, r, l, { tint = DYES[0], edge = 0xd8c8a0, loose = 0, seed = 1, k = 1, ground } = {}) => {
   const nu = 12,
     dye = new T.Color(tint),
     pale = new T.Color(edge),
@@ -702,6 +720,10 @@ export const bolt = (W, r, l, { tint = DYES[0], edge = 0xd8c8a0, loose = 0, seed
       W.put('hemp', ring(r * 0.99, 0.009, { n: 12, m: 3 }), { at: [0, r * 0.93, z * l], tint: 0x6e5a3a });
   return W;
 };
+export const bolt = simply(
+  (r, l) => [['hemp', new T.CylinderGeometry(r * 0.98, r * 0.98, l, 9), { at: [0, r * 0.9, 0], turn: [PI / 2, 0, 0] }]],
+  makeBolt,
+);
 // a bed rolled up and strapped, lying along z
 export const bedroll = (W, r, l, { tint = 0x6e5c44, band = 0xb8a67e, seed = 1 } = {}) =>
   bolt(W, r, l, { tint, edge: band, seed });
@@ -772,14 +794,17 @@ const POTS = [
   [0.08, 0.63],
   [0.001, 0.6],
 ];
-export const jar = (W, s = 1, { tint = 0xa3694a, seed = 1, k = 1, lying = false } = {}) => {
+// (`rough`: small, and never near by)
+const makeJar = (W, s = 1, { tint = 0xa3694a, seed = 1, k = 1, lying = false, rough = false } = {}) => {
   const body = () => {
-    const n = 12,
-      m = POTS.length - 1;
+    const n = rough ? 8 : 12,
+      rows = rough ? [1, 3, 4, 5, 7, 10, 11, 14, 16, 18] : POTS.map((_, j) => j),
+      m = rows.length - 1;
     W.put(
       'stone',
-      skin(n, m, (u, v, i, j) => {
-        const [r, y] = POTS[j],
+      skin(n, m, (u, v, i, at) => {
+        const j = rows[at],
+          [r, y] = POTS[j],
           a = u * PI * 2,
           f = 1 + 0.012 * lumps(u + seed, y * 2);
         return [
@@ -803,13 +828,39 @@ export const jar = (W, s = 1, { tint = 0xa3694a, seed = 1, k = 1, lying = false 
         [0.1, 0.645],
       ].map(([a, b]) => V(e * a * s, b * s, 0));
       for (let i = 0; i < 4; i++)
-        W.put('stone', pole(pts[i], pts[i + 1], 0.019 * s, 0.019 * s, 5), { tint, paint: shade(0.92 * k) });
+        W.put('stone', pole(pts[i], pts[i + 1], 0.019 * s, 0.019 * s, rough ? 3 : 5, false), {
+          tint,
+          paint: shade(0.92 * k),
+        });
     }
   };
   if (lying) W.at(-0.3 * s, 0.33 * s, 0, 0, body, 0, -PI / 2 - 0.22);
   else body();
   return W;
 };
+export const jar = simply(
+  (s = 1, { lying } = {}) =>
+    lying
+      ? null
+      : [
+          [
+            'stone',
+            turned(
+              [
+                [0.001, 0],
+                [0.2, 0.06],
+                [0.262, 0.24],
+                [0.255, 0.42],
+                [0.1, 0.62],
+                [0.14, 0.72],
+                [0.001, 0.72],
+              ].map(([r, y]) => [r * s, y * s]),
+              8,
+            ),
+          ],
+        ],
+  makeJar,
+);
 // an iron pot, round, on three feet, with a handle over it; `lying`: on its side, its mouth toward +x
 export const pot = (W, s = 1, { lying = false, handle = true, hung = false, tint = 0x3a3b40 } = {}) => {
   const body = () => {
@@ -1065,7 +1116,7 @@ export const hearth = (
 
 // ---- wood and water. A trough of hewn boards on two sleepers, 2.2 long (x) and 0.7 across, its rim 0.48 up, a hand's breadth short of full
 // (`base`: how high the ground is where it stands: the wet goes up it from there)
-export const trough = (W, { seed = 1, tint = 0x86664a, dark = 0x5c4734, base = 0 } = {}) => {
+const makeTrough = (W, { seed = 1, tint = 0x86664a, dark = 0x5c4734, base = 0 } = {}) => {
   const q = rng(seed * 7 + 41),
     Q = (a, b) => a + q() * (b - a),
     // the wet has gone up the wood from inside and from the ground, and the rim is worn pale
@@ -1145,6 +1196,10 @@ export const trough = (W, { seed = 1, tint = 0x86664a, dark = 0x5c4734, base = 0
   W.at(0, 0.405, 0, 0, () => pool(W, 1.92, 0.53, seed));
   return W;
 };
+export const trough = simply(
+  ({ base = 0 } = {}) => [['wood', new T.BoxGeometry(2.24, 0.36, 0.66), { at: [0, 0.29 + base, 0] }]],
+  makeTrough,
+);
 // the top of water, lying at y = 0, w by d: dark, with the sky along its ripples
 export const pool = (W, w, d, seed = 1, round = false) => {
   const nu = round ? 18 : 20,
@@ -1173,7 +1228,25 @@ export const pool = (W, w, d, seed = 1, round = false) => {
   return W.put('water', g);
 };
 // a well: a round wall of cut stone under flat slabs, a windlass over it, and paving about it. Its wall is 1.35 out, and the top of it 1 up
-export const well = (W, { seed = 1, tint = 0xc4ae8a, paveTint = 0xb0a084 } = {}) => {
+const wellShade = () => [
+  [
+    'stone',
+    turned(
+      [
+        [1.1, 0],
+        [1.36, 0],
+        [1.42, 0.99],
+        [1.1, 0.99],
+        [1.1, 0],
+      ],
+      18,
+    ),
+  ],
+  ...[-1, 1].map((s) => ['wood', new T.BoxGeometry(0.14, 2.3, 0.12), { at: [s * 1.3, 1.2, 0] }]),
+  ['wood', pole(V(-1.45, 2.2, 0), V(1.45, 2.2, 0), 0.055, 0.055, 6)],
+  ['wood', pole(V(-0.6, 2.2, 0), V(0.6, 2.2, 0), 0.13, 0.13, 8)],
+];
+export const well = simply(wellShade, (W, { seed = 1, tint = 0xc4ae8a, paveTint = 0xb0a084 } = {}) => {
   const q = rng(seed * 43 + 1),
     Q = (a, b) => a + q() * (b - a);
   // three courses, each stone proud of the joints round it
@@ -1328,13 +1401,90 @@ export const well = (W, { seed = 1, tint = 0xc4ae8a, paveTint = 0xb0a084 } = {})
   W.put('hemp', pole(V(0.13, 2.2, 0), V(0, 1.24, 0), 0.014, 0.014, 5), { tint: 0xa88f60 });
   W.at(0, 0.76, 0, 0.5, () => bucket(W, { seed: seed + 5 }));
   return W;
-};
+});
 const area = (poly) =>
   poly.reduce((s, p, i) => {
     const r = poly[(i + 1) % poly.length];
     return s + (p[0] * r[1] - r[0] * p[1]) / 2;
   }, 0);
-export const bucket = (W, { r = 0.15, h = 0.3, seed = 1, water = false } = {}) => {
+// one with a roof to it, a yard's: a little smaller than the other, its water a hand's span down, its crank toward +x
+const makeWellHouse = (W, { seed = 1, tint = 0xc9b48e, paveTint = 0xb0a084 } = {}) => {
+  const k = 0.87,
+    q = rng(seed * 59 + 7),
+    Q = (a, b) => a + q() * (b - a);
+  W.within(new T.Matrix4().makeRotationY(PI).scale(V(k, k, k)), () => {
+    well(W, { seed, tint, paveTint });
+    W.at(0, 0.66, 0, 0, () => pool(W, 1.13, 0, seed, true));
+  });
+  // the roof: its two posts go on up to a ridge, with a brace to each side, and boards are laid down from that, one over the edge of the next
+  const top = 2.98,
+    half = 0.82,
+    foot = 2.42,
+    long = 2.75;
+  W.put('wood', pole(V(-long / 2, top - 0.03, 0), V(long / 2, top - 0.03, 0), 0.05, 0.05, 7), { tint: 0x64492f });
+  for (const s of [-1, 1]) {
+    W.put('wood', plank(0.11, 0.95, 0.1, { rows: 3, seed: seed + s, b: 0.014 }), {
+      at: [s * 1.13, 2.0, 0],
+      tint: 0x7a5b3f,
+    });
+    for (const e of [-1, 1]) {
+      W.put('wood', pole(V(s * 1.13, top - 0.06, 0), V(s * 1.13, foot - 0.04, e * half * 0.98), 0.034, 0.03, 6), {
+        tint: 0x64492f,
+      });
+      W.put('wood', pole(V(s * 1.13, 2.1, 0), V(s * 1.13, 2.56, e * half * 0.62), 0.026, 0.026, 6), {
+        tint: 0x64492f,
+      });
+    }
+  }
+  const run = Math.hypot(half, top - foot),
+    tip = Math.atan2(top - foot, half),
+    n = 6;
+  for (const e of [-1, 1])
+    for (let i = 0; i < n; i++) {
+      const s = ((i + 0.5) / n) * run;
+      W.within(
+        new T.Matrix4()
+          .makeRotationFromEuler(new T.Euler(e * tip, 0, 0))
+          .setPosition(0, top + 0.012 - Math.sin(tip) * s, e * Math.cos(tip) * s),
+        () =>
+          W.put(
+            'wood',
+            plank(run / n + 0.045, long + Q(-0.06, 0.06), 0.026, {
+              rows: 4,
+              seed: seed * 7 + i + e * 11,
+              b: 0.006,
+              wander: 0.01,
+            }),
+            {
+              at: [long / 2, 0.018, 0],
+              turn: [PI / 2 + e * -0.13, 0, PI / 2],
+              tint: 0x8a6c4c,
+              paint: shade(Q(0.72, 1.02)),
+            },
+          ),
+      );
+    }
+  W.put('wood', plank(0.16, long + 0.04, 0.03, { rows: 4, seed: seed + 40, b: 0.008, wander: 0.01 }), {
+    at: [long / 2 + 0.02, top + 0.05, 0],
+    turn: [PI / 2, 0, PI / 2],
+    tint: 0x7a5b3f,
+  });
+  return W;
+};
+export const wellHouse = simply(
+  () => [
+    ...wellShade().map(([s, g, o = {}]) => [s, g, { ...o, at: (o.at || [0, 0, 0]).map((v) => v * 0.87), size: 0.87 }]),
+    // its roof, and what holds that up
+    ...[-1, 1].map((e) => [
+      'wood',
+      new T.BoxGeometry(2.75, 0.03, 0.99),
+      { at: [0, 2.71, e * 0.41], turn: [e * 0.6, 0, 0] },
+    ]),
+    ...[-1, 1].map((s) => ['wood', new T.BoxGeometry(0.1, 0.95, 0.1), { at: [s * 1.13, 2.47, 0] }]),
+  ],
+  makeWellHouse,
+);
+const makeBucket = (W, { r = 0.15, h = 0.3, seed = 1, water = false, down = false } = {}) => {
   const n = 9;
   W.put(
     'wood',
@@ -1378,10 +1528,14 @@ export const bucket = (W, { r = 0.15, h = 0.3, seed = 1, water = false } = {}) =
   }
   const g = new T.TorusGeometry(r * 1.1, 0.0075, 4, 14, PI);
   g.scale(1, 1.25, 1);
-  W.put('iron', g, { at: [0, h * 0.94, 0], tint: STUD });
+  W.put('iron', g, { at: [0, h * 0.94, 0], turn: down ? [1.72, 0, 0] : undefined, tint: STUD }); // (`down`: nobody holds it, and it has dropped to one side)
   if (water) W.at(0, h * 0.82, 0, 0, () => pool(W, r * 1.02, 0, seed, true));
   return W;
 };
+export const bucket = simply(
+  ({ r = 0.15, h = 0.3 } = {}) => [['wood', new T.CylinderGeometry(r * 1.08, r * 0.82, h, 8), { at: [0, h / 2, 0] }]],
+  makeBucket,
+);
 
 // ---- a yoke for two, thrown down: the beam with its two hollows and the bows that went round their necks. It lies along x
 export const yoke = (W, { seed = 1 } = {}) => {

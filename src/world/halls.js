@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { work } from './craft.js';
+import { sconce } from './fittings.js';
 import { pillar } from './joinery.js';
 import { lightwork, wardwork } from './veins.js';
 import { PI, rng } from '../core/util.js';
@@ -871,11 +872,10 @@ export function buildHalls(scene, kit) {
   scene.add(ward);
 
   // ---- light: torches still burning on the gallery's columns, colder the further in; the stair's own glow
-  const sconce = (x, z, lit) => {
+  const irons = work();
+  const torch = (x, z, lit) => {
     const sd = Math.sign(x);
-    add(new T.BoxGeometry(0.34, 0.05, 0.05), mIron, x - sd * 0.17, 2.55, z);
-    add(new T.CylinderGeometry(0.09, 0.05, 0.26, 8), mIron, x - sd * 0.36, 2.62, z);
-    add(new T.TorusGeometry(0.09, 0.016, 5, 10), mIron, x - sd * 0.36, 2.75, z).rotation.x = PI / 2;
+    irons.at(X(x), 2.62, Z(z), sd > 0 ? PI : 0, () => sconce(irons, 0.36, { seed: z, burnt: lit ? 1 : 0.7 }));
     if (!lit) return;
     kit.fire(X(x - sd * 0.36), 2.74, Z(z), 0.55);
     const l = new T.PointLight(0xff8a3c, 9, 13, 2);
@@ -885,12 +885,13 @@ export function buildHalls(scene, kit) {
     lights.push(l);
   };
   const lights = [];
-  sconce(-3.3, -2.5, true);
-  sconce(3.3, -7.5, false);
-  sconce(3.3, -12.5, true);
-  sconce(-3.3, -17.5, false);
-  sconce(-3.3, -22.5, true);
-  sconce(3.3, -27.5, false);
+  torch(-3.3, -2.5, true);
+  torch(3.3, -7.5, false);
+  torch(3.3, -12.5, true);
+  torch(-3.3, -17.5, false);
+  torch(-3.3, -22.5, true);
+  torch(3.3, -27.5, false);
+  irons.done(scene);
   {
     const l = new T.PointLight(0x8fdcd0, 7, 9, 2);
     l.position.set(X(0), deepY, Z(deepZ));
