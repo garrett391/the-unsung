@@ -15,6 +15,7 @@ import { deepen } from './sandglass.js';
 import { buildTents, TENTS, TAREA, tentsRoute } from './tents.js';
 import { crystals, glassDoor } from './glassdoor.js';
 import { pack, settle, work } from './craft.js';
+import { hungColours, stir } from './banner.js';
 import { pillar } from './joinery.js';
 import { lightwork, veinwork, wardwork } from './veins.js';
 import { flame, flameMat } from './flame.js';
@@ -558,7 +559,6 @@ export function buildLevel() {
     mSteel = toon(0x9aa0aa),
     mStraw = toon(0x9a8a58),
     mInside = new T.MeshBasicMaterial({ color: 0x0c0a09 });
-  const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 });
   const V = (x, y, z) => new T.Vector3(x, y, z),
     UP = V(0, 1, 0);
   // The dunes start past the walls, except along the raiders' road north of the breach, which stays level.
@@ -1334,21 +1334,10 @@ export function buildLevel() {
     OBSTACLES.push({ x: -16.4, z, r: 0.75 });
   }
   const banner = (x, y, z, ry) => {
-    const g = new T.Group();
+    const g = hungColours(1.0, 2.6, { seed: W.banners.length + 11 });
     g.position.set(x, y, z);
     g.rotation.y = ry;
     scene.add(g);
-    const pole = new T.Mesh(new T.BoxGeometry(1.2, 0.08, 0.08), mWood);
-    g.add(pole);
-    const cl = new T.Mesh(new T.PlaneGeometry(1.0, 2.6, 1, 6), mBanner);
-    cl.position.y = -1.32;
-    cl.castShadow = true;
-    g.add(cl);
-    for (const s of [-1, 1]) {
-      const k = new T.Mesh(new T.SphereGeometry(0.07, 8, 6), mGold);
-      k.position.x = s * 0.62;
-      g.add(k);
-    }
     W.banners.push(g);
   };
   banner(-16.9, 4.6, 6, PI / 2);
@@ -2200,8 +2189,12 @@ export function buildLevel() {
     for (let i = 0; i < W.fires.length; i++)
       W.fires[i].intensity =
         (W.fires[i].userData.base || FIRE) * (0.86 + Math.sin(t * 9 + i * 3) * 0.08 + Math.sin(t * 23 + i) * 0.06);
-    for (let i = 0; i < W.banners.length; i++)
-      W.banners[i].rotation.x = Math.sin(t * 1.3 + i * 1.7) * 0.06 + Math.sin(t * 2.9 + i) * 0.02;
+    stir(t);
+    for (let i = 0; i < W.banners.length; i++) {
+      const b = W.banners[i],
+        s = Math.sin(t * 1.3 + i * 1.7) * 0.06 + Math.sin(t * 2.9 + i) * 0.02;
+      b.rotation.x = b.userData.behind ? 0.45 * s - 0.035 : s; // (with a pole or a wall behind it, it swings out from it and not through it)
+    }
     W.flare = Math.max(0, (W.flare || 0) - dt * 0.5); // the Door sealing: ward and glass burn bright, then settle
     W.ward.opacity = Math.min(1, 0.55 + Math.sin(t * 2.2 - 0.8) * 0.25 + W.flare);
     if (W.doorMode) {

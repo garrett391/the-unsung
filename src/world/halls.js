@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { work } from './craft.js';
-import { sconce } from './fittings.js';
+import { rod, sconce } from './fittings.js';
+import { arms, colours } from './banner.js';
 import { pillar } from './joinery.js';
 import { lightwork, wardwork } from './veins.js';
 import { PI, rng } from '../core/util.js';
@@ -910,24 +911,30 @@ export function buildHalls(scene, kit) {
   });
 
   // ---- what the fight left: banners, rubble, dropped arms, blood, and the dead of both sides
-  const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 });
   for (const [x, z, tilt] of [
     [-3.5, -5, 0],
     [3.5, -15, 0.5],
     [-3.5, -20, 0],
   ]) {
     const sd = Math.sign(x),
-      b = add(new T.PlaneGeometry(1.0, 2.6, 1, 4), mBanner, x - sd * 0.07, 3.6, z, (-sd * PI) / 2);
-    b.rotation.z = tilt * 0.3;
-    b.position.y -= tilt * 0.5;
-    add(new T.BoxGeometry(0.08, 0.08, 1.2), toon(0x5c4028), x - sd * 0.07, 4.92 - tilt * 0.3, z).rotation.x =
-      tilt * 0.3;
-  }
+      b = colours(1.0, 2.6, { seed: Math.round(-z), wind: 0.25, torn: 0.35 + tilt }),
+      r = work();
+    b.position.set(X(x - sd * 0.12), 4.92 - tilt * 0.3, Z(z));
+    b.rotation.set(0, (-sd * PI) / 2, tilt * 0.3);
+    scene.add(b);
+    b.updateMatrix();
+    r.within(b.matrix, () => {
+      rod(r, 1.24);
+      arms(r, 1.24, 0.12);
+    });
+    r.done(scene);
+  } // (nothing stirs much down here)
   {
-    const b = add(new T.PlaneGeometry(1.0, 2.6, 1, 4), mBanner, 1.6, 0.03, -23.4, 0.7);
-    b.rotation.x = -PI / 2;
-    b.rotation.z = 0.7;
+    const b = colours(1.0, 2.6, { seed: 31, torn: 1, flat: true });
+    b.position.set(X(1.6), 0.015, Z(-23.4));
+    b.rotation.set(-PI / 2, 0.0, 0.7);
     b.castShadow = false;
+    scene.add(b);
   } // one torn down and trodden on
   {
     const M = new T.Matrix4(),

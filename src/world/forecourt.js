@@ -7,6 +7,7 @@ import { LOOKS } from '../actors/data.js';
 import { wreckage } from './halls.js';
 import { lineOff } from './waystation.js';
 import { pole, plank, ring, work } from './craft.js';
+import { arms, colours as cloth } from './banner.js';
 import { cart, chest, gateLeaf, sack, wheel } from './joinery.js';
 import { cask, jar, trough } from './wares.js';
 import { bench, bowl, brazier, canopy, jug, post, rack, rod, spear, spikes, stool, trestle, tub } from './fittings.js';
@@ -114,7 +115,6 @@ export function buildFore(scene, kit) {
     mWood = toon(0x4a3524),
     mChar = toon(0x1a1513),
     mDark = new T.MeshBasicMaterial({ color: 0x070506 });
-  const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 });
 
   // ---- ground: the court's paving, running out under the gate and in under the doors; a worn road outside
   const flat = (w, d, mat, x, y, z) => {
@@ -977,19 +977,20 @@ export function buildFore(scene, kit) {
       mBed = toon(0x3a2c22),
       W = work();
     const hang = (x, y, z, ry, bw, bh) => {
-      const b = new T.Mesh(new T.PlaneGeometry(bw, bh, 1, 4), mBanner);
+      const b = cloth(bw, bh, { seed: Math.round(x * 3 + z * 7) & 63, wind: 0.8 });
       b.position.set(X(x), y, Z(z));
       b.rotation.y = ry;
-      b.castShadow = true;
       scene.add(b);
-    };
+      W.at(X(x), y, Z(z), ry, () => {
+        rod(W, bw + 0.26);
+        arms(W, bw + 0.26, 0.18);
+      });
+    }; // (y: its rod's height; a hand out from the wall, for its folds)
     for (const sd of [-1, 1]) {
       for (const z of [-6.5, 0.5, 7.5]) {
-        hang(sd * (XW - 1.12), 3.0, z, (-sd * PI) / 2, 1.0, 2.6);
-        W.at(X(sd * (XW - 1.14)), 4.34, Z(z), PI / 2, () => rod(W, 1.24));
+        hang(sd * (XW - 1.18), 4.34, z, (-sd * PI) / 2, 1.0, 2.6);
       }
-      hang(sd * 3.5, 6.2, ZN - 1.23, PI, 1.2, 3.2);
-      W.at(X(sd * 3.5), 7.84, Z(ZN - 1.25), 0, () => rod(W, 1.5));
+      hang(sd * 3.5, 7.84, ZN - 1.3, PI, 1.2, 3.2);
     }
     // the runner, crimson edged with gold, from the doors out onto the paving
     {
@@ -1264,21 +1265,25 @@ export function buildFore(scene, kit) {
 
   // ---- colours: the realm's, hanging on the front; one has come down
   const colours = (x, tilt) => {
-    const b = new T.Mesh(new T.PlaneGeometry(1.3, 3.4, 1, 4), mBanner);
-    b.position.set(X(x), 7.4 - tilt * 0.6, Z(ZW + 0.12));
+    const b = cloth(1.3, 3.4, { seed: x > 0 ? 21 : 23, wind: 0.8, torn: tilt });
+    b.position.set(X(x), 9.14 - tilt * 0.3, Z(ZW + 0.36));
     b.rotation.z = tilt * 0.3;
-    b.castShadow = true;
     scene.add(b);
-    box(1.7, 0.08, 0.08, mWood, x, 9.14 - tilt * 0.3, ZW + 0.14, 0, 0, tilt * 0.3);
+    const r = work();
+    b.updateMatrix();
+    r.within(b.matrix, () => {
+      rod(r, 1.6);
+      arms(r, 1.6, 0.36);
+    });
+    r.done(scene);
   };
   colours(-7.1, 0);
   only(war, () => colours(7.1, 0.5));
   only(whole, () => colours(7.1, 0));
   only(war, () => {
-    const b = new T.Mesh(new T.PlaneGeometry(1.3, 3.4, 1, 4), mBanner);
+    const b = cloth(1.3, 3.4, { seed: 25, torn: 0.8, flat: true });
     b.rotation.set(-PI / 2, 0, 0.8);
-    b.position.set(X(-3.6), 0.035, Z(-8.4));
-    b.receiveShadow = true;
+    b.position.set(X(-3.6), 0.02, Z(-8.4));
     scene.add(b);
   });
 

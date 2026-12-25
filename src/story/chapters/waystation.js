@@ -9,6 +9,8 @@ import { OBSTACLES } from '../../world/level.js';
 import { work } from '../../world/craft.js';
 import { straw } from '../../world/fittings.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
+import { JI, bakeGear } from '../../actors/rig.js';
+import { deal } from '../../actors/join.js';
 import { FX, shock, blood } from '../../gfx/fx.js';
 import { CL } from '../../actors/anim.js';
 import { ready } from '../../actors/char.js';
@@ -133,6 +135,61 @@ const TYING = C(
   [1.8, TIE_Y, 'o'],
   [2.4, TIE_Y],
 );
+// SLAIN: how the gate's guard lies (owner, 25 Dec 2026: he went through the floor): face down on it, his shield on its back, and his sword
+// arm flung out ahead of him, the way he turned as he fell (FELL): toward the place his sword is shown at and taken from (SW).
+const SLAIN = C(1.1, [0.3, PZ.d1], [0.75, PZ.prone2, 'i']),
+  FELL = PI + 0.67;
+// He looks at the man he stands over, and holds his blade down and away from him: laid over whatever he does until it is let go. (Owner,
+// 25 Dec 2026: the raider who says "Hands." looked straight ahead, over the yard hand; and his blade lay across the yard hand's face.)
+// `on.look` and `on.low`: how much of each, 0 to 1.
+const standsOver = (c, who) => {
+  const own = c.layer,
+    o = new Float32Array(c.cur.length),
+    at = new T.Vector3(),
+    on = {
+      look: 0,
+      low: 0,
+      off: () => {
+        c.layer = own;
+        c.gaze = null;
+        c.lids = 0;
+      },
+    };
+  c.layer = function (q) {
+    o.set(own ? own.call(c, q) : q);
+    who.rig.J.neck.getWorldPosition(at);
+    const down = Math.atan2(c.pos.y + 1.56 * c.scale - at.y, Math.max(0.5, Math.hypot(at.x - c.pos.x, at.z - c.pos.z))),
+      side = clamp(wrap(c.angleTo(who) - c.face), -1.1, 1.1),
+      put = (j, x, y, z, k) =>
+        [x, y, z].forEach((v, i) => {
+          o[JI[j] * 3 + i] = lerp(o[JI[j] * 3 + i], v, k);
+        });
+    // (his trunk leans already: his neck has the rest of the way to go)
+    put('neck', down * 1.05 - o[JI.spine * 3] - o[JI.chest * 3], side, 0, on.look);
+    c.gaze = [0.2 * on.look, clamp(side, -0.12, 0.12) * on.look]; // (and his eyes go down with it, and their lids)
+    c.lids = 0.22 * on.look;
+    put('shR', 0.16, 0, -0.34, on.low);
+    put('elR', -0.16, 0, 0, on.low);
+    put('haR', 1.32, 0, 0, on.low);
+    return o;
+  };
+  return on;
+};
+// His sword put up: out of his hand, and its hilt at the mouth of his scabbard. (The hilt alone: a blade is longer than the scabbard.)
+const hiltOf = (look) => {
+  const g = bakeGear(look, 'sword');
+  for (const m of g.children) {
+    const p = m.geometry.attributes.position;
+    m.geometry = deal(m.geometry, (i, j, k) => p.getZ(i) + p.getZ(j) + p.getZ(k) < 0.24)[0];
+  }
+  return g;
+};
+const sheathe = (c, hilt) => {
+  c.rig.wTip.parent.visible = false;
+  hilt.rotation.set(0, PI, 0);
+  hilt.position.set(0, 0, 0.08);
+  c.rig.scabbard.add(hilt);
+};
 const RKICK_AT = 0.3,
   RKICK = C(1.25, [0.13, PZ.d1, 'o'], [0.23, PZ.kc, 'o'], [RKICK_AT, PZ.ks, 'o'], [0.75, PZ.ks2], [1.25, PZ.kf]);
 
@@ -366,7 +423,14 @@ stage('waystation', {
         SFX.die();
         guard.flash = 1; // (owner, 5 Dec 2026: the yard's theme plays on through the killing; it goes out as he is put on his knees, and the fighting's comes in on the kick)
         blood(new T.Vector3(guard.pos.x, 1.15, guard.pos.z), dir, 2, true, R[0]);
-        guard.lie(CL.death);
+        guard.lie(SLAIN);
+        {
+          const f0 = guard.face,
+            df = wrap(FELL - f0);
+          d.tween(0.7, (u) => {
+            guard.face = f0 + df * u;
+          }).catch(() => {});
+        }
         guard.vel.copy(dir).multiplyScalar(2.5);
       }
       // He starts back from it: his hands come up and his weight goes onto his heels. (His face is wrapped: the body has to say it.)
@@ -482,7 +546,7 @@ stage('waystation', {
       {
         k.stop(0.3);
         /* out of the cut he killed the guard with: he was held in its last pose and slid across the yard */ const near =
-          march(d, k, kx, kz, 3.1);
+          march(d, k, ...wy(0.0, 9.2), 3.1).then(() => march(d, k, kx, kz, 3.1)); // (round the man he has killed, and not over him)
         near.catch(() => {});
         march(d, R[1], ...wy(-1.6, 9.8), 5)
           .then(
@@ -648,6 +712,11 @@ stage('waystation', {
         // the rope: a coil in the raider's off hand
         const coil = coilOn(k);
         // He comes round in front of him and bends to his wrists. Side on, low: the kneeling man, the one bending over him.
+        // His eyes are on him from here on, and his blade comes down out of the way.
+        const over = standsOver(k, P);
+        d.tween(0.6, (u) => {
+          over.look = over.low = u * u * (3 - 2 * u);
+        }).catch(() => {});
         const fx2 = P.pos.x,
           fz2 = P.pos.z - 1.05;
         const into = march(d, k, fx2 + 0.5, fz2 - 0.3, 2.2);
@@ -716,6 +785,8 @@ stage('waystation', {
           ui.hideDialogue();
           cam.shot([px + 2.6, 0.95, pz - 0.45], [px, 0.85, pz - 0.5]);
           cam.shot([px + 2.4, 0.93, pz - 0.48], [px, 0.85, pz - 0.5], 2); // cut to side on: the man bends to the wrists with the rope, and the kick takes him bent over
+          over.look = over.low = 0;
+          k.rig.wTip.parent.visible = false; // (put away over the cut, while both his hands work: as in tie())
           k.play(C(0.1, [0, TIE]), 0.55);
           await d.wait(0.6);
         }
@@ -740,6 +811,7 @@ stage('waystation', {
         dropped = coil.put(k.pos.x + 0.3, k.pos.z + 0.2); // the rope falls where he stood
         FX.dust.emit(hitAt, 10, 1.6, 0xb8a37c, 0.5, { grav: -1 });
         FX.dust.emit(new T.Vector3(P.pos.x, 0.05, P.pos.z), 8, 1.6, 0xb8a37c, 0.5, { flat: 1, grav: -1 });
+        over.off();
         await d.until(() => k.state === 'down');
         k.st = -3.5; // and he stays down a while
         await d.wait(0.55);
@@ -758,6 +830,7 @@ stage('waystation', {
           const c0 = [SW[0] + ux * 2.6 - uz * 0.9, 0.55, SW[1] + uz * 2.6 + ux * 0.9],
             lk = [SW[0] - ux * 1.2, 0.7, SW[1] - uz * 1.2];
           cam.shot(c0, lk, 0, { lens: 0.7 });
+          k.rig.wTip.parent.visible = true;
           cam.shot([c0[0] + ux * 0.3, 0.5, c0[2] + uz * 0.3], [SW[0], 0.55, SW[1]], 1.8);
           await d.wait(0.25);
           await stroll(d, SW[0] - ux * 0.55, SW[1] - uz * 0.55, 5.6, 4);
@@ -823,8 +896,9 @@ stage('waystation', {
     } else {
       // a retry starts with the sword already in his hand
       P.wear('drifter');
-      P.place(...wy(0.8, 8.3), 1.6);
-      guard.lie(CL.death, true);
+      P.place(...wy(0.3, 7.8), 1.6); // (clear of the dead man's hand)
+      guard.face = FELL;
+      guard.lie(SLAIN, true);
       guard.dress(LOOKS.wayguardBare);
       drover.setVisible(false);
       caught.forEach((c, i) => roped(c, LINE[i]));
@@ -1277,8 +1351,8 @@ stage('waystation', {
       ['Lieutenant', "Then no yard hand fights like that. You're a soldier, and you've run from somewhere."],
     ]); // (draft: the charge the muster answers)
     await freed;
-    s1.go(P.pos.x - 1.3, P.pos.z + 0.9, 2.0);
-    s2.go(P.pos.x + 1.3, P.pos.z + 0.9, 2.0);
+    s1.go(P.pos.x - 1.55, P.pos.z + 0.8, 2.0);
+    s2.go(P.pos.x + 1.55, P.pos.z + 0.8, 2.0); // (a blade's length off: at 1.3 and 0.9 a point was in his leg)
     s1.watch = P;
     s2.watch = P; // the two soldiers close in on either side of him
     cam.shot(wy3(-3.2, 2.2, 0.2), [P.pos.x, 1.3, P.pos.z + 1]);
@@ -1292,8 +1366,8 @@ stage('waystation', {
     {
       const fx = Math.sin(P.face),
         fz = Math.cos(P.face); // square in front of him, between the two soldiers at his shoulders (from off to one side, one of their helms filled the frame)
-      cam.shot([P.pos.x + fx * 3.3, 1.7, P.pos.z + fz * 3.3], [P.pos.x, 0.95, P.pos.z]);
-      cam.shot([P.pos.x + fx * 3.0, 1.65, P.pos.z + fz * 3.0], [P.pos.x, 1.0, P.pos.z], 4);
+      cam.shot([P.pos.x + fx * 3.75, 1.7, P.pos.z + fz * 3.75], [P.pos.x, 0.95, P.pos.z]);
+      cam.shot([P.pos.x + fx * 3.45, 1.65, P.pos.z + fz * 3.45], [P.pos.x, 1.0, P.pos.z], 4);
     }
     await d.wait(0.3);
     // (audit) and he does: down on a bend, the dead guard's sword and shield laid on the ground at his feet, and up again with empty hands
@@ -1364,21 +1438,34 @@ stage('waystation', {
     // No answer. The lieutenant looks at him a long moment, and the two soldiers take him by the arms: that is "hold him".
     // (The order to find out what he is was given here and again at the muster; it is said once, there.)
     onOfficer(5);
+    {
+      const hilt = hiltOf(LOOKS.soldier);
+      sheathe(s1, hilt);
+      sheathe(s2, hilt.clone());
+    } // (under this shot: they need a hand each for his arms. Owner, 25 Dec 2026: they reached for him with their swords in their hands, and one went through him)
     await d.wait(1.8);
     {
       const a = P.face,
         rx = Math.cos(a),
-        rz = -Math.sin(a);
+        rz = -Math.sin(a),
+        fx = Math.sin(a),
+        fz = Math.cos(a);
       const k = (s1.pos.x - P.pos.x) * rx + (s1.pos.z - P.pos.z) * rz > 0 ? 1 : -1;
       /* each on the side he is already on */ P.fixed = true;
       /* (owner, 6 Dec 2026: coming in to take his arms they shouldered him back a step) */ const gap =
         P.radius + s1.radius + 0.2;
       /* (just outside where the figures are pushed apart: nearer, they could never reach the mark and walked on the spot beside him) */ s1.go(
-        P.pos.x + k * rx * gap,
-        P.pos.z + k * rz * gap,
+        P.pos.x + k * rx * gap + k * fx * 0.2,
+        P.pos.z + k * rz * gap + k * fz * 0.2,
         1.4,
+        Math.atan2(-k * rx, -k * rz),
       );
-      s2.go(P.pos.x - k * rx * gap, P.pos.z - k * rz * gap, 1.4);
+      s2.go(
+        P.pos.x - k * rx * gap - k * fx * 0.2,
+        P.pos.z - k * rz * gap - k * fz * 0.2,
+        1.4,
+        Math.atan2(k * rx, k * rz),
+      ); // (a little to one side: it is the right hand that takes his arm)
     }
     cam.shot(wy3(-0.6, 2.0, 6.4), [P.pos.x, 1.2, P.pos.z]);
     cam.shot(wy3(-0.5, 2.3, 6.9), [P.pos.x, 1.2, P.pos.z], 4);
@@ -1388,9 +1475,20 @@ stage('waystation', {
     }
     for (const sx of [s1, s2]) {
       sx.watch = null;
-      d.tween(0.4, (u) => {
-        sx.face = sx.angleTo(P);
-        sx.point = 0.5 * u;
+      // the last of it: half a step in, and his right hand on the arm nearest him
+      const f0 = sx.face,
+        x0 = sx.pos.x,
+        z0 = sx.pos.z,
+        side = (x0 - P.pos.x) * Math.cos(P.face) - (z0 - P.pos.z) * Math.sin(P.face) > 0 ? 1 : -1,
+        df = wrap(Math.atan2(-side * Math.cos(P.face), side * Math.sin(P.face)) - f0);
+      sx.to = null;
+      sx.stepK = 1;
+      d.tween(0.45, (u) => {
+        const e = u * u * (3 - 2 * u);
+        sx.face = f0 + df * e;
+        sx.pos.x = x0 - side * Math.cos(P.face) * 0.3 * e;
+        sx.pos.z = z0 + side * Math.sin(P.face) * 0.3 * e;
+        sx.point = 0.72 * e;
       }).catch(() => {});
     } // a hand on each arm
     await d.wait(0.6);

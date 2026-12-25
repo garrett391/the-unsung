@@ -306,7 +306,7 @@ export class Char {
     this.rig.stand(c[NJ * 3], c[NJ * 3 + 1], c[NJ * 3 + 2]);
     layScabbard(this.rig, c[0]);
     if (this.rig.update) this.rig.update(); // what follows no joint, or one only in part: a bare face's eye
-    if (this.rig.face) this.rig.face.live(time, this.work?.kind === 'doze' ? 0.8 : this.lids);
+    if (this.rig.face) this.rig.face.live(time, this.work?.kind === 'doze' ? 0.8 : this.lids, this.gaze);
     const cp = this.rig.cape;
     if (cp) {
       const s = Math.min(1.2, this.speedN),

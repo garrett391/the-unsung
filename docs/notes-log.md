@@ -1564,3 +1564,22 @@ The owner had another model audit everybody's body shape and pasted its report: 
 
 **Not checked:** on a real phone.
 
+
+## 25 Dec 2026 (forty-fourth batch): the waystation's guard, the rope, the arrest, and the company's red colours
+
+**The owner's notes (the bodies batch, played):** the waystation "is looking good", but the dead sentry clips through the floor as he lies there; the raider who asks for the yard hand's hands looks straight ahead and not at him; when the guards arrest him and hold up their swords, one goes through him. And: "Can you also make the red banners look better? They still look like the earlier block style".
+
+**The waystation** (`chapters/waystation.js`):
+- **The dead guard** fell with the clip of a fight (`CL.death`), which leaves shield, hand and hat in the ground. He has a fall of his own (`SLAIN`): face down on the ground, a knee out, his sword arm flung ahead of him. He turns as he falls (`FELL`) so that the sword lies where the yard hand goes for it: in that shot one saw no sword before, and now it is in his hand in the foreground. The same on a retry, where the yard hand begins half a metre farther off, clear of the dead man's hand. The one who killed him walks round the body, and not over it.
+- **The raider with the rope** (`standsOver`): his head and his eyes are on the man at his feet from the moment he stands before him, and his sword, which lay across the yard hand's face, hangs down at his side. It is put away over the cut to the tying (both his hands work). All of it is let go at the kick. A figure has `gaze` for this, `[down, to his left]`: what a scene turns his eyes by, beside what they do by themselves (`head.js`).
+- **The arrest:** the two stand a little farther off (1.55 m to each side) and the camera with them, so both blades are held on him and neither reaches him. They used to take him by the arms with their swords in those same hands: now the swords are put up while the lieutenant is in the picture (`sheathe`, `hiltOf`: a hilt in the scabbard), and each comes half a step in and takes the arm nearest him.
+
+**The red colours** (`src/world/banner.js`): each was a flat sheet that swung like a board. Now cloth: loops over the rod, folds that fall from them, a gold braid, the tabard's device sewn on, two tails with a tassel to each, and a ripple that runs down it. In the halls and on the front after the fight they are torn and sooted; two lie on the ground. The rods on the walls have iron arms to hold them. The same in every place they hang: the forecourt (both ways), the halls, the ruins, the muster, the picket, the officer's awning, and the long pennant on the waystation's tower, which was a flat strip.
+
+**On the way:** `bakeGear`'s shape can't be cut down by giving it a shorter index: its lighter selves are runs in that index. `deal` (`join.js`) does it (`rules-reviewer`: the hilts were drawn in bits).
+
+**What it costs on a phone** (`test/cost.mjs`, live game and this one): the forecourt 163 and 162 draw calls, the halls 212 and 212, the muster 108 and 108, the picket 188 and 190; half a hundredth more triangles; 1.9 MB more of pictures and shapes; no more shaders. The time to draw is the same.
+
+**Not touched:** any number of a fight, any clip of the player's, any line. The old game under Trials is as it was.
+
+**Checked so far:** `test/yard.mjs` (new: the five moments at real timing, on both screens or from close by) beside the live build; `test/banners.mjs` (new: every cloth from in front); `rules-reviewer`, and `shot-reviewer` on 24 stills: the raider's eyes still went past him, the rods had nothing to hold them, a crack lay over the fallen cloth, no hilts to be seen (all four put right). Lint with no errors, format, build.
