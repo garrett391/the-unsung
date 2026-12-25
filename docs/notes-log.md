@@ -1582,4 +1582,6 @@ The owner had another model audit everybody's body shape and pasted its report: 
 
 **Not touched:** any number of a fight, any clip of the player's, any line. The old game under Trials is as it was.
 
-**Checked so far:** `test/yard.mjs` (new: the five moments at real timing, on both screens or from close by) beside the live build; `test/banners.mjs` (new: every cloth from in front); `rules-reviewer`, and `shot-reviewer` on 24 stills: the raider's eyes still went past him, the rods had nothing to hold them, a crack lay over the fallen cloth, no hilts to be seen (all four put right). Lint with no errors, format, build.
+**Checked:** played on both screens from the forecourt to the end of the picket ("no page errors" in all eight parts, each read to its last chapter), its stills looked at, the muster's beside the live game's; `test/people.mjs`; `test/yard.mjs` (new: the five moments at real timing, on both screens or from close by) beside the live build; `test/banners.mjs` (new: every cloth from in front); `rules-reviewer`, and `shot-reviewer` on 24 stills: the raider's eyes still went past him, the rods had nothing to hold them, a crack lay over the fallen cloth, no hilts to be seen (all four put right). Lint with no errors, format, build.
+
+**Not checked:** on a real phone.
