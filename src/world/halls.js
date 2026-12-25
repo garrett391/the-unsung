@@ -1,4 +1,8 @@
 import * as T from 'three';
+import { work } from './craft.js';
+import { sconce } from './fittings.js';
+import { pillar } from './joinery.js';
+import { lightwork, wardwork } from './veins.js';
 import { PI, rng } from '../core/util.js';
 import { toon, TEX, canvasTex } from '../gfx/materials.js';
 import { bakeFigure, bakeGear } from '../actors/rig.js';
@@ -302,7 +306,22 @@ export function buildHalls(scene, kit) {
     Q = (a, b) => a + q() * (b - a),
     X = (x) => HALLS.x + x,
     Z = (z) => HALLS.z + z;
-  const { tex, ashlar, paving, veinTex, vmat, cluster, shard, mVault, mVaultD, mInside, mIron, still } = kit;
+  const {
+    tex,
+    ashlar,
+    paving,
+    veinTex,
+    floorVein,
+    veins,
+    vmat,
+    cluster,
+    shard,
+    mVault,
+    mVaultD,
+    mInside,
+    mIron,
+    still,
+  } = kit;
   const add = (geo, mat, x, y, z, ry) => {
     const m = new T.Mesh(geo, mat);
     m.position.set(X(x), y, Z(z));
@@ -314,43 +333,6 @@ export function buildHalls(scene, kit) {
   const block = (x, z, r) => obs.push({ x: X(x), z: Z(z), r });
   const V2 = (a, b) => new T.Vector2(a, b),
     mStoneD = toon(0x4f5666, { map: tex(ashlar, 1.2, 1.2) });
-  const capG = new T.LatheGeometry(
-    [
-      [0.3, 0],
-      [0.31, 0.08],
-      [0.36, 0.2],
-      [0.46, 0.3],
-      [0.48, 0.42],
-    ].map(([a, b]) => V2(a, b)),
-    18,
-  );
-  const baseG = new T.LatheGeometry(
-    [
-      [0.5, 0],
-      [0.5, 0.22],
-      [0.44, 0.28],
-      [0.42, 0.36],
-      [0.38, 0.42],
-      [0.4, 0.5],
-      [0.34, 0.58],
-    ].map(([a, b]) => V2(a, b)),
-    18,
-  );
-  const veins = (len, count, seed) => veinTex(1024, 256, count, seed);
-  const floorVein = (count, seed) => {
-    const cv = document.createElement('canvas');
-    cv.width = 256;
-    cv.height = 1024;
-    const g = cv.getContext('2d');
-    g.translate(0, 1024);
-    g.rotate(-PI / 2);
-    g.drawImage(veinTex(1024, 256, count, seed).image, 0, 0);
-    const t = new T.CanvasTexture(cv);
-    t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  };
-
   // A barrel-vaulted hall running from z0 (north) to z1 (south): paved floor, dressed walls, half-columns
   // carrying ribs. The veins are painted to run out from the south end, where the Door is.
   const hall = (z0, z1, hw, spr, o) => {
@@ -365,20 +347,23 @@ export function buildHalls(scene, kit) {
     );
     fl.rotation.x = -PI / 2;
     still(fl);
+    const sheets = [fl];
     for (const sd of [-1, 1]) {
       const g = new T.PlaneGeometry(len, spr + 0.3);
       if (sd > 0) {
         const uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
       }
-      still(
-        add(
-          g,
-          vmat(tex(ashlar, len / 3.9, (spr + 0.3) / 2.6), veins(len, o.veins, o.seed + 1 + sd)),
-          sd * hw,
-          (spr + 0.3) / 2,
-          zc,
-          (-sd * PI) / 2,
+      sheets.push(
+        still(
+          add(
+            g,
+            vmat(tex(ashlar, len / 3.9, (spr + 0.3) / 2.6), veinTex(1024, 256, o.veins, o.seed + 1 + sd)),
+            sd * hw,
+            (spr + 0.3) / 2,
+            zc,
+            (-sd * PI) / 2,
+          ),
         ),
       );
       still(add(new T.CylinderGeometry(0.13, 0.13, len, 10), mVault, sd * hw, spr, zc)).rotation.x = PI / 2;
@@ -390,16 +375,14 @@ export function buildHalls(scene, kit) {
       g.rotateY(PI / 2);
       still(add(g, vmat(tex(ashlar, len / 3.9, 2.4), null, { side: T.BackSide }), 0, spr, zc));
     }
-    const shaftG = new T.CylinderGeometry(0.3, 0.34, spr - 1.0, 18),
-      ribG = new T.TorusGeometry(hw - 0.02, 0.2, 10, 30, PI);
+    veins(sheets);
+    const ribG = new T.TorusGeometry(hw - 0.02, 0.2, 10, 30, PI),
+      cols = work();
     for (const z of o.bays) {
-      for (const sd of [-1, 1]) {
-        add(shaftG, mVault, sd * hw, 0.58 + (spr - 1.0) / 2, z);
-        add(capG, mVault, sd * hw, spr - 0.42, z);
-        add(baseG, mVaultD, sd * hw, 0, z);
-      }
+      for (const sd of [-1, 1]) cols.at(X(sd * hw), 0, Z(z), (-sd * PI) / 2, () => pillar(cols, spr, { half: true }));
       still(add(ribG, mVault, 0, spr, z));
     }
+    if (o.bays.length) cols.done(scene);
   };
   // A flat wall `w` wide and `h` high with an arched opening cut in it (half-width hw, springing spr), standing at (x, z) and turned by ry.
   const wall = (w, h, hw, spr, x, z, ry, mat) => {
@@ -494,6 +477,7 @@ export function buildHalls(scene, kit) {
   {
     const fl = add(new T.PlaneGeometry(RW * 2, 16), vmat(tex(paving, 5.5, 5.5), floorVein(16, 44)), 0, 0.012, RC);
     fl.rotation.x = -PI / 2;
+    veins([fl]);
     still(fl);
   }
   wall(RW * 2, RH, GH, GS, 0, -30, PI, mWall());
@@ -530,16 +514,15 @@ export function buildHalls(scene, kit) {
       rib.rotation.y = a;
     } // ribs up to the crown
     add(new T.CylinderGeometry(0.5, 0.7, 0.3, 12), mVaultD, 0, RH + 6.2 * 0.62 - 0.2, RC);
+    const cols = work();
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
         const x = sx * 4.7,
           z = RC + sz * 4.7,
           broken = sx > 0 && sz > 0,
           h = broken ? 2.6 : RH - 1.0;
-        add(new T.CylinderGeometry(0.42, 0.48, h, 20), mVault, x, 0.58 + h / 2, z);
-        add(baseG, mVaultD, x, 0, z).scale.setScalar(1.35);
-        if (!broken) add(capG, mVault, x, RH - 0.56, z).scale.setScalar(1.35);
-        else {
+        cols.at(X(x), 0, Z(z), 0, () => pillar(cols, RH, { r: 0.45, short: broken ? h : 0 }));
+        if (broken) {
           const drum = add(new T.CylinderGeometry(0.42, 0.42, 2.6, 20), mVault, x - 1.9, 0.42, z + 1.5, 0.5);
           drum.rotation.z = PI / 2;
           block(x - 1.9, z + 1.5, 1.0);
@@ -547,6 +530,7 @@ export function buildHalls(scene, kit) {
         }
         block(x, z, 0.72);
       }
+    cols.done(scene);
     for (const sd of [-1, 1])
       still(add(new T.CylinderGeometry(0.16, 0.16, 16, 10), mVaultD, sd * RW, 0.1, RC)).rotation.x = PI / 2;
     still(add(new T.CylinderGeometry(0.14, 0.14, 16, 10), mVault, 0, RH - 0.1, -30.05)).rotation.z = PI / 2;
@@ -877,35 +861,21 @@ export function buildHalls(scene, kit) {
   cluster(X(-1.9), 0.02, Z(-55.5), 1.1, 0.4);
   cluster(X(2.0), 0.02, Z(-53.8), 0.9, -0.4);
   // a ward cut into the rotunda floor, like the one before the Door, and broken
-  const mWard = new T.MeshBasicMaterial({
-    color: new T.Color(0.16, 0.5, 0.45),
-    transparent: true,
-    opacity: 0.6,
-    depthWrite: false,
-    fog: false,
+  const mWard = lightwork();
+  mWard.opacity = 0.6;
+  const ward = wardwork(mWard, {
+    seed: 12,
+    gone: (a, r) => (r > 1.4 ? a > 1.35 && a < 2.45 : r > 0.6 && a > -2.6 && a < -1.9), // broken through here, and here
   });
-  const flat = (geo, x, z, rz) => {
-    const m = new T.Mesh(geo, mWard);
-    m.rotation.x = -PI / 2;
-    m.rotation.z = rz || 0;
-    m.position.set(X(x), 0.035, Z(z));
-    scene.add(m);
-  };
-  flat(new T.RingGeometry(3.0, 3.12, 64, 1, 0.4, 5.2), 0, RC);
-  flat(new T.RingGeometry(2.1, 2.16, 48, 1, 2.2, 5.3), 0, RC);
-  flat(new T.RingGeometry(0.5, 0.66, 4), 0, RC, PI / 4);
-  for (let i = 0; i < 12; i++) {
-    if (i === 3 || i === 4) continue;
-    const a = (i / 12) * PI * 2;
-    flat(new T.PlaneGeometry(0.07, 0.6), Math.sin(a) * 2.6, RC + Math.cos(a) * 2.6, -a);
-  }
+  ward.scale.setScalar(1.6);
+  ward.position.set(X(0), 0.035, Z(RC));
+  scene.add(ward);
 
   // ---- light: torches still burning on the gallery's columns, colder the further in; the stair's own glow
-  const sconce = (x, z, lit) => {
+  const irons = work();
+  const torch = (x, z, lit) => {
     const sd = Math.sign(x);
-    add(new T.BoxGeometry(0.34, 0.05, 0.05), mIron, x - sd * 0.17, 2.55, z);
-    add(new T.CylinderGeometry(0.09, 0.05, 0.26, 8), mIron, x - sd * 0.36, 2.62, z);
-    add(new T.TorusGeometry(0.09, 0.016, 5, 10), mIron, x - sd * 0.36, 2.75, z).rotation.x = PI / 2;
+    irons.at(X(x), 2.62, Z(z), sd > 0 ? PI : 0, () => sconce(irons, 0.36, { seed: z, burnt: lit ? 1 : 0.7 }));
     if (!lit) return;
     kit.fire(X(x - sd * 0.36), 2.74, Z(z), 0.55);
     const l = new T.PointLight(0xff8a3c, 9, 13, 2);
@@ -915,12 +885,13 @@ export function buildHalls(scene, kit) {
     lights.push(l);
   };
   const lights = [];
-  sconce(-3.3, -2.5, true);
-  sconce(3.3, -7.5, false);
-  sconce(3.3, -12.5, true);
-  sconce(-3.3, -17.5, false);
-  sconce(-3.3, -22.5, true);
-  sconce(3.3, -27.5, false);
+  torch(-3.3, -2.5, true);
+  torch(3.3, -7.5, false);
+  torch(3.3, -12.5, true);
+  torch(-3.3, -17.5, false);
+  torch(-3.3, -22.5, true);
+  torch(3.3, -27.5, false);
+  irons.done(scene);
   {
     const l = new T.PointLight(0x8fdcd0, 7, 9, 2);
     l.position.set(X(0), deepY, Z(deepZ));

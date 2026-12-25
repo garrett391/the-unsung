@@ -773,7 +773,7 @@ export const tabardSkirtG = (fem, back) =>
     (u, v0, i, j) => {
       const v = Math.min(1, v0),
         e = (u * 2 - 1) * (back ? -1 : 1),
-        len = 0.45 - 0.1 * Math.abs(e),
+        len = 0.38 - 0.1 * Math.abs(e),
         y = lerp(BELT, BELT - len, v),
         x = e * lerp(TW * 0.96, TW * 1.05, v),
         fold = pleat(e * 1.5 + 0.2 * Math.sin(v * 4 + e) + 0.5 + (back ? 0.25 : 0)),

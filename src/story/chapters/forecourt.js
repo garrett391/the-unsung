@@ -18,7 +18,7 @@ const FELL = [
   [0.4, 11.9, -0.1],
   [2.9, 9.1, 2.55],
 ];
-// How far above the court's stones the ground is where the gate's fallen leaf lies (forecourt.js of the world: 2.3 by 4.4 m, 17 cm thick,
+// How far above the court's stones the ground is where the gate's fallen leaf lies (forecourt.js of the world: 2.3 by 4.4 m, its face 14 cm up,
 // turned by half a radian; a body on it sank into the wood).
 const LEAF = [3.9, 9.6, 0.5];
 const onLeaf = (c) => {
@@ -27,7 +27,7 @@ const onLeaf = (c) => {
     z = c.pos.z - z0,
     s = Math.sin(LEAF[2]),
     q = Math.cos(LEAF[2]);
-  return Math.abs(x * q - z * s) < 1.2 && Math.abs(x * s + z * q) < 2.25 ? 0.17 : 0;
+  return Math.abs(x * q - z * s) < 1.2 && Math.abs(x * s + z * q) < 2.25 ? 0.14 : 0;
 };
 // How one of them goes down: the blow takes him in the chest, he sinks to his knees, and falls on his face.
 const DROPS = C(

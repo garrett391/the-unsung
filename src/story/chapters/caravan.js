@@ -3855,7 +3855,7 @@ stage('caravan', {
         ring = loopOf(0.25, 0.03);
       ring.position.set(0, 0.04, 0);
       ring.visible = false;
-      Co.rig.J.chest.add(ring); // (the loop round him, over his arms)
+      Co.rig.breast.add(ring); // (the loop round him, over his arms)
       const tie = (i, u = 1) => {
         hand(tk[i], ha);
         chestOf(Co, hb);
@@ -4688,7 +4688,7 @@ stage('caravan', {
       0.05,
       G.time,
     );
-    const piece = makeBead().lit(0);
+    const piece = makeBead({ dull: 1 });
     piece.rotation.order = 'YXZ';
     piece.rotation.set(-1.25, kf + PI / 2, 0.3);
     piece.scale.setScalar(3.0);
@@ -5455,7 +5455,7 @@ stage('caravan', {
       };
     }
     {
-      const pc = makeBead().lit(0); // (dark: lit glass is someone watching, and nobody is. It is dark at the picket too.)
+      const pc = makeBead({ dull: 1 }); // (dark: lit glass is someone watching, and nobody is. It is dark at the picket too.)
       pc.scale.setScalar(3.0);
       pc.position.set(0, -0.05, 0.05);
       pc.rotation.set(1.57, 0, 0.5);

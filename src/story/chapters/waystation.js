@@ -6,6 +6,8 @@ import { PI, rnd, lerp, clamp, wrap } from '../../core/util.js';
 import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { OBSTACLES } from '../../world/level.js';
+import { work } from '../../world/craft.js';
+import { straw } from '../../world/fittings.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
 import { FX, shock, blood } from '../../gfx/fx.js';
 import { CL } from '../../actors/anim.js';
@@ -285,10 +287,13 @@ stage('waystation', {
           ['do', 'crank', 2.8],
           ['do', 'reach', 1.8],
         ]).catch(() => {});
-        const hay = new T.Mesh(new T.BoxGeometry(0.5, 0.28, 0.34), km(0xc2a55e));
+        const hay = new T.Group(),
+          W = work();
+        W.at(0, -0.16, 0, 0, () => straw(W, 0.62, 0.17, { seed: 4 }));
+        W.done(hay);
         hay.position.set(0, -0.06, 0.4);
         hay.visible = false;
-        k0.rig.J.chest.add(hay);
+        k0.rig.breast.add(hay);
         k0.held = hay;
         k0.place(...wy(-7.2, -6.0), -PI / 2);
         chores(d, k0, [
@@ -1036,7 +1041,7 @@ stage('waystation', {
         ),
         km(0x2a1f18),
       );
-    chief.rig.J.chest.add(worn, cord); // at his throat, a bead of pale glass, faintly lit (the bead: see takeOut). His body is left lying, for what follows
+    chief.rig.breast.add(worn, cord); // at his throat, a bead of pale glass, faintly lit (the bead: see takeOut). His body is left lying, for what follows
     worn.attach(cord); // (it goes when the shard is taken from him: findShard)
     await d.wait(1.6);
     G.boss = chief;

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { PI, clamp, lerp, sstep } from '../core/util.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { coatOf, ON, outermost, slotColor, SLOTS } from '../gfx/figure.js';
+import { coatOf, flesh, ON, outermost, SKINNED, slotColor, SLOTS } from '../gfx/figure.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { halfBody, halfHead } from './halfface.js';
 import { buildOf } from './build.js';
@@ -17,6 +17,7 @@ import { between, NECK } from './form.js';
 // Procedural armored humanoid. Faces +Z; the sword hand is at -X.
 // Joints are plain groups so the animation system only writes rotations.
 export const HIP = 0.9;
+const LEG = 0.8; // (from the joint of a hip to that of an ankle)
 export const JN = [
   'hips',
   'spine',
@@ -204,7 +205,7 @@ export function bakeFigure(look, pose, { scale = 1, shut = 0, afar } = {}) {
     J = rig.J,
     out = new T.Group();
   for (let i = 0; i < NJ; i++) J[JN[i]].rotation.set(pose[i * 3], pose[i * 3 + 1], pose[i * 3 + 2]);
-  J.hips.position.set(pose[NJ * 3], HIP + pose[NJ * 3 + 1], pose[NJ * 3 + 2]);
+  rig.stand(pose[NJ * 3], pose[NJ * 3 + 1], pose[NJ * 3 + 2]);
   layScabbard(rig, pose[0]);
   rig.face?.live(0, shut);
   const at = new T.Group();
@@ -272,7 +273,8 @@ export function bakeGear(look, what) {
 // Glass a figure wears or carries: its own colour whatever the light, and just bright enough to bloom.
 const GLASS = new T.Color(0.3, 0.82, 0.74),
   SOFT = new T.Color(0x7a685c);
-export function buildHumanoid(o) {
+export function buildHumanoid(look) {
+  const o = { ...look, skin: flesh(look.skin) };
   const mats = [],
     pal = new Float32Array(SLOTS * 4),
     parts = [];
@@ -280,13 +282,13 @@ export function buildHumanoid(o) {
     over = 0;
   const had = new Map();
   // A colour of his: a slot of his palette, and how the shapes in it are drawn: `map` the painting on them, `side` whether both their
-  // sides are seen, `shine` how far they catch the light, `flat` whether they are their own colour whatever the light. The same colour
-  // asked for twice is the same slot, unless it is to change by itself (`own`: his eyes, his hair, his blade, the face of his shield), and
-  // a slot is taken only when something is made in it. (Out of slots, he makes do with the nearest colour he has: a figure that could not
+  // sides are seen, `shine` how far they catch the light, `flat` whether they are their own colour whatever the light, `skin` whether they are lit as
+  // skin is. The same colour asked for twice is the same slot, unless it is to change by itself (`own`: his eyes, his hair, his blade, the
+  // face of his shield), and a slot is taken only when something is made in it. (Out of slots, he makes do with the nearest colour he has: a figure that could not
   // be made stopped its whole chapter. `node test/broken.mjs` counts them.)
-  const M = (c, { map, side, shine = 0, flat, own } = {}) => {
+  const M = (c, { map, side, shine = 0, flat, skin, own } = {}) => {
     const col = new T.Color(c),
-      as = flat ? -1 : shine,
+      as = flat ? -1 : skin ? SKINNED : shine,
       key = [col.r, col.g, col.b, as].map((x) => x.toFixed(3)).join(' ');
     let mine;
     const slotOf = () => {
@@ -325,7 +327,7 @@ export function buildHumanoid(o) {
   const PLN = !!o.plain, // (o.plain: cloth and leather, not plate over mail)
     fem = !!o.fem,
     bare = PLN || o.helm === 'open' || o.helm === 'none' || o.helm === 'wrap',
-    mSkin = bare ? M(o.skin || 0xd9a77e) : null,
+    mSkin = bare ? M(o.skin, { skin: true }) : null,
     mHair = bare ? hairOf(o.hair || 0x7a5228) : null,
     mEye = M(o.eye || 0x08080c, { flat: true, own: true });
   // The Usurper's glass (crown, growths, blade). What he strikes with has a colour of its own, because blood tints it.
@@ -489,7 +491,11 @@ export function buildHumanoid(o) {
       build,
       stiff: [scabbard],
     }),
-    { meshes } = joined;
+    { meshes } = joined,
+    tall = 1 + (build?.tall || 0) / LEG, // (how many times as long as the usual his legs are)
+    hipY = hips.position.y,
+    breast = joint(chest, 0, J.shL.position.y - high, 0);
+  if (build && build.skull !== 1) neck.scale.setScalar(build.skull);
   for (const m of Object.values(meshes)) if (m.material.emissive) mats.push(m.material);
   crust.forEach((c, i) => {
     c.mesh = meshes['crust' + i];
@@ -503,6 +509,13 @@ export function buildHumanoid(o) {
   return {
     root,
     J,
+    // where a script hangs what lies against his chest: his chest's joint is nearer his shoulders the longer his legs are (build.js), and
+    // this is as far under them as it was made to be
+    breast,
+    tall,
+    // Where his hips are, as a pose has it: made for legs of the usual length, and his are `tall` times as long. So his feet are on the
+    // ground in any pose, and a knee or a hip that rests on it does.
+    stand: (x, y, z) => hips.position.set(x * tall, hipY + y * tall, z * tall),
     mats,
     shieldMat: meshes.shield ? { emissive: glow(meshes.shield) } : null,
     wBase,

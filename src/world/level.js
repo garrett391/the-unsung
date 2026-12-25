@@ -11,7 +11,13 @@ import { buildFore, FORE, FCOURT, FGATE, FDOOR, FROAD } from './forecourt.js';
 import { buildFront, FRONT, FAREA, frontRoute } from './front.js';
 import { buildWash, WASH, WAREA, washRoute } from './wash.js';
 import { buildHollow, HOLLOW, HAREA, hollowRoute } from './hollow.js';
+import { deepen } from './sandglass.js';
 import { buildTents, TENTS, TAREA, tentsRoute } from './tents.js';
+import { crystals, glassDoor } from './glassdoor.js';
+import { pack, settle, work } from './craft.js';
+import { pillar } from './joinery.js';
+import { lightwork, veinwork, wardwork } from './veins.js';
+import { flame, flameMat } from './flame.js';
 
 // Layout (north = +z). A walled camp in front of a cliff. Raiders come through the
 // breach in the north wall and a gap in the east wall. South, a slot canyon
@@ -605,6 +611,7 @@ export function buildLevel() {
   const ground = new T.Mesh(gg, toon(0xffffff, { map: TEX.sand }));
   ground.receiveShadow = true;
   scene.add(ground);
+  const nc0 = scene.children.length; // (from here on: the camp)
   const fl = new T.Mesh(new T.PlaneGeometry(34, 32), toon(0xffffff, { map: TEX.flags }));
   fl.rotation.x = -PI / 2;
   fl.position.set(0, 0.02, 6);
@@ -691,19 +698,13 @@ export function buildLevel() {
   }
   box(9.0, 0.9, 1.5, mStone, 0, 7.3, -10.2);
   // sanctum gate at the end of the Narrows
+  const nS = scene.children.length;
   box(1.2, 7, 1.2, mBlock, -2.5, 3.5, -27.8);
   box(1.2, 7, 1.2, mBlock, 2.5, 3.5, -27.8);
   box(6.4, 1.1, 1.3, mStone, 0, 7.3, -27.8);
-  const gateMat = new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.85, 0.78), fog: false });
-  const gate = new T.Mesh(new T.PlaneGeometry(3.8, 6.4), gateMat);
-  gate.position.set(0, 3.3, -27.75);
-  scene.add(gate);
-  const gateL = new T.PointLight(0x7fe0d0, 12, 16, 2);
-  gateL.position.set(0, 3, -25.5);
-  scene.add(gateL);
-  // The archway at the end of the Narrows has two dressings that share its stone surround.
-  // In play it is the sanctum gate: an open arch with lamplight inside and a raised portcullis,
-  // where the wounded are carried. On the title screen it is the Glass Door, which stands
+  // The archway at the end of the Narrows has two dressings.
+  // On the first night it is the sanctum gate: an open arch with lamplight inside and a raised portcullis,
+  // where the wounded are carried. On the title screen and in the vault it is the Glass Door (glassdoor.js), which stands
   // somewhere else in the story: leaded panes behind an iron grid, a gold seal chained to the
   // four corners, glass growing out of the rock at its foot, and a ward ring cut into the floor.
   const mIron = toon(0x23262e);
@@ -724,270 +725,19 @@ export function buildLevel() {
   }
   const doorG = new T.Group(),
     sanctumG = new T.Group();
-  scene.add(doorG, sanctumG);
+  for (const m of scene.children.slice(nS)) sanctumG.add(m); // (the Glass Door has a doorway of its own)
+  const gateL = new T.PointLight(0x7fe0d0, 12, 16, 2);
+  gateL.position.set(0, 3, -25.5);
+  scene.add(gateL, doorG, sanctumG);
   {
-    doorG.add(gate);
     const n0 = scene.children.length;
-    const cv = document.createElement('canvas');
-    cv.width = 128;
-    cv.height = 256;
-    const c2 = cv.getContext('2d');
-    const gr = c2.createRadialGradient(64, 124, 6, 64, 124, 170);
-    gr.addColorStop(0, '#ffffff');
-    gr.addColorStop(0.35, '#c9f2ea');
-    gr.addColorStop(1, '#6fb5ac');
-    c2.fillStyle = gr;
-    c2.fillRect(0, 0, 128, 256);
-    const q = rng(41);
-    c2.strokeStyle = 'rgba(40,90,90,0.55)';
-    c2.lineWidth = 1.5;
-    for (let i = 0; i < 26; i++) {
-      c2.beginPath();
-      let x = q() * 128,
-        y = q() * 256;
-      c2.moveTo(x, y);
-      for (let k = 0; k < 3; k++) {
-        x += (q() - 0.5) * 60;
-        y += (q() - 0.5) * 70;
-        c2.lineTo(x, y);
-      }
-      c2.stroke();
-    } // old cracks, sealed over
-    c2.strokeStyle = 'rgba(255,255,255,0.7)';
-    c2.lineWidth = 2;
-    for (const rr of [30, 44]) {
-      c2.beginPath();
-      c2.arc(64, 124, rr, 0, 7);
-      c2.stroke();
-    }
-    gateMat.map = new T.CanvasTexture(cv);
-    gateMat.map.colorSpace = T.SRGBColorSpace;
     const g7 = rng(7),
       Q = (a, b) => a + g7() * (b - a);
-    const zf = -27.68;
-    // The Door opens (the `door` stage, owner's idea, Dec 2026): it is shut and sealed while he is fought the first time, and when
-    // the glass gets him up again the seal breaks and the two leaves slide apart into the stone, so he can be put through it.
-    // Each leaf carries its half of the glowing glass and of the iron grid; the seal and its chains are one group, which breaks.
-    // Behind, where the leaves were, a deeper light. `W.doorOpen(u)` sets how far open (0 shut, 1 open); `setGate` shuts it.
-    gate.visible = false;
-    const leaves = [],
-      halfGeo = (s) => {
-        const g = new T.PlaneGeometry(1.9, 6.4),
-          uv = g.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (s > 0 ? 0.5 : 0));
-        return g;
-      };
-    for (const s of [-1, 1]) {
-      const lf = new T.Group(),
-        pane = new T.Mesh(halfGeo(s), gateMat);
-      pane.position.set(s * 0.95, 3.3, -27.75);
-      lf.add(pane);
-      for (const m of [
-        box(0.07, 6.4, 0.06, mIron, s * 0.64, 3.3, zf),
-        box(1.9, 0.07, 0.06, mIron, s * 0.95, 1.55, zf),
-        box(1.9, 0.07, 0.06, mIron, s * 0.95, 5.05, zf),
-        box(0.05, 6.4, 0.07, mIron, s * 0.03, 3.3, zf),
-      ])
-        lf.add(m); // (the last: the meeting stile down the middle)
-      lf.userData.s = s;
-      leaves.push(lf);
-    }
-    const sealG = new T.Group(),
-      n1 = scene.children.length;
-    add(new T.TorusGeometry(0.86, 0.07, 8, 28), mGold, 0, 3.3, zf + 0.05);
-    add(new T.TorusGeometry(0.6, 0.03, 6, 24), mGold, 0, 3.3, zf + 0.05);
-    box(0.44, 0.44, 0.08, mGold, 0, 3.3, zf + 0.05).rotation.z = PI / 4;
-    box(0.2, 0.2, 0.1, mIron, 0, 3.3, zf + 0.07).rotation.z = PI / 4;
-    for (const sx of [-1, 1])
-      for (const sy of [-1, 1]) {
-        // chains from the seal to the corners, with a staple at each end
-        const a = V(sx * 0.62, 3.3 + sy * 0.62, zf + 0.05),
-          b = V(sx * 1.84, 3.3 + sy * 3.0, zf + 0.05),
-          ch = box(0.06, a.distanceTo(b), 0.06, mIron, (a.x + b.x) / 2, (a.y + b.y) / 2, a.z);
-        ch.rotation.z = -Math.atan2(b.x - a.x, b.y - a.y);
-        box(0.2, 0.2, 0.12, mIron, b.x, b.y, b.z);
-      }
-    for (const m of scene.children.slice(n1)) sealG.add(m);
-    const mBeyond = new T.MeshBasicMaterial({
-      color: new T.Color(0.8, 1.3, 1.2),
-      map: gateMat.map,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      fog: false,
-    });
-    const beyond = new T.Mesh(new T.PlaneGeometry(3.8, 6.4), mBeyond);
-    beyond.position.set(0, 3.3, -28.38);
-    beyond.visible = false;
-    scene.add(...leaves, sealG, beyond);
-    // Someone behind the glass (director's audit, Dec 2026): the Usurper, shut in, seen as a dim shape pressed behind the leaded
-    // panes with only his eyes lit. A painted, soft-edged shadow a finger's breadth in front of the panes and behind the iron
-    // (the glass itself is opaque, so nothing really behind it would show). `W.shade(u, eyes)`: how dark the shape, how lit the eyes.
-    {
-      const sc = document.createElement('canvas');
-      sc.width = 256;
-      sc.height = 320;
-      const g2 = sc.getContext('2d');
-      g2.filter = 'blur(4px)';
-      g2.fillStyle = 'rgba(3,10,12,1)';
-      const poly = (pts) => {
-        g2.beginPath();
-        pts.forEach(([x, y], i) => (i ? g2.lineTo(x, y) : g2.moveTo(x, y)));
-        g2.closePath();
-        g2.fill();
-      };
-      g2.beginPath();
-      g2.arc(128, 64, 25, 0, 7);
-      g2.fill(); // the head, and the crown's points
-      poly([
-        [108, 52],
-        [104, 22],
-        [116, 44],
-        [124, 14],
-        [132, 44],
-        [142, 20],
-        [148, 52],
-      ]);
-      poly([
-        [112, 82],
-        [144, 82],
-        [196, 104],
-        [204, 150],
-        [190, 232],
-        [178, 232],
-        [176, 150],
-        [166, 196],
-        [174, 320],
-        [82, 320],
-        [90, 196],
-        [80, 150],
-        [78, 236],
-        [64, 236],
-        [52, 150],
-        [60, 104],
-      ]); // shoulders, arms, the long skirts
-      poly([
-        [60, 104],
-        [36, 66],
-        [58, 84],
-        [50, 44],
-        [74, 80],
-        [78, 58],
-        [92, 92],
-      ]); // glass growing from the left shoulder
-      const st = new T.CanvasTexture(sc);
-      st.colorSpace = T.SRGBColorSpace;
-      const mShade = new T.MeshBasicMaterial({ map: st, transparent: true, opacity: 0, depthWrite: false, fog: false }),
-        shade = new T.Mesh(new T.PlaneGeometry(1.9, 2.5), mShade);
-      shade.position.set(0.45, 1.25, -27.735);
-      shade.visible = false;
-      shade.renderOrder = 5;
-      // (Owner, 5 Dec 2026: a pale rectangle showed round the eyes on his screen. They were one textured plane, and its whole
-      // quad could show.) Each eye is now a small bright disc with a dimmer one round it: there is no quad left to see.
-      const mEyes = new T.MeshBasicMaterial({
-          color: new T.Color(0.7, 1.9, 1.7),
-          transparent: true,
-          opacity: 0,
-          depthWrite: false,
-          fog: false,
-          blending: T.AdditiveBlending,
-        }),
-        mHalo = mEyes.clone(),
-        eyes = new T.Group();
-      for (const x of [-0.068, 0.068]) {
-        const c = new T.Mesh(new T.CircleGeometry(0.02, 20), mEyes),
-          h = new T.Mesh(new T.CircleGeometry(0.04, 24), mHalo);
-        c.position.x = h.position.x = x;
-        h.position.z = -0.002;
-        c.renderOrder = h.renderOrder = 6;
-        eyes.add(h, c);
-      }
-      eyes.position.set(0.45, 1.975, -27.728);
-      eyes.visible = false;
-      scene.add(shade, eyes);
-      W.shade = (u, e = u) => {
-        W.shadeK = e;
-        shade.visible = u > 0;
-        eyes.visible = e > 0;
-        mShade.opacity = clamp(u, 0, 1);
-        mEyes.opacity = clamp(e, 0, 1);
-        mHalo.opacity = clamp(e, 0, 1) * 0.28;
-      };
-    }
-    W.doorOpen = (u) => {
-      W.doorU = u = clamp(u, 0, 1);
-      const e = u * u * (3 - 2 * u);
-      for (const lf of leaves) lf.position.x = lf.userData.s * 1.95 * e;
-      if (u <= 0) W.sealBreak(null);
-      sealG.visible = u <= 0 || W.sealT != null;
-      beyond.visible = u > 0;
-      mBeyond.opacity = Math.min(1, u * 3);
-    };
-    // The seal breaking: `sealBreak(t)` throws its pieces (ring, lozenge, the four chains and their staples) out from the middle
-    // and down, t seconds on; they come to rest flat on the floor before the Door and lie there until it shuts (doorOpen(0)
-    // puts the seal back whole). null undoes it.
-    {
-      const g71 = rng(71),
-        Q = (a, b) => a + g71() * (b - a); // (its own numbers: the Door's crystals below are laid from g7)
-      sealG.children.forEach((c, i) => {
-        const h = c.position.clone(),
-          dx = h.x,
-          dy = h.y - 3.3,
-          l = Math.hypot(dx, dy) || 1;
-        c.userData = {
-          h,
-          rz: c.rotation.z,
-          v: [(dx / l) * 1.3 + Q(-0.5, 0.5), (dy / l) * 1.2 + Q(0.6, 1.8), Q(0.9, 2.0)],
-          spin: Q(-3, 3),
-          rest: 0.04 + (i % 5) * 0.012,
-        };
-        const v = c.userData.v;
-        c.userData.tl = (v[1] + Math.sqrt(v[1] * v[1] + 19.6 * (h.y - c.userData.rest))) / 9.8;
-      });
-    }
-    W.sealBreak = (t) => {
-      W.sealT = t;
-      for (const c of sealG.children) {
-        const d = c.userData;
-        if (t == null) {
-          c.position.copy(d.h);
-          c.rotation.set(0, 0, d.rz);
-          continue;
-        }
-        const q = Math.min(t, d.tl),
-          k = q / d.tl;
-        c.position.set(d.h.x + d.v[0] * q, Math.max(d.rest, d.h.y + d.v[1] * q - 4.9 * q * q), d.h.z + d.v[2] * q);
-        c.rotation.set((PI / 2) * k * k, 0, d.rz + d.spin * q);
-      }
-    };
-    W.doorSeal = sealG;
-    // Glass that has crept out of the Door into the stone around it: six-sided crystals, shaded
-    // dark at the root and bright at the point, each face a slightly different tone.
-    const xtal = (() => {
-      const sh = new T.CylinderGeometry(0.1, 0.135, 0.7, 6, 1, true).toNonIndexed(),
-        tp = new T.ConeGeometry(0.1, 0.3, 6, 1, true).toNonIndexed();
-      sh.translate(0, 0.35, 0);
-      tp.translate(0, 0.85, 0);
-      const g = mergeGeometries([sh, tp]);
-      g.computeVertexNormals();
-      const p = g.attributes.position,
-        nm = g.attributes.normal,
-        c = new Float32Array(p.count * 3),
-        L = V(0.45, 0.5, 0.74);
-      for (let i = 0; i < p.count; i++) {
-        const y = p.getY(i),
-          f =
-            (0.2 + 0.62 * y * y) * (0.62 + 0.55 * Math.max(0, nm.getX(i) * L.x + nm.getY(i) * L.y + nm.getZ(i) * L.z));
-        c[i * 3] = 0.2 * f + 0.22 * y ** 4;
-        c[i * 3 + 1] = 0.84 * f;
-        c[i * 3 + 2] = 0.76 * f;
-      }
-      g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-      return g;
-    })();
-    const mGlass = new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, fog: false });
+    // Glass that has crept out of the Door into the stone around it
+    const { cuts, plain, mGlass, mDay } = crystals();
     const shard = (x, y, z, h, tilt, rz, ry) => {
-      const m = new T.Mesh(xtal, mGlass);
+      const of = h < 0.42 || y > 2.6 ? plain : cuts,
+        m = new T.Mesh(of[Math.abs(Math.round(x * 31 + z * 17 + y * 7)) % of.length], mGlass);
       m.position.set(x, y, z);
       m.rotation.set(tilt, ry == null ? Q(0, 3) : ry, rz);
       m.scale.set(h * (0.85 + Q(0, 0.5)), h, h * (0.85 + Q(0, 0.5)));
@@ -1008,28 +758,10 @@ export function buildLevel() {
       }
     }
     // ward ring on the floor
-    const mWard = new T.MeshBasicMaterial({
-      color: new T.Color(0.2, 0.62, 0.56),
-      transparent: true,
-      opacity: 0.75,
-      depthWrite: false,
-      fog: false,
-    });
-    const flat = (geo, x, z, ry) => {
-      const m = new T.Mesh(geo, mWard);
-      m.rotation.x = -PI / 2;
-      m.rotation.z = ry || 0;
-      m.position.set(x, 0.035, z);
-      scene.add(m);
-      return m;
-    };
-    flat(new T.RingGeometry(1.86, 1.96, 48), 0, -24);
-    flat(new T.RingGeometry(1.2, 1.25, 40), 0, -24);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * PI * 2;
-      flat(new T.PlaneGeometry(0.06, 0.5), Math.sin(a) * 1.58, -24 + Math.cos(a) * 1.58, -a);
-    }
-    flat(new T.RingGeometry(0.32, 0.44, 4), 0, -24, PI / 4);
+    const mWard = lightwork(),
+      ward = wardwork(mWard);
+    ward.position.set(0, 0.03, -24);
+    scene.add(ward);
     W.ward = mWard;
     // The Door stands in a vault under the ruins, not in the Narrows: a barrel-vaulted hall of
     // dressed stone, with half-columns down both walls carrying ribs across the roof. Glass has
@@ -1126,15 +858,43 @@ export function buildLevel() {
         g.stroke();
       }
     });
-    // Veins of glass, painted once over a whole surface: thick near the Door (u = 1), thinning out along the hall.
-    const veinTex = (w, h, count, seed) => {
-      const cv = document.createElement('canvas');
-      cv.width = w;
-      cv.height = h;
+    // The Door itself. It opens (the `door` stage, owner's idea, Dec 2026): it is shut and sealed while he is fought the first time,
+    // and when the glass gets him up again the seal breaks and the two leaves slide apart into the stone, so he can be put through it.
+    // `W.doorOpen(u)` sets how far open (0 shut, 1 open; `setGate` shuts it); `W.sealBreak(t)` the seal breaking, t seconds on;
+    // `W.shade(u, eyes)` the Usurper shut in behind the glass (the end of the tracks north): how dark the shape, how lit his eyes.
+    {
+      const own = ashlar.clone();
+      own.needsUpdate = true;
+      const D = glassDoor(toon(0xffffff, { map: own, vertexColors: true }));
+      scene.add(D.root);
+      W.doorOpen = (u) => {
+        D.open(u);
+        W.doorU = D.u;
+        W.sealT = D.sealT;
+      };
+      W.sealBreak = (t) => {
+        D.sealBreak(t);
+        W.sealT = D.sealT; // (how far on it is: the playtest waits for it)
+      };
+      W.shade = (u, eyes = u) => {
+        D.shade(u, eyes);
+        W.shadeK = eyes; // (and for this)
+      };
+      W.theDoor = D;
+    }
+    // Veins of glass over a whole surface: thick near the Door (u = 1), thinning out along the hall. What is painted here is only their
+    // glow; the glass itself is laid over it (`veinwork`), but for `core`, where it is painted too. The runs are kept in `userData.runs`.
+    const veinTex = (w, h, count, seed, core) => {
+      const cv = document.createElement('canvas'),
+        k = core ? 1 : 0.5;
+      cv.width = w * k;
+      cv.height = h * k;
       const g = cv.getContext('2d'),
-        q = rng(seed);
+        q = rng(seed),
+        runs = [];
       g.fillStyle = '#000';
       g.fillRect(0, 0, w, h);
+      g.scale(k, k);
       g.lineCap = g.lineJoin = 'round';
       const run = (x, y, a, len, wd) => {
         const pts = [[x, y]];
@@ -1145,10 +905,12 @@ export function buildLevel() {
           pts.push([x, y]);
           if (wd > 1.4 && q() < 0.2) run(x, y, a + (q() < 0.5 ? 0.9 : -0.9), (len * 0.5) | 0, wd * 0.6);
         }
+        if (pts.length > 1) runs.push({ pts: pts.map(([a, b]) => [a / w, 1 - b / h]), wd });
         for (const [lw, col] of [
+          [wd * 9, 'rgba(60,200,180,.07)'],
           [wd * 5, 'rgba(60,200,180,.10)'],
-          [wd * 2.2, 'rgba(90,225,205,.32)'],
-          [wd * 0.8, 'rgba(215,255,248,.95)'],
+          [wd * 2.4, core ? 'rgba(90,225,205,.32)' : 'rgba(70,205,185,.16)'],
+          ...(core ? [[wd * 0.8, 'rgba(215,255,248,.95)']] : []),
         ]) {
           g.lineWidth = lw;
           g.strokeStyle = col;
@@ -1164,6 +926,23 @@ export function buildLevel() {
       const t = new T.CanvasTexture(cv);
       t.colorSpace = T.SRGBColorSpace;
       t.anisotropy = 4;
+      t.userData.runs = runs;
+      return t;
+    };
+    // the same on a floor: they run out from the foot of the Door, the painting turned to lie along the hall
+    const floorVein = (count, seed) => {
+      const src = veinTex(1024, 256, count, seed),
+        cv = document.createElement('canvas');
+      cv.width = src.image.height;
+      cv.height = src.image.width;
+      const g = cv.getContext('2d');
+      g.translate(0, cv.height);
+      g.rotate(-PI / 2);
+      g.drawImage(src.image, 0, 0);
+      const t = new T.CanvasTexture(cv);
+      t.colorSpace = T.SRGBColorSpace;
+      t.anisotropy = 4;
+      t.userData.runs = src.userData.runs.map(({ pts, wd }) => ({ pts: pts.map(([a, b]) => [1 - b, a]), wd }));
       return t;
     };
     const tex = (t, rx, ry) => {
@@ -1181,21 +960,7 @@ export function buildLevel() {
     };
     const mWallW = vmat(tex(ashlar, 4.4, 2.8), veinTex(1024, 256, 30, 5)),
       mWallE = vmat(tex(ashlar, 4.4, 2.8), veinTex(1024, 256, 30, 6));
-    const floorVein = (() => {
-      // the floor's veins run out from the foot of the Door: the same painting, turned to lie along the hall
-      const cv = document.createElement('canvas');
-      cv.width = 256;
-      cv.height = 1024;
-      const g = cv.getContext('2d');
-      g.translate(0, 1024);
-      g.rotate(-PI / 2);
-      g.drawImage(veinTex(1024, 256, 22, 9).image, 0, 0);
-      const t = new T.CanvasTexture(cv);
-      t.colorSpace = T.SRGBColorSpace;
-      t.anisotropy = 4;
-      return t;
-    })();
-    const mFloor = vmat(tex(paving, 2, 6), floorVein),
+    const mFloor = vmat(tex(paving, 2, 6), floorVein(22, 9)),
       mRoof = vmat(tex(ashlar, 4.4, 2.4), null, { side: T.BackSide }),
       mEnd = vmat(tex(ashlar, 1.5, 3.9), null),
       mVault = toon(0x7c8698),
@@ -1204,9 +969,11 @@ export function buildLevel() {
       m.castShadow = false;
       return m;
     };
+    const sheets = [];
     const floor = add(new T.PlaneGeometry(HW * 2, LEN), mFloor, 0, 0.012, ZC);
     floor.rotation.x = -PI / 2;
     still(floor);
+    sheets.push(floor);
     for (const sd of [-1, 1]) {
       // walls: u runs toward the Door on both
       const g = new T.PlaneGeometry(LEN, SPR + 0.3);
@@ -1214,7 +981,7 @@ export function buildLevel() {
         const uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
       }
-      still(add(g, sd < 0 ? mWallW : mWallE, sd * HW, (SPR + 0.3) / 2, ZC, (-sd * PI) / 2));
+      sheets.push(still(add(g, sd < 0 ? mWallW : mWallE, sd * HW, (SPR + 0.3) / 2, ZC, (-sd * PI) / 2)));
       still(add(new T.CylinderGeometry(0.13, 0.13, LEN, 10), mVault, sd * HW, SPR, ZC)).rotation.x = PI / 2; // string course at the springing
       still(add(new T.CylinderGeometry(0.16, 0.16, LEN, 10), mVaultD, sd * HW, 0.1, ZC)).rotation.x = PI / 2; // skirting
     }
@@ -1227,39 +994,16 @@ export function buildLevel() {
     still(add(new T.PlaneGeometry(HW * 2, 10.4), mEnd, 0, 5.2, Z0));
     still(add(new T.PlaneGeometry(HW * 2, 10.4), mEnd, 0, 5.2, Z1, PI));
     // half-columns and the ribs they carry
-    const shaftG = new T.CylinderGeometry(0.3, 0.34, SPR - 1.0, 18),
-      capG = new T.LatheGeometry(
-        [
-          [0.3, 0],
-          [0.31, 0.08],
-          [0.36, 0.2],
-          [0.46, 0.3],
-          [0.48, 0.42],
-        ].map(([a, b]) => new T.Vector2(a, b)),
-        18,
-      );
-    const baseG = new T.LatheGeometry(
-        [
-          [0.5, 0],
-          [0.5, 0.22],
-          [0.44, 0.28],
-          [0.42, 0.36],
-          [0.38, 0.42],
-          [0.4, 0.5],
-          [0.34, 0.58],
-        ].map(([a, b]) => new T.Vector2(a, b)),
-        18,
-      ),
-      ribG = new T.TorusGeometry(HW - 0.02, 0.2, 10, 30, PI);
+    const ribG = new T.TorusGeometry(HW - 0.02, 0.2, 10, 30, PI),
+      cols = work();
     for (const z of [-13.4, -17.4, -21.4, -25.3]) {
       for (const sd of [-1, 1]) {
-        add(shaftG, mVault, sd * HW, 0.58 + (SPR - 1.0) / 2, z);
-        add(capG, mVault, sd * HW, SPR - 0.42, z);
-        add(baseG, mVaultD, sd * HW, 0, z);
+        cols.at(sd * HW, 0, z, (-sd * PI) / 2, () => pillar(cols, SPR, { half: true }));
         cluster(sd * (HW - 0.42), 0.02, z + Q(-0.5, 0.5), Q(0.3, 0.75) * (z < -20 ? 1.25 : 0.8), -sd * Q(0.15, 0.5));
       }
       still(add(ribG, mVault, 0, SPR, z));
     }
+    cols.done(scene);
     still(add(new T.TorusGeometry(HW - 0.1, 0.3, 10, 30, PI), mVault, 0, SPR, -27.0)); // a heavier rib over the Door, where its lintel meets the roof
     for (let i = 0; i < 9; i++) {
       const sd = i % 2 ? 1 : -1,
@@ -1307,9 +1051,39 @@ export function buildLevel() {
       scene.add(l);
       return l;
     });
-    W.vault = { veined, glass: mGlass, lights: vaultL };
-    W.kit = { tex, ashlar, paving, veinTex, vmat, cluster, shard, mVault, mVaultD, mInside, mIron, still }; // the vault's stone and glass, for the halls that lead to it
+    const mVein = lightwork(),
+      veins = (list) => {
+        const m = veinwork(
+          list.map((sheet) => ({
+            sheet,
+            runs: sheet.material.emissiveMap.userData.runs,
+            dim: sheet.rotation.x ? 0.55 : 1,
+          })), // (fainter underfoot)
+          mVein,
+        );
+        scene.add(m);
+        return m;
+      };
+    veins(sheets);
+    W.vault = { veined, vein: mVein, glass: mGlass, day: mDay, lights: vaultL };
+    W.kit = {
+      tex,
+      ashlar,
+      paving,
+      veinTex,
+      floorVein,
+      veins,
+      vmat,
+      cluster,
+      shard,
+      mVault,
+      mVaultD,
+      mInside,
+      mIron,
+      still,
+    }; // the vault's stone and glass, for the halls that lead to it
     for (const m of scene.children.slice(n0)) doorG.add(m);
+    settle(doorG, { cell: 30 });
   }
   {
     const n0 = scene.children.length,
@@ -1586,72 +1360,12 @@ export function buildLevel() {
   banner(2.5, 6.3, -27.14, 0);
   const gateBanners = W.banners.slice(-2); // the company's colours hang at the sanctum, not at the Door
 
-  // fire: braziers and a campfire. Flames are unlit and bright so they bloom.
-  const mFlame = new T.MeshBasicMaterial({
-    color: new T.Color(1.7, 0.5, 0.11),
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false,
-    fog: false,
-  });
-  // Each fire: a ragged outer flame with two side tongues, a hotter body, a small bright core and a soft halo.
-  const mMid = new T.MeshBasicMaterial({
-    color: new T.Color(1.9, 1.0, 0.24),
-    transparent: true,
-    opacity: 0.9,
-    depthWrite: false,
-    fog: false,
-  });
-  const mCore = new T.MeshBasicMaterial({
-    color: new T.Color(2.1, 1.75, 0.9),
-    transparent: true,
-    opacity: 0.95,
-    depthWrite: false,
-    fog: false,
-  });
-  const mCoal = new T.MeshBasicMaterial({ color: new T.Color(1.25, 0.3, 0.06) });
-  const mHalo = new T.SpriteMaterial({
-    map: TEX.glow,
-    color: new T.Color(1.0, 0.4, 0.1),
-    blending: T.AdditiveBlending,
-    transparent: true,
-    opacity: 0.45,
-    depthWrite: false,
-    fog: false,
-  });
-  const flameG = new T.LatheGeometry(
-    [
-      [0.5, 0],
-      [0.92, 0.1],
-      [1, 0.26],
-      [0.84, 0.46],
-      [0.52, 0.68],
-      [0.22, 0.86],
-      [0, 1],
-    ].map(([a, b]) => new T.Vector2(a, b)),
-    8,
-  );
-  const fire = (x, y, z, s) => {
-    const ph = dr() * 6;
-    const mk = (mat, w, h, ox, oz, p, order, spark) => {
-      const f = new T.Mesh(flameG, mat);
-      f.position.set(x + ox * s, y, z + oz * s);
-      f.scale.set(w * s, h * s, w * s);
-      f.renderOrder = order;
-      f.userData = { w: w * s, h: h * s, ph: ph + p, spark };
-      scene.add(f);
-      W.flames.push(f);
-    };
-    mk(mFlame, 0.21, 0.66, 0, 0, 0, 1, true);
-    mk(mFlame, 0.12, 0.42, 0.13, 0.05, 2, 1);
-    mk(mFlame, 0.11, 0.36, -0.09, -0.11, 4, 1);
-    mk(mFlame, 0.09, 0.3, -0.06, 0.13, 5, 1);
-    mk(mMid, 0.14, 0.46, 0, 0, 1, 2);
-    mk(mCore, 0.075, 0.26, 0, 0, 3, 3);
-    const h = new T.Sprite(mHalo);
-    h.position.set(x, y + 0.3 * s, z);
-    h.scale.setScalar(2.3 * s);
-    scene.add(h);
+  // fire: braziers and a campfire. One is one thing to draw, and bright, so it blooms (flame.js). Its foot is at x, y, z; `s`: its size.
+  const fire = (x, y, z, s, o) => {
+    const f = flame(x, y, z, s, o);
+    dr();
+    scene.add(f);
+    W.flames.push(f);
   };
   const brazier = (x, z, lit) => {
     add(new T.CylinderGeometry(0.1, 0.2, 1.1, 8), mDark, x, 0.55, z);
@@ -1669,11 +1383,7 @@ export function buildLevel() {
         );
       lg.rotation.set(Math.cos(a) * -0.3, 0, Math.sin(a) * 0.3);
     }
-    const co = new T.Mesh(new T.SphereGeometry(0.38, 10, 6), mCoal);
-    co.scale.y = 0.22;
-    co.position.set(x, 1.36, z);
-    scene.add(co);
-    fire(x, 1.36, z, 1);
+    fire(x, 1.36, z, 1, { coals: 0.38 });
     OBSTACLES.push({ x, z, r: 0.5 });
     if (lit) {
       const l = new T.PointLight(0xff8a3c, FIRE, 15, 2);
@@ -1704,13 +1414,7 @@ export function buildLevel() {
       st = add(new T.DodecahedronGeometry(s, 0), mRock, 9 + Math.sin(a) * 0.62, s * 0.5, -2.5 + Math.cos(a) * 0.62);
     st.rotation.set(D(0, 3), D(0, 3), 0);
   }
-  {
-    const co = new T.Mesh(new T.SphereGeometry(0.42, 10, 6), mCoal);
-    co.scale.y = 0.2;
-    co.position.set(9, 0.1, -2.5);
-    scene.add(co);
-  }
-  fire(9, 0.14, -2.5, 1.45);
+  fire(9, 0.1, -2.5, 1.45, { coals: 0.44 });
   OBSTACLES.push({ x: 9, z: -2.5, r: 0.7 });
   const cfl = new T.PointLight(0xff8a3c, FIRE, 15, 2);
   cfl.position.set(9, 1.6, -2.5);
@@ -2055,6 +1759,12 @@ export function buildLevel() {
     scene.add(tufts);
   }
 
+  // The camp and what stands round it, in one group. Only the first night has a use for it, and it is a hundred paces from the waystation:
+  // it used to be drawn there all the same, behind the walls, and behind the end of the vault (four hundred things of six hundred).
+  const campG = new T.Group();
+  for (const m of scene.children.slice(nc0)) if (m !== doorG && m !== gateL) campG.add(m);
+  scene.add(campG);
+
   // the halls above the vault, at their own site: built into the scene, then gathered into one group
   W.kit.fire = fire;
   W.kit.dune = dune;
@@ -2067,6 +1777,8 @@ export function buildLevel() {
   const warG = new T.Group();
   for (const m of halls.war) warG.add(m);
   hallsG.add(warG); // the war's traces: not there when he walks back up
+  settle(hallsG, { cell: 24, keep: [halls.day, halls.glow] });
+  settle(warG, { cell: 24 });
   // the forecourt before the halls, at its own site, gathered the same way
   const fn0 = scene.children.length,
     fore = buildFore(scene, W.kit),
@@ -2074,10 +1786,12 @@ export function buildLevel() {
   SITES.fore.obs = fore.obs;
   for (const m of scene.children.slice(fn0)) foreG.add(m);
   scene.add(foreG);
+  for (const g of [foreG, fore.war, fore.whole]) settle(g, { cell: 40 });
   // the waystation, at its own site
   SITES.ruins.obs = OBSTACLES.slice();
   const way = buildWaystation(scene, WAY.x, WAY.z);
   SITES.way.obs = way.obs;
+  for (const g of [way.group, way.muster]) settle(g, { cell: 40 });
   W.banners.push(...way.banners);
   // the frontier, at its own site, gathered into one group like the halls
   const tn0 = scene.children.length,
@@ -2099,12 +1813,16 @@ export function buildLevel() {
   scene.add(washG);
   W.wash = wash;
   const on0 = scene.children.length,
-    hollow = buildHollow(scene, { ...W.kit, ...way.kit }),
+    hollow = buildHollow(scene, { ...W.kit, ...way.kit, day: deepen(W.vault.day) }),
     hollowG = new T.Group();
   SITES.hollow.obs = hollow.obs;
   SITES.hollow.ground = hollow.height;
   for (const m of scene.children.slice(on0)) hollowG.add(m);
   scene.add(hollowG);
+  hollowG.traverse((m) => {
+    if (m.material === W.vault.glass) m.material = W.vault.day; // (out of doors)
+  });
+  settle(hollowG, { mine: (m) => m.material === W.vault.day }); // (its glass only: the rest of it is built joined, or moves)
   W.hollow = hollow;
   const kn0 = scene.children.length,
     tents = buildTents(scene, { ...W.kit, ...way.kit }),
@@ -2307,7 +2025,7 @@ export function buildLevel() {
     stars.material.opacity = bright.material.opacity = mx('stars');
     moon.material.opacity = mx('moon');
     halo.material.opacity = 0.3 * mx('stars');
-    mHalo.opacity = 0.45 - warm * 0.2;
+    flameMat().uniforms.uGlow.value = 0.45 - warm * 0.2;
     halo.position.copy(moon.position).multiplyScalar(1.03);
     if (G.grade) G.grade.uniforms.uWarm.value = warm;
     FX.dark = mx('stars'); // (sand thrown up at night is dimmed to the light: unlit, it glowed like fog lamps)
@@ -2327,6 +2045,7 @@ export function buildLevel() {
     endCliff.castShadow = !door;
     for (const l of W.fires) l.visible = !door && site === SITES.ruins;
     gateL.visible = site === SITES.ruins;
+    campG.visible = site === SITES.ruins && !door;
     for (const m of [mBlock, mStone, mGold, mDark, mIron]) m.shadowSide = door ? T.FrontSide : null; // the Door's surround is seen from its unlit side: cast its shadow from the faces toward the light, so the faces toward us lie well inside it (cast from themselves, they speckled)
     const k = door ? 13 : site.shadow || 36;
     sc.left = -k;
@@ -2350,7 +2069,7 @@ export function buildLevel() {
     // Under a roof (the halls): no ground or sky to light. The one strong light is the Door's, coming up
     // the stair at the far end and down the whole length of the halls, low, so columns and the dead throw long shadows toward him.
     const ind = !!site.indoor;
-    ground.visible = !ind && !site.open;
+    ground.visible = !ind && !site.open && !door;
     scene.fog.near = ind ? 9 : (!W.after && site.fogNear) || 26; // (fogNear: the forecourt's smoke; gone afterwards)
     if (ind) {
       sun.color.setHex(0xbfe6e0);
@@ -2393,7 +2112,7 @@ export function buildLevel() {
   // A place he is not in is left out as three.js works out, frame after frame, where everything is: they are more than half of all there
   // is (1,700 things of 2,950 at the waystation). Each is worked out once here, so that whatever asks where a thing of one is finds it
   // there; and all of it again in the first frame it is shown.
-  for (const g of Object.values(PLACES)) {
+  for (const g of [...Object.values(PLACES), campG]) {
     g.updateMatrixWorld(true);
     g.updateMatrixWorld = function (force) {
       if (this.visible) T.Object3D.prototype.updateMatrixWorld.call(this, force);
@@ -2465,23 +2184,16 @@ export function buildLevel() {
   W.setDawn(0);
   const tmp = V(0, 0, 0);
   W.update = (dt, t) => {
+    flameMat().uniforms.uT.value = t;
     for (let i = 0; i < W.flames.length; i++) {
       const f = W.flames[i],
-        q = f.userData,
-        p = q.ph;
-      f.scale.set(
-        q.w * (1 + Math.sin(t * 13 + p) * 0.16),
-        q.h * (1 + Math.sin(t * 17 + p * 2) * 0.24 + Math.sin(t * 31 + p) * 0.08),
-        q.w * (1 + Math.cos(t * 11 + p) * 0.16),
-      );
-      f.rotation.y += dt * 3;
-      f.rotation.z = Math.sin(t * 6.3 + p) * 0.11;
-      f.rotation.x = Math.cos(t * 5.1 + p * 1.7) * 0.09;
+        q = f.userData;
+      f.scale.set(q.w, q.h, q.w); // (how it moves is in its shader)
       if (!q.spark || !f.parent.visible || (f.parent.parent && !f.parent.parent.visible)) continue; // no sparks off a fire that isn't there
-      tmp.copy(f.position).y += q.h * 0.6;
+      tmp.copy(f.position).y += q.h * 0.4;
       if (Math.random() < dt * 5) FX.sparks.emit(tmp, 1, 0.6, 0xff9a40, 1.1, { grav: -1.6, spread: 0.12, up: 0.6 });
       if (Math.random() < dt * 1.5) {
-        tmp.y += q.h * 0.5;
+        tmp.y += q.h * 0.33;
         FX.dust.emit(tmp, 1, 0.25, 0x2c2826, 1.8, { grav: -1.1, spread: 0.08, up: 0.7 });
       }
     }
@@ -2490,15 +2202,16 @@ export function buildLevel() {
         (W.fires[i].userData.base || FIRE) * (0.86 + Math.sin(t * 9 + i * 3) * 0.08 + Math.sin(t * 23 + i) * 0.06);
     for (let i = 0; i < W.banners.length; i++)
       W.banners[i].rotation.x = Math.sin(t * 1.3 + i * 1.7) * 0.06 + Math.sin(t * 2.9 + i) * 0.02;
-    gateMat.color.setRGB(0.3, 0.85, 0.78).multiplyScalar(0.85 + Math.sin(t * 2.2) * 0.15);
     W.flare = Math.max(0, (W.flare || 0) - dt * 0.5); // the Door sealing: ward and glass burn bright, then settle
     W.ward.opacity = Math.min(1, 0.55 + Math.sin(t * 2.2 - 0.8) * 0.25 + W.flare);
     if (W.doorMode) {
+      W.theDoor.update(t, W.flare);
       const fl = W.flare,
         pulse = 0.5 + Math.sin(t * 1.3) * 0.12 + Math.sin(t * 2.9 + 1) * 0.05;
       gateL.intensity = 12 + fl * 30 + (W.doorU || 0) * 7;
       sun.intensity = 2.3 + fl * 3; // (wider still when the Door stands open)
       for (const m of W.vault.veined) m.emissiveIntensity = pulse + fl * 3.2;
+      W.vault.vein.color.setScalar(0.35 + pulse * 0.75 + fl * 2.2);
       W.vault.glass.color.setScalar(0.9 + pulse * 0.25 + fl * 1.6);
       for (const l of W.vault.lights) l.intensity = l.userData.base * (0.85 + pulse * 0.3 + fl * 4);
     }
@@ -2542,11 +2255,13 @@ export function buildLevel() {
       );
     if (site.indoor && W.after) {
       for (const m of W.vault.veined) m.emissiveIntensity = 0;
+      W.vault.vein.color.setScalar(0);
     } else if (site.indoor) {
       const fl = W.flare,
         pulse = 0.5 + Math.sin(t * 1.3) * 0.12 + Math.sin(t * 2.9 + 1) * 0.05;
       sun.intensity = 2.0 + fl * 3;
       for (const m of W.vault.veined) m.emissiveIntensity = pulse + fl * 3.2;
+      W.vault.vein.color.setScalar(0.25 + pulse * 0.6 + fl * 2.2); // (farther from the Door: fainter)
       W.vault.glass.color.setScalar(0.9 + pulse * 0.25 + fl * 1.6);
       for (const l of halls.cold) l.intensity = l.userData.base * (0.85 + pulse * 0.3 + fl * 4);
       halls.lights.forEach((l, i) => {
@@ -2610,6 +2325,7 @@ export function buildLevel() {
     m.quaternion.copy(qa.setFromUnitVectors(UP, nv)).multiply(FLAT);
     if (spin) m.quaternion.multiply(qb.setFromAxisAngle(ZAX, spin));
   };
+  pack(scene);
   G.level = W;
   return W;
 }

@@ -109,6 +109,7 @@ export const throatG = (fem) =>
       const a = lerp(-1.25, 1.25, u),
         x = Math.sin(a),
         top = sm(0.612, 0.65, y),
+        dim = sm(0.592, 0.63, y), // (the shade under his jaw, as his neck is painted: without it two tones met in a line)
         r = trunkR(fem, a, y) - 0.001,
         w = fem ? 0.0465 : 0.0575,
         neck = oval(a, w, w * 0.98, 0.06, 2) - 0.0005,
@@ -124,9 +125,11 @@ export const throatG = (fem) =>
         c:
           lerp(1, 1.1, bone) *
           lerp(1, 0.66, pit) *
-          lerp(0.94, 0.78, top) *
+          lerp(0.94, 0.88 - 0.16 * sm(0.45, 0.95, Math.abs(x)), dim) *
           lerp(1, 0.84, bell(y - ridge + 0.014, 0.009)) *
           lerp(0.72, 1, sm(0.53, 0.57, y)),
+        b: 1,
+        k: 0.62 * dim,
         on: [1 - 0.5 * top, 0.5 * top],
       };
     },

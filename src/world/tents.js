@@ -7,6 +7,8 @@ import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CLAN, LOOKS } from '../actors/data.js';
 import { asleep, openArea, openSheet, rockSet } from './front.js';
+import { pole, ring as hoop, work } from './craft.js';
+import { chest, cobble, hearth, jar, pot, sack, skinBag } from './wares.js';
 
 // The black tents (Act I, chapter `tents`, between the lost caravan and the tracks north): an eighth site, at the mouth of the
 // wash, where the clan that took Corin is camped. Coordinates are local: x east, z north, from TENTS. Open country, built as the
@@ -180,22 +182,26 @@ export function buildTents(scene, kit) {
     put(geo, mat);
   };
   const on = (x, z) => hl(x, z);
+  // (what is made by hand lies on one bench: craft.js, wares.js. here(x, z, ry, fn): lay what `fn` makes at that place of the ground)
+  const bench = work(),
+    here = (x, z, ry, fn, up = 0) => {
+      const y = on(x, z),
+        a = Math.sin(ry),
+        c = Math.cos(ry);
+      bench.at(x, y + up, z, ry, () => fn(bench, (u, v) => on(x + u * c + v * a, z - u * a + v * c) - y));
+    };
   const mHair = toon(0xffffff, { vertexColors: true, side: T.DoubleSide }),
     mPole = toon(0x6a5038),
     mRope = toon(0x8a7250),
     mRug = toon(0x8e2f24),
     mRug2 = toon(0x3a4a6a),
     mRug3 = toon(0xb48a3c);
-  const mClay = toon(0xa0623e),
-    mSkin = toon(0x5e3e26),
-    mStone = toon(0x7a7068),
+  const mSkin = toon(0x5e3e26),
     mWool = toon(0xd8c8a6),
-    mBone = toon(0xd6cbb0),
     mIron = toon(0x3c3a38, { shine: 0.4 }),
     mDark = toon(0x16120f),
     mGlow = new T.MeshBasicMaterial({ color: 0x7a3c16 }),
     mLamp = new T.MeshBasicMaterial({ color: 0xffc070 }),
-    mCord = toon(0x17130f),
     mKnot = toon(0xd9cfb4);
 
   // ---- the tents: low and long, black goat hair woven in strips (a paler strip now and then), the roof cloth sagging between
@@ -233,7 +239,7 @@ export function buildTents(scene, kit) {
       [[0.18, 0.12, CLAN[0], { wool: 0x4a2a24, turn: 1, n: 0, size: 0.92 }]],
       [
         [-0.22, -0.1, LOOKS.elder, { wool: 0x4a4438, turn: 1, n: 1, size: 0.96 }],
-        [0.17, 0.14, LOOKS.clanchild, { wool: 0x6a3026, turn: -1, n: 2, size: 0.58 }],
+        [0.17, 0.14, LOOKS.clanchild, { wool: 0x6a3026, turn: -1, n: 2, size: 0.66 }],
       ],
       [[0.18, 0.1, CLAN[1], { wool: 0x33343e, turn: -1, n: 2, size: 0.92 }]],
       [[-0.2, -0.12, CLAN[2], { wool: 0x5a4630, turn: 1, n: 0, size: 0.92 }]],
@@ -339,26 +345,14 @@ export function buildTents(scene, kit) {
       sk.scale(1.5, 0.55, 0.9);
       at(sk, s ? [mRug2, mRug3, mRug][k % 3] : mWool, s * w, gy(s * w, -D * 0.32) + 0.14, -D * 0.32, 0, 0, 0, base);
     }
-    at(new T.BoxGeometry(0.7, 0.42, 0.45), mPole, -w * 0.36, gy(-w * 0.36, -0.4) + 0.24, -0.4, 0, 0.3, 0, base);
+    bench.within(base, (W) =>
+      W.at(-w * 0.36, gy(-w * 0.36, -0.4) + 0.03, -0.4, 0.3, () =>
+        chest(W, 0.7, 0.42, 0.45, { seed: k + 2, tint: 0x7a5c3e, dark: 0x54402c }),
+      ),
+    );
     {
       const p = P3(w * 0.38, 0, D / 2 + 0.45);
-      at(
-        new T.LatheGeometry(
-          [
-            [0.01, 0],
-            [0.15, 0.02],
-            [0.22, 0.18],
-            [0.2, 0.36],
-            [0.1, 0.5],
-            [0.12, 0.54],
-          ].map(([a, b]) => new T.Vector2(a, b)),
-          10,
-        ),
-        mClay,
-        p.x,
-        on(p.x, p.z) - 0.02,
-        p.z,
-      );
+      here(p.x, p.z, k * 1.3, (W) => jar(W, 0.78, { seed: k, tint: 0x97644a }), -0.02);
     }
     const lit = k === 1 || k === 2; // (the two big ones at the back have a lamp left burning: the others are dark, and asleep)
     at(
@@ -396,24 +390,24 @@ export function buildTents(scene, kit) {
   // guard's, smaller, by the stake
   const fires = new T.Group(),
     lights = [];
-  const ring = (fx, fz, r, n) => {
-    for (let i = 0; i < n; i++) {
+  const ring = (fx, fz, r, n, o) => {
+    const list = Array.from({ length: n }, (_, i) => {
       const a = (i / n) * PI * 2 + Q(-0.1, 0.1),
-        x = fx + Math.sin(a) * r,
-        z = fz + Math.cos(a) * r,
-        st = new T.DodecahedronGeometry(Q(0.12, 0.17), 0);
-      st.scale(1.2, 0.7, 1);
-      at(st, mStone, x, on(x, z) + 0.05, z, Q(0, 3), Q(0, 3));
-    }
+        s = Q(0.12, 0.17);
+      Q(0, 3);
+      Q(0, 3); // (two numbers nothing takes any more: what is strewn after this lies where it lay)
+      return [a, s];
+    });
+    here(fx, fz, 0, (W, ground) => hearth(W, r, list, { ground, tint: 0x948a80, ...o }));
   };
-  ring(TFIRE[0], TFIRE[1], 0.75, 11);
-  ring(GFIRE[0], GFIRE[1], 0.5, 8);
+  ring(TFIRE[0], TFIRE[1], 0.75, 11, { seed: 3, long: 0.62, thick: 0.06 });
+  ring(GFIRE[0], GFIRE[1], 0.5, 8, { seed: 5, sticks: 4, long: 0.46, thick: 0.048 });
   for (const [fx, fz, s] of [
     [TFIRE[0], TFIRE[1], 1.0],
     [GFIRE[0], GFIRE[1], 0.62],
   ]) {
     const n0 = scene.children.length;
-    kit.fire(TENTS.x + fx, on(fx, fz) + 0.08, TENTS.z + fz, s);
+    kit.fire(TENTS.x + fx, on(fx, fz) + 0.05, TENTS.z + fz, s, { coals: s < 1 ? 0.32 : 0.46 });
     for (const m of scene.children.slice(n0)) fires.add(m);
     const l = new T.PointLight(0xff8a3c, 9 * s, 20 * s, 1.5);
     l.position.set(fx, on(fx, fz) + 1.0, fz);
@@ -430,34 +424,33 @@ export function buildTents(scene, kit) {
       b.y = on(b.x, b.z);
       stick(b, tp, 0.03, mPole);
     }
-    const sk = new T.SphereGeometry(0.2, 10, 8);
-    sk.scale(1, 1.4, 0.8);
-    at(sk, mSkin, tp.x, tp.y - 0.45, tp.z);
-    stick(V(tp.x, tp.y - 0.15, tp.z), V(tp.x, tp.y, tp.z), 0.01, mRope); // a water skin
-    at(
-      new T.LatheGeometry(
-        [
-          [0.01, 0],
-          [0.2, 0.02],
-          [0.26, 0.16],
-          [0.24, 0.3],
-          [0.2, 0.32],
-        ].map(([a, b]) => new T.Vector2(a, b)),
-        12,
-      ),
-      mIron,
-      fx + 0.35,
-      on(fx, fz) + 0.16,
-      fz - 0.2,
-    );
+    here(tp.x, tp.z, 0.4, (W) => {
+      const h = tp.y - on(tp.x, tp.z);
+      W.at(0, h - 0.72, 0, 0, () => skinBag(W, 0.2, { seed: 2 }));
+      W.put('hemp', pole(V(0, h - 0.2, 0), V(0, h, 0), 0.009, 0.009, 5), { tint: 0x8a7250 });
+    }); // a water skin
+    here(fx + 0.4, fz - 0.24, 0.8, (W) => {
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.094 + 0.5;
+        cobble(W, k + 2, 0.1, { at: [Math.sin(a) * 0.2, 0.025, Math.cos(a) * 0.2], ry: k * 1.9, tint: 0x6a5f56 });
+      }
+      W.at(0, 0.1, 0, 0, () => pot(W, 0.95));
+    });
   }
 
   // ---- the stake the boy is roped to: a post driven into the sand, a coil of the rope at its foot
   {
     const [sx, sz] = STAKE;
     stick(V(sx, on(sx, sz) - 0.2, sz), V(sx + 0.04, on(sx, sz) + 1.15, sz - 0.02), 0.06, mPole);
-    at(new T.TorusGeometry(0.16, 0.03, 6, 14), mCord, sx + 0.3, on(sx + 0.3, sz + 0.25) + 0.04, sz + 0.25, PI / 2);
-    at(new T.TorusGeometry(0.11, 0.03, 6, 12), mCord, sx + 0.33, on(sx + 0.3, sz + 0.25) + 0.09, sz + 0.27, PI / 2);
+    here(sx + 0.32, sz + 0.25, 0, (W) => {
+      // (a hank of it: no two turns lie the same)
+      for (let k = 0; k < 6; k++)
+        W.put('hemp', hoop(0.165 - (k % 3) * 0.026, 0.014, { n: 16, m: 5 }), {
+          at: [Math.sin(k * 2.3) * 0.018, 0.02 + k * 0.016, Math.cos(k * 2.3) * 0.018],
+          turn: [PI / 2 + Math.sin(k * 1.7) * 0.07, Math.cos(k * 2.1) * 0.07, 0],
+          tint: 0x2b2520,
+        });
+    });
     at(new T.IcosahedronGeometry(0.05, 0), mKnot, sx + 0.47, on(sx + 0.3, sz + 0.25) + 0.07, sz + 0.2);
     block(sx, sz, 0.3);
   } // (the Tallymen's cord: black goat hair, a pale knot)
@@ -465,8 +458,7 @@ export function buildTents(scene, kit) {
   // ---- what came off the salt caravan, by the stake: the sacks of salt stacked, and on a rail over them what its drivers wore,
   // head-cloths and indigo sashes and a satchel, hung up like the hides (goods taken, and then people: nobody says so)
   {
-    const mSack = toon(0xcdbf9e),
-      mSalt = toon(0xf2efe6),
+    const mSalt = toon(0xf2efe6),
       mHead = toon(0xd9cfb6),
       mSash = toon(0x2c3f60),
       [cx, cz] = SALT;
@@ -477,9 +469,7 @@ export function buildTents(scene, kit) {
       [-0.1, 0.1, 0.34, 0.6],
       [0.9, -0.5, 0, 0.9],
     ]) {
-      const sk = new T.SphereGeometry(0.34, 10, 7);
-      sk.scale(1.25, 0.62, 0.9);
-      at(sk, mSack, cx + dx, on(cx + dx, cz + dz) + 0.2 + dy, cz + dz, 0, ry);
+      here(cx + dx, cz + dz, ry, (W) => sack(W, 0.34, { seed: ry * 9, tint: 0xd2c4a2 }), dy * 0.94 - 0.02);
     }
     {
       const sp = new T.ConeGeometry(0.22, 0.12, 8);
@@ -606,9 +596,8 @@ export function buildTents(scene, kit) {
     [2.6, 12.0],
     [10.6, 7.0],
   ]) {
-    const sk = new T.SphereGeometry(0.26, 10, 7);
-    sk.scale(1.3, 0.75, 0.9);
-    at(sk, [mSkin, mRug, mWool][Math.floor(Q(0, 3))], x, on(x, z) + 0.16, z, 0, Q(0, 3));
+    const tint = [0x6e4c30, 0x8e3a2c, 0xd8c8a6][Math.floor(Q(0, 3))];
+    here(x, z, Q(0, 3), (W) => sack(W, 0.27, { seed: x + 4, tint }), -0.02);
   }
   {
     const [x, z] = [mouth(1, 1.4)[0] + 0.8, mouth(1, 1.4)[1]],
@@ -618,11 +607,22 @@ export function buildTents(scene, kit) {
     at(new T.CylinderGeometry(0.075, 0.095, 0.12, 7), mRug, x - 0.04, y + 0.065, z + 0.02, 0, 0.4, PI / 2 - 0.15);
   }
   {
-    const bone = new T.CylinderGeometry(0.025, 0.03, 0.35, 5);
     for (let i = 0; i < 4; i++) {
       const x = Q(-1.5, 1.5) + TFIRE[0],
-        z = TFIRE[1] - Q(1.4, 2.2);
-      at(bone, mBone, x, on(x, z) + 0.03, z, 0, Q(0, 3), PI / 2);
+        z = TFIRE[1] - Q(1.4, 2.2),
+        l = 0.12 + (i % 3) * 0.03;
+      here(
+        x,
+        z,
+        Q(0, 3),
+        (W) => {
+          W.put('stone', pole(V(-l, 0, 0), V(l, 0.004, 0), 0.013, 0.012, 6, false), { tint: 0xa39983 });
+          for (const s of [-1, 1])
+            for (const e of [-1, 1])
+              W.put('stone', new T.IcosahedronGeometry(0.017, 0), { at: [s * l, 0.002, e * 0.012], tint: 0xaba18a });
+        },
+        0.02,
+      );
     }
   }
 
@@ -631,6 +631,7 @@ export function buildTents(scene, kit) {
     m.castShadow = m.receiveShadow = mat !== mDark;
     g.add(m);
   }
+  bench.done(g);
 
   // ---- feet in the sand: down the gully from the ridge (the haulers came this way with him), and trodden about the camp
   {

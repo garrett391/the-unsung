@@ -186,24 +186,29 @@ export const FACE = {
     hair: 'mop',
     iris: 0x4a6a3a,
     size: 1.08,
-    jaw: 0.9,
+    jaw: 0.95,
     chinW: 0.88,
-    long: -0.013,
+    long: -0.017,
     brow: 0.3,
     deep: 0.55,
-    cheek: 0.35,
-    hollow: -0.1,
-    full: 0.9,
+    cheek: 0.2,
+    hollow: -0.4,
+    full: 1.25,
     bag: 0.1,
     fold: 0.1,
-    nose: 0.76,
+    nose: 0.7,
     hump: 0,
-    noseL: -0.003,
+    noseL: -0.004,
     lips: 1.05,
-    eyes: 1.1,
+    eyes: 1.08,
     neck: 0.84,
     chin: 0.6,
     temple: 0.2,
+    browIn: 0.001,
+    corner: 0.0012,
+    big: 1.12,
+    browY: 0.0015,
+    mouth: 0.93,
   },
   // his brother, the corporal: the same eyes, the same short nose, ten years on
   brother: {
@@ -223,11 +228,12 @@ export const FACE = {
     nose: 0.82,
     hump: 0.05,
     noseL: -0.0015,
-    eyes: 1.12,
+    eyes: 1.05,
     neck: 0.95,
     chin: 0.8,
     temple: 0.3,
     beard: { len: 0.008, thick: 0.0095, point: 0.2 },
+    corner: 0.0008,
   },
   // long years out of doors: a hard brow, a bent nose, everything drawn down a little
   sergeant: {
@@ -246,6 +252,7 @@ export const FACE = {
     noseL: 0.003,
     eyes: 0.88,
     beard: { len: 0.02, thick: 0.014, point: 0.25 },
+    browIn: -0.001,
   },
   // broad and calm
   hale: {
@@ -265,6 +272,8 @@ export const FACE = {
     mouth: 1.06,
     neck: 1.18,
     beard: { len: 0.026, thick: 0.017, point: 0.15 },
+    browY: 0.0005,
+    corner: 0.001,
   },
   // ruddy, short-nosed, never quite serious
   brann: {
@@ -282,7 +291,9 @@ export const FACE = {
     nose: 0.86,
     hump: 0,
     noseW: 1.12,
-    eyes: 1.05,
+    eyes: 1.02,
+    browY: 0.0015,
+    corner: 0.0018,
   },
   // fine-boned, high cheeks, dark eyes that miss nothing
   wren: {
@@ -306,12 +317,15 @@ export const FACE = {
     noseW: 0.98,
     lips: 1.3,
     mouth: 0.94,
-    eyes: 1.1,
+    eyes: 1.02,
     tilt: 0.0016,
     browY: 0.0015,
     neck: 0.8,
     chin: 0.62,
     temple: 0.2,
+    browIn: -0.0004,
+    corner: 0.0008,
+    big: 1.05,
   },
   // the lieutenant: lean, correct, a clipped moustache
   officer: {
@@ -328,6 +342,7 @@ export const FACE = {
     hump: 0.1,
     noseW: 1.2,
     lips: 1.25,
+    browY: 0.001,
   },
   // the caravan's man: thin, hook-nosed, worn by the road
   drover: {
@@ -344,12 +359,13 @@ export const FACE = {
     noseL: 0.003,
     eyes: 0.95,
     beard: { len: 0.022, thick: 0.014, point: 0.4 },
+    browIn: 0.0008,
   },
   // the old man of the clan: all bone
   elder: {
     kind: 'old',
     brows: 1,
-    iris: 0x5a4a3a,
+    iris: 0x5a3c20,
     size: 1.03,
     long: 0.003,
     brow: 1.2,
@@ -366,6 +382,8 @@ export const FACE = {
     temple: 1,
     neck: 0.92,
     beard: { len: 0.05, thick: 0.015, point: 0.55 },
+    browIn: 0.0008,
+    corner: 0.0004,
   },
   // the waystation's guard at the gate: thickset, a broken nose
   guard: {
@@ -385,6 +403,7 @@ export const FACE = {
     noseW: 1.22,
     neck: 1.1,
     beard: { len: 0.012, thick: 0.012, point: 0.1 },
+    browIn: -0.0012,
   },
   // the stable's keeper: young, long in the face, big ears for it
   keeper: {
@@ -402,8 +421,11 @@ export const FACE = {
     nose: 0.96,
     hump: 0.35,
     lips: 1.1,
-    eyes: 1.1,
+    eyes: 1,
     neck: 0.88,
+    browIn: 0.0008,
+    corner: 0.0012,
+    big: 1.04,
   },
   // the forecourt's carter: heavy and easy, stubble
   carter: {
@@ -422,6 +444,8 @@ export const FACE = {
     hump: 0.1,
     noseW: 1.2,
     neck: 1.12,
+    browY: 0.001,
+    corner: 0.0014,
   },
   // the picket's cook: the same build of man, older
   cook: {
@@ -440,6 +464,8 @@ export const FACE = {
     hump: 0.2,
     noseW: 1.2,
     beard: { len: 0.014, thick: 0.013, point: 0.1 },
+    browY: 0.001,
+    corner: 0.0012,
   },
   // the picket's water-carrier: lanky, easy-going
   carrier: {
@@ -457,7 +483,9 @@ export const FACE = {
     nose: 0.94,
     hump: 0.3,
     noseW: 1.05,
-    eyes: 1.05,
+    eyes: 1.02,
+    browY: 0.0012,
+    corner: 0.0014,
   },
   // two clerks: the forecourt's, narrow and shortsighted; the guard's, grey and exact
   scribe: {
@@ -480,6 +508,8 @@ export const FACE = {
     eyes: 0.92,
     neck: 0.88,
     chin: 0.7,
+    browIn: 0.0014,
+    corner: -0.0004,
   },
   clerk: {
     kind: 'old',
@@ -498,6 +528,7 @@ export const FACE = {
     eyes: 0.9,
     neck: 0.9,
     beard: { len: 0.03, thick: 0.012, point: 0.6 },
+    browIn: -0.0008,
   },
   // the women of the tents, and the child
   clan: {
@@ -518,9 +549,11 @@ export const FACE = {
     nose: 0.9,
     hump: 0.35,
     lips: 1.2,
-    eyes: 1.1,
+    eyes: 1.04,
     neck: 0.85,
     chin: 0.7,
+    corner: 0.0004,
+    big: 1.04,
   },
   clanOld: {
     kind: 'woman',
@@ -542,6 +575,7 @@ export const FACE = {
     eyes: 0.92,
     neck: 0.86,
     chin: 0.75,
+    browIn: 0.001,
   },
   clanYoung: {
     kind: 'woman',
@@ -562,9 +596,12 @@ export const FACE = {
     nose: 0.8,
     hump: 0.1,
     lips: 1.3,
-    eyes: 1.1,
+    eyes: 1.03,
     neck: 0.82,
     chin: 0.62,
+    browIn: 0.0006,
+    corner: 0.001,
+    big: 1.08,
   },
   child: {
     kind: 'lad',
@@ -572,25 +609,30 @@ export const FACE = {
     iris: 0x2e1c12,
     size: 1.2,
     wide: 1.03,
-    jaw: 0.84,
-    chinW: 0.8,
-    long: -0.02,
+    jaw: 0.94,
+    chinW: 0.84,
+    long: -0.025,
     brow: 0.1,
     deep: 0.45,
-    cheek: 0.15,
-    hollow: -0.2,
-    full: 1.1,
+    cheek: 0,
+    hollow: -0.5,
+    full: 1.5,
     bag: 0,
     fold: 0,
-    nose: 0.62,
+    nose: 0.56,
     hump: 0,
-    noseW: 0.96,
+    noseW: 0.92,
     noseL: -0.005,
     lips: 1.1,
-    eyes: 1.16,
-    neck: 0.72,
+    eyes: 1.12,
+    neck: 0.82,
     chin: 0.45,
     temple: 0,
+    browIn: 0.0014,
+    corner: 0.0006,
+    big: 1.17,
+    browY: 0.002,
+    mouth: 0.9,
   },
 };
 const PLAIN = {
@@ -728,7 +770,7 @@ export const FACES = [
       hump: 0.15,
       noseW: 1.1,
       lips: 1.35,
-      eyes: 1.14,
+      eyes: 1.06,
       neck: 0.86,
       chin: 0.7,
     },
@@ -772,7 +814,7 @@ export const FACES = [
       hump: 0,
       noseW: 1.2,
       lips: 1.3,
-      eyes: 1.12,
+      eyes: 1.05,
       neck: 0.92,
     },
   },
@@ -866,7 +908,7 @@ export const FACES = [
       hump: 0.2,
       noseW: 0.9,
       lips: 1.1,
-      eyes: 1.12,
+      eyes: 1.05,
       neck: 0.85,
       chin: 0.72,
     },
@@ -1129,6 +1171,7 @@ export const LOOKS = {
     cloth: 0x1e1a18,
     robe: 1,
     fem: 1,
+    build: 'slight',
     sash: 0x6a2c22,
     hair: 0x141010,
     skin: 0x8a5a3c,
@@ -1138,7 +1181,7 @@ export const LOOKS = {
   },
   clanchild: {
     ...PLAIN,
-    build: 'boy',
+    build: 'child',
     armor: 0x5a4636,
     trim: 0x6a2c22,
     under: 0x6a5a44,
@@ -1262,7 +1305,7 @@ export const TYPES = {
     poise: 2,
     scale: 1.06,
     shield: true,
-    look: { ...PLATED, armor: 0x7a5a2c, trim: 0xc08a3a, shield: 1, build: 'heavy' },
+    look: { ...PLATED, armor: 0x7a5a2c, trim: 0xc08a3a, shield: 1, build: 'heavy', skull: 1.06 },
     moves: [{ style: 'thrust', wind: 0.7, rec: 0.85, dmg: 15, range: 2.75, lunge: 8.5 }],
   },
   brute: {
@@ -1488,7 +1531,7 @@ export const TYPES = {
     press: 0.45,
     tele: 0xd8ccff,
     trail: 0x8fd8cc,
-    look: { ...LOOKS.veiled, blade: 1.2 },
+    look: { ...LOOKS.veiled, blade: 1.2, skull: 1.09 },
     moves: [
       { style: 'slash', wind: 0.48, rec: 0.6, dmg: 16, range: 2.8, lunge: 8, chain: 0.7, then: 1 },
       { style: 'thrust', wind: 0.3, rec: 0.7, dmg: 14, range: 3.1, lunge: 10.5, follow: true, chain: 0.35, then: 2 },

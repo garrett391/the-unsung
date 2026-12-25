@@ -5,6 +5,8 @@
 //   ONLY=boy,brann,wren,line5 VIEWS=front,eyes node test/faces.mjs
 //   DIST=<dir> TAG=was node test/faces.mjs                    (another build of the game, kept under another name)
 //   BESIDE=was ONLY=boy,brann node test/faces.mjs             (this build beside the one shot as `was`: test/shots/faces-beside.png)
+//   LIDS=1 VIEWS=eyes,three ONLY=boy node test/faces.mjs      (their eyes held shut: the skin round them is another picture then)
+//   SKY=<name>                                                (another light: `dusk`, `night`, `day`: SKIES in level.js)
 // Who: any look in LOOKS, `hale` / `brann` / `wren`, `line0` to `line9` (the line's faces under the open helm; `line3b` under a closed
 // one), any kind in TYPES. He blinks: a still with his eyes shut is a blink, shoot him again.
 import { chromium } from 'playwright-core';
@@ -16,6 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..'),
   dist = process.env.DIST || join(root, 'dist'),
   shots = join(root, 'test/shots'),
   { ONLY, TAG = '', BESIDE, SKY = 'morning' } = process.env,
+  LIDS = +process.env.LIDS || 0,
   tag = TAG ? TAG + '-' : '';
 // (how far round him, how far off, the lens)
 const VIEWS = [
@@ -81,26 +84,30 @@ const who = ONLY
     ];
 const done = [];
 for (const name of who) {
-  const ok = await page.evaluate((k) => {
-    const was = window._c;
-    if (was) {
-      was.gone = true;
-      was.dead = true;
-      if (was.setVisible) was.setVisible(false);
-      else was.root.visible = false;
-    }
-    const S = { ...G.LOOKS.soldier, eye: undefined },
-      m = /^line(\d+)(b?)$/.exec(k),
-      Q = G.SQUAD[k];
-    const L =
-      G.LOOKS[k] ||
-      (Q ? { ...S, ...Q, _scale: Q.sc } : m ? { ...(m[2] ? G.LOOKS.ranker : S), ...G.FACES[+m[1]] } : null);
-    if (!L && !G.TYPES[k]) return 'nobody of that name';
-    window._c = L ? new G.Extra(L, 0.5, 122, 0, { scale: L._scale || 1 }) : G.spawn(k, 0.5, 122);
-    window._c.face = 0;
-    window._c.hold = true;
-    return '';
-  }, name);
+  const ok = await page.evaluate(
+    ([k, lids]) => {
+      const was = window._c;
+      if (was) {
+        was.gone = true;
+        was.dead = true;
+        if (was.setVisible) was.setVisible(false);
+        else was.root.visible = false;
+      }
+      const S = { ...G.LOOKS.soldier, eye: undefined },
+        m = /^line(\d+)(b?)$/.exec(k),
+        Q = G.SQUAD[k];
+      const L =
+        G.LOOKS[k] ||
+        (Q ? { ...S, ...Q, _scale: Q.sc } : m ? { ...(m[2] ? G.LOOKS.ranker : S), ...G.FACES[+m[1]] } : null);
+      if (!L && !G.TYPES[k]) return 'nobody of that name';
+      window._c = L ? new G.Extra(L, 0.5, 122, 0, { scale: L._scale || 1 }) : G.spawn(k, 0.5, 122);
+      window._c.face = 0;
+      window._c.hold = true;
+      if (lids) window._c.lids = lids;
+      return '';
+    },
+    [name, LIDS],
+  );
   if (ok) {
     console.log(name + ': ' + ok);
     continue;
@@ -111,7 +118,7 @@ for (const name of who) {
         const c = window._c,
           J = c.rig.J,
           v = new G.camera.position.constructor();
-        for (let k = 0; k < 20; k++) {
+        for (let k = 0; k < (c.lids ? 90 : 20); k++) {
           G.step(1 / 60, true);
           await null;
         }

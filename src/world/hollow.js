@@ -1,10 +1,10 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, clamp, lerp, rng } from '../core/util.js';
-import { toon } from '../gfx/materials.js';
 import { FX } from '../gfx/fx.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { openArea, openSheet, rockSet } from './front.js';
+import { bitMaterial, bits, jambs, outline, pan, pane } from './sandglass.js';
 import { bakeFigure } from '../actors/rig.js';
 import { deal, Held } from '../actors/join.js';
 import { PZ, P } from '../actors/anim.js';
@@ -148,8 +148,31 @@ function land(x, z) {
   return h;
 }
 
-// Glass, as a figure is made of it: pale, hard-lit, a little of its own light.
-const mGlassFig = () => toon(0x8fe0d2, { shine: 0.95, emissive: 0x1c6a60, emissiveIntensity: 0.55 });
+// Glass, as a figure is made of it: the light in it is the crystals' own (`matcap`, set as the place is built), a little paler, and cut in
+// facets, though not as hard as theirs; near its edges one sees through more of it, and it is deeper there.
+let gleam = null;
+const mGlassFig = () => {
+  const m = new T.MeshMatcapMaterial({ matcap: gleam, color: 0xe6f4f0 });
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+      normal = normalize( mix( normal, normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), 0.38 ) );`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `float rim = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
+      float k = dot( outgoingLight, vec3( 0.2, 0.5, 0.3 ) );
+      outgoingLight = mix( vec3( 0.01, 0.15, 0.155 ), vec3( 0.2, 0.52, 0.5 ), smoothstep( 0.2, 0.66, k ) );
+      outgoingLight = mix( outgoingLight, vec3( 0.82, 0.98, 0.95 ), smoothstep( 0.6, 0.95, k ) );
+      outgoingLight = outgoingLight * ( 1.0 - 0.45 * smoothstep( 0.3, 0.75, rim ) ) + vec3( 0.2, 0.42, 0.4 ) * pow( rim, 4.0 );
+      #include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => 'glassfig';
+  return m;
+};
 // A posed figure (`fig`, from bakeFigure), glass up to `lvl` metres and himself above it (the triangles of each mesh are dealt to one side or the other).
 const unarmed = (look, pose, scale) => bakeFigure({ ...look, shield: undefined, weapon: 'none' }, pose, { scale });
 function glassFigure(fig, lvl, mGl) {
@@ -202,6 +225,7 @@ export function glassClimb(look, pose, scale) {
 
 export function buildHollow(scene, kit) {
   const g = new T.Group();
+  gleam = kit.day.matcap;
   g.position.set(HOLLOW.x, 0, HOLLOW.z);
   scene.add(g);
   const q = rng(9191),
@@ -228,10 +252,7 @@ export function buildHollow(scene, kit) {
         .lerp(PALE, 0.6 * blot)
         .lerp(SHADE, clamp(sl * 1.3, 0, 0.6));
       c.lerp(SCORCH, 0.75 * (1 - sm(4.5, 9.5, r + 1.2 * Math.sin(Math.atan2(x, z) * 5)))); // scorched round the pan
-      c.lerp(
-        c2.copy(FUSED).multiplyScalar(0.8 + 0.4 * blot),
-        0.92 * (1 - sm(3.2, 5.4, r + 0.7 * Math.sin(Math.atan2(x - dx, z - dz) * 7))),
-      ); // the pan itself
+      c.lerp(c2.copy(FUSED).multiplyScalar(0.8 + 0.4 * blot), 0.92 * (1 - sm(2.4, 4.2, r))); // the pan itself
     },
     { c: [-4, -38], n: 210 },
   ); // (the fine middle of the grid moved south, between the hollow and where the track comes in)
@@ -272,13 +293,15 @@ export function buildHollow(scene, kit) {
   }
   // glass out of the sand: at each one's feet, round the pan, and thick behind the door (kit.shard works in world coordinates)
   const wx = (x) => HOLLOW.x + x,
-    wz = (z) => HOLLOW.z + z;
+    wz = (z) => HOLLOW.z + z,
+    grownAt = []; // where it stands up out of the sand (a low shot keeps clear of it)
   for (const [x, z, , , , lvl] of DRIVERS)
     for (let k = 0, n = lvl >= 8 ? 4 : 2; k < n; k++) {
       const a = Q(0, 6.3),
         d = Q(0.35, 0.8),
         sx = x + Math.sin(a) * d,
         sz = z + Math.cos(a) * d;
+      grownAt.push({ x: wx(sx), z: wz(sz) });
       kit.shard(wx(sx), hl(sx, sz) - 0.03, wz(sz), Q(0.18, lvl >= 8 ? 0.6 : 0.34), Q(-0.4, 0.4), Q(-0.4, 0.4));
     }
   for (let k = 0; k < 26; k++) {
@@ -287,7 +310,9 @@ export function buildHollow(scene, kit) {
       x = dx + Math.sin(a) * d,
       z = dz - 3.5 + Math.cos(a) * d;
     if (Math.abs(x) < 2.2 && z < dz - 3) continue;
-    /* (the way up to the door is clear) */ kit.cluster(wx(x), hl(x, z) - 0.04, wz(z), Q(0.3, 0.95), Q(-0.3, 0.3));
+    // (the way up to the door is clear)
+    grownAt.push({ x: wx(x), z: wz(z) });
+    kit.cluster(wx(x), hl(x, z) - 0.04, wz(z), Q(0.3, 0.95), Q(-0.3, 0.3));
   }
   for (let k = 0; k < 9; k++) {
     const x = dx + Q(-3.4, 3.4),
@@ -301,59 +326,25 @@ export function buildHollow(scene, kit) {
   ])
     block(x, z, r);
 
-  // ---- the door: two leaning jambs of glass that meet in a point, a sill, and between them a pane of nothing much, lit from
-  // the other side. No wall. Its pieces are one group, so the stage can take it down.
+  // ---- the door (sandglass.js): two sheaves of glass that lean together to a point, and between them a pane lit from the other side. No
+  // wall. It is one group, so the stage can take it down; the sand before it has run to glass.
   const door = new T.Group(),
-    y0 = hl(dx, dz);
+    y0 = hl(dx, dz),
+    grown = (g2, to) => {
+      const m = new T.Mesh(g2, kit.day);
+      m.castShadow = m.receiveShadow = true;
+      to.add(m);
+      return m;
+    };
+  door.position.set(wx(dx), y0, wz(dz));
   scene.add(door);
-  const sh = (x, y, z, h, tilt, rz, ry) => {
-    const m = kit.shard(wx(x), y, wz(z), h, tilt, rz, ry);
-    door.add(m);
-    return m;
-  };
-  for (const s of [-1, 1]) {
-    sh(dx + s * 1.25, y0 - 0.1, dz, 3.3, 0, s * 0.3, 0.3);
-    sh(dx + s * 1.45, y0 - 0.1, dz + 0.12, 2.3, 0.08, s * 0.14, 1.1);
-    sh(dx + s * 1.1, y0 - 0.1, dz - 0.1, 1.5, -0.1, s * 0.5, 2.0);
-    sh(dx + s * 1.7, y0 - 0.1, dz - 0.05, 1.1, 0.2, -s * 0.3, 0.6);
-    sh(dx + s * 0.46, y0 + 3.02, dz, 1.0, 0, s * 0.95, 0.3);
-  }
-  sh(dx, y0 + 3.45, dz, 0.95, 0, 0, 0.5);
-  const pane = new T.Mesh(
-    new T.ShapeGeometry(
-      new T.Shape(
-        [
-          [-1.12, 0],
-          [1.12, 0],
-          [0.5, 2.95],
-          [0, 3.65],
-          [-0.5, 2.95],
-        ].map(([a, b]) => new T.Vector2(a, b)),
-      ),
-    ),
-    new T.MeshBasicMaterial({
-      color: new T.Color(0.5, 1.5, 1.35),
-      transparent: true,
-      opacity: 0.3,
-      side: T.DoubleSide,
-      depthWrite: false,
-      fog: false,
-    }),
-  );
-  pane.position.set(wx(dx), y0, wz(dz));
-  door.add(pane);
-  const lead = new T.MeshBasicMaterial({ color: new T.Color(0.75, 1.9, 1.7), fog: false }); // the leading, as on the Door: a thin bright line down the middle and one across
-  for (const [w, h, x, y] of [
-    [0.035, 3.6, 0, 1.8],
-    [1.9, 0.035, 0, 1.45],
-    [1.25, 0.035, 0, 2.6],
-  ]) {
-    const m = new T.Mesh(new T.BoxGeometry(w, h, 0.02), lead);
-    m.position.set(wx(dx + x), y0 + y, wz(dz));
-    door.add(m);
-  }
+  grown(jambs(), door);
+  const glass = pane();
+  door.add(glass);
+  const melt = pan(hl, [dx, dz - 3.4], 4.9, [wx(dx), y0, wz(dz)]);
+  g.add(melt);
   const light = new T.PointLight(0x7fe6d6, 9, 12, 1.6);
-  light.position.set(wx(dx), y0 + 1.7, wz(dz - 0.9));
+  light.position.set(0, 1.7, -0.9);
   door.add(light);
   for (const s of [-1, 1]) block(dx + s * 1.35, dz, 0.55);
 
@@ -386,30 +377,36 @@ export function buildHollow(scene, kit) {
     pr.done(g);
     drag.done(g);
   }
-  {
-    const n = 240,
-      im = new T.InstancedMesh(
-        new T.OctahedronGeometry(1, 0),
-        new T.MeshBasicMaterial({ color: new T.Color(0.42, 1.0, 0.9) }),
-        n,
+  // Bits of glass lying about it. They are dull: only what the Usurper looks out of is lit. (They used to be white, by day and by night.)
+  // `lay(x, z, turn, tip, up)`: where such a bit lies, turned how, how far tipped out of the sand, how high its middle is; `cutTo`: an
+  // outline made so wide and so long
+  const M4 = new T.Matrix4(),
+    pv = new T.Vector3(),
+    one = new T.Vector3(1, 1, 1),
+    qt = new T.Quaternion(),
+    eu = new T.Euler(),
+    lay = (x, z, turn, tip, up = 0.012) =>
+      M4.compose(
+        pv.set(wx(x), hl(x, z) + up, wz(z)),
+        qt.setFromEuler(eu.set(-PI / 2 + tip, turn * 1.7, turn, 'YXZ')),
+        one,
       ),
-      M4 = new T.Matrix4(),
-      pv = new T.Vector3(),
-      sv = new T.Vector3(),
-      qt = new T.Quaternion(),
-      eu = new T.Euler();
-    for (let i = 0; i < n; i++) {
+    cutTo = (line, w, l) => line.map(([x, y]) => [x * w, y * l]),
+    // (small ones where the shot along the ground is taken from, story/chapters/tracks.js: one filled the foot of the picture)
+    nearBy = (x, z) => (Math.hypot(x - dx + 2.9, z - dz + 4.4) < 1.15 ? 0.5 : 1);
+  {
+    const B = bits();
+    for (let i = 0; i < 210; i++) {
       const a = Q(0, 6.3),
         d = Q(0, 1) ** 0.7 * 9,
         x = dx + Math.sin(a) * d,
         z = dz - 3.5 + Math.cos(a) * d,
-        s = Q(0.02, 0.07);
-      pv.set(x, hl(x, z) + s * 0.4, z);
-      qt.setFromEuler(eu.set(Q(0, 3), Q(0, 3), Q(0, 3)));
-      sv.set(s, s * Q(0.4, 1.6), s);
-      im.setMatrixAt(i, M4.compose(pv, qt, sv));
+        s = Q(0.02, 0.07) * nearBy(x, z);
+      if (Math.hypot(x - dx + 0.55, z - dz + 2.75) < 0.6) continue; // (the blade will lie there)
+      if (i % 4) B.flat(lay(x, z, Q(0, 6.3), Q(-0.3, 0.3)), cutTo(outline(i * 7), s * 1.5, s * Q(1.5, 3.3)), 0.009, 2);
+      else B.lump(lay(x, z, Q(0, 6.3), Q(-0.3, 0.3), s * 0.35), s * 2.4, s * 0.62, 2, q);
     }
-    g.add(im);
+    scene.add(B.done());
   }
 
   // sand on the wind; motes rising off the pan toward the door
@@ -427,8 +424,9 @@ export function buildHollow(scene, kit) {
         2.4,
         { grav: -0.05, vx: -2.2, vz: 1.2, spread: 0.2, flat: 1 },
       );
+    melt.door(door.visible ? 1 : 0);
     if (door.visible) {
-      pane.material.opacity = 0.26 + 0.08 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 4.3);
+      glass.update(t);
       light.intensity = 9 + 3 * Math.sin(t * 1.7);
       if (Math.random() < dt * 6) {
         const a = Math.random() * 6.3,
@@ -447,83 +445,104 @@ export function buildHollow(scene, kit) {
   // ---- what is left when the door is broken (the end of the tracks north; director's audit, Dec 2026, item 4). Glass can't be
   // destroyed: break it and there are only more pieces. They lie over the sand before where it stood, dull at first, and then
   // they light, one by one: every piece is an eye. `rubble.show(on)` puts them there; `rubble.light(u)` lights them, u from 0 to
-  // 1, in a fixed order; `rubble.blade` is the piece of a sword's blade lying among them (`rubble.at`, local), lit by `rubble.sword(k)`.
+  // 1, in a fixed order; the piece of a sword's blade lies among them at `rubble.at` (local), and is lit by `rubble.sword(k)`.
   const rubble = (() => {
     const grp = new T.Group();
     grp.visible = false;
     scene.add(grp);
-    const N = 340,
-      DULL = new T.Color(0.07, 0.15, 0.145),
-      LIT = new T.Color(0.34, 1.02, 0.9),
-      geo = new T.ConeGeometry(1, 1, 3).scale(0.32, 1, 0.11);
-    const im = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: 0xffffff }), N),
-      M4 = new T.Matrix4(),
-      pv = new T.Vector3(),
-      sv = new T.Vector3(),
-      qt = new T.Quaternion(),
-      eu = new T.Euler(),
+    const N = 460,
       r2 = rng(4411),
-      R = (a, b) => a + r2() * (b - a);
-    const at = [dx - 0.55, dz - 2.75],
-      far = [];
+      R = (a, b) => a + r2() * (b - a),
+      at = [dx - 0.55, dz - 2.75],
+      list = [];
     for (let i = 0; i < N; i++) {
       const a = R(0, 6.3),
         d = 0.5 + R(0, 1) ** 1.6 * 8.5,
         x = dx + Math.sin(a) * d * 1.15,
-        z = dz - 1.2 + Math.cos(a) * d,
-        s = R(0.04, 0.13) * (d < 3 ? 1.3 : 1),
-        by = Math.hypot(x - at[0], z - at[1]) < 0.85;
-      pv.set(wx(x), hl(x, z) + 0.02, wz(z));
-      qt.setFromEuler(eu.set(PI / 2 + R(-0.25, 0.25), 0, R(0, 6.3), 'ZXY'));
-      sv.set(s, s * R(1, 2), s);
-      if (by) sv.multiplyScalar(0.001);
-      im.setMatrixAt(i, M4.compose(pv, qt, sv));
-      im.setColorAt(i, DULL);
-      far.push([Math.hypot(x - at[0], z - at[1]) + R(-2.5, 2.5), i]);
+        z = dz - 1.2 + Math.cos(a) * d;
+      if (Math.hypot(x - at[0], z - at[1]) < 0.85) continue; // (the blade lies by itself)
+      const s = R(0.05, 0.15) * (d < 3 ? 1.5 : 1);
+      if (list.some((o) => Math.hypot(x - o.x, z - o.z) < (s + o.s) * 0.95)) continue; // (nor do they lie through one another)
+      list.push({ x, z, s, far: Math.hypot(x - at[0], z - at[1]) + R(-2.5, 2.5) });
     }
-    im.frustumCulled = false;
-    grp.add(im);
-    const order = far.sort((p, q2) => q2[0] - p[0]).map((p) => p[1]); // the far ones first, and in toward where he stands
-    for (const s of [-1, 1]) {
-      const m = kit.shard(wx(dx + s * 1.3), y0 - 0.1, wz(dz), R(0.5, 0.8), R(-0.2, 0.2), s * 0.4, R(0, 3));
-      grp.add(m);
-    } // the stumps of the jambs
-    // the piece of the blade: the point of a sword, a hand and a half long, lying flat
-    const bm = new T.MeshBasicMaterial({ color: DULL.clone() }),
-      blade = new T.Mesh(new T.CylinderGeometry(0.004, 0.075, 0.92, 4, 1).scale(1, 1, 0.3), bm);
-    blade.position.set(wx(at[0]), hl(at[0], at[1]) + 0.022, wz(at[1]));
-    blade.rotation.set(PI / 2, 0, 0.9, 'ZXY');
-    grp.add(blade);
+    // (and a few by hand, close to where the shot along the ground is taken from: story/chapters/tracks.js)
+    for (const [x, z, s] of [
+      [-2.25, -3.72, 0.1],
+      [-2.02, -3.18, 0.17],
+      [-1.62, -3.5, 0.1],
+      [-1.3, -2.72, 0.2],
+      [-2.4, -3.3, 0.07],
+      [-1.85, -3.72, 0.06],
+    ])
+      list.push({ x: dx + x, z: dz + z, s, far: Math.hypot(x + 0.55, z + 2.75) + R(-0.5, 2) });
+    // the far ones first, and in toward where he stands
+    list.sort((p, q2) => q2.far - p.far);
+    const B = bits();
+    list.forEach((o, i) => {
+      const { x, z } = o,
+        s = o.s * nearBy(x, z),
+        when = i / (list.length - 1),
+        k = r2(),
+        turn = R(0, 6.3);
+      if (k < 0.62)
+        B.flat(lay(x, z, turn, R(-0.16, 0.16)), cutTo(outline((r2() * 400) | 0), s, s * R(1, 1.7)), 0.014, when);
+      else if (k < 0.84) {
+        // a splinter
+        const w = R(0.16, 0.3) * s * 1.15,
+          l = s * 1.15 * R(1.1, 1.8);
+        B.flat(
+          lay(x, z, turn, R(-0.25, 0.25)),
+          cutTo(
+            [
+              [-1, -0.9],
+              [0.8, -1.05],
+              [0.9, 0.1],
+              [0.1, 1.15],
+              [-0.8, 0.25],
+            ],
+            w,
+            l,
+          ),
+          0.013,
+          when,
+        );
+      } else B.lump(lay(x, z, turn, R(-0.2, 0.2), s * 0.34), s * R(1.5, 2.6), s * R(0.4, 0.55), when, r2);
+    });
+    // a piece of a sword's blade, and it is glass: its last ninety centimetres, lying flat. (Whose, story.md says; nobody here does.)
+    B.point(
+      M4.compose(
+        pv.set(wx(at[0]), hl(at[0], at[1]) + 0.026, wz(at[1])),
+        qt.setFromEuler(eu.set(-PI / 2, PI + 0.12, 0, 'YXZ')),
+        one,
+      ),
+      0.92,
+      0.052,
+    );
+    grp.add(B.done());
+    // and the stumps of the jambs
+    grown(jambs(true), grp).position.set(wx(dx), y0, wz(dz));
     const glow = new T.PointLight(0x7fe6d6, 0, 14, 1.5);
     glow.position.set(wx(dx), y0 + 1.1, wz(dz - 2.2));
     grp.add(glow);
-    let lit = 0;
-    const BL = new T.Color(0.6, 1.8, 1.6);
-    const o = {
-      group: grp,
-      blade,
-      at,
-      u: 0,
-      k: 0,
-      show(on) {
-        grp.visible = on;
-      },
-      light(u) {
-        o.u = u;
-        const n = Math.round(clamp(u, 0, 1) * N);
-        if (n < lit) {
-          for (let i = 0; i < N; i++) im.setColorAt(i, DULL);
-          lit = 0;
-        }
-        for (; lit < n; lit++) im.setColorAt(order[lit], LIT);
-        im.instanceColor.needsUpdate = true;
-        glow.intensity = 7 * u;
-      },
-      sword(k) {
-        o.k = k;
-        bm.color.copy(DULL).lerp(BL, clamp(k, 0, 1));
-      },
-    };
+    const uni = bitMaterial().uniforms,
+      o = {
+        group: grp,
+        at,
+        u: 0,
+        k: 0,
+        show(on) {
+          grp.visible = on;
+        },
+        light(u) {
+          o.u = u;
+          uni.uLit.value = clamp(u, 0, 1);
+          glow.intensity = 7 * u;
+        },
+        sword(k) {
+          o.k = k;
+          uni.uSword.value = clamp(k, 0, 1);
+        },
+      };
     return o;
   })();
   const temp = new T.Group();
@@ -536,6 +555,7 @@ export function buildHollow(scene, kit) {
     door,
     temp,
     rubble,
+    grownAt,
     reset: () => {
       door.visible = true;
       temp.clear();

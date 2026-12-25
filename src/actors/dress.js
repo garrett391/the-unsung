@@ -121,8 +121,8 @@ export function wardrobe(o, K) {
       worn(
         undefined,
         mSkin,
-        slot(new T.Color(o.skin || 0xd9a77e).multiply(SHADE)),
-        slot(lerped(o.skin || 0xd9a77e, NAIL, 0.28)),
+        M(new T.Color(o.skin).multiply(SHADE), { skin: true }),
+        M(lerped(o.skin, NAIL, 0.28), { skin: true }),
       ),
     legs: [J.hips, J.thL, J.knL, J.thR, J.knR],
     trunk: [J.hips, J.spine, J.chest],
@@ -178,7 +178,7 @@ function inCloth(k) {
   mk(
     o.robe
       ? skirtG(fem, 0.74, 0.12, 11, { rows: 16, soil: 1 })
-      : skirtG(fem, 0.33, 0.065, 12, { under: hide && 'coat' }),
+      : skirtG(fem, 0.274, 0.048, 12, { under: hide && 'coat' }),
     { ...body, over: ON.skirt, two: true, bones: legs }, // (the inside of it is seen as he kneels, or falls)
     J.hips,
   );
@@ -243,7 +243,7 @@ function inBronze(k) {
   mk(shirtG(fem, 0.05, true), { ...body, bones: [...k.trunk, H.shL, H.shR] }, J.hips);
   mk(throatG(fem), { ...skin, bones: [J.chest, J.neck] }, J.hips);
   mk(
-    skirtG(fem, 0.34, 0.07, 12, { off: 0.016 }),
+    skirtG(fem, 0.284, 0.053, 12, { off: 0.016 }),
     { ...body, over: ON.skirt, two: true, bones: (k.tunic = sinks(k, 0.05, { prone: 0.09 })) },
     J.hips,
   );
@@ -295,7 +295,7 @@ function inPlate(k) {
   mk(backplateG(fem), { ...plate, bones: k.trunk }, J.hips);
   mk(fauldG(fem), { ...plate, bones: [...k.legs, J.spine] }, J.hips);
   mk(
-    skirtG(fem, 0.255, 0.05, 13, { rows: 8, off: 0.012, soil: 0, under: o.skirt && 'cloth' }),
+    skirtG(fem, 0.227, 0.036, 13, { rows: 8, off: 0.012, soil: 0, under: o.skirt && 'cloth' }),
     { ...mail, over: ON.skirt, two: true, bones: sinks(k, 0.045, { prone: 0.08 }) },
     J.hips,
   );
@@ -404,11 +404,12 @@ function across(k) {
   }
   if (o.scarf) {
     const m = { ...cloth(o.scarf), over: ON.scarf },
-      wound = mk(neckclothG(), m, J.chest);
+      wound = mk(neckclothG(!o.helm && !o.plain), m, J.chest);
     if (o.mantle)
       wound.scale.set(1.04, 1.1, 1.08); // (over the mantle, and its ends under it)
     else {
-      if (on === 'plate') wound.scale.set(fem ? 0.98 : 1.06, 1, 1.04);
+      if (on === 'plate')
+        wound.scale.set(fem ? 1.08 : 1.17, 1.04, 1.16); // (over the collar of his mail)
       else if (fem) wound.scale.set(0.9, 1, 0.94);
       // (one end down his chest, on the side the strap across it does not come up, and one thrown back over his shoulder)
       const side = o.jack || on === 'plate' ? 0.055 : -0.05;

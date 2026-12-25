@@ -1,5 +1,5 @@
 import { PI, clamp, lerp, rng } from '../core/util.js';
-import { angle, beardIn, EYE, hairLine, LID, lidY, lipLine, uvOf, vOf } from '../actors/skull.js';
+import { angle, beardIn, EYE, hairLine, LID, lidY, lipLine, underLid, uvOf, vOf } from '../actors/skull.js';
 import { sm } from '../actors/wraps.js';
 
 // The paintings every bare face is drawn with (Dec 2026, the graphics audit; the way of it is the Veiled's, actors/halfface.js). A kind
@@ -18,45 +18,45 @@ const KINDS = {
   lad: {
     seed: 5,
     age: 0,
-    brow: [16, 62, 182, 187.5, 181.5, 3.4, 1.4, 190],
-    lash: [2.4, 0.85, 1.1, 0.4],
-    lip: [0.86, 0.62, 0.62, 0.62, 5.4],
+    brow: [16.5, 60, 178.3, 182.8, 177.6, 2.5, 1.1, 150],
+    lash: [1.4, 0.58, 0.8, 0.07],
+    lip: [0.9, 0.62, 0.62, 0.62, 6],
     blush: 0.5,
     freckles: 60,
   },
   man: {
     seed: 11,
     age: 0.36,
-    brow: [14, 67, 181.5, 188, 180.5, 4.4, 1.8, 250],
-    lash: [2.6, 0.85, 1.3, 0.5],
-    lip: [0.8, 0.58, 0.58, 0.55, 5],
-    blush: 0.4,
+    brow: [15.5, 64, 177.6, 183.6, 176.6, 2.9, 1.2, 180],
+    lash: [1.5, 0.7, 0.9, 0.12],
+    lip: [0.86, 0.62, 0.61, 0.58, 5.6],
+    blush: 0.28,
     stub: 0.42,
   },
   beard: {
     seed: 23,
     age: 0.45,
-    brow: [13.5, 68, 181, 188, 180, 4.8, 2, 270],
-    lash: [2.6, 0.85, 1.3, 0.5],
-    lip: [0.8, 0.58, 0.58, 0.55, 5],
-    blush: 0.4,
+    brow: [15, 65, 177, 183.4, 176, 3.3, 1.4, 200],
+    lash: [1.5, 0.7, 0.9, 0.12],
+    lip: [0.86, 0.62, 0.61, 0.58, 5.6],
+    blush: 0.28,
     beard: 1,
   },
   old: {
     seed: 41,
     age: 1,
-    brow: [13, 70, 180.5, 188.6, 179, 5.6, 2.6, 330],
-    lash: [2.4, 0.8, 1.5, 0.6],
-    lip: [0.78, 0.6, 0.6, 0.5, 4.2],
-    blush: 0.5,
+    brow: [14.5, 66, 176.6, 183.6, 175.4, 3.3, 1.7, 200],
+    lash: [1.4, 0.62, 0.9, 0.14],
+    lip: [0.84, 0.66, 0.65, 0.5, 4.8],
+    blush: 0.36,
     beard: 1,
   },
   woman: {
     seed: 61,
     age: 0.04,
-    brow: [16.5, 65, 183, 190.5, 183.5, 2.7, 0.9, 170],
-    lash: [3.6, 1, 1.5, 0.6],
-    lip: [0.86, 0.56, 0.57, 0.66, 6.3],
+    brow: [17.5, 61, 179.4, 186, 180, 1.7, 0.6, 130],
+    lash: [2.2, 0.92, 0.9, 0.2],
+    lip: [0.88, 0.54, 0.55, 0.66, 6.6],
     blush: 0.55,
     wing: 1,
   },
@@ -123,7 +123,7 @@ export function paintFace(kind, half) {
   // a place on the face, in millimetres, to one on the canvas
   const at = (x, y) => {
       const a = round(x / 1000, y / 1000) * (x < 0 ? -1 : 1);
-      return pt(a, vOf(a, y / 1000));
+      return pt(a, vOf(a, underLid(x / 1000, y / 1000, a)));
     },
     MM = at(20, half ? 150 : 90)[0] - at(10, half ? 150 : 90)[0], // (texels to ten of them)
     S = MM / 10;
@@ -138,13 +138,16 @@ export function paintFace(kind, half) {
     const p = at(x, y);
     if (!seen(p, ry * S * 2 + 8)) return;
     // (as big as it is on the face, whichever of the two layers it lies on: they are not drawn out alike)
+    // (and one laid over the eye by the skin off the lids: between them every height is the same place)
     const [ax, ay] = at(x + (x < 0 ? -2 : 2), y),
-      [bx, by_] = at(x, y + 2);
+      open = Math.abs(at(x, y + 1)[1] - p[1]) < 0.1 * S,
+      q0 = open ? at(x, 176) : p,
+      [bx, by_] = at(x, open ? 178 : y + 2);
     c.save();
     c.translate(p[0], p[1]);
     c.scale(
       Math.max(0.4 * S, Math.hypot(ax - p[0], ay - p[1]) / 2),
-      Math.max(0.4 * S, Math.hypot(bx - p[0], by_ - p[1]) / 2),
+      Math.max(0.4 * S, Math.hypot(bx - q0[0], by_ - q0[1]) / 2),
     );
     c.rotate(rot);
     c.scale(rx, ry);
@@ -217,7 +220,7 @@ export function paintFace(kind, half) {
   g.fillRect(0, 0, FN, FN);
   // the skin's own unevenness, and where the blood shows
   for (let i = 0; i < 150; i++)
-    spot(R(0, 90), R(34, 215), R(4, 15), R(3, 10), r() < 0.5 ? by(0.86, 0.8, 0.78) : LT, 0.05 + 0.08 * (0.3 + age));
+    spot(R(0, 70), R(34, 215), R(5, 13), R(4, 11), r() < 0.5 ? by(0.86, 0.8, 0.78) : LT, 0.04 + 0.07 * (0.3 + age)); // (not round the side of it, where a spot is drawn out into a bar)
   spot(3, 121, 15, 11, by(1.02, 0.66, 0.62), 0.5 * K.blush);
   spot(48, 132, 25, 14, by(1.02, 0.7, 0.66), 0.62 * K.blush, -0.15);
   spot(0, 50, 16, 10, by(1, 0.78, 0.74), 0.4 * K.blush);
@@ -225,32 +228,36 @@ export function paintFace(kind, half) {
     for (let i = 0; i < K.freckles; i++) {
       const a = r() * TAU,
         d = Math.sqrt(r());
-      spot(26 + Math.cos(a) * d * 32, 133 + Math.sin(a) * d * 13, R(0.7, 1.4), R(0.7, 1.4), by(0.72, 0.52, 0.42), 0.5);
+      spot(
+        28 + Math.cos(a) * d * 34,
+        134 + Math.sin(a) * d * 14,
+        R(0.8, 1.7),
+        R(0.8, 1.7),
+        by(0.8, 0.6, 0.5),
+        R(0.25, 0.5),
+      );
     }
-  // light and shade, as the shape of any face has them
+  // Light and shade, as the shape of any face has them. (Only a little of it: the light of the place does the rest, and two kinds of light on
+  // one face, the painted and the real, were half of why it looked carved.)
   for (const [x, y, rx, ry, k, rot] of [
-    [38, 172.5, 21, 7, 0.46, 0], // over the eye
-    [17.5, 166, 7, 10, 0.5, 0], // its inner corner
-    [38, 153, 19, 5, 0.2 + 0.14 * age, 0],
-    [18.5, 138, 5.5, 20, 0.26, 0.12], // beside the nose
-    [8, 106.5, 13, 4.4, 0.55, 0], // under it
-    [0, 67, 17, 4.6, 0.42, 0], // under the lip
-    [60, 103, 14, 22, 0.16 + 0.26 * age, 0.25], // under the cheekbone
-    [77, 188, 11, 15, 0.26, 0], // the temple
-    [36, 82, 5, 6, 0.24 + 0.2 * age, 0], // the corner of the mouth
-    [78, 90, 16, 26, 0.24, 0.2], // the corner of the jaw, going round
-    [92, 150, 10, 34, 0.3, 0],
+    [36.5, 171.5, 21, 6.5, 0.24, 0], // over the eye
+    [15.5, 166, 6, 10, 0.2, 0], // its inner corner
+    [37, 152.5, 18, 5, 0.1 + 0.14 * age, 0],
+    [18.5, 138, 6, 20, 0.05, 0.12], // beside the nose
+    [7, 106, 12, 4.4, 0.36, 0], // under it
+    [0, 68, 17, 4.6, 0.12, 0], // under the lip
+    [60, 103, 15, 23, 0.08 + 0.18 * age, 0.25], // under the cheekbone
+    [77, 188, 12, 16, 0.14, 0], // the temple
+    [78, 90, 16, 26, 0.14, 0.2], // the corner of the jaw, going round
+    [92, 150, 10, 34, 0.18, 0],
   ])
     spot(x, y, rx, ry, SHADE, k, rot);
   for (const [x, y, rx, ry, k, rot] of [
-    [40, 193, 24, 5.5, 0.34, 0.02], // the brow
-    [0, 197, 12, 10, 0.2, 0],
-    [56, 147, 18, 5.5, 0.4, -0.16], // the cheekbone
-    [0, 141, 3.6, 19, 0.5, 0], // down the nose
-    [0, 121.5, 6, 4.6, 0.6, 0], // its tip
-    [0, 49, 11, 7, 0.28, 0], // the chin
-    [27, 176.8, 7, 2, 0.2, 0], // the lid under the brow
-    [0, 97, 5, 7, 0.14, 0],
+    [40, 193, 24, 7, 0.16, 0.02], // the brow
+    [56, 147, 18, 7, 0.2, -0.16], // the cheekbone
+    [0, 141, 4.5, 19, 0.2, 0], // down the nose
+    [0, 121.5, 6, 4.6, 0.3, 0], // its tip
+    [0, 49, 11, 7, 0.14, 0], // the chin
   ])
     spot(x, y, rx, ry, LT, k, rot);
   // under the jaw and down the neck, darker
@@ -259,8 +266,8 @@ export function paintFace(kind, half) {
       [, b] = pt(0, -2),
       q = g.createLinearGradient(0, a, 0, b);
     q.addColorStop(0, col(SHADE, 0));
-    q.addColorStop(0.45, col(SHADE, 0.42));
-    q.addColorStop(1, col(SHADE, 0.12));
+    q.addColorStop(0.45, col(SHADE, 0.36));
+    q.addColorStop(1, col(SHADE, 0.1));
     g.fillStyle = q;
     g.fillRect(0, a, FN, FN - a);
   } else {
@@ -273,30 +280,26 @@ export function paintFace(kind, half) {
     g.fillStyle = q;
     g.fillRect(0, 0, FN, b);
   }
-  // the lines of a face, each with the light on the lip of it: how old he must be for it to show (0 to 1), how wide, how dark
-  const crease = (P, w, k, from) => {
-    const a = clamp((age - from) / 0.45 + 0.12, 0, 1);
-    if (age < from) return;
-    line(
-      P.map(([x, y]) => [x + 0.2, y - w * 0.85]),
-      w * 0.9,
-      LT,
-      k * 0.5 * a,
-    );
-    line(P, w * lerp(0.75, 1, a), DK, k * a);
+  // The lines of a face: how old he must be for each to show (0 to 1), how wide, how dark. Each is soft, a fold and not a stroke (drawn as
+  // dark strokes with a lit lip they were scars, or carving): wide and faint, then narrower and less so.
+  const soft = (P, w, a, k, end) => {
+    line(P, w * 3.2, a, k * 0.2, end);
+    line(P, w * 1.9, a, k * 0.3, end);
+    line(P, w, a, k * 0.46, end);
   };
+  const FOLD = by(0.52, 0.34, 0.31);
   for (const [P, w, k, from] of [
     // across the forehead
     [
       [
-        [-9, 200],
-        [13, 199],
-        [27, 200.5],
-        [44, 199.5],
-        [60, 194.5],
+        [-9, 199],
+        [13, 198],
+        [27, 199.5],
+        [44, 198],
+        [58, 193.5],
       ],
-      1.4,
-      0.55,
+      1.2,
+      0.5,
       0.3,
     ],
     [
@@ -304,357 +307,234 @@ export function paintFace(kind, half) {
         [-9, 207.5],
         [15, 206.5],
         [30, 208],
-        [48, 206.5],
-        [63, 201],
+        [46, 206],
+        [57, 202],
       ],
-      1.4,
-      0.5,
+      1.2,
       0.42,
-    ],
-    [
-      [
-        [10.5, 193],
-        [22, 194.5],
-        [36, 194.5],
-        [47, 193],
-      ],
-      1.0,
-      0.4,
-      0.6,
+      0.42,
     ],
     // between the brows
     [
       [
-        [8.6, 175.5],
-        [8, 183],
-        [10.6, 191.5],
+        [8.4, 172.5],
+        [8, 179],
+        [10.2, 186.5],
       ],
-      1.8,
-      0.75,
-      0.3,
-    ],
-    [
-      [
-        [13.5, 178],
-        [12.8, 184],
-        [14.5, 189.5],
-      ],
-      1.1,
+      1.6,
+      0.34,
       0.5,
-      0.6,
     ],
     // under the eye
     [
       [
-        [21, 154.2],
-        [29, 149.3],
-        [40, 147.8],
-        [52, 151.5],
+        [19, 153.6],
+        [28, 148.8],
+        [39, 147.6],
+        [50, 151],
       ],
-      1.5,
-      0.65,
-      0.3,
-    ],
-    [
-      [
-        [24, 149],
-        [33, 144],
-        [45, 143.6],
-      ],
-      1.0,
-      0.45,
+      1.4,
       0.6,
+      0.3,
     ],
     // from its outer corner
     [
       [
-        [56, 166.5],
-        [63, 170.5],
-        [71, 176.5],
+        [57, 166.5],
+        [63, 169.8],
+        [69, 174.5],
       ],
-      1.2,
-      0.6,
-      0.4,
-    ],
-    [
-      [
-        [56.5, 163.5],
-        [65, 164.5],
-        [74, 167],
-      ],
-      1.2,
-      0.6,
-      0.35,
-    ],
-    [
-      [
-        [56, 160.5],
-        [64, 157.5],
-        [73, 157],
-      ],
-      1.2,
-      0.6,
-      0.4,
-    ],
-    [
-      [
-        [54.5, 157.5],
-        [61, 152.5],
-        [68, 150],
-      ],
-      1.0,
+      0.9,
       0.5,
-      0.6,
+      0.5,
+    ],
+    [
+      [
+        [57.5, 163],
+        [64, 163.6],
+        [71.5, 165.5],
+      ],
+      0.9,
+      0.5,
+      0.4,
+    ],
+    [
+      [
+        [57, 159.5],
+        [63, 156.6],
+        [70, 155.6],
+      ],
+      0.9,
+      0.5,
+      0.45,
     ],
     // from the nose to the mouth, and down past it
     [
       [
-        [23.5, 118],
+        [23, 118],
         [29.5, 109],
-        [34.2, 98],
-        [36.4, 88],
+        [34.4, 99],
+        [36.8, 90],
       ],
-      2.3,
-      0.6,
+      2.6,
+      0.56,
       0.2,
     ],
     [
       [
-        [33.6, 97],
-        [36.8, 86],
-        [37.2, 77],
-      ],
-      1.3,
-      0.5,
-      0.6,
-    ],
-    [
-      [
-        [31, 79.5],
-        [34.4, 72],
-        [35, 62],
-        [32.5, 54],
-      ],
-      1.7,
-      0.65,
-      0.5,
-    ],
-    // the cheek
-    [
-      [
-        [45, 121],
-        [50, 108],
-        [50.5, 95],
-        [46, 82],
-      ],
-      1.5,
-      0.5,
-      0.6,
-    ],
-    [
-      [
-        [55, 116],
-        [59, 104],
-        [58, 91],
-      ],
-      1.1,
-      0.38,
-      0.7,
-    ],
-    // the bridge of the nose, and the chin
-    [
-      [
-        [-4, 157],
-        [4, 157],
-        [9, 156],
-        [13.5, 158.5],
-      ],
-      1.0,
-      0.4,
-      0.6,
-    ],
-    [
-      [
-        [5, 151.5],
-        [10, 151],
-        [14, 154],
-      ],
-      0.9,
-      0.35,
-      0.7,
-    ],
-    [
-      [
-        [-10, 66.2],
-        [1, 66.6],
-        [10, 66.2],
-        [19, 68.5],
+        [33.4, 78.5],
+        [35.6, 71.5],
+        [35.6, 63],
       ],
       1.6,
-      0.6,
+      0.5,
+      0.5,
+    ],
+    // over the chin
+    [
+      [
+        [-10, 66.6],
+        [1, 67],
+        [10, 66.6],
+        [18, 68.4],
+      ],
+      1.6,
+      0.4,
       0.3,
     ],
   ])
-    crease(P, w, k, from);
+    if (age >= from) soft(P, w, FOLD, k * lerp(0.35, 1, clamp((age - from) / 0.5, 0, 1)));
   // the nose: the crease round its wing, and the nostril
-  line(
+  soft(
     [
-      [20.4, 124.5],
+      [20.2, 124],
       [22.4, 118.5],
-      [20.4, 111.6],
-      [15.6, 109.2],
+      [20.6, 112],
+      [16, 109.2],
     ],
-    1.9,
-    by(0.33, 0.19, 0.2),
-    0.62 + 0.2 * age,
+    1.5,
+    by(0.46, 0.28, 0.28),
+    0.38 + 0.2 * age,
   );
-  line(
+  soft(
     [
       [2.5, 108.8],
       [8, 107.6],
       [14.5, 108.8],
     ],
-    1.4,
-    by(0.33, 0.19, 0.2),
+    1.3,
+    by(0.42, 0.25, 0.25),
     0.4,
   );
-  spot(9.6, 110.9, 4.8, 2.5, INK, 0.9);
-  spot(9.6, 110.9, 3.6, 1.9, INK, 0.9);
-  // the lips
+  spot(9.4, 110.9, 4.6, 2.3, INK, 0.7);
+  spot(9.4, 110.9, 3.4, 1.6, INK, 0.7);
+  // the lips: the upper the thinner and the darker, the lower fuller, with the light on it
   {
     const [lr, lg, lb, lk, full] = K.lip,
       mid = (x) => lipLine(x / 1000) * 1000,
-      top = (x) => mid(x) + full * (1 - 0.86 * (x / 29.5) ** 2) - 1.3 * Math.exp(-((x / 3.6) ** 2)),
-      bot = (x) => mid(x) - full * 1.18 * (1 - 0.94 * (x / 29.5) ** 2);
-    const poly = (f) => {
-      g.beginPath();
-      for (let x = -8; x <= 29.5; x += 1.5) g[x === -8 ? 'moveTo' : 'lineTo'](...at(x, f(x)));
-      for (let x = 29.5; x >= -8; x -= 1.5) g.lineTo(...at(x, mid(x)));
-      g.closePath();
-    };
+      t = (x) => Math.min(1, Math.abs(x) / 27.4),
+      top = (x) => mid(x) + full * 0.92 * (1 - 0.95 * t(x) ** 1.7) - 1.1 * Math.exp(-((x / 3.4) ** 2)),
+      bot = (x) => mid(x) - full * 1.34 * (1 - 0.96 * t(x) ** 2.4);
     for (const [f, k, d] of [
-      [top, lk, 0.9],
-      [bot, lk * 0.92, 1.04],
+      [top, lk, 0.84],
+      [bot, lk * 0.86, 1.03],
     ]) {
-      g.save();
-      g.fillStyle = col(by(lr * d, lg * d, lb * d), k);
-      g.shadowColor = col(by(lr, lg, lb), k);
-      g.shadowBlur = 1.6;
-      poly(f);
-      g.fill();
-      g.restore();
+      // (soft at the edge: no line round them)
+      for (const [grow, much] of [
+        [1.12, 0.34],
+        [1, 0.42],
+        [0.84, 0.5],
+      ]) {
+        g.fillStyle = col(by(lr * d, lg * d, lb * d), k * much);
+        g.beginPath();
+        for (let x = -9; x <= 27.4; x += 1.2) g[x === -9 ? 'moveTo' : 'lineTo'](...at(x, lerp(mid(x), f(x), grow)));
+        for (let x = 27.4; x >= -9; x -= 1.2) g.lineTo(...at(x, mid(x)));
+        g.closePath();
+        g.fill();
+      }
       // the small lines down them
-      for (let x = -7; x < 28; x += 1.5) {
+      for (let x = -7; x < 26; x += 2) {
         const y = mid(x),
           e = f(x);
         line(
           [
             [x, y],
             [x + R(-0.4, 0.4), lerp(y, e, 0.5)],
-            [x + R(-0.6, 0.6), lerp(y, e, 0.86)],
+            [x + R(-0.6, 0.6), lerp(y, e, 0.8)],
           ],
           0.6,
-          r() < 0.62 ? by(0.5, 0.3, 0.32) : LT,
-          0.12 + 0.2 * age,
+          by(0.5, 0.3, 0.32),
+          0.06 + 0.16 * age,
         );
       }
     }
-    line(
-      [
-        [-8, bot(8) + full * 0.62],
-        [2, bot(2) + full * 0.55],
-        [11, bot(11) + full * 0.55],
-      ],
-      full * 0.3,
-      LT,
-      0.34,
-      0.05,
-    ); // the light on the lower one
-    line(
-      [
-        [-7, top(7) + 0.8],
-        [3.4, top(3.4) + 0.9],
-        [14, top(14) + 0.8],
-        [25, top(25) + 0.6],
-      ],
-      1.1,
-      LT,
-      0.24,
-    );
-    line(
-      [
-        [-8, mid(8)],
-        [2, mid(2)],
-        [12, mid(12) + 0.2],
-        [22, mid(22)],
-        [30.5, mid(30) - 0.5],
-      ],
-      1.7,
-      by(0.24, 0.12, 0.14),
-      0.92,
-      0.3,
-    ); // and where they meet
-    spot(30.6, 80.8, 3.4, 2.6, by(0.28, 0.16, 0.17), 0.66);
+    spot(0, bot(0) + full * 0.66, 13, full * 0.42, LT, 0.26);
+    spot(0, top(0) + 1.6, 9, 1.6, LT, 0.12);
+    const seam = [
+      [-8, mid(8)],
+      [2, mid(2)],
+      [10, mid(10)],
+      [19, mid(19)],
+      [27.8, mid(27)],
+    ];
+    line(seam, 2.6, by(0.4, 0.22, 0.23), 0.3, 0.5);
+    line(seam, 1.05, by(0.26, 0.13, 0.14), 0.78, 0.45); // and where they meet
+    spot(27.9, 82.6, 3.6, 2.8, by(0.4, 0.24, 0.24), 0.42);
   }
-  // the eye: its lids, the crease over them, and the line of the lashes
+  // The eye: the shade it sits in, the fold over the lid, and the line of the lashes, which is heavy above and hardly there below. (Dark all
+  // the way round, it was a hole with an eye in it.)
   {
     const [w1, k1, w2, k2] = K.lash,
-      lid = (up, w, k, from = 0, a = by(0.13, 0.08, 0.09)) => {
-        const P = [];
-        for (let i = 0; i <= 10; i++) {
-          const x = lerp(lerp(LID.xi, LID.xo, from), LID.xo, i / 10);
-          P.push([x * 1000, lidY(x, up) * 1000 + (up ? 0.5 : -0.5)]);
-        }
-        if (up && K.wing) P.push([56.5, 165.2], [60, 168]);
-        line(P, w, a, k, 0.42);
-      };
-    spot(EYE.x * 1000, 163, 21, 11, by(0.5, 0.33, 0.33), 0.34 + 0.12 * age);
-    if (K.wing) spot(40, 172, 19, 6, by(0.4, 0.24, 0.28), 0.45); // (a little kohl on it)
-    lid(true, w1 * 1.9, k1 * 0.4, 0.05);
-    lid(true, w1, k1);
-    lid(false, w2 * 2.2, k2 * 0.4, 0.1);
-    lid(false, w2, k2, 0.15);
-    line(
+      edge = (up, from, to, off) =>
+        Array.from({ length: 11 }, (_, i) => {
+          const x = lerp(LID.xi, LID.xo, lerp(from, to, i / 10));
+          return [x * 1000, lidY(x, up) * 1000 + off];
+        }),
+      dark = by(0.15, 0.09, 0.09);
+    spot(EYE.x * 1000, 163, 21, 11, by(0.55, 0.37, 0.36), 0.13 + 0.08 * age);
+    if (K.wing) spot(38, 171, 19, 5.5, by(0.42, 0.26, 0.29), 0.3); // (a little kohl on it)
+    const upper = edge(true, 0.04, 1, 0.35);
+    if (K.wing) upper.push([55.2, 165.4], [56.8, 166.6]);
+    line(upper, w1 * 2, dark, k1 * 0.28, 0.3);
+    line(upper, w1, dark, k1, 0.35);
+    line([...edge(true, 0.45, 1, 0.8), ...(K.wing ? [[56, 166]] : [])], w1 * 0.9, dark, k1 * 0.8, 0.3); // (thicker toward its outer end)
+    line(edge(false, 0.3, 1, -0.7), w2 * 1.8, by(0.45, 0.28, 0.27), k2 * 0.7, 0.2);
+    line(edge(false, 0.45, 1, -0.5), w2 * 0.7, dark, k2, 0.2);
+    soft(
       [
-        [23.5, 167.6],
-        [36, 172.3],
-        [48, 170.8],
-        [55.5, 165.4],
+        [20, 166.4],
+        [33, 171.8],
+        [46, 171.2],
+        [56, 166.4],
       ],
-      1.6,
-      by(0.3, 0.17, 0.17),
-      0.72,
-    );
-    line(
-      [
-        [26, 168.9],
-        [36, 170.9],
-        [47, 169.5],
-      ],
-      1.3,
-      LT,
+      1.15,
+      by(0.4, 0.24, 0.23),
+      0.6 + 0.15 * age,
       0.2,
     );
-    spot(20.6, 160.9, 2.6, 1.8, by(1, 0.6, 0.58), 0.7); // (the pink of its inner corner)
+    spot(LID.xi * 1000 + 0.4, 160.7, 2.4, 1.7, by(1, 0.62, 0.6), 0.6); // (the pink of its inner corner)
   }
   // stubble, or the skin where a beard begins: single hairs, thickening into it
   // (Not behind the corner of the jaw, where a painting is drawn out over the side of the neck: `back`.)
   if (K.stub || K.beard) {
     const k0 = K.beard ? 1 : K.stub,
       back = (x, y) =>
-        sm(1.36, 1.2, round(x / 1000, y / 1000)) * (y < 60 ? sm(1.2, 0.9, round(x / 1000, y / 1000)) : 1);
-    for (let i = 0; i < (K.beard ? 320 : 150); i++) {
-      const x = R(0, 78),
-        y = R(30, 150),
-        d = beardIn(x / 1000, y / 1000) * 1000,
-        lip = x < 30 && y > 88 && y < 106;
-      if (d < (K.beard ? 2.5 : 1) && !lip) continue;
-      const k = k0 * (lip ? 0.42 : clamp(d / 9, 0.15, 0.8)) * (K.beard ? 0.75 : 0.34) * back(x, y),
-        s = K.beard ? 5 : 7;
-      if (k < 0.02) continue;
-      spot(x, y, s, s * 0.8, [255, 255, 255], k, 0, m);
-      spot(x, y, s, s * 0.8, [150, 150, 150], k, 0, g);
-    }
+        sm(K.beard ? 1.2 : 1.36, K.beard ? 1.02 : 1.2, round(x / 1000, y / 1000)) *
+        (y < 60 ? sm(1.2, 0.9, round(x / 1000, y / 1000)) : 1);
+    // (the shade of it, even: laid by chance it was dirt on his face; and little of it up on the cheekbone, where it was a bruise)
+    for (let y = 30; y < 150; y += 3)
+      for (let x = (y % 2) * 1.5; x < 80; x += 3) {
+        const d = beardIn(x / 1000, y / 1000) * 1000,
+          lip = sm(27, 21, x) * sm(88, 91, y) * sm(107, 102, y),
+          k =
+            k0 *
+            Math.max(sm(K.beard ? 0 : -2, 12, d), 0.8 * lip) *
+            (K.beard ? 0.3 * lerp(1, 0.25, sm(104, 122, y)) : 0.085) *
+            back(x, y);
+        if (k < 0.006) continue;
+        spot(x, y, 5, 5, [255, 255, 255], k, 0, m);
+        spot(x, y, 5, 5, [150, 150, 150], k, 0, g);
+      }
     const whisker = (x, y, l, w, k) => {
       const p = at(x, y),
         dx = x < 27 && y > 86 ? (x - 3) * 0.05 : (10 - x) * 0.012,
@@ -673,13 +553,13 @@ export function paintFace(kind, half) {
       whisker(
         x,
         y,
-        (K.beard ? R(2.2, 5) : R(1, 2)) * (lip ? 0.8 : 1),
-        K.beard ? R(0.35, 0.8) * (lip ? 0.6 : 1) : R(0.3, 0.5),
-        k0 * R(0.4, 0.9) * (lip ? 0.5 : 1),
+        (K.beard ? R(2.2, 5) : R(0.3, 0.9)) * (lip ? 0.8 : 1),
+        K.beard ? R(0.35, 0.8) * (lip ? 0.6 : 1) : R(0.4, 0.6),
+        k0 * R(0.4, 0.9) * (lip ? 0.5 : 1) * (K.beard ? 1 : 0.6),
       );
     }
   }
-  // the brow: each hair laid the way it grows
+  // The brow: each hair laid the way it grows, thin at the nose, and the skin seen between them (solid, it was a bar).
   {
     const [x0, x1, y0, y1, y2, t0, t1, n] = K.brow;
     for (let pass = 0; pass < 2; pass++)
@@ -687,19 +567,20 @@ export function paintFace(kind, half) {
         const u = r(),
           x = lerp(x0, x1, u),
           top =
-            u < 0.55
-              ? lerp(y0, y1, Math.sin((u / 0.55) * PI * 0.5))
-              : lerp(y1, y2, 1 - Math.cos(((u - 0.55) / 0.45) * PI * 0.5)),
-          y = top + R(-1, 1) * lerp(t0, t1, Math.pow(u, 1.3)) * (u < 0.06 ? 0.55 : 1),
+            u < 0.6
+              ? lerp(y0, y1, Math.sin((u / 0.6) * PI * 0.5))
+              : lerp(y1, y2, 1 - Math.cos(((u - 0.6) / 0.4) * PI * 0.5)),
+          y = top + R(-1, 1) * lerp(t0, t1, Math.pow(u, 1.6)),
           p = at(x, y),
-          a = -lerp(1.15, -0.45, Math.pow(u, 0.6)) + R(-0.28, 0.28),
-          l = lerp(4.5, 8.5, r()) * lerp(0.75, 1, age) * S;
+          a = -lerp(1.1, -0.4, Math.pow(u, 0.55)) + R(-0.2, 0.2),
+          l = R(3.2, 6) * lerp(1, 1.2, age) * S,
+          thin = lerp(0.35, 1, sm(0, 0.2, u)) * lerp(1, 0.6, sm(0.75, 1, u));
         hair(
           p,
           [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l],
-          (pass ? R(0.4, 0.8) : R(1, 1.7)) * S,
-          pass ? R(0.55, 1) : 0.5,
-          pass ? R(0.6, 0.95) : 0.42,
+          (pass ? R(0.35, 0.65) : R(1.2, 2)) * S,
+          pass ? R(0.55, 1) : 0.6,
+          (pass ? R(0.5, 0.85) : 0.2) * thin,
         );
       }
   }
@@ -747,7 +628,7 @@ export function paintEye() {
       c.arc(x, y, a, 0, 7);
       c.fill();
     };
-  g.fillStyle = '#d0c9c2';
+  g.fillStyle = '#dcd6d0';
   g.fillRect(0, 0, n, n);
   let q = g.createRadialGradient(C, C, D(26), C, C, D(74));
   q.addColorStop(0, 'rgba(190,150,140,0)');
@@ -757,7 +638,7 @@ export function paintEye() {
   for (let i = 0; i < 26; i++) {
     let a = r() * TAU,
       d = D(78);
-    g.strokeStyle = `rgba(150,50,44,${0.16 + r() * 0.3})`;
+    g.strokeStyle = `rgba(150,50,44,${0.08 + r() * 0.16})`;
     g.lineWidth = 0.7 + r() * 0.7;
     g.beginPath();
     g.moveTo(C + Math.cos(a) * d, C + Math.sin(a) * d);
@@ -771,35 +652,50 @@ export function paintEye() {
   }
   m.fillStyle = '#000';
   m.fillRect(0, 0, n, n);
-  // the iris: light toward the pupil, dark round its edge
-  disc(g, C, C, D(28.5), 'rgba(60,46,40,.55)');
-  disc(g, C, C, D(27), '#b9b9b9');
-  disc(m, C, C, D(27), '#fff');
+  // the iris: light toward the pupil and at its foot, where the light that comes in at the top falls; dark round its edge, and under the lid
+  disc(g, C, C, D(26.2), 'rgba(70,54,46,.5)');
+  disc(g, C, C, D(24.8), '#d6d6d6');
+  disc(m, C, C, D(24.8), '#fff');
   for (let i = 0; i < 130; i++) {
     const a = r() * TAU,
-      l = r() < 0.55;
-    g.strokeStyle = l ? 'rgba(255,255,255,.55)' : 'rgba(60,60,60,.5)';
+      l = r() < 0.6;
+    g.strokeStyle = l ? 'rgba(255,255,255,.5)' : 'rgba(80,80,80,.4)';
     g.lineWidth = 0.8 + r() * 1.2;
     g.beginPath();
-    g.moveTo(C + Math.cos(a) * D(9 + r() * 5), C + Math.sin(a) * D(9 + r() * 5));
-    g.lineTo(C + Math.cos(a) * D(18 + r() * 8), C + Math.sin(a) * D(18 + r() * 8));
+    g.moveTo(C + Math.cos(a) * D(9 + r() * 4), C + Math.sin(a) * D(9 + r() * 4));
+    g.lineTo(C + Math.cos(a) * D(16 + r() * 8), C + Math.sin(a) * D(16 + r() * 8));
     g.stroke();
   }
-  q = g.createRadialGradient(C, C, D(17), C, C, D(27.5));
+  const within = (style) => {
+    g.fillStyle = style;
+    g.beginPath();
+    g.arc(C, C, D(25.2), 0, 7);
+    g.fill();
+  };
+  q = g.createRadialGradient(C, C, D(17), C, C, D(25.2));
   q.addColorStop(0, 'rgba(20,16,20,0)');
-  q.addColorStop(1, 'rgba(20,16,20,.9)');
-  g.fillStyle = q;
-  g.beginPath();
-  g.arc(C, C, D(27.5), 0, 7);
-  g.fill();
-  disc(g, C, C, D(12.5), '#050404');
-  // the sky in it, and what the ground gives back
-  for (const c of [g, m]) {
-    disc(c, C - D(9), C - D(11), D(3.8), c === g ? '#f4f0ea' : '#000');
-    c.globalAlpha = c === g ? 0.22 : 1;
-    if (c === g) disc(c, C + D(9), C + D(12), D(4), '#e8dccb');
-    c.globalAlpha = 1;
-  }
+  q.addColorStop(1, 'rgba(20,16,20,.72)');
+  within(q);
+  q = g.createLinearGradient(0, C - D(26), 0, C + D(4));
+  q.addColorStop(0, 'rgba(12,9,12,.7)');
+  q.addColorStop(1, 'rgba(12,9,12,0)');
+  within(q);
+  q = g.createRadialGradient(C + D(5), C + D(16), 0, C + D(5), C + D(16), D(15));
+  q.addColorStop(0, 'rgba(255,248,236,.42)');
+  q.addColorStop(1, 'rgba(255,248,236,0)');
+  within(q);
+  disc(g, C, C, D(10.6), '#060505');
+  // the sky in it
+  for (const [c, s] of [
+    [g, 'rgba(250,248,244,'],
+    [m, 'rgba(0,0,0,'],
+  ])
+    for (const [a, k] of [
+      [5.4, 0.3],
+      [4.4, 0.6],
+      [3.4, 0.9],
+    ])
+      disc(c, C - D(8), C - D(9.5), D(a), s + k + ')');
   return joinedUp(g, m);
 }
 

@@ -27,6 +27,7 @@ import {
   SQ,
   SC,
   GSEAT,
+  BOY_SCALE,
   runTo,
   CPL,
   WREN,
@@ -35,6 +36,7 @@ import {
   makeBead,
 } from '../helpers.js';
 
+const CHILD = 0.66; // (how large the child is drawn, a small child's body at that: `child` in actors/build.js)
 stage('tents', {
   checkpoint: true,
   cards: true,
@@ -132,12 +134,10 @@ stage('tents', {
         wren = stand(WREN, ...WR, Math.atan2(HALT[0] - WR[0], HALT[1] - WR[1]), SC('wren'), 'WREN', 3.4);
       sgt.voice = 'SERGEANT'; // (he gestures as he speaks)
       wren.rig.wTip.parent.visible = false; // (her sword put up, as at the caravan: the piece is in that hand)
-      const piece = makeBead().lit(0);
+      const piece = makeBead({ dull: 1 }); // (dull: it doesn't shine as the corporal's shard does)
       piece.scale.setScalar(3.0);
       piece.position.set(0, -0.05, 0.05);
       piece.rotation.set(1.57, 0, 0.5);
-      piece.material.color.setHex(0x587f7a);
-      piece.children[1].material.opacity = 0.4; // (dull: its edges don't shine as the corporal's shard's do)
       wren.rig.J.haR.add(piece); // a hand's length of a Veiled's blade, dark
       const SHOW = pose({ shR: [-0.5, 0, 0.22], elR: [-1.5] }); // her hand up between them, the piece on it
       P.lookP = 0.32;
@@ -349,14 +349,14 @@ stage('tents', {
       { ...LOOKS.lad, shield: undefined },
       ...te(sx + su[0] * 0.3, sz + su[1] * 0.3),
       Math.atan2(su[0], su[1]),
-      { scale: 0.86 },
+      { scale: BOY_SCALE },
     );
     corin.unbound = true;
     const blade = corin.rig.wTip.parent;
     blade.visible = false; // (they took his sword off him: he has it back when he is loose)
     const BOUND = pose(
       { shL: [0.55, 0, -0.18], elL: [-0.75], shR: [0.55, 0, 0.18], elR: [-0.75], neck: [0.3] },
-      GSEAT(0.86, 'rest'),
+      GSEAT(BOY_SCALE, 'rest'),
     );
     corin.play(C(0.1, [0, BOUND]), 0.01);
     corin.live = { k: 0.6, seed: 5.5 };
@@ -529,7 +529,7 @@ stage('tents', {
     const rope = G.prop(cord()),
       ring = loopOf(0.25, 0.03);
     ring.position.set(0, 0.04, 0);
-    corin.rig.J.chest.add(ring);
+    corin.rig.breast.add(ring);
     const ha = new T.Vector3(),
       hb = new T.Vector3();
     let free = false,
@@ -634,7 +634,7 @@ stage('tents', {
       return e;
     });
     const child = new Extra(LOOKS.clanchild, ...te(mouth(1, 0.3)[0] + 1.3, mouth(1, 0.3)[1] + 0.2), mouth(1)[2], {
-      scale: 0.58,
+      scale: CHILD,
     });
     child.unbound = true;
     child.live = { k: 0.7, seed: 9.2 };
@@ -802,12 +802,13 @@ stage('tents', {
       .catch(() => {});
     await d.until(() => !elder.to);
     elder.unbound = true;
-    elder.play(C(0.6, [0.6, GSEAT(0.96, 'clasp', 0.22)]), 0.3);
+    // (his arms a little higher than the pose has them: his hands lie on his robe, over his knees, and not in it)
+    elder.play(C(0.6, [0.6, pose({ shL: [-0.82, 0, -0.32], shR: [-0.82, 0, 0.32] }, GSEAT(0.96, 'clasp', 0.22))]), 0.3);
     elder.live = { k: 0.6, seed: 4.4 };
     await d.until(() => !child.to);
     child.unbound = true;
     child.stop(0.2);
-    child.play(C(0.5, [0.5, GSEAT(0.58, 'hug')]), 0.3);
+    child.play(C(0.5, [0.5, GSEAT(CHILD, 'hug')]), 0.3);
     {
       const t0 = G.time;
       await d.until(() => (!P.walk && near(sgt, ...SG, 0.4)) || G.time - t0 > 6);

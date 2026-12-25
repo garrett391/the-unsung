@@ -1339,35 +1339,228 @@ Triangles are the same but for what a played game differs by from one run to the
 
 **Checked:** `test/opening.mjs` on both screens (nobody stands longer than 0.42 s; before, thirteen); the scene filmed whole on a wide screen and an upright phone, and a still of every quarter second looked at; how near the camera comes to the obelisk on six shapes of screen, at 60 and at 20 frames a second (27 cm at the nearest, and he is never behind it); the prologue played through on both screens ("no page errors") and with the movement check (no note in the forecourt); the start after a retry; format, lint with no errors, build. `rules-reviewer` read the code twice: a man of ours who stood nearly two seconds and was not counted, one missing on a retry, the steel's loudness (all put right), and nothing the second time. `shot-reviewer` looked at two cuts: the pair in the background who stood, and stood in line with the camera; the two from the road in single file; the roll half out of the picture on a phone (all put right). **Not checked:** the sound (unheard), a real phone, and what was changed after the reviewers' last look, by them (the second pair side-on, the leaf: looked at and played here).
 
-## 24 Dec 2026 (thirty-ninth batch): the new look, looked at; the eyes, as a trial
+## 24 Dec 2026 (thirty-ninth batch): the faces, so that they are people
 
-**Asked.** The owner: "I want you to audit the new realistic look. I like some directions but some of the faces feel uncanny now".
+**Asked.** The owner had found some of the new faces uncanny, and had them audited in another session (`claude/confident-rubin-jf5qd4`: a trial of the eyes, a list of causes, a portrait script). Then: "look at its audit, take what you want from it and ditch the rest. You have authority."
 
-**How it was looked at.** Everybody whose face is seen (46: the named ones, the squad, the ten faces of the line, the kinds), stood in the yard in the morning and shot from the front, three quarters and the side at a metre, and as a talk frames him (2.3 m); the eyes of six closer still; and the cutscene stills of the last playtest.
+**Taken from it:** `test/faces.mjs` (portraits of everybody on sheets, one build beside another; it has `LIDS` and `SKY` now), and its list of where each thing is. **Dropped:** its trial (the lids resting lower: it made everybody sleepy, and what was wrong was elsewhere), its sheets of pictures (2.5 MB) and its log entry. That branch was not merged.
 
-**What holds.** Whatever is not a bare face: the closed helms, plate, mail, cloth, beards and hair, hands, the Veiled. And the faces themselves from about two metres off and farther, which is most of what is seen: there they read as people, each his own.
+**What was wrong,** found by looking at all thirty of them side by side:
+- The eyes were wide open, small and staring straight ahead; and the lines of the lids and the shade of the sockets were painted some millimetres off the lids that are sculpted there. (The grid of the sculpt has the lids shut, and opens them as each face is made: what is painted near them has to be asked where it will come to lie. `underLid` in `skull.js`, `at` in `faces.js`.)
+- Every face was lit twice: hard bands of light from the game's four steps, over light and shade painted in as deep again. It read as carved wood, and on dark skin with a blue edge as bruises.
+- Age was drawn in dark strokes, which are scars.
+- Everybody's mouth was a straight line and his brows were high: at rest they looked startled.
+- A bare strip under the lower lip of a bearded man looked like a second lip, and the moustaches were a painted horseshoe.
+- The young had an old man's skull with the eyes of a doll.
 
-**What is uncanny, close to** (the first three are on everybody):
-1. **The eyes stare.** The lids stood right up: the whole iris clear, on some with white over it (Corin, Wren, the clan's child: `eyes` 1.22 to 1.34), a small pupil, a hard white dot of light in the same place in both, and whites so bright that on a dark face they are the brightest thing in the picture. It is the look of a man who has had a fright, on all of them, all the time.
-2. **The brows** are heavy dark bars, high over the eye and alike on everybody: with the stare, alarm or a scowl.
-3. **Two kinds of light on one face.** The head is sculpted as a real one and painted with its own shade (under the cheekbone, beside the nose, the light down the nose), and then the game's four hard bands of light are laid over that: wedges with straight edges across the cheeks, a stripe down the nose, hollows that read as cuts (the scribe, the carter, the drover from three quarters).
-4. **Age is drawn as lines.** The sergeant, the clerk and the elder have their wrinkles as dark strokes with a lit lip, which read as scars or as carving; stubble as scratches (the carter, the scribe).
-5. **One mouth.** Thin, shut and turned down, on everybody.
-6. **The young are grown men made small**: Corin and the clan's child have a man's nose, jaw and brow in a smaller head.
-7. Smaller: a scarf is a great roll with no neck in it (Corin, Brann, the wayguard, the keeper); three pale stripes before the clerk's ear, seen from the side; and people are far finer than the places they stand in, which is felt most in a close shot against plain sand.
+**What was built:**
+- **Skin has a light of its own** (`figure.js`: `SKINNED`, `fleshLight`, `flesh`; `skin: true` on a colour): soft, with a little red where it turns away, a fainter edge light, and dark skin warm and not purple. No new draw call: it is a sign in a number the shader already had.
+- **The paintings made again** (`faces.js`), all five kinds: far less light and shade in them; lines as wide faint folds; the lids, lashes, sockets and brows where the sculpt has them; the skin even, with a little red where blood is near.
+- **What a face says when it says nothing** is in its row of `FACE`: `corner`, `browIn`, `browY`, and `big` for the eyes of the young. Corin and the clan's child are rounder, shorter in the nose and chin, and near a smile. Brann too, a little.
+- **Beards** come close under the lip with a tuft in the middle, and run back into the hair before the ear; **moustaches** are hair, uneven at the edge. The cheekbone over a beard ran out into a spur: softer now. (From near by a beard had always stopped short of the ear in a straight edge: the grid it is made from has no line between 1.30 and 1.68 round, and the triangles across were left out. `rules-reviewer` found it.)
+- **A neck** and the chest under it are one tone where they meet: it was a ragged line between two. (The chest has the shade of the jaw on it now, `dim` in `throatG`; and skin with no painting on it (hands, ears, chest) has a quarter of the sheen and of the sky's light, `shineK` in `figure.js`: a painted face says itself where it shines.)
+- **Scarves** of those whose faces are seen sit lower and slimmer (`neckclothG` in `straps.js`: `LOW`); Corin's had come up over his chin. **The captain keeps his own** (`HIGH`), exactly as he was: his pictures before and after are the same.
+- From far off: no white gaps beside an eye, no dark line down the middle of a small face.
 
-**A trial of the first** (on the branch `claude/confident-rubin-jf5qd4`, not on `main`; nothing of it is the owner's yet):
-- The upper lid rests a little way shut when his eyes are open (`REST` in `head.js`, less on narrow eyes; a face may have its own, `rest`): it lies over the top of the iris. A blink, sleep and death are as they were.
-- The four widest pairs of eyes are less wide (`eyes` in `FACE`: 1.22 and 1.24 to 1.1, 1.34 to 1.16).
-- The painted eye (`paintEye`): its white a shade down, the pupil a little bigger, the light in it smaller and less hard.
-Thirteen of them before and after, side by side: calmer on all of them, and nobody asleep. The bare Veiled has eyes of his own and is as he was.
+**Not touched:** the bare Veiled (his head is his own), the captain, any clip, any number of a fight.
 
-**Not built, for the owner to say:** the brows (2), one light on a face (3: a softer step of light on skin, or the painted shade taken down), age without lines (4), mouths (5), the young (6), the scarf (7).
+**What it costs on a phone:** nothing to speak of. A person is 0.1 to 0.3% more triangles, in as many draw calls, with as many pictures held; every chapter weighs what it did, as near as one playthrough is to the next (the caravan: 159 draw calls before and after in the usual frame, 521,000 triangles to 516,000).
 
-**For whoever takes it on** (the owner means to give the faces to another session, 24 Dec 2026):
-- **To see them:** `test/faces.mjs` (new; its head says how): everybody's portrait on contact sheets, and one build beside another (`DIST=<dir> TAG=was`, then `BESIDE=was`). In `docs/look/`: `eyes-was-and-trial.jpg` and `-2.jpg` (`main` beside the trial), and four sheets of the cast as it is on `main` (`cast-as-on-main-*.jpg`: the named ones, the yard's people, the squad, the line).
-- **Where each thing is.** The eyes: `lively` and `REST` in `head.js`, `eyeG` there (the ball), `paintEye` in `faces.js`, `eyes` in a row of `FACE` (`data.js`), `LID` in `skull.js`. The brows: painted, `brow` in `KINDS` (`faces.js`: from x to x, three heights, two thicknesses, how many hairs), and for some a tuft over it, `BROW` in `head.js` (`f.brows`). The light: the four bands with soft edges are `softRamp` in `wraps.js`, which `FigureMaterial` (`figure.js`) gives everybody, skin and steel alike; the shade painted into every face is the two lists of `spot`s under "light and shade, as the shape of any face has them" in `paintFace`, and what is sculpted is `cheek`, `hollow`, `fold`, `bag` in `MAN` (`skull.js`). Age: "the lines of a face" in `paintFace`, by `age` in `KINDS`; stubble by `stub`. The mouth: "the lips" in `paintFace`, `lipLine` in `skull.js`, `lips` / `mouth` / `muzzle` in `MAN`. The young: the rows `corin` and `child` of `FACE`. The scarf: `o.scarf` in `dress.js`.
-- **Not known:** what the three pale stripes before the clerk's ear are (they are in `cast-as-on-main-3.jpg`, from the side).
-- A painting is made once for a kind of face and a shape once for a person (`keep`, `PEOPLE`): after a change to either, `node test/broken.mjs`, and `ONLY=<who> node test/selves.mjs` for the selves from farther off. Weigh a phone before and after anything that adds points.
+**How it was judged:** two reviewers were given everybody twice, before and after, without being told which was which: the new one was taken for the more human in all 27 pairs. Two more listed what was still wrong, twice, and that was put right (the spurs, the beards, the ragged necks, the child's half shut eyes). What they said and was left: ears a little large on some, braids that stand off the back, helmets' cheek guards that cut a face into a mask from straight in front. Those were there before, and are helmets, hair and ears, not faces.
 
-**Checked:** format, lint with no errors, build, `test/broken.mjs` clean; the sheets looked at here; `rules-reviewer` read the trial (nothing: sleep and death shut as they did, and the wrapped heads of the raiders rest their lids too, which the labourer's sheet shows is no harm). **Not checked:** the whole game played with it, a phone, the cutscenes at their own timing.
+**Checked:** the whole game played on both screens ("no page errors" in all ten parts), with a still every few seconds of every cutscene, by day, dusk and night, and after the last touch (the tone of the necks) the busiest six of the ten again; `test/broken.mjs` clean; `test/veil.mjs`; `test/people.mjs` on both screens (the switch to the old people and back); portraits of everybody from the front, three quarters and the side; near and far selves side by side; the bare Veiled and the captain against the build before; what each chapter weighs and who changes his detail in view; `rules-reviewer` five times (the shade of a socket painted at 0.4 of its height, the beard's missing column: put right; nothing the last time); format, lint with no errors, build. **Not checked:** a real phone.
+
+## 24 Dec 2026 (fortieth batch): things made as finely as the people (the Glass Door, the waystation's doors)
+
+**Asked.** "With the more realistic character art, should we make touches to important objects so the art doesn't look mismatched? For example, the glass door looks really blobby in its closeup. Like before, if we do, we don't want to make the performance any worse", and: "In another example, the way station doors". The two he named were built as samples, in the game, with what stands right beside them; the rest is in a list below, for him to say.
+
+**What was looked at.** Every thing a camera comes near, in every chapter (67 of them), and how near it comes. What looked wrong beside the people was mostly one thing: a box or a cone in one flat colour, with its boards and nails painted on.
+
+**What was built:**
+- **The Glass Door** (`src/world/glassdoor.js`): two leaves of thick old glass, cut like a pane that was shattered from its heart and leaded together again, each piece with its own cut edge and tone, and the light in it moving as one goes by; rime at the foot; a riveted iron grid; the seal of gold, two rings with marks nobody reads and the lozenge between them, held by four chains whose links fall one by one; a doorway of cut stone in two orders. The light behind it once it opens has depth, falls on the sides of the doorway, and is white only at its heart (the first draft burnt out whoever stood before it). The Usurper's shade is in the glass itself: the crown, a hand laid on it, two slits of light. It opens, breaks its seal and shuts as it did (`doorOpen`, `sealBreak`, `shade`; the script of the chapter is not touched).
+- **Glass that grows** (`crystals` there, `src/world/veins.js`): crystals are cut, with a facet to them, in the vault, the halls and the hollow of the tracks (paler there, `mDay`: by day the vault's own were black); veins of it stand out of the wall and taper, where they were a painted line; the ward on the floor is cut rings with signs in them.
+- **The waystation** (`src/world/waystation.js`): the gate's leaves are planks, rails, straps and nails, with a wicket in one; the house has a double door of six panels, painted blue-green and worn at the foot, in a carved frame; windows with turned bars and shutters; the cart has spokes, hubs and a bed of boards; the sacks are sacking, tied at the neck.
+- **The forecourt and the halls:** the leaf that hangs and the one thrown down, the leaves of the great doorway, the carts of the barricade (on the ground now, each with a wheel off: the old ones hung over it), and fluted columns with a leaved head, all from the same shapes.
+- **What they are made of** (`src/world/craft.js`, `joinery.js`): shapes of a few points each (a plank, a nail, a ring, a turned post) laid on a bench, which makes ONE shape of all that is wood and one of all that is iron. Four paintings for the whole game (timber, forged iron, dressed stone, sacking), near white; the colour is on the points. CLAUDE.md has how to use it.
+
+**How it is paid for.** What stands still in a place is joined, as it is loaded, by what it is made of (`settle`): the vault, the halls, the forecourt, the waystation and the hollow's glass. The camp of the ruins was being drawn behind the walls of the vault and the waystation: it has a group of its own (`campG`), shown only there. Nails and straps throw no shadow of their own.
+
+**What it costs on a phone** (`test/weigh.mjs`'s counts, the usual frame and the worst, against the live game):
+
+| chapter | draw calls, usual | draw calls, worst | triangles, usual | triangles, worst |
+|---|---|---|---|---|
+| forecourt | 294 → 248 | 920 → 320 | 468k → 484k | 564k → 590k |
+| halls | 359 → 244 | 936 → 395 | 264k → 311k | 384k → 449k |
+| door | 363 → 82 | 640 → 292 | 129k → 153k | 472k → 498k |
+| ascent | 147 → 88 | 227 → 154 | 52k → 101k | 388k → 397k |
+| waystation | 584 → 142 | 1230 → 180 | 176k → 229k | 334k → 348k |
+| muster | 624 → 168 | 1325 → 208 | 201k → 262k | 316k → 356k |
+| patrol | 155 → 150 | 812 → 241 | 536k → 527k | 638k → 616k |
+| beacon | 114 → 113 | 768 → 278 | 555k → 557k | 763k → 783k |
+| lesson | 168 → 167 | 662 → 210 | 527k → 523k | 567k → 567k |
+| caravan | 160 → 154 | 829 → 304 | 520k → 521k | 724k → 723k |
+| tents | 167 → 140 | 774 → 176 | 336k → 328k | 608k → 608k |
+| tracks | 173 → 110 | 749 → 205 | 306k → 316k | 476k → 442k |
+
+(The road and the picket are as they were.) The prologue and the waystation draw more triangles than they did, by 3 to 30% (the way up from the vault, 52,000 to 101,000), and are still far lighter than the caravan, which phones already play; in draw calls, which cost a phone most, every chapter is as it was or lighter, the two at the waystation by three quarters.
+
+One moment drawn over and over on a phone's settings (`test/cost.mjs`): before the Door 362 ms before, 327 now; in the waystation's yard 370 before, 374 now (software, so only to compare). Memory as each chapter starts is the same to three megabytes (a little less, mostly). Loading is as long as it was, as near as it can be measured here.
+
+**Found on the way, and put right:**
+- The playtest waits on `sealT` and `shadeK` of the level, and the new Door did not say them: the bot stood waiting in the scene between the two rounds, and was cut down in the second. "No page errors" was printed all the same: it was seen by two chapters missing from the weighing. Read how far a run got, not only its last line.
+- The wall's plinth ran across the new house door and hid its foot (`rules-reviewer`; the old door was a black opening above it).
+- The new fallen leaf is 3 cm thinner than the old: `onLeaf` in the forecourt's chapter, or whoever lies on it floats.
+- The rotunda's floor has to be turned before `veins` reads it, or its veins hang in the air.
+
+**What is left, in the order I would do it** (his to say):
+1. The caravan's wagons (`wash.js`): the drover sits and dies against one, in close shots.
+2. The shard in a hand (`helpers.js`), a metre from the camera in four chapters, and Wren's piece of it.
+3. The trough where the corporal dies, and his grave (`front.js`).
+4. The fires: their stones, logs and flames (`front.js`, `tents.js`, `wash.js`).
+5. The hollow's door of glass: its panes and the broken stone about it (`hollow.js`).
+6. Smaller things: crates and barrels (their boards are drawn on, with an outline), jars and bowls, the awning, the stall, the ladder, the wells, the tables, hay, torches.
+
+The frontier, the wash and the tents are not `settle`d yet: there is more to be saved there, which would pay for these.
+
+**What `shot-reviewer` found, and was put right:** the carts hung above the ground (they did in the live game too); the tower's foot stood through the hanging leaf; the waystation's leaves were hinged on the side one cannot see from the yard; the leaf in the court was too whole to have been torn off (its head has gone at one corner now); a thread of gold beside the Door looked like a stray wire (gone); the light in the open doorway was a hard-edged panel; the sacks were grey stones by day. Left: the flames, flat and hanging (on the list below).
+
+**Not touched:** any person, any clip, any number of a fight, any shot, any line. The old game under Trials is as it was.
+
+**Checked:** the whole game played on both screens, with a still every few seconds of every cutscene ("no page errors" in all ten parts), and after the last touches the prologue, the waystation and the muster again on both; the tracks once more on a phone (the shade behind the Door, made darker than the first draft: it had come out weaker than the old one); `test/opening.mjs` (nobody stands longer than 0.42 s, as before); `test/people.mjs` on both screens; `test/broken.mjs` clean; lint with no errors, format, build. `rules-reviewer` read the code and `shot-reviewer` the stills.
+
+**Not checked:** on a real phone; the numbers are counts, and the renderer here is software.
+
+## 24 Dec 2026 (forty-first batch): the caravan's wagons, the shard, the trough and the grave, the fires
+
+**Asked.** "Yes", to going on with the first four things on the list of the fortieth batch: the wagons, the shard in the hand, the trough and the grave, the fires. The rule is the same: "we don't want to make the performance any worse".
+
+**What was built:**
+- **The caravan's wagons** (`src/world/wares.js`, laid in `wash.js`): a bed of boards on two sills, two boards to a side with stakes, worn paint, iron straps and nails, axles, a pole, wheels with a rim in five pieces and an iron tyre, bent hoops and a torn cover that sags between them. Their loads are bales with ropes round them, bolts of striped cloth, casks of staves and hoops; the spill is casks broken open, with staves and hoops lying about; the beds, yokes, straps and jars of the camp are made the same way. No wagon is taller or longer than it was, and the side the drover sits against is as clear as it was.
+- **The shard** (`src/gfx/shard.js`): a splinter of a glass blade, flaked at its edges as struck glass is, with the shells of the blows in its faces, a bright broken edge, and depth inside (its back is seen bent through its front). It lights from its heart. Wren's piece is the same glass, dead (`makeBead({ dull: 1 })`).
+- **The picket** (`front.js`): the trough is boards, strapped with iron and pegged at the corners, on two blocks, with dark water in it; the well has cut stones, a windlass with a wound rope, and a bucket; the seats round the fire are logs, hewn a little askew at the ends; the stores, the cook's hearth with its pot on a chain, the dice crate, the whetstone and the woodpiles. The grave's cup is turned, and its stones are of the place's own rock.
+- **The black tents** (`tents.js`): the two hearths, the pot on three stones, the goat-skin bag on its tripod, chests, jars, the coil by the stake, the salt.
+- **Every fire** (`src/world/flame.js`): tongues that rise, part and go out, over embers, among burnt sticks and stones that lie on the ground. The torches of the halls, the braziers, the burning carts and the beacon are the same fire.
+- Loose stones under 13 cm have 20 triangles each (they had 80).
+
+**How it is paid for.** A fire was seven things to draw and is one, moved by the graphics chip; the shard was three and is one; what a place is made of is one shape for all its wood, one for its iron, and so on.
+
+**What it costs on a phone** (`test/weigh.mjs`'s counts, usual and worst, against the live game):
+
+| chapter | draw calls, usual | draw calls, worst | triangles, usual | triangles, worst |
+|---|---|---|---|---|
+| patrol | 150 → 145 | 241 → 247 | 527k → 484k | 616k → 605k |
+| beacon | 113 → 110 | 278 → 233 | 557k → 496k | 783k → 721k |
+| picket | 158 → 153 | 203 → 188 | 523k → 505k | 713k → 695k |
+| lesson | 167 → 158 | 210 → 195 | 523k → 501k | 567k → 548k |
+| caravan | 154 → 129 | 304 → 236 | 521k → 524k | 723k → 758k |
+| tents | 140 → 131 | 176 → 171 | 328k → 344k | 608k → 592k |
+| tracks | 110 → 109 | 205 → 215 | 316k → 321k | 442k → 459k |
+
+(The prologue, the road and the waystation are as they were, but for their fires: the forecourt's worst frame 320 → 310, the halls' 395 → 383. A worst frame differs by some calls from one run to the next, with how many people the fight has in view: the patrol's and the tracks' two do.) The caravan's heaviest frame has 5% more triangles than it had and a fifth fewer draw calls.
+
+One moment drawn over and over on a phone's settings (`test/cost.mjs`, each build twice): close by the fire in the tents' first shot 364 to 369 ms before, 372 to 375 now; at the caravan's bend 342 to 345 before, 343 to 347 now (software, so only to compare). No shader loads in view. Memory as each chapter starts is 0 to 3 MB more (`test/memory.mjs`).
+
+**Found on the way, and put right:**
+- `sacking`, the painting the waystation's sacks have had since the fortieth batch, drew rings on them like a leopard's. It is even now, there too.
+- three.js draws a see-through thing with two sides twice over unless it is told not to (`forceSinglePass`); the fires were (`rules-reviewer`).
+- The cook's pot hung 22 cm under the end of its chain, and the clan's pot stood in the air (`rules-reviewer`).
+- A gap between two boards of a wagon's side was a bright line of sky over the drover's head, from under it. The boards are wider now.
+- A flame against a wall or a cart was cut off along a straight line: it counts as 11 cm nearer to whoever looks than it is (not when he is that close to it: `rules-reviewer`).
+- The beacon's new fire stood lower over its wall than the old, just where the corporal says "It's burning": it is a little taller there (`w0`, `h0` in `front.js`), and no more than a little, or the wide shot before that one cuts off its top.
+- A log lit from the front was a flat board (`shot-reviewer`, the first shot of the tents): logs are painted darker underneath.
+- The round stools of the tents hung above the ground, in the live game too: they are stuffed sacks now, and lie on it.
+
+**Left** (his to say): the hollow's door of glass with the broken stone about it (`hollow.js`), and the small things: tables, awning, stall, ladder, the brackets of the torches, the crates and barrels of the forecourt and the ruins (their boards are still drawn on).
+
+**Not touched:** any person, any clip, any number of a fight, any shot, any line, anything one can walk into. The old game under Trials is as it was.
+
+**Checked:** the whole game played on both screens, with a still every few seconds of every cutscene ("no page errors" in all twelve parts, each read to its last chapter); the wagons, the trough, the fires, the tents' camp and the shard beside the live game in the same views and the same light; `test/shard.mjs`, and `test/snatch.mjs` on an upright phone's screen, at real timing; `test/broken.mjs` clean; lint with no errors, format, build; the page is ready as soon as it was. `rules-reviewer` read the code twice and `shot-reviewer` 23 stills.
+
+After the last touches (the logs, the beacon, a flame seen from very near) the beacon and the picket were played again on both screens, the tents on both, the tracks on a phone. `test/snatch.mjs` and `test/narrows.mjs` on a desktop, `test/people.mjs` on both screens, `test/opening.mjs` (nobody stands longer than 0.42 s, as before) and `test/paths.mjs` pass.
+
+**Not checked:** on a real phone; the numbers are counts, and the renderer here is software.
+
+## 24 Dec 2026 (forty-second batch): the hollow's door of glass, and all the small things
+
+**Asked.** "Yes", to going on with what the forty-first batch had left in the old style, "starting with the hollow's glass door". The rule is the same: "we don't want to make the performance any worse".
+
+**What was built:**
+- **The hollow** (`src/world/sandglass.js`, laid in `hollow.js`): the door's two sides are sheaves of cut crystals that cross at its head, with flaws and depth in them; between them is a leaded pane, a sun of glass in it; the sand before it has run to dark glass, cracked, and the door stands in it upside down. When it breaks, stumps and pieces of the same pane are left, and the point of his sword among them; they light as before. The glass people round it were one flat mint: they have the crystals' light now, deep where one looks into them and bright at their edges. They are not lit from inside (lit glass is the Usurper watching).
+- **The waystation** (`waystation.js`, from `src/world/fittings.js`): the awnings hang from laced poles with a cut edge, the stable has a roof of thatch, tied sheaves and a trough, the well its roof, crank, rope and bucket; the stall has a trestle, baskets, jars and cloth; crates of boards, casks of staves, benches, the ladder, the lanterns, the cloths on the lines, the way-marks of piled stones, and the muster's table with its book and its ink. The hay the keeper carries is a tied sheaf.
+- **The forecourt** (`forecourt.js`): in the burning one the stakes, crates, casks, spears and charred beams, and a brazier kicked over with its coals spilt; in the whole one the stone tubs, benches, braziers, the watch's awning, table and spears, the horses' trough and rail. **The halls:** the irons that hold the torches.
+- Iron was a little blue, and in the evening's shade the hoops of a cask looked painted: it is iron's own grey now, everywhere (`STUFF.iron` in `craft.js`).
+
+**How it is paid for:**
+- What a place is made of is one shape for each stuff, as before: the waystation's yard went from 93 draw calls to 56.
+- A shadow is drawn from every triangle that casts one, so a thing of many pieces casts the shadow of a plain box or drum in its place (`shade`, `seen`, `simply`, `Laid` in `craft.js`). On the ground one cannot tell them apart.
+- `pack` (`craft.js`, called once at the end of `level.js`) keeps the directions and the colours of what is built in less room. It touches every place, and nothing one can see: twelve views of the seven places and the vault, before and after, differ in less than 0.6% of their points, and those are flames and dust.
+
+**What it costs on a phone** (`test/weigh.mjs`'s counts, live game → now):
+
+| chapter | draw calls, usual | worst | triangles, usual | worst |
+|---|---|---|---|---|
+| forecourt | 248 → 243 | 310 → 306 | 460k → 457k | 592k → 600k |
+| halls | 244 → 241 | 386 → 413 | 303k → 307k | 431k → 450k |
+| door | 83 → 83 | 281 → 276 | 155k → 158k | 496k → 504k |
+| ascent | 88 → 88 | 154 → 149 | 101k → 101k | 396k → 415k |
+| road (as it goes over from the ascent) | 127 → 120 | 128 → 121 | 389k → 405k | 390k → 405k |
+| waystation | 144 → 108 | 178 → 136 | 210k → 234k | 285k → 309k |
+| muster | 183 → 124 | 204 → 160 | 234k → 264k | 309k → 348k |
+| tracks | 110 → 105 | 210 → 209 | 312k → 336k | 435k → 474k |
+
+(The worst of the halls goes with where the bot's fight there happens to go: in 96 views down them, the same in both builds, every one asks for 1 to 5 draw calls fewer than the live game, the worst 325 → 322, and for 2k triangles more.)
+
+Fewer things to draw and more triangles, about 12% more of them in the waystation and the muster.
+
+`test/cost.mjs`, one moment at a time with nothing else running (this renderer is software: only the comparison says anything): the yard 427 → 411 ms and 137 → 95 draw calls; the hollow before the door 313 → 298 ms, 167 → 150 calls; the blade on the sand 307 → 317 ms, 126 → 99 calls. No shader loads in view in any of them.
+
+Memory (`test/memory.mjs`, MB in all): title 245 → 246, forecourt 298 → 302, halls 314 → 316, waystation 332 → 337, muster 355 → 358, tracks 355 → 359. (Before `pack` it was 10 to 14 MB more than the live game.)
+
+**Found on the way, and put right:**
+- A single sheet facing the sun casts no shadow (it is drawn from the faces turned away): the awnings lost theirs until their sheet faced down.
+- Colours above white were cut off by `pack`, and the crystals beside the lit door went dull: what is brighter than white keeps its colour as it was.
+- The well's bucket stood with its handle up in the foot of "Rope him": it has dropped to one side (`down`), at the picket too.
+- Three shots had something in the way (in the live game too), found while looking at every still. The spear that stood out of the captain's helm in the quiet after the opening fight is a metre and a half along the wall (`forecourt.js`). The blade that lights up in the hollow had a crystal, or a boot, in front of it on some screens: `layBlade` (`helpers.js`) looks from twice as many sides and wants nothing between it and the blade, and is told where the crystals stand (`L.hollow.grownAt`). "Break it. The door." was shot through the back of a kneeling driver's head on a phone: the camera is half a metre higher (`tracks.js`).
+- `shot-reviewer` on the hollow: seen from low down, among the pieces, the dark glass was one flat pale sheet, for it had nothing in it but sky. The sides of the hollow lie in it now, as they would (`dune` in `pan`). The pieces nearest that camera were slabs: they are half the size (`nearBy`, `hollow.js`), and close to, every piece has ripples and flaws in it.
+
+**Left as it was:** the camp of the ruins (its crates, barrels, table and tents). No chapter that is played shows it.
+
+**Not touched:** any person's shape, any clip, any number of a fight, any shot but the two in the tracks said above, any line, anything one can walk into (the walkable ground and all 401 obstacles of the eight places compared with the live game's: the same). The Glass Door of the vault is as it was. The old game under Trials is as it was.
+
+**Checked:** the whole game played on both screens with a still every few seconds of every cutscene, the stills looked at ("no page errors" in all sixteen parts, each read to its last chapter), and the forecourt and the tracks once more on both screens after the last touches. The Glass Door in four views against the live game's: the same. `test/opening.mjs` on both screens (nobody stands longer than 0.42 s, as before), `test/broken.mjs` clean, `test/paths.mjs` and `test/people.mjs` pass, the lit blade shot again on both screens and "Break it" on a phone's. Lint with no errors, format, build. `rules-reviewer` read the code three times (two leftovers taken out, no bug) and `shot-reviewer` the stills of the waystation, the forecourt and the hollow.
+
+**For the owner to say** (`shot-reviewer`; all of it is so in the live game too, and is staging, not objects): on an upright phone, in the hollow, Brann and Corin speak over a shot with neither of them in it and a glass driver filling the middle ("That wasn't his voice"); at "Come away from it" the sergeant is out of the picture; as he is struck, so is the one who strikes him; and "Break it" shows a sliver of the door.
+
+**Not checked:** on a real phone; the numbers are counts, and the renderer here is software. Sound was not touched and not listened to.
+
+## 24 Dec 2026 (forty-third batch): the bodies, measured against real ones
+
+The owner had another model audit everybody's body shape and pasted its report: "Look into its response next. You don't have to act on something if you disagree." Each of its points was measured in the game itself first (`MEASURE=1 node test/bodies.mjs`), and tried beside the live build.
+
+**Taken:**
+- **Longer legs, a shorter trunk** (`tall` in `build.js`, 7 cm). The usual man had the joint of his hip at 47% of his height, where a real man's is at 52: a long box of a trunk on short legs, which beside a real face read as a toy soldier. Now 90 to 92 cm up, from 84 to 86. He is as tall as he was, his shoulders, his arms and his sword are where they were. The report took it for the dear one (every stride, footfall and pose made again). It is done once, as a figure is joined (`refit`), and `stand` in `rig.js` lifts his hips by as much as his legs are longer: no clip, no pose and no number of a fight was touched, and there is nothing more to draw. He takes a few steps fewer to the same ground (`setLoco`), so his feet slip no more than they did at a walk (0.71 m/s at 1.5, as before) and a little more at a full run (0.27 m/s for 0.17, of 5.6).
+- **Belts higher** (they came up with the legs) **and hems higher:** a tunic's skirt 5 to 6 cm shorter, the mail's 3, the tabard's 7 (`dress.js`, `gear.js`).
+- **The clan's child** has a body of its own (`child`): a large head, hardly any neck, small hands. It was a man drawn small. 0.58 → 0.66 of a man's size, for the head had been made of a doll's.
+- **Corin** is narrower, and all leg (`boy`). He is one size in every chapter, 0.84 (`BOY_SCALE`): he was 0.8 up to the lesson and 0.86 from the caravan on.
+- **The bulwark's and the pale blade's heads** were small for them (`skull` in their looks: 1.06, 1.09).
+- **The clan's women** (`slight`): the report had them stood 1.86 m tall, which is wrong (the game draws them at 0.92: 1.69 m), but they were square in the shoulder.
+
+**Not taken:**
+- **A leaner ordinary man.** The owner picked his build himself (body C, 23 Dec 2026), and on the new legs the leaner trunk could hardly be told from it.
+- **A longer upper arm.** His elbow and his wrist already hang where a real man's do (1.18 m and 0.93, for 1.16 and 0.89), and it would move every grip, two hands that meet, and the blade.
+- What the report itself said to leave. The bare Veiled has a measure of his own, and is as he was. Beside the others his sash sits about 5 cm low now; he fights alone, in a robe to the ground.
+
+**On the way:**
+- What a script hangs on somebody's chest (the rope round him, the raid leader's bead, an armful of hay) would have come up with the shorter trunk: it hangs on `rig.breast` now, which is as far under his shoulders as it was.
+- The elder's clasped hands sank into his robe over the longer thighs: his arms are a little higher there (`tents.js`). Every other way of sitting (`SEATS`), on a log and on the ground, was shot beside the live build from two sides: the feet and the seat are where they were.
+- Somebody asleep under a blanket is made without his build, and the child in the tent had a smaller head than the child who comes out of it: `skull` holds there too (`rules-reviewer`).
+- The boy's close-up at the beacon looks 3 cm higher: his hat had come up to the subtitle on a phone.
+
+**What it costs on a phone: nothing.** `test/cost.mjs`, live game and this one: the muster 108 draw calls and 248,378 triangles in both, the caravan 40 and 260,223, the same memory, no shader loaded in view.
+
+**Not touched:** any clip, any pose but the elder's arms, any number of a fight, any line, any other shot, anything one can walk into. The old game under Trials is as it was.
+
+**Checked:** the whole game played on both screens with a still every two seconds of every cutscene, the stills looked at, many beside the live game's ("no page errors" in all sixteen parts, each read to its last chapter), and the beacon and the tents once more after the last touches. `test/bodies.mjs` standing, on guard, kneeling, stunned and lying. `test/moves.mjs` from the patrol to the lesson beside the live game: nothing new in a cutscene or in quiet play. `test/broken.mjs` clean, `test/paths.mjs`, `test/opening.mjs`, `test/snare.mjs` and `test/people.mjs` pass. Lint with no errors, format, build. `shot-reviewer` on 23 stills: nothing new; the hand Corin gives his brother at the picket falls a little short of his, and did in the live game (by a little more).
+
+**Not checked:** on a real phone.
+

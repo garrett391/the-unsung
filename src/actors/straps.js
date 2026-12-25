@@ -445,8 +445,11 @@ export const tallyG = (on, fem, n) => {
 };
 
 // ==== a cloth wound twice and more round the neck, bunched and soft: the turns of it climb as they go round, with a groove between one and
-// the next, and it sags in front, under the chin. Metres from the chest's joint.
-const [windR, windY] = [
+// the next, and it sags in front, under the chin. Metres from the chest's joint. Under a closed helm it is a great roll (`high`); on a man
+// whose face is seen it is lower and closer, or he has no neck.
+const wound = (rows) =>
+  rows.reduce(([r, y], [v, a, b]) => [r.push([v, a]) && r, y.push([v, b]) && y], [[], []]).map((c) => spline(c));
+const HIGH = wound([
   [0, 0.112, 0.322],
   [0.1, 0.143, 0.327],
   [0.26, 0.158, 0.352],
@@ -455,11 +458,20 @@ const [windR, windY] = [
   [0.82, 0.107, 0.437],
   [0.92, 0.082, 0.44],
   [1, 0.04, 0.41], // (in as far as the neck)
-]
-  .reduce(([r, y], [v, a, b]) => [r.push([v, a]) && r, y.push([v, b]) && y], [[], []])
-  .map((c) => spline(c));
-export const neckclothG = () =>
-  sheet('neckcloth', [56, 16], [16, 4], (u, v) => {
+]);
+const LOW = wound([
+  [0, 0.108, 0.322],
+  [0.1, 0.132, 0.326],
+  [0.26, 0.141, 0.346],
+  [0.46, 0.136, 0.372],
+  [0.66, 0.119, 0.399],
+  [0.82, 0.097, 0.417],
+  [0.92, 0.077, 0.42],
+  [1, 0.04, 0.395],
+]);
+export const neckclothG = (high) => {
+  const [windR, windY] = high ? HIGH : LOW;
+  return sheet(`neckcloth ${!!high}`, [56, 16], [16, 4], (u, v) => {
     const a = (u - 0.5) * PI * 2,
       way = v * 2.2 + u + 0.2 * Math.sin(a + 0.8) + 0.05 * Math.sin(a * 3), // (which turn of it this is)
       turn = Math.pow(Math.abs(Math.sin(PI * way)), 0.5),
@@ -483,3 +495,4 @@ export const neckclothG = () =>
       k: 0.12 * (1 - turn),
     };
   });
+};

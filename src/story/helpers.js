@@ -15,12 +15,12 @@ import { HOLLOW } from '../world/hollow.js';
 import { TENTS } from '../world/tents.js';
 import { PZ, C, P as pose } from '../actors/anim.js';
 import { shock } from '../gfx/fx.js';
+import { shard } from '../gfx/shard.js';
 import { coarse } from '../core/input.js';
 import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
 import { brokenJavelin } from '../actors/missile.js';
 import { JI } from '../actors/rig.js';
-import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { LOOKS, TYPES, SQUAD, FACES, FACE } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
@@ -81,69 +81,12 @@ export const wy = (x, z) => [WAY.x + x, WAY.z + z],
 // him do it; at the muster it lights for a moment in his hand; on the frontier it is his secret, and it lights when they come
 // (the beacon) and when the Veiled stand (the caravan). Nobody speaks of it and it has no name. If it is lit, he is watching.
 // For now it is a plain bead: what it looks like up close, and whether anyone names it, is the owner's to say.
-const BEAD0 = new T.Color(0.05, 0.11, 0.1),
-  BEAD1 = new T.Color(0.75, 2.1, 1.9);
-// The shard's shape, made once: a convex hull round a sliver of broken glass. Its point is off to one side, as a break leaves it;
-// its base is snapped across unevenly; its faces are wider than they are thick, with a ridge down one face. Long axis is y.
-let BEAD_G = null,
-  BEAD_E = null,
-  BEAD_C = null;
-function beadGeo() {
-  if (BEAD_G) return;
-  const v = (x, y, z) => new T.Vector3(x, y, z),
-    pts = [
-      v(0.006, 0.05, 0.001),
-      v(-0.002, 0.043, 0.004), // the point, off centre, and a nick just under it
-      v(0.014, 0.012, 0.0),
-      v(0.011, 0.016, 0.007),
-      v(-0.012, 0.006, 0.006),
-      v(-0.014, 0.01, -0.004),
-      v(0.002, 0.02, -0.007), // the widest part, with a ridge down the front face
-      v(0.013, -0.026, 0.002),
-      v(0.006, -0.032, 0.006),
-      v(-0.004, -0.036, 0.004),
-      v(-0.011, -0.024, -0.001),
-      v(-0.003, -0.029, -0.005),
-      v(0.009, -0.03, -0.004), // the snapped base, uneven
-    ];
-  BEAD_G = new ConvexGeometry(pts);
-  BEAD_E = new T.EdgesGeometry(BEAD_G, 12);
-  BEAD_C = BEAD_G.clone();
-  BEAD_C.scale(0.45, 0.62, 0.4);
-}
-export function makeBead() {
-  // (Owner, 6 Dec 2026: it is a shard of glass, not a bead. Then, 5 Dec 2026: the flat diamond it was read as a rectangle, worse
-  // than the ball before it.) A broken sliver of pale sea-glass, about 13 cm long (17 in his hand, where it must clear his fingers): faceted faces that take the light, thin bright
-  // edges that say "cut glass" from a distance, and a core inside that the glow comes up from when lit. The helpers keep the name "bead".
-  beadGeo();
-  const m = new T.Mesh(
-    BEAD_G,
-    new T.MeshPhongMaterial({
-      color: 0x9fd0c8,
-      emissive: BEAD0.clone(),
-      specular: 0xffffff,
-      shininess: 160,
-      flatShading: true,
-      transparent: true,
-      opacity: 0.78,
-      depthWrite: false,
-    }),
-  );
-  const core = new T.Mesh(BEAD_C, new T.MeshBasicMaterial({ color: BEAD0.clone() })),
-    edge = new T.LineSegments(BEAD_E, new T.LineBasicMaterial({ color: 0xdffaf4, transparent: true, opacity: 0.85 }));
-  m.add(core, edge);
-  m.renderOrder = 2;
+// What it looks like is in gfx/shard.js: a splinter of a glass blade, some 13 cm long (17 in his hand, where it must clear his fingers). The helpers
+// keep the name "bead" (owner, 6 Dec 2026: it is a shard of glass, not a bead). `dull`: a dead piece, as Wren's is.
+export function makeBead(o) {
+  const m = shard(o);
   m.scale.setScalar(1.5);
   m.rotation.set(0.35, 0.5, 1.25); // (a holder sets its own turn: upright out of the top of the fist in takeOut, flat on the ground by the raid leader)
-  m.k = 0;
-  m.lit = (k) => {
-    m.k = k;
-    k = clamp(k, 0, 1);
-    m.material.emissive.copy(BEAD0).lerp(BEAD1, k * 0.55);
-    core.material.color.copy(BEAD0).lerp(BEAD1, k);
-    edge.material.color.setRGB(0.87 + k * 0.4, 0.98 + k * 1.1, 0.95 + k);
-    return m;
-  };
   return m;
 }
 export const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], neck: [0.42], chest: [0.1] }); // the off hand up before him, palm up, and his head bent to it
@@ -638,7 +581,7 @@ export const lieOn = (c, k = 1) => {
 // A man lying face down has his sword under him and in the sand: lay a copy of it out flat by his hand (sharing his blade's
 // material, so it lights with it), along whichever way lies clearest of everyone in `who`, and find a low camera side on to
 // it with nobody's boots in the frame. Give it back with `wj.visible = true; sw.removeFromParent()`.
-export const layBlade = (V, who) => {
+export const layBlade = (V, who, grown = []) => {
   const wj = V.rig.wTip.parent,
     sw = new T.Group(),
     L = G.level;
@@ -689,8 +632,8 @@ export const layBlade = (V, who) => {
     // from the side of it (it reads side on) and clear of everyone standing about (a boot filled the first try)
     let at = null,
       bs = 1e9;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * PI * 2,
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * PI * 2,
         c = new T.Vector3(mid.x + Math.sin(a) * R, 0, mid.z + Math.cos(a) * R);
       c.y = L.height(c.x, c.z) + 0.4;
       const v = mid.clone().sub(c).setY(0).normalize();
@@ -704,6 +647,13 @@ export const layBlade = (V, who) => {
           ang = Math.acos(Math.max(-1, Math.min(1, w.dot(v) / (l || 1))));
         if (l < 1.3) sc += 10;
         else if (ang < 0.7 && l < R + 3.4) sc += R + 4.9 - l;
+      }
+      // (and nothing stands between it and the blade: not a leg, nor a crystal; `grown`, places that stand up out of the ground)
+      for (const u of [0, 0.35, 0.7, 1.05]) {
+        const x = sw.position.x + dir.x * u * k,
+          z = sw.position.z + dir.z * u * k;
+        for (const o of figs) if (segD(o.pos, c.x, c.z, x, z) < 0.4) sc += 4;
+        for (const g of grown) if (segD(g, c.x, c.z, x, z) < 0.22) sc += 3;
       }
       if (sc < bs) {
         bs = sc;
@@ -793,7 +743,7 @@ export const rallyAll = () => {
 // Corin at the beacon: a runner too young for the line, years before he is the squire of the first night. No plate: the company's
 // navy under a leather jack and an iron hat, and a crimson neckcloth (the colour of the crest he wears later), so he is not one more steel figure.
 export const BOY = LOOKS.boy,
-  BOY_SCALE = 0.8;
+  BOY_SCALE = 0.84; // (in every chapter: until 24 Dec 2026 he was 0.8 up to the lesson and 0.86 from the caravan on, some weeks later)
 // The corporal, Corin's brother (owner, 15 Dec 2026: his face changed every scene: with none of his own he took the line's next one):
 // the boy's skin and hair, and a short beard, the same at the beacon and the picket.
 export const BRO = { skin: BOY.skin, hair: BOY.hair, beard: 1, locks: 1, face: FACE.brother };
@@ -1412,7 +1362,7 @@ export const squad = (at) => {
     hale: mk('HALE', SQ('hale'), SC('hale'), [4.2, 2.6], 0),
     brann: mk('BRANN', SQ('brann'), SC('brann'), SHOULDER_L, 1),
     wren: mk('WREN', WREN, SC('wren'), [0.9, 6.2], 2),
-    corin: mk('CORIN', LOOKS.lad, 0.86, [-1.6, 1.5], 3),
+    corin: mk('CORIN', LOOKS.lad, BOY_SCALE, [-1.6, 1.5], 3),
   };
   S.corin.hp = S.corin.maxHp = 150;
   return S;
