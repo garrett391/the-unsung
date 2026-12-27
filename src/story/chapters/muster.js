@@ -60,7 +60,8 @@ const SIT = pose({
     { spine: [0.4], chest: [0.18], neck: [0.3, -0.08, 0], shR: [-0.62, 0, 0.26], elR: [-1.45], haR: [0.1, -0.9, 0] },
     SIT,
   ),
-  SITUP = pose({ spine: [0.33], chest: [0.12], neck: [-0.1, 0.32, 0] }, SITOUT);
+  SITUP = pose({ spine: [0.24], chest: [0.06], neck: [-0.34, 0.42, 0] }, SITOUT),
+  SITUPIN = pose({ spine: [0.225], chest: [0.03], neck: [-0.32, 0.42, 0] }, SITUP);
 
 stage('muster', {
   checkpoint: true,
@@ -155,6 +156,7 @@ stage('muster', {
         at = (l, y, f) => [mx + l, y, mz + f]; // (to his left, up, ahead: he faces the yard)
       P.place(mx, mz, 0);
       guards[1].setVisible(false);
+      if (tall) g.setVisible(false); // (an upright phone has no room for him, and need not draw him)
       g.place(...wy(-4.2, -11.25), 0.12);
       g.watch = null;
       const b = inHand(P, 0, { side: 'R' }),
@@ -178,10 +180,13 @@ stage('muster', {
       eyes();
       const out = new T.Vector3(...wy3(0.5, 1.7, 15)), // (the gate, and what is beyond it)
         away = eyesOn(d, P, () => out); // his eyes go first,
-      P.play(C(0.75, [0, SITOUT], [0.12, SITOUT], [0.75, SITUP, 'o']), 0.05); // and his head comes up after them: the cut is on that
+      P.play(C(3.6, [0, SITOUT], [0.12, SITOUT], [0.8, SITUP, 'o'], [1.7, SITUP], [2.7, SITUPIN], [3.6, SITUP]), 0.05); // and his head comes up after them: the cut is on that (and then a breath)
       await d.wait(0.22);
       musicVol(1, 2);
-      cam.hold(at(-0.3, 0.98, tall ? 2.1 : 1.8), at(0.02, 1.25, 0.1), { lens: tall ? 0.36 : 0.34, hand: 0.002 });
+      cam.hold(at(-0.3, 0.98, tall ? 2.1 : 1.8), at(0.02, tall ? 1.29 : 1.25, 0.1), {
+        lens: tall ? 0.32 : 0.34,
+        hand: 0.002,
+      });
       await d.wait(2.7);
       ui.fade(1, 0.5);
       await d.wait(0.7);
@@ -193,7 +198,7 @@ stage('muster', {
       P.calm = true;
       P.place(...wy(1.5, -8.6), 0);
       g.place(...wy(0.4, -9.5), 0);
-      guards[1].setVisible(true);
+      for (const x of guards) x.setVisible(true);
     }
     off.watch = sgt;
     cam.shot(wy3(-4.2, 1.9, -8.9), wy3(1.75, 1.35, -7.4));

@@ -1592,9 +1592,9 @@ The owner had another model audit everybody's body shape and pasted its report: 
 
 **The shard: what was wrong.** The audit was checked on stills at real timing (`test/holds.mjs`, new) and was right in every point: the shard stood out of the top of a shut fist like a dagger; his eyes and his helm looked past it; for seven seconds at the muster nothing of him moved; the two close shots were of his hand and not of him, and ended on a scarf and on a cloak; its light lit nothing. And at the muster, held all night under guard, he still had the dead guard's shield.
 
-**A hand whose fingers move** (`src/actors/fingers.js`, `jointedHand` in `rig.js`): fifteen bones under one skin, bare or in his gauntlet with a plate to each bone, made from his own look and put in place of his own hand only while the shard is out. He holds it between thumb and two fingers, turns it over, and shuts his hand on it. The left is what is made; the right is its mirror.
+**A hand whose fingers move** (`src/actors/fingers.js`, `jointedHand` in `rig.js`): fifteen bones under one skin, bare or in his gauntlet with a plate to each bone, made from his own look and put in place of his own hand only while the shard is out. He holds it between thumb and two fingers, turns it over, and shuts his hand on it. Shut, the shard is drawn a quarter smaller: at its own length it stood out on both sides of his fist. The left is what is made; the right is its mirror.
 
-**Its light** falls on whoever is near it (`SHARDLIGHT`, `figure.js`): his fingers, his scarf, the underside of his face or helm. It is not a light of the scene.
+**Its light** falls on whoever is near it (`SHARDLIGHT`, `figure.js`): his fingers, his scarf, the underside of his face or helm. It is not a light of the scene. A lit shard says in every frame that it is there, and is forgotten once the frame is drawn (`renderer.js`), so a scene left halfway leaves no light behind.
 
 **His eyes** are on it (`eyesOn`): down in his head, the lids after them.
 
@@ -1608,3 +1608,10 @@ The owner had another model audit everybody's body shape and pasted its report: 
 
 At the gate, where the opening's fight leaves its own dead, they fell wherever the fight had them, on each other and into the gate's fallen leaf. Each one who falls is carried by the blow to the nearest place where he lies clear of all the others, of the walls and of what stands about (`clearOf`, `chapters/forecourt.js`). The leaf that was torn off lies in the corner now and can't be walked through; the knight who fell before the scene begins lies a little farther off. `onLeaf`, which laid a man along that leaf, is gone.
 
+**What it costs on a phone** (`test/cost.mjs`, `test/weigh.mjs phone`, beside the build before): the muster 108 draw calls and 250k triangles, now 106 and 253k (the whole man where there was a hand; the guard on the bench's end is not drawn on an upright phone, whose picture has no room for him); the beacon 125 and 467k, now 127 and 467k; the court 162 and 285k, the waystation 96 and 194k, both as they were. The worst moment of each chapter from the muster to the beacon is as it was. No new shader loads in view: his other hand is made and drawn once under the black (`handOf`).
+
+**Not touched:** Wren's dull piece, shut in her fist (she shows it and puts it back); the caravan's shots and their timing.
+
+**Checked:** the whole game played on a desktop, and the forecourt to the beacon on a phone, without an error; the four holds at real timing on both screens; the opening from above, everybody who fell clear of the others; the flicker, by drawing one still picture seven times with the camera's near plane moved by a hair (what changes is two things fighting for one place: 227 points round the dead by the doors before, 31 now); `broken`, `paths`, `opening`, `snatch`, `yard`, `shard`, `people`. The `rules-reviewer` twice: a shard's light outlived a scene left halfway, now it cannot. The `shot-reviewer`: his face at the end of the muster was heavy-lidded (his back was bent and only his eyes went up: his head comes up now), the shard stood out of his shut fist, and its point touched his helm at the beacon; all three put right. `test/held.mjs` had failed since the duel was made again, by itself: it named the place to start from after the chapter had begun. It names it first now.
+
+**Not checked:** a real phone; the sound (the music at the muster, the wind at the beacon).

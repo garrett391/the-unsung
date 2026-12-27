@@ -36,7 +36,13 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/google-chrome',
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
 });
-const page = await (await browser.newContext({ viewport: { width: W, height: H }, hasTouch: W < H })).newPage();
+const page = await (
+  await browser.newContext({
+    viewport: { width: W, height: H },
+    deviceScaleFactor: +process.env.DSF || 1,
+    hasTouch: W < H,
+  })
+).newPage();
 let bad = 0;
 page.on('pageerror', (e) => {
   bad++;

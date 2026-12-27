@@ -261,8 +261,9 @@ export const GRIP = {
     at: [-0.098, -0.098, 0.024],
     turn: [0, PI / 2, PI / 2],
   },
-  // shut on it
+  // shut on it (`small`: it is as wide as his fist then and no wider: at its own length it stood out on both sides of his hand)
   shut: {
+    small: 0.72,
     fingers: [
       [72, 92, 48, 0],
       [76, 94, 50, 0],
@@ -342,6 +343,7 @@ export function fingersOf({ mk, joint }, root, skin, glove) {
       q1.copy(q2);
     });
     mixed(a.at, b.at, k, thing.position);
+    thing.scale.setScalar(lerp(a.small || 1, b.small || 1, k));
     q0.setFromEuler(e0.set(...a.turn));
     thing.quaternion.copy(q0).slerp(q1.setFromEuler(e0.set(...b.turn)), k);
   };
