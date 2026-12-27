@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { PI, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
-import { DECAL, decals } from '../gfx/decals.js';
+import { DECAL, ON_GROUND, decals } from '../gfx/decals.js';
 import { PZ } from '../actors/anim.js';
 import { LOOKS } from '../actors/data.js';
 import { wreckage } from './halls.js';
@@ -702,7 +702,7 @@ export function buildFore(scene, kit) {
       m.rotation.x = -PI / 2;
       m.rotation.z = PI / 2;
       m.position.set(X(0), 0.03, Z(ZF + 3.6));
-      m.renderOrder = 1;
+      m.renderOrder = ON_GROUND.light;
       scene.add(m);
     }
   });

@@ -6,6 +6,7 @@ import { pillar } from './joinery.js';
 import { lightwork, wardwork } from './veins.js';
 import { PI, rng } from '../core/util.js';
 import { toon, TEX, canvasTex } from '../gfx/materials.js';
+import { ON_GROUND } from '../gfx/decals.js';
 import { bakeFigure, bakeGear } from '../actors/rig.js';
 import { PZ, P } from '../actors/anim.js';
 import { LOOKS } from '../actors/data.js';
@@ -130,40 +131,52 @@ PZ.crawl = P(
 ); // face down, up on one forearm, the other arm reaching ahead and a knee drawn up: he was still going
 PZ.sitDead = P({ neck: [0.75, -0.2, 0.25], spine: [0.3], shL: [0.25, 0, 0.3], elL: [-0.3] }, PZ.sit); // and gone: the head down, the hand fallen from the wound
 
-// A pool of blood a metre from its middle to its edge, more or less, and a few drops thrown clear of it, flat on the ground
+// A pool of blood a metre from its middle to its edge, more or less, and a few drops thrown clear of it, flat on the ground. Its last few
+// centimetres thin out to nothing (a hard edge crawls as one walks by; so does a drop too small to fill a dot of the screen: there is none).
 const blot = () => {
   const pos = [],
+    col = [],
     ix = [],
-    disc = (x, z, n, r) => {
-      const c = pos.push(x, 0, z) / 3 - 1;
+    { r: cr, g: cg, b: cb } = new T.Color(0x2a0709),
+    put = (x, z, a) => {
+      col.push(cr, cg, cb, a);
+      return pos.push(x, 0, z) / 3 - 1;
+    },
+    // (`rim`: how much of it, from the outside in, is thinning)
+    disc = (x, z, n, r, rim) => {
+      const c = put(x, z, 1);
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * PI * 2;
-        pos.push(x + Math.sin(a) * r(a), 0, z + Math.cos(a) * r(a));
-        ix.push(c, c + 1 + i, c + 1 + ((i + 1) % n));
+        const a = (i / n) * PI * 2,
+          s = Math.sin(a) * r(a),
+          k = Math.cos(a) * r(a);
+        put(x + s * (1 - rim), z + k * (1 - rim), 1);
+        put(x + s, z + k, 0);
+        const p = c + 1 + i * 2,
+          q = c + 1 + ((i + 1) % n) * 2;
+        ix.push(c, p, q, p, p + 1, q + 1, p, q + 1, q);
       }
     };
   disc(
     0,
     0,
-    52,
+    36,
     (a) =>
-      1 +
+      1.01 +
       0.1 * Math.sin(a * 2 + 0.7) +
       0.08 * Math.sin(a * 3 + 2.1) +
       0.06 * Math.sin(a * 5 + 0.3) +
       0.035 * Math.sin(a * 9 + 1.3),
+    0.05,
   );
   for (const [a, d, r] of [
-    [0.5, 1.24, 0.055],
-    [0.72, 1.37, 0.03],
-    [2.3, 1.2, 0.04],
-    [3.9, 1.3, 0.06],
-    [4.2, 1.46, 0.028],
-    [5.4, 1.22, 0.035],
+    [0.5, 1.24, 0.065],
+    [2.3, 1.2, 0.055],
+    [3.9, 1.3, 0.07],
   ])
-    disc(Math.sin(a) * d, Math.cos(a) * d, 9, () => r);
+    disc(Math.sin(a) * d, Math.cos(a) * d, 7, () => r, 0.35);
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 4));
   g.setIndex(ix);
   return g;
 };
@@ -268,12 +281,20 @@ export function wreckage(scene, X, Z, Q) {
     if (!blood) {
       blood = new T.InstancedMesh(
         blot(),
-        new T.MeshBasicMaterial({ color: 0x2a0709, transparent: true, opacity: 0.93, depthWrite: false }),
+        new T.MeshBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.93,
+          depthWrite: false,
+          polygonOffset: true, // (nearer the eye than the floor a finger's breadth under it, however coarsely a phone measures depth)
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        }),
         120,
       );
       blood.count = 0;
       blood.frustumCulled = false;
-      blood.renderOrder = 1;
+      blood.renderOrder = ON_GROUND.pool;
       scene.add(blood);
     }
     for (let k = 0; k < 3; k++) {
@@ -745,8 +766,8 @@ export function buildHalls(scene, kit) {
   const hwAt = (z) => (z > -30 ? GH : z > -46 ? RW : 2.6),
     wallOK = (z) => !(z < -29 && z > -31) && !(z < -35.6 && z > -40.4) && !(z < -45 && z > -47); // not across an arch
   {
-    const grime = decal(grimeT, 0x07090d, 0.5, 1),
-      crack = decal(crackT, 0x040507, 0.8, 1);
+    const grime = decal(grimeT, 0x07090d, 0.5, ON_GROUND.grime),
+      crack = decal(crackT, 0x040507, 0.8, ON_GROUND.grime);
     for (let i = 0; i < 44; i++) {
       const z = -DQ(-1, 57.4),
         hw = hwAt(z) - 0.2,
@@ -835,7 +856,8 @@ export function buildHalls(scene, kit) {
       sd = i % 2 ? 1 : -1,
       hw = z > -30 ? GH : z > -46 ? RW : 2.6;
     if (q() > 0.25 + k) continue;
-    cluster(X(sd * (hw - 0.4)), 0.02, Z(z), (0.3 + k * 0.9) * Q(0.7, 1.2), -sd * Q(0.15, 0.5));
+    const clear = sd < 0 && Math.abs(z + 25.2) < 1.8 ? (z > -25.2 ? -21.6 : -27.3) : z; // (none about the dying knight: the glass in her was lost before it)
+    cluster(X(sd * (hw - 0.4)), 0.02, Z(clear), (0.3 + k * 0.9) * Q(0.7, 1.2), -sd * Q(0.15, 0.5));
   }
   for (let i = 0; i < 22; i++) {
     const z = -Q(20, 57.5),
@@ -870,6 +892,7 @@ export function buildHalls(scene, kit) {
   });
   ward.scale.setScalar(1.6);
   ward.position.set(X(0), 0.035, Z(RC));
+  ward.renderOrder = ON_GROUND.light;
   scene.add(ward);
 
   // ---- light: torches still burning on the gallery's columns, colder the further in; the stair's own glow
@@ -984,7 +1007,7 @@ export function buildHalls(scene, kit) {
   ].forEach(([look, pose, x, z, face]) => body(look, pose, x, z, face));
   // and more of them, lying as they fell: slid down a wall, curled up, crawling for the way out; some with empty hands
   const bare = (l) => ({ ...l, shield: undefined, weapon: 'none' }),
-    blood = decal(smearT, 0x2a0709, 0.8, 2);
+    blood = decal(smearT, 0x2a0709, 0.8, ON_GROUND.smear);
   [
     [bare(LINE), PZ.sitDead, -3.2, -6.3, PI / 2],
     [GLASS, PZ.sitDead, 3.2, -24.7, -PI / 2],
@@ -1005,6 +1028,7 @@ export function buildHalls(scene, kit) {
     blood.wall(sd, GH, 0.95, z, 0.8, 1.7, Q(-0.12, 0.12)); // where they slid down the wall (the last is the dying knight's)
   blood.floor(7.35, -44.75, 0.8, 2.6, -0.5, 0.028);
   blood.floor(-0.2, -9.6, 0.7, 1.8, 1.0 + PI, 0.028);
+  blood.floor(-1.35, -25.3, 0.75, 2.6, PI / 2 + 0.06, 0.028); // where the dying knight dragged herself to the wall
   blood.wall(1, RW, 1.3, -43.2, 1.1, 1.5, 0.4);
   blood.wall(-1, 2.6, 1.2, -50.6, 0.9, 1.4, -0.2);
   blood.done();

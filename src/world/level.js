@@ -2,7 +2,7 @@ import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, clamp, lerp, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck, shieldTex } from '../gfx/materials.js';
-import { DECAL, decals } from '../gfx/decals.js';
+import { DECAL, ON_GROUND, decals } from '../gfx/decals.js';
 import { FX, setGround, setSand } from '../gfx/fx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildWaystation, roadOff, lineOff } from './waystation.js';
@@ -761,6 +761,7 @@ export function buildLevel() {
     const mWard = lightwork(),
       ward = wardwork(mWard);
     ward.position.set(0, 0.03, -24);
+    ward.renderOrder = ON_GROUND.light;
     scene.add(ward);
     W.ward = mWard;
     // The Door stands in a vault under the ruins, not in the Narrows: a barrel-vaulted hall of
@@ -1061,6 +1062,7 @@ export function buildLevel() {
           })), // (fainter underfoot)
           mVein,
         );
+        m.renderOrder = ON_GROUND.light;
         scene.add(m);
         return m;
       };
@@ -2258,7 +2260,10 @@ export function buildLevel() {
       W.vault.glass.color.setScalar(0.9 + pulse * 0.25 + fl * 1.6);
       for (const l of halls.cold) l.intensity = l.userData.base * (0.85 + pulse * 0.3 + fl * 4);
       halls.lights.forEach((l, i) => {
-        l.intensity = l.userData.base * (0.86 + Math.sin(t * 9 + i * 3) * 0.08 + Math.sin(t * 23 + i) * 0.06);
+        l.intensity =
+          l.userData.base *
+          (l.userData.up || 1) *
+          (0.86 + Math.sin(t * 9 + i * 3) * 0.08 + Math.sin(t * 23 + i) * 0.06);
       });
     }
     if (doorG.visible && Math.random() < dt * 2.5)
@@ -2287,6 +2292,11 @@ export function buildLevel() {
   // `W.way` is where the HUD's pointer leads (hud.js, wayPoint): the marker sets it, and `W.goal(x, z)` sets it without the beam,
   // for places where the beam was taken out on purpose but a player may still need to be told which way. Either cleared by `marker(null)`.
   W.way = null;
+  // The torch of the halls nearest a place burns k times as bright, for a close shot by it (1: as it was): no light more to draw.
+  W.torchUp = (x, z, k) => {
+    const far = (l) => Math.hypot(l.position.x - x, l.position.z - z);
+    halls.lights.reduce((a, b) => (far(b) < far(a) ? b : a)).userData.up = k;
+  };
   W.marker = (x, z) => {
     mk.visible = x != null;
     W.way = x != null ? { x, z } : null;

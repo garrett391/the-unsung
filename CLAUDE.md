@@ -234,7 +234,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 12. **A puppet that a stage moves needs its `home` moved too.** A throw asked of a puppet while it recovers is lost, so wait for `ready()`.
 13. **Walkable shapes overlap their neighbours by more than the widest walker's diameter** (the Breaker: about 1.3 m). After changing walkable ground or spawn points, run `node test/paths.mjs`.
 14. **Sky things hang in the group that follows the camera** (`W.skyAt`), never in the scene directly.
-15. **Two faces of different materials never share a plane:** keep them 1 cm apart. Shared planes flicker.
+15. **Two faces of different materials never share a plane:** keep them 1 cm apart. Shared planes flicker. **What lies on the ground and can be seen through** (blood, prints, light in the paving) takes its `renderOrder` from `ON_GROUND` (`src/gfx/decals.js`), below 0: drawn after what is in the air, it cuts off every ember and flame that passes before it, and two things with one number are sorted anew as the camera turns.
 16. **Lines.** Nobody asks the hero's name, no `ui.thought`, every new line is a draft. Name buttons in hints with placeholders (`{b}`, `{d}`, `{k}`, `{h}`, `{l}`, `{t}`).
 17. **`cam.behind()` and `clampCamera` don't see props.** Check where the camera lands near anything tall.
 18. **Never move the sun in view.** Change the sky behind a fade (`level.setSky`).
@@ -257,6 +257,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 **Test scripts.**
 - Most areas have their own scripts in `test/` (`snatch.mjs`, `bend.mjs`, `narrows.mjs`, `column.mjs`, `paths.mjs`, `cast.mjs`, `shot.mjs`, ...). Each one's header says what it shoots.
 - `test/cost.mjs` measures one moment on a phone's settings (time to draw, draw calls, triangles, memory, shaders loaded there), to compare with another build of the game (`DIST`). Run it when a figure or a place gets heavier.
+- `test/knight.mjs` (`W=390 H=780`, `CLOSE=1`) shoots the dying knight of the halls at real timing.
 - `test/yard.mjs` (`ONLY=dead`, `hands`, `sword`, `retry` or `arrest`) shoots the waystation's guard lying dead, the raider with the rope, the dead man's sword taken, that fight begun again and the arrest, at real timing.
 - `test/holds.mjs` (`ONLY=find,muster,beacon,caravan`) shoots the four times he has the shard in his hand, at real timing.
 - `test/swaps.mjs phone` (`REAL=1`) says who changes his detail while he is looked at, by chapter, in the middle of a shot, at a cut and in play. Run it after anything that touches the selves of a figure or a shot's lens.
