@@ -14,13 +14,13 @@ import { joined, net, rougher, sm, spline } from './wraps.js';
 // the thumb's side forward (+z), and `q` the way the palm looks along x (the right hand +1, the left -1).
 const FINE = 0.0052; // (how fine a hand's skin is: half of this looks the same, and is four times the triangles)
 
-const bone = ([ax, ay, az, ra], [bx, by, bz, rb]) => {
+export const bone = ([ax, ay, az, ra], [bx, by, bz, rb]) => {
   const dx = bx - ax,
     dy = by - ay,
     dz = bz - az;
   return [ax, ay, az, dx, dy, dz, 1 / Math.max(1e-9, dx * dx + dy * dy + dz * dz), ra, rb - ra];
 };
-const from = (b, x, y, z) => {
+export const from = (b, x, y, z) => {
   const px = x - b[0],
     py = y - b[1],
     pz = z - b[2];
@@ -32,7 +32,7 @@ const from = (b, x, y, z) => {
   return Math.sqrt(qx * qx + qy * qy + qz * qz) - b[7] - b[8] * t;
 };
 // the two of them as one, run together within `k` of each other
-const join = (a, b, k) => {
+export const join = (a, b, k) => {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
 };
@@ -225,8 +225,8 @@ const handG = (o) => {
   return rougher(mergeGeometries([skin(FINE), ...nails]), skin(FINE * 2));
 };
 
-const ACROSS = [0.0345, 0.0125, -0.0095, -0.03]; // the four fingers across the hand, the first by the thumb
-const wristOf = (x) => [
+export const ACROSS = [0.0345, 0.0125, -0.0095, -0.03]; // the four fingers across the hand, the first by the thumb
+export const wristOf = (x) => [
   [
     [x, 0.012, 0.009, 0.0185],
     [x, -0.004, 0.011, 0.0165],
@@ -556,7 +556,7 @@ export const glassBladeG = (len) => {
 // a point of it has (shapeOf, head.js; `rough`: from far off); `extra`: points and triangles only the close one has. The rough one is `SWELL`
 // metres thicker: a finger thinner than its cubes came to pieces.
 const SWELL = 0.0042;
-const solid = (key, cells, far, lo, hi, tone, extra) =>
+export const solid = (key, cells, far, lo, hi, tone, extra) =>
   keep(key, () => {
     const P = [],
       nets = cells.map((cell, k) => {
@@ -582,7 +582,7 @@ const solid = (key, cells, far, lo, hi, tone, extra) =>
     return shapeOf(P, nets[0], { mid: nets[1], far: nets[2] });
   });
 // the nails of a hand, as a few more points of it (their colour is its third)
-const nailsOf = ({ fingers, thumb, back }) => {
+export const nailsOf = ({ fingers, thumb, back }) => {
   const P = [],
     ix = [];
   [...fingers, thumb].forEach((f, i) => {
@@ -645,6 +645,108 @@ const add = (p, q, k = 1) => p.map((x, i) => x + q[i] * k),
     return p.map((x) => x / l);
   },
   mixed = (p, q, k) => p.map((x, i) => lerp(x, q[i], k));
+// The steel on a glove: a plate to every bone of every finger and to the thumb's last two (`fingers`, `thumb`: the joints of each; `geo` the plate, `k` the
+// bone it is on), and the one over the back of the hand. `far`: how far out of the glove a place is; `back`: which way the back of each finger looks.
+export const platesOf = (name, { fingers, thumb, back: backs, far }, shut) => {
+  // Down a finger (`F`, its joints; `outs`, which way each bone's outside looks; `from`: the first bone that is plated; `back`: which way the
+  // plate before it looks): a plate to a bone. At a joint a plate stands square to the bend, so that the next lies close over its end.
+  const fingerOf = (key, F, outs, from, back) => {
+    const D = F.slice(1).map((B, k) => unit(add(B, F[k], -1).slice(0, 3))),
+      U = outs.map((o_, k) => unit(add(o_, D[k], -dot(o_, D[k])))),
+      at_ = F.map((_, k) => unit(add(k ? U[k - 1] : back || U[0], U[Math.min(k, U.length - 1)])));
+    return U.slice(from).map((_, m) => {
+      const k = m + from,
+        A = F[k],
+        B = F[k + 1],
+        last = k === U.length - 1,
+        side = cross(D[k], U[k]),
+        rows = [
+          [-0.2, 0.0036, 0.45],
+          [-0.13, 0.0058, 1.14],
+          [0.14, 0.0054, 1],
+          [last ? 0.95 : 0.86, 0.0048, 0.98],
+          ...(last ? [[1.45, 0.001, 0.8]] : [[1.06, 0.0036, 0.7]]),
+        ];
+      return form(`${name} ${key} ${k}`, even(6, 2, 3), at(rows, [0, 1, 3, 4], [0, 3, 4]), (u, [s, off, c]) => {
+        const t = (u * 2 - 1) * 1.72,
+          e = clamp(s, 0, 1),
+          up = unit(mixed(at_[k], last ? U[k] : at_[k + 1], e)),
+          r = lerp(A[3], B[3], Math.min(1, s)) * (s > 1.1 ? 0.55 : 1) + off,
+          p = mixed(A, B, s).slice(0, 3);
+        return {
+          at: add(add(p, side, Math.sin(t) * r), up, (Math.cos(t) * r) / Math.max(0.8, dot(up, U[k]))),
+          uv: [t * 0.05 + A[2] * 3, s * 0.1],
+          a: 1,
+          b: 1,
+          c: c * lerp(1, 0.72, sm(0.9, 1.7, Math.abs(t))),
+        };
+      });
+    });
+  };
+  // (away from the grip, or from the palm)
+  const outOf = (A, B) => (shut ? [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + 0.05, 0] : [1, 0, 0]),
+    hand = shut ? unit([-0.06, 0.038, 0]) : [1, 0, 0],
+    numbered = (list, first) => list.map((geo, i) => ({ geo, k: i + first })),
+    plates = fingers.map((f, i) =>
+      numbered(
+        fingerOf(
+          'finger ' + i,
+          f,
+          f.slice(1).map((B, k) => outOf(f[k], B)),
+          0,
+          hand,
+        ),
+        0,
+      ),
+    );
+  plates.push(numbered(fingerOf('thumb', thumb, [backs(4), backs(4), backs(4)], 1), 1));
+  // the back of the hand: dropped onto the glove from outside it, from his wrist to his knuckles
+  const W = [0, 0.014, 0],
+    K = shut ? [-0.038, -0.046, 0] : [0.003, -0.0885, 0],
+    out = unit([-(K[1] - W[1]), K[0] - W[0], 0]).map((x) => (shut ? -x : x)),
+    way = out[0] * (shut ? -1 : 1) > 0 ? 1 : -1,
+    off = out.map((x) => x * way),
+    ROWS = [
+      [-0.04, 0.004, 1],
+      [0.2, 0.0046, 1],
+      [0.43, 0.0042, 0.66],
+      [0.44, 0.0046, 0.4],
+      [0.46, 0.0068, 1.15],
+      [0.68, 0.0062, 1],
+      [0.9, 0.0064, 1.04],
+      [1.0, 0.0074, 1.14],
+      [1.03, 0.003, 0.4],
+    ];
+  const over = form(
+    `${name} back`,
+    even(12, 2, 4),
+    at(
+      ROWS.map((_, j) => j),
+      [0, 1, 3, 4, 6, 7, 8],
+      [0, 4, 7],
+    ),
+    (u, j) => {
+      const [s, h, c] = ROWS[j],
+        e = shut ? 1 - u * 2 : u * 2 - 1,
+        z = 0.001 + e * 0.0475 * lerp(0.74, 1, sm(0, 0.8, s)),
+        from_ = add([lerp(W[0], K[0], s), lerp(W[1], K[1], s), z], off, 0.05);
+      let d = 0;
+      for (let i = 0; i < 24 && d < 0.062; i++) {
+        const l = far(...add(from_, off, -d)) - h;
+        if (l < 0.0002) break;
+        d += l * 0.9;
+      }
+      return {
+        at: add(from_, off, -Math.min(d, 0.062)),
+        uv: [z * 3.2, s * 0.3],
+        a: 1,
+        b: 1,
+        c: c * lerp(1, 0.75, sm(0.7, 1, Math.abs(e))),
+      };
+    },
+  );
+  return { fingers: plates, hand: over };
+};
 export const gauntletG = (shut) =>
   several('gauntlet' + !!shut, () => {
     const o = shut ? FIST() : OPEN(),
@@ -668,105 +770,7 @@ export const gauntletG = (shut) =>
           };
         },
       );
-    // Down a finger (`F`, its joints; `outs`, which way each bone's outside looks; `from`: the first bone that is plated; `back`: which way the
-    // plate before it looks): a plate to a bone. At a joint a plate stands square to the bend, so that the next lies close over its end.
-    const fingerOf = (key, F, outs, from, back) => {
-      const D = F.slice(1).map((B, k) => unit(add(B, F[k], -1).slice(0, 3))),
-        U = outs.map((o_, k) => unit(add(o_, D[k], -dot(o_, D[k])))),
-        at_ = F.map((_, k) => unit(add(k ? U[k - 1] : back || U[0], U[Math.min(k, U.length - 1)])));
-      return U.slice(from).map((_, m) => {
-        const k = m + from,
-          A = F[k],
-          B = F[k + 1],
-          last = k === U.length - 1,
-          side = cross(D[k], U[k]),
-          rows = [
-            [-0.2, 0.0036, 0.45],
-            [-0.13, 0.0058, 1.14],
-            [0.14, 0.0054, 1],
-            [last ? 0.95 : 0.86, 0.0048, 0.98],
-            ...(last ? [[1.45, 0.001, 0.8]] : [[1.06, 0.0036, 0.7]]),
-          ];
-        return form(
-          `gauntlet ${!!shut} ${key} ${k}`,
-          even(6, 2, 3),
-          at(rows, [0, 1, 3, 4], [0, 3, 4]),
-          (u, [s, off, c]) => {
-            const t = (u * 2 - 1) * 1.72,
-              e = clamp(s, 0, 1),
-              up = unit(mixed(at_[k], last ? U[k] : at_[k + 1], e)),
-              r = lerp(A[3], B[3], Math.min(1, s)) * (s > 1.1 ? 0.55 : 1) + off,
-              p = mixed(A, B, s).slice(0, 3);
-            return {
-              at: add(add(p, side, Math.sin(t) * r), up, (Math.cos(t) * r) / Math.max(0.8, dot(up, U[k]))),
-              uv: [t * 0.05 + A[2] * 3, s * 0.1],
-              a: 1,
-              b: 1,
-              c: c * lerp(1, 0.72, sm(0.9, 1.7, Math.abs(t))),
-            };
-          },
-        );
-      });
-    };
-    // (away from the grip, or from the palm)
-    const outOf = (A, B) => (shut ? [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + 0.05, 0] : [1, 0, 0]),
-      hand = shut ? unit([-0.06, 0.038, 0]) : [1, 0, 0],
-      plates = o.fingers.flatMap((f, i) =>
-        fingerOf(
-          'finger ' + i,
-          f,
-          f.slice(1).map((B, k) => outOf(f[k], B)),
-          0,
-          hand,
-        ),
-      );
-    plates.push(...fingerOf('thumb', o.thumb, [o.back(4), o.back(4), o.back(4)], 1));
-    // the back of the hand: dropped onto the glove from outside it, from his wrist to his knuckles
-    const W = [0, 0.014, 0],
-      K = shut ? [-0.038, -0.046, 0] : [0.003, -0.0885, 0],
-      out = unit([-(K[1] - W[1]), K[0] - W[0], 0]).map((x) => (shut ? -x : x)),
-      way = out[0] * (shut ? -1 : 1) > 0 ? 1 : -1,
-      off = out.map((x) => x * way),
-      ROWS = [
-        [-0.04, 0.004, 1],
-        [0.2, 0.0046, 1],
-        [0.43, 0.0042, 0.66],
-        [0.44, 0.0046, 0.4],
-        [0.46, 0.0068, 1.15],
-        [0.68, 0.0062, 1],
-        [0.9, 0.0064, 1.04],
-        [1.0, 0.0074, 1.14],
-        [1.03, 0.003, 0.4],
-      ];
-    plates.push(
-      form(
-        `gauntlet ${!!shut} back`,
-        even(12, 2, 4),
-        at(
-          ROWS.map((_, j) => j),
-          [0, 1, 3, 4, 6, 7, 8],
-          [0, 4, 7],
-        ),
-        (u, j) => {
-          const [s, h, c] = ROWS[j],
-            e = shut ? 1 - u * 2 : u * 2 - 1,
-            z = 0.001 + e * 0.0475 * lerp(0.74, 1, sm(0, 0.8, s)),
-            from_ = add([lerp(W[0], K[0], s), lerp(W[1], K[1], s), z], off, 0.05);
-          let d = 0;
-          for (let i = 0; i < 24 && d < 0.062; i++) {
-            const l = far(...add(from_, off, -d)) - h;
-            if (l < 0.0002) break;
-            d += l * 0.9;
-          }
-          return {
-            at: add(from_, off, -Math.min(d, 0.062)),
-            uv: [z * 3.2, s * 0.3],
-            a: 1,
-            b: 1,
-            c: c * lerp(1, 0.75, sm(0.7, 1, Math.abs(e))),
-          };
-        },
-      ),
-    );
+    const steel = platesOf(`gauntlet ${!!shut}`, { ...o, far }, shut),
+      plates = [...steel.fingers.flat().map((p) => p.geo), steel.hand];
     return [glove, ...plates.map((g) => fine(g, { mid: true }))];
   });

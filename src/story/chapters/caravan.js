@@ -28,6 +28,8 @@ import {
   makeBead,
   BHOLD,
   inHand,
+  SHARD,
+  handOf,
   putAway,
   glow,
   stroll,
@@ -60,6 +62,7 @@ const cutVeil = (e) => {
 // The first Veiled, made and drawn once while the screen is black (`drawOnce`): his shapes take some making. All of him: his veil and what
 // is under it, the veil cut from him, the glass on his hand.
 const readyLone = () => {
+  ready(handOf('corporal')); // (and the hand the corporal holds the shard in)
   readyHalf();
   const lone = buildHumanoid({ ...TYPES.lone.look, crust: 1 });
   lone.root.add(cutVeil(TYPES.lone));
@@ -2595,7 +2598,7 @@ stage('caravan', {
             rx = -fz,
             rz = fx,
             sc = P.scale || 1; // (forward, and his right: +x is a figure's left)
-          const h = [P.pos.x + fx * 0.26 - rx * 0.15, py + 1.3 * sc, P.pos.z + fz * 0.26 - rz * 0.15]; // (where the hand comes to rest under BHOLD, fixed against him, as beadShot)
+          const h = [P.pos.x + fx * 0.26 - rx * 0.15, py + 1.3 * sc, P.pos.z + fz * 0.26 - rz * 0.15]; // (where the hand comes to rest under BHOLD, fixed against him)
           {
             const pb = Object.getPrototypeOf(P).layer;
             P.layer = (c) => {
@@ -2615,11 +2618,13 @@ stage('caravan', {
           P.state = 'cine';
           P.play(C(1.6, [0, TOHIP], [0.6, TOHIP], [1.6, BHOLD]), 0.35);
           await d.wait(0.6);
-          const b = inHand(P, 0);
+          const b = inHand(P, 0, { grip: 'shut' });
           b.scale.setScalar(0.01);
           d.tween(0.25, (v) => {
-            b.scale.setScalar(0.01 + 1.99 * v);
-          }).catch(() => {}); // (drawn out at the hip: it grows into his fingers as the hand comes away)
+            b.scale.setScalar(0.01 + (SHARD - 0.01) * v);
+          })
+            .then(() => d.tween(0.7, (v) => b.grip('shut', 'hold', v * v * (3 - 2 * v))))
+            .catch(() => {}); // (drawn out at the hip: it grows in his fist as the hand comes away, and his fingers open under it)
           await d.wait(1.15);
           {
             const bk = tall ? 1.15 : 0.95,
@@ -2643,9 +2648,9 @@ stage('caravan', {
             P.play(C(0.6, [0, BHOLD], [0.6, BUP]), 0.05);
             await d.wait(0.9);
             P.play(C(0.6, [0, BUP], [0.6, HIPUP]), 0.05);
-            await d.wait(0.35);
+            await d.tween(0.35, (v) => b.grip('hold', 'shut', v * v * (3 - 2 * v)));
             await d.tween(0.25, (v) => {
-              b.scale.setScalar(2 - 1.99 * v);
+              b.scale.setScalar(SHARD - (SHARD - 0.01) * v);
             });
           }
           putAway(P, b, 0.4);
@@ -4846,7 +4851,7 @@ stage('caravan', {
     // dead against his, the boy's buckler on the sand where he knelt, and from it the drag of his heels between two men's tracks,
     // round the overturned wagon, north up the drivers' own tracks and over the big dune. The corporal comes to the buckler and
     // stops; he turns up the drag and takes a step.
-    // And it lights. Pale lit glass is the Usurper looking (see takeOut). The wind dies, as it did before the javelin: the player
+    // And it lights. Pale lit glass is the Usurper looking. The wind dies, as it did before the javelin: the player
     // knows it now. (The piece lit in Wren's hand here, until 22 Dec 2026.) Up the dune, along its crest against the sky where the drag goes over, the
     // rest of them stand, every blade lit: far more than the four of them could fight. They start down. He goes for the drag all the
     // same, and Hale has his arm and Brann stands in his way. He goes with the others, south, his head turned back. And black.

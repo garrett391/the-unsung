@@ -8,7 +8,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'),
-  dist = join(root, 'dist'),
+  dist = process.env.DIST || join(root, 'dist'),
   shots = join(root, 'test/shots');
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mp3': 'audio/mpeg' };
 const server = http

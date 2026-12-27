@@ -1016,7 +1016,8 @@ export const LOOKS = {
     build: 'elite',
   },
   labourer: { ...HAND, weapon: 'none' },
-  drifter: { ...HAND, shield: 1 },
+  drifter: { ...HAND, shield: 1, fists: true }, // (fists: he has a hand whose fingers move, for what he takes out and looks at)
+  captive: { ...HAND, shield: undefined, weapon: 'none', fists: true }, // the same man with his arms taken off him (the muster, before the ring)
   // Polished steel over a navy gambeson, white tabard with the company badge, open-faced helm: the guard's line soldiers (Corin adds a crimson crest).
   soldier: SOLDIER,
   officer: {
@@ -1032,7 +1033,16 @@ export const LOOKS = {
   }, // the lieutenant: his own face, the same in the yard and at the muster (owner, 16 Dec 2026: a Black man, medium-dark brown, a shade lighter than Hale; black hair and moustache)
   // The captain before he is one (owner, Nov 2026): a soldier of the Third Company's line, in the same steel and tabard as the rest. His helm is the closed one: nobody has seen his face yet.
   // (So that the player can find him among them, he has kept the yard hand's dark scarf, and wears a short brown mantle over his shoulders.)
-  ranker: { ...SOLDIER, helm: undefined, eye: 0x08080c, legs: 1.18, pads: 0.95, scarf: 0x3c3028, mantle: 0x4a3a2e },
+  ranker: {
+    ...SOLDIER,
+    helm: undefined,
+    eye: 0x08080c,
+    legs: 1.18,
+    pads: 0.95,
+    scarf: 0x3c3028,
+    mantle: 0x4a3a2e,
+    fists: true,
+  },
   sergeant: SERGEANT,
   corporal: {
     ...SOLDIER,
@@ -1043,6 +1053,7 @@ export const LOOKS = {
     scarf: 0x3c3028,
     mantle: 0x4a3a2e,
     stripe: 0x8e1f2a,
+    fists: true,
   }, // the ranker, with the dead corporal's stripe on his arm (the excursions)
   wayguard: WAYGUARD,
   wayguardBare: { ...WAYGUARD, weapon: 'none', shield: undefined },

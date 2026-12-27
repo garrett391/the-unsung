@@ -69,6 +69,8 @@ export class Player extends Char {
     this.flashCol = [1, 0.15, 0.1];
     this.lookY = 0;
     this.lookP = 0;
+    this.gaze = null; // (where a script has turned his eyes, and how far it has shut them)
+    this.lids = 0;
     this.gait = 1;
     delete this.layer; // cutscene hooks, see stick() and update() (a stage's own layer on him, his panting or the caravan's sword hung point-down, goes with the reset: a chapter left mid-beat kept it)
     this.jav = null;

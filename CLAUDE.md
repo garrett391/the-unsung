@@ -112,6 +112,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - `ready(...looks)` (`char.js`) makes looks ahead of time, and has each drawn once, deep under the ground, in the frames a fade up draws first (`drawOnce`): a phone stops for what is new to its graphics card. Call it under a black screen, before the fade, for anybody who comes into view for the first time in the open. `lookOf(kind, lives)` is an enemy's look.
   - A shape for a figure is made of points (`shapeOf` in `head.js`): each says its colours (`a` toward `b` by `k`), how light it is (`c`), and which joints it goes with (`much`, or `on` over the `bones` given to `mk`). `userData.mid` / `.far` are its selves for farther off.
   - Run `node test/broken.mjs` after any new shape: a point with no way it faces makes black blocks over the whole screen, and a shape can be inside out without its being plain what is wrong.
+- **A hand whose fingers move** (`src/actors/fingers.js`, 27 Dec 2026): everybody's hands are one shape, shut or loose, that goes with the wrist. For something he holds up and looks at, `jointedHand(rig, look, 'L' | 'R')` (`rig.js`) gives him another in place of it, bare or in his gauntlet, until `away()`; his look needs `fists: true`. What it does is a row of `GRIP` (`flat`, `hold`, `shut`), and `hold(a, b, k)` goes from one to another. The hand is palm up when `haL` is turned about 1.35 on y (`haR`: -1.35).
 - **How they walk:** `locoPose` (`anim.js`) for the player and an Extra; `stepPose` for an Enemy and an Ally (`steps`), who side-step round a man. `loosen` is what the hero alone has over it at a run (`loose`: his trunk winds, dips and gives, each part a little after the one under it). After a change to either, `node test/circle.mjs` (`KIND=lone` and so on).
 - **Bodies** (23 Dec 2026; `src/actors/dress.js` says who wears what, from his look):
   - The shapes: cloth in `cloth.js`, plate in `plate.js`, what is carried in `gear.js`, straps and ropes in `straps.js`, hands in `hands.js`, shoes in `feet.js`, the closed helm in `helm.js`, a wrapped head in `wrapped.js`. What they share is in `form.js`.
@@ -166,7 +167,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - **`settle(group, { cell, keep, mine })`** joins what stands directly in a place's group and never moves, by what it is made of. A place calls it once it is built (the end of `level.js`). Whatever a script moves, hides or recolours by itself must hang in a group of its own (those are left alone) or be in `keep`. The frontier, the wash and the tents need no `settle`: what is built there is laid on benches, or merged by its material.
 - The camp of the ruins hangs in `campG`, and is shown only there: it used to be drawn behind the walls of the waystation and of the vault.
 - **A fire** is one thing to draw (`flame.js`): `kit.fire(x, y, z, size, { coals, rate })`, x, y, z its foot; `coals` is how far out its embers lie (none on a torch). All fires share one material and the shader moves them; its size is `userData.w` / `h`, read each frame. Its light is a `PointLight` set beside it, as before. Stones and sticks round it are `hearth`.
-- **The shard** (`shard.js`; `makeBead()` in `helpers.js`, `{ dull: 1 }` for Wren's dead piece): one thing to draw, with `.lit(k)`. It has no children any more.
+- **The shard** (`shard.js`; `makeBead()` in `helpers.js`, `{ dull: 1 }` for Wren's dead piece): one thing to draw, with `.lit(k)`. It has no children any more. Lit, it lights whoever is near it (`SHARDLIGHT` in `figure.js`: figures only, told afresh each frame; it is not a light of the scene, for one of those more makes every shader again, in view).
 - `rock.stones(list)` (`front.js`) draws those under 13 cm as pebbles of 20 triangles, and gives back `{ set(i, m) }` to move one.
 - The Glass Door (`W.theDoor`): `doorOpen(u)`, `sealBreak(t)` and `shade(u, eyes)` on the level, as before; they set `doorU`, `sealT` and `shadeK`, which the playtest waits for. The Usurper's shade is in the shader of its glass.
 
@@ -188,7 +189,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - `G.prop(obj)` (removed by the next `resetWorld`);
   - `glide`, `rest`, `onJoint`, `copyOf`;
   - `shortSword()`, `buckler()`, `snapped()`, `layBlade(V, who)`.
-- The shard: `makeBead`, `takeOut`, `putAway`, `glow`, `beadShot`.
+- The shard: `makeBead`; `inHand(c, k, { side, grip, b })` puts it in fingers that move (below) and gives it back with `b.grip(from, to, u)`; `glow`, `turnOver` (between his fingers), `putAway`; `handOf(look)` for `ready` under a black screen. `eyesOn(d, c, () => place)` keeps his eyes on something, however his head is turned, until what it returns is called.
 - Coordinates per place: `wy()` / `wy3()`, `fr()` / `fr3()`, `wa()` / `wa3()`.
 - Faces: `LF(i, base)` (a fixed face), `SQ(who, base)` / `SC(who)` (the squad's looks and sizes).
 - Music: `actOne()`, `wash()`, `deep()`.
@@ -257,6 +258,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 - Most areas have their own scripts in `test/` (`snatch.mjs`, `bend.mjs`, `narrows.mjs`, `column.mjs`, `paths.mjs`, `cast.mjs`, `shot.mjs`, ...). Each one's header says what it shoots.
 - `test/cost.mjs` measures one moment on a phone's settings (time to draw, draw calls, triangles, memory, shaders loaded there), to compare with another build of the game (`DIST`). Run it when a figure or a place gets heavier.
 - `test/yard.mjs` (`ONLY=dead`, `hands`, `sword`, `retry` or `arrest`) shoots the waystation's guard lying dead, the raider with the rope, the dead man's sword taken, that fight begun again and the arrest, at real timing.
+- `test/holds.mjs` (`ONLY=find,muster,beacon,caravan`) shoots the four times he has the shard in his hand, at real timing.
 - `test/swaps.mjs phone` (`REAL=1`) says who changes his detail while he is looked at, by chapter, in the middle of a shot, at a cut and in play. Run it after anything that touches the selves of a figure or a shot's lens.
 - `test/weigh.mjs phone` weighs the whole game: draw calls and triangles by chapter, the usual and the worst (as long as a playtest; `FROM` and `TO` for a part). Counts, so two builds compare exactly. `test/memory.mjs` says what is held in memory as each chapter starts (a phone shuts a page that holds too much). **The owner's first concern is that phones stay as quick as they are (23 Dec 2026): weigh before and after anything that touches figures or places.**
 - `G.auto` shrinks waits, so the playtest can't judge timing. Scripts that play at real timing (`column.mjs`, `kick.mjs`, `opening.mjs`, ...) can.

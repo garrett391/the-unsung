@@ -6,6 +6,7 @@ import { PI, clamp, damp, lerp, wrap } from '../../core/util.js';
 import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { FORE } from '../../world/forecourt.js';
+import { confine } from '../../world/level.js';
 import { FX, Trail, blood } from '../../gfx/fx.js';
 import { CL, PZ, C, eClip } from '../../actors/anim.js';
 import { Extra } from '../../actors/extra.js';
@@ -15,19 +16,40 @@ import { stage, TAP, live, glance, stroll, turnTo, march, fx, fx3 } from '../hel
 
 // The last two of the realm's line in the court fall in the opening, and lie there afterwards (on a retry too): where, and facing which way.
 const FELL = [
-  [0.4, 11.9, -0.1],
-  [2.9, 9.1, 2.55],
+  [0.5, 11.8, -0.17],
+  [4.0, 9.9, 2.37],
 ];
-// How far above the court's stones the ground is where the gate's fallen leaf lies (forecourt.js of the world: 2.3 by 4.4 m, its face 14 cm up,
-// turned by half a radian; a body on it sank into the wood).
-const LEAF = [3.9, 9.6, 0.5];
-const onLeaf = (c) => {
-  const [x0, z0] = fx(LEAF[0], LEAF[1]),
-    x = c.pos.x - x0,
-    z = c.pos.z - z0,
-    s = Math.sin(LEAF[2]),
-    q = Math.cos(LEAF[2]);
-  return Math.abs(x * q - z * s) < 1.2 && Math.abs(x * s + z * q) < 2.25 ? 0.14 : 0;
+// The knight who fell before either of them came.
+const KNIGHT = [7.0, 6.9, 2.2];
+// Whoever lies on his face, as five points along him from his feet to his head (metres before where he stands), and how far the middle of one
+// must be from the middle of another for neither to lie on the other's arms or shield.
+const LONG = [-0.85, -0.4, 0.05, 0.5, 0.95],
+  CLEAR = 1.1;
+// The leaf of the gate that still hangs, as if somebody lay along the foot of it.
+const HUNG = { pos: { x: fx(-3.33, 0)[0], z: fx(0, 12.88)[1] }, face: 1.05, clear: 0.55 };
+// Where he can fall and lie clear of all of them (`lying`), of the walls and of what stands about: the nearest such place to `x`, `z`.
+const clearOf = (lying, { face }, x, z) => {
+  const at = { x, z },
+    along = (o, f, k) => [o.x + Math.sin(f) * k, o.z + Math.cos(f) * k],
+    free = () => {
+      const mine = LONG.map((k) => along(at, face, k));
+      for (const [px, pz] of mine) {
+        const p = { x: px, z: pz };
+        confine(p, 0.25);
+        if (Math.hypot(p.x - px, p.z - pz) > 0.02) return false;
+      }
+      return lying.every((o) => {
+        const his = LONG.map((k) => along(o.pos, o.face, k));
+        return mine.every((a) => his.every((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) > (o.clear || CLEAR)));
+      });
+    };
+  for (let r = 0; r < 2.2; r += 0.1)
+    for (let i = 0; i < 16; i++) {
+      at.x = x + Math.sin((i * PI) / 8) * r;
+      at.z = z + Math.cos((i * PI) / 8) * r;
+      if (free()) return at;
+    }
+  return { x, z };
 };
 // How one of them goes down: the blow takes him in the chest, he sinks to his knees, and falls on his face.
 const DROPS = C(
@@ -54,7 +76,7 @@ const QUICK = { w: 0.4, slash: eClip('slash', 0.4, 0.4), over: eClip('over', 0.4
 // Whoever is not in a move of his own from play (startMove) is in the state 'cine', which his own mind knows nothing of: `mind` turns him
 // to whoever he fights and moves him, and the script plays his clips. Waits are in game time (gw): the director's are real time, and the
 // riposte's slow motion would leave the script ahead of the clips.
-async function lastStand(d, S) {
+async function lastStand(d, S, knight) {
   const P = G.player,
     tall = innerWidth < innerHeight, // an upright phone sees half as far to the sides: it stands farther off
     gw = (s) => {
@@ -99,10 +121,10 @@ async function lastStand(d, S) {
     return k;
   };
   const k1 = ours(0.1, 12.3),
-    k2 = ours(3.8, 8.1), // (he and his are side-on to the camera all through, or he is a back that hides whoever he fights)
+    k2 = ours(4.5, 7.9), // (he and his are side-on to the camera all through, or he is a back that hides whoever he fights)
     s1 = sentry(1.5, 9.8, P),
     s2 = sentry(0.5, 14.1, k1),
-    s5 = sentry(4.5, 6.6, k2),
+    s5 = sentry(5.2, 6.4, k2),
     s3 = sentry(-0.5, 22.4, P),
     s4 = sentry(0.6, 23.4, P);
   put(k1, s2);
@@ -115,6 +137,7 @@ async function lastStand(d, S) {
   let was = G.time,
     cut = 0, // his blade leaves its streak only while it is cutting
     faces = null; // the way he turns to, quickly but never in one frame: a figure he keeps his eyes on, or an angle
+  const lying = [HUNG, knight];
   const mind = d.every(() => {
     P.cineTrail = G.time < cut;
     const dt = G.time - was;
@@ -125,8 +148,20 @@ async function lastStand(d, S) {
       P.face = wrap(P.face + clamp(a, -15 * dt, 15 * dt));
     }
     for (const [c, m] of cast) {
-      if (c === k2 || c === s5) c.yoff = damp(c.yoff, onLeaf(c), 14, dt); // (they fight across the gate's fallen leaf)
-      if (c.steps) c.blockW = damp(c.blockW, !c.dead && (m.round || !c.clip) ? 1 : 0, 10, dt); // (ours: the shield up between blows)
+      if (c.dead) {
+        // Nobody comes down on one who lies there already: the blow carries him to where he is clear of him. (Owner, 26 Dec 2026: the
+        // bodies by the gate's door lay in each other. Where they fall is never twice quite the same: it goes by the fight.)
+        if (!m.fall) {
+          const { x, z } = c.pos;
+          m.fall = { t: 0, x, z, to: clearOf(lying, c, x + c.vel.x * 0.2, z + c.vel.z * 0.2) };
+          lying.push(c);
+        }
+        const u = 1 - Math.min(1, (m.fall.t += dt) / 0.9),
+          k = 1 - u * u;
+        c.vel.set(0, 0, 0);
+        c.pos.x = lerp(m.fall.x, m.fall.to.x, k);
+        c.pos.z = lerp(m.fall.z, m.fall.to.z, k);
+      }
       if (c.dead || c.state !== 'cine') continue;
       let a = c.angleTo(m.foe);
       const slow = Math.exp(-7 * dt);
@@ -586,18 +621,18 @@ stage('forecourt', {
       );
       ui.chronClose();
     } // two lines of footing, once; not again on a retry
-    new Extra(LOOKS.captain, ...fx(4.9, 6.2), 2.2).lie(CL.fall, true); // a knight, who fell before either of them came
+    const knight = new Extra(LOOKS.captain, ...fx(KNIGHT[0], KNIGHT[1]), KNIGHT[2]);
+    knight.lie(CL.fall, true);
     // A fight already going on just inside the gate, and he ends it (lastStand, above). Not on a retry (G.seenFore).
     let glide = 0; // out of the scene the camera is behind him already, and settles into its own place without a cut
     if (!G.seenFore) {
       G.seenFore = true;
-      await lastStand(d, S);
+      await lastStand(d, S, knight);
       glide = 0.9;
     } else {
       P.place(...fx(0, 10.6), PI);
       for (const [x, z, face] of FELL) {
         const k = new Extra(LOOKS.line, ...fx(x, z), face);
-        k.yoff = onLeaf(k);
         k.lie(CL.fall, true);
       }
       ui.fade(0, 0.8);

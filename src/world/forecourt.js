@@ -125,7 +125,44 @@ export function buildFore(scene, kit) {
     scene.add(m);
     return m;
   };
-  flat(24.6, 33.6, toon(new T.Color(1.35, 1.22, 1.1), { map: tex(paving, 24.6 / 2.9, 33.6 / 2.9) }), 0, 0.012, -1.6);
+  // Before the doors it gives way to a darker floor with a kerb of pale stone round it. All of it lies in one plane, each piece in a hole
+  // cut for it in the last. (Owner, 26 Dec 2026: the dead by the doors flickered. The dark floor was a sheet laid 8 mm over the court's, at
+  // the very height the blood under them lies at (`pool`, halls.js): the two fought over every pixel of it.)
+  const APRON = { x: 3.7, z0: -13.5, z1: -9.1, kerb: 0.24 };
+  {
+    const { x, z0, z1, kerb } = APRON,
+      w = 24.6,
+      d = 33.6,
+      top = -1.6 - d / 2;
+    // the part of the court between these, its painting where it would be if the court were whole
+    const part = (xa, za, xb, zb) => {
+      const g = new T.PlaneGeometry(xb - xa, zb - za).rotateX(-PI / 2).translate((xa + xb) / 2, 0, (za + zb) / 2),
+        p = g.attributes.position,
+        uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, 1 - (p.getZ(i) - top) / d);
+      return g;
+    };
+    const lay = (parts, mat) => {
+      const m = new T.Mesh(mergeGeometries(parts), mat);
+      m.position.set(X(0), 0.012, Z(0));
+      m.receiveShadow = true;
+      scene.add(m);
+    };
+    const xk = x + kerb,
+      zk = z1 + kerb;
+    lay(
+      [part(-w / 2, top, -xk, zk), part(xk, top, w / 2, zk), part(-xk, top, xk, z0), part(-w / 2, zk, w / 2, top + d)],
+      toon(new T.Color(1.35, 1.22, 1.1), { map: tex(paving, w / 2.9, d / 2.9) }),
+    );
+    flat(x * 2, z1 - z0, toon(0xa89c94, { map: tex(paving, 3, 2) }), 0, 0.012, (z0 + z1) / 2);
+    // the kerb: long stones end to end, their tops level with the paving
+    const stones = (n, len, at) => {
+      for (let i = 0; i < n; i++) at(len / n - 0.012, (i + 0.5) * (len / n));
+    };
+    stones(7, xk * 2, (l, s) => box(l, 0.1, kerb - 0.012, mTrim, -xk + s, -0.038, z1 + kerb / 2));
+    for (const sd of [-1, 1])
+      stones(4, z1 - z0, (l, s) => box(kerb - 0.012, 0.1, l, mTrim, sd * (x + kerb / 2), -0.038, z0 + s));
+  }
   // the road: a ribbon along FROAD that starts where the court's paving ends (the two used to overlap in one plane under the arch, and flickered)
   {
     const cv = new T.CatmullRomCurve3(FROAD.map(([x, z]) => V(X(x), 0.012, Z(z)))),
@@ -308,7 +345,6 @@ export function buildFore(scene, kit) {
         }
     }
   }
-  flat(7.4, 4.4, toon(0xa89c94, { map: tex(paving, 3, 2) }), 0, 0.02, -11.3); // a darker apron before the doors
 
   // ---- the enclosing walls: dressed stone, a walk along the top behind what is left of the battlements
   const WH = 6.4,
@@ -400,7 +436,11 @@ export function buildFore(scene, kit) {
         o = { tint: 0x7d6450, dark: 0x5a4735, broken: true };
       // hanging open, off true, clear of the tower's foot
       leafAt(W, -3.33, 2.3, ZN - 2.02, 2.62, 0, -0.07, { ...o, seed: 11, back: true });
-      leafAt(W, 3.9, 0.075, 9.6, 0.5, -PI / 2, 0, { ...o, seed: 12, pull: [2.2, 1.7] }); // torn off and thrown down
+      for (const k of [-0.9, -0.3, 0.3, 0.9]) block(-3.33 - k * 0.867, ZN - 2.02 - k * 0.498, 0.25);
+      // torn off and thrown down in the corner by the gate, out of the way of the opening's fight (26 Dec 2026: it lay where the men of it
+      // fall, and they were in the wood of it to the ears); nobody walks through it
+      leafAt(W, 7.4, 0.075, 12.0, 1.4, -PI / 2, 0, { ...o, seed: 12, pull: [2.2, 1.7] });
+      for (const k of [-1.3, 0, 1.3]) block(7.4 + k, 12.0 + k * 0.17, 1.0);
       W.done(scene);
     });
     only(whole, () => {
@@ -1308,7 +1348,7 @@ export function buildFore(scene, kit) {
       [bare(LINE), PZ.back2, 6.0, BZ - 1.3, 2.0],
       [LINE, PZ.crawl, -3.9, BZ - 3.4, 3.0],
       [KNIGHT, B, 1.9, -8.6, 2.7],
-      [LINE, D, -1.7, -10.2, -0.4],
+      [LINE, D, -1.2, -10.6, 0.15],
       [GLASS, PR, 0.5, -7.2, 0.3],
       [bare(KNIGHT), PZ.sitDead, -3.0, -12.5, 0],
       [LINE, PZ.sitDead, 4.3, -12.55, 0],
@@ -1319,7 +1359,7 @@ export function buildFore(scene, kit) {
       [GLASS, B, -7.9, -7.6, -1.1],
       [LINE, PZ.sitDead, 10.45, -7.0, -PI / 2],
       [KNIGHT, D, -8.6, 1.2, 1.6],
-      [LINE, PR, 2.3, 10.6, 0.2],
+      [LINE, PR, 7.6, 9.2, 1.1],
     ].forEach(([look, pose, x, z, face]) =>
       body(look, pose, x, z, face, { scale: Q(0.96, 1.04), pool: pose === PZ.crawl ? 0.5 : 0.85 }),
     );
@@ -1327,8 +1367,8 @@ export function buildFore(scene, kit) {
     shield(0.9, BZ - 0.2, 2.2, 2, 0.15);
     shield(-3.4, BZ - 1.9, 1.3, 0);
     shield(5.2, BZ - 2.3, -0.7, 2);
-    shield(2.9, -9.6, 0.4, 0, 0.12);
-    shield(-0.8, -11.3, 2.7, 2);
+    shield(2.0, -11.0, 0.4, 0);
+    shield(0.1, -11.2, 2.7, 2);
     shield(8.6, 3.2, 1.9, 2);
     shield(-5.4, 9.0, -1.1, 2, 0.14);
     shield(3.0, BZ + 3.4, 1.0, 1);
@@ -1346,7 +1386,7 @@ export function buildFore(scene, kit) {
     piece(0.5, BZ + 2.9, 0.4, true, 0.5);
     sword(-7.0, -6.9, 0.8, true);
     sword(7.0, 2.9, -2.2);
-    sword(-1.2, -9.4, 1.6);
+    sword(1.2, -12.2, 1.0);
     spear(-5.6, BZ - 0.6, 1.2, 2.3);
     spear(1.2, BZ + 4.6, -0.3, 2.3);
     spear(-3.6, -11.2, 1.9, 1.1, false);

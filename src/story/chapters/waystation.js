@@ -25,6 +25,7 @@ import {
   wy,
   wy3,
   makeBead,
+  handOf,
   findShard,
   chores,
   unchore,
@@ -216,7 +217,7 @@ stage('waystation', {
     G.maxAtk = 1;
     preloadMusic('granite');
     // (everybody who comes in later, in view: the raiders, the two of them once the sword is his, the column)
-    ready(...['raider', 'runner', 'chief'].map((k) => lookOf(k)), LOOKS.drifter, LOOKS.wayguardBare);
+    ready(...['raider', 'runner', 'chief'].map((k) => lookOf(k)), LOOKS.drifter, handOf('drifter'), LOOKS.wayguardBare);
     ready(LOOKS.officer, LF(3, LOOKS.soldier), LF(7, LOOKS.soldier));
     const guard = new Extra(LOOKS.wayguard, ...wy(1.7, 9.4), PI),
       drover = new Extra(LOOKS.drover, ...wy(6.3, 2.4), 1.2);
@@ -1115,7 +1116,7 @@ stage('waystation', {
         ),
         km(0x2a1f18),
       );
-    chief.rig.breast.add(worn, cord); // at his throat, a bead of pale glass, faintly lit (the bead: see takeOut). His body is left lying, for what follows
+    chief.rig.breast.add(worn, cord); // at his throat, a bead of pale glass, faintly lit (see makeBead). His body is left lying, for what follows
     worn.attach(cord); // (it goes when the shard is taken from him: findShard)
     await d.wait(1.6);
     G.boss = chief;

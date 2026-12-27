@@ -1585,3 +1585,26 @@ The owner had another model audit everybody's body shape and pasted its report: 
 **Checked:** played on both screens from the forecourt to the end of the picket ("no page errors" in all eight parts, each read to its last chapter), its stills looked at, the muster's beside the live game's; `test/people.mjs`; `test/yard.mjs` (new: the five moments at real timing, on both screens or from close by) beside the live build; `test/banners.mjs` (new: every cloth from in front); `rules-reviewer`, and `shot-reviewer` on 24 stills: the raider's eyes still went past him, the rods had nothing to hold them, a crack lay over the fallen cloth, no hilts to be seen (all four put right). Lint with no errors, format, build.
 
 **Not checked:** on a real phone.
+
+## 27 Dec 2026 (forty-fifth batch): the shard in his hand, and the dead of the court
+
+**The owner's notes:** another model's audit of the shots where he looks at the shard ("If you want you can address some of this but I'll defer to your opinion"), and: "in the courtyard on the opening scene there is a lot of clipping / flickering of the dead bodies in the front area of the four dead bodies by the door".
+
+**The shard: what was wrong.** The audit was checked on stills at real timing (`test/holds.mjs`, new) and was right in every point: the shard stood out of the top of a shut fist like a dagger; his eyes and his helm looked past it; for seven seconds at the muster nothing of him moved; the two close shots were of his hand and not of him, and ended on a scarf and on a cloak; its light lit nothing. And at the muster, held all night under guard, he still had the dead guard's shield.
+
+**A hand whose fingers move** (`src/actors/fingers.js`, `jointedHand` in `rig.js`): fifteen bones under one skin, bare or in his gauntlet with a plate to each bone, made from his own look and put in place of his own hand only while the shard is out. He holds it between thumb and two fingers, turns it over, and shuts his hand on it. The left is what is made; the right is its mirror.
+
+**Its light** falls on whoever is near it (`SHARDLIGHT`, `figure.js`): his fingers, his scarf, the underside of his face or helm. It is not a light of the scene.
+
+**His eyes** are on it (`eyesOn`): down in his head, the lids after them.
+
+**The four times:**
+- **The waystation:** as it was, but he holds it up in his fingers, and shuts his hand on it before he looks about him.
+- **The muster,** staged again (the `director`'s plan): he sits on the bench by the west wall, without sword or shield, one of the two guards by him looking at the yard. He turns it over in his fingers, breathing. It lights, and he stops. It dies; one long breath out, and his hand shuts. His eyes go up first, then his head; the cut is on that, to his face, looking out past the gate, and it holds there. The music goes down by half while it is lit. He has his arms again from the high shot in which he is walked to the ring.
+- **The beacon,** one shot in place of the hand's: his own right hand comes up from his belt with it, he bows to it, it lights, and he shuts his hand on it and looks to where they will come from. Play begins looking that way. The wind comes up a little under it (not listened to).
+- **The caravan:** the scene is as the owner has tuned it. Only the hand is another, and the shard is as large as everywhere (it was half as large again).
+
+**The dead of the court** (`world/forecourt.js`): the flicker was not theirs. The darker stone before the doors was a sheet laid 2 cm over the floor, and the blood under the dead lies at the same 2 cm: two things in one plane (code rule 15), and the picture went from one to the other as the camera moved. The floor is one plane now with the dark stone let into it and a kerb of pale stones round it. The clipping: two of the four, a shield and a sword by the doors lay in each other, and are moved apart.
+
+At the gate, where the opening's fight leaves its own dead, they fell wherever the fight had them, on each other and into the gate's fallen leaf. Each one who falls is carried by the blow to the nearest place where he lies clear of all the others, of the walls and of what stands about (`clearOf`, `chapters/forecourt.js`). The leaf that was torn off lies in the corner now and can't be walked through; the knight who fell before the scene begins lies a little farther off. `onLeaf`, which laid a man along that leaf, is gone.
+

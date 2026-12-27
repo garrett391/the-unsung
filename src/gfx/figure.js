@@ -148,6 +148,16 @@ const LIT = SHINE.replace(
 	vec3 irradiance = ( uSkin > 0.5 ? fleshLight( turned ) : getGradientIrradiance( geometryNormal, directLight.direction ) ) * directLight.color;
 	if ( uSkin > 0.5 ) reflectedLight.directDiffuse += directLight.color * RECIPROCAL_PI * 0.1 * shineK * saturate( turned * 1.6 ) * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), 11.0 );`,
 );
+// The light of a lit shard on whoever is near it (gfx/shard.js says where it is, and how bright): the place, and how strong, 0 when there is
+// none. It is worked out for figures alone, and not as a light of the place: one light more there and every shader of the game is made again,
+// in view.
+export const SHARDLIGHT = { value: new T.Vector4(0, 0, 0, 0) };
+const FROMSHARD = `
+	if ( uShard.w > 0.0 ) {
+		vec3 toIt = ( viewMatrix * vec4( uShard.xyz, 1.0 ) ).xyz + vViewPosition;
+		float away = length( toIt );
+		totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.3, 1.05, 0.92 ) * uShard.w * smoothstep( - 0.35, 0.85, dot( normal, toIt / max( away, 0.0001 ) ) ) / ( 1.0 + away * away * 20.0 );
+	}`;
 // Most of a figure goes with one joint only: read no more of them than a point needs.
 const SKIN = `#ifdef USE_SKINNING
 	mat4 boneMatX = getBoneMatrix( skinIndex.x );
@@ -188,6 +198,7 @@ export class FigureMaterial extends T.MeshToonMaterial {
     sh.uniforms.uGlow = { value: this.glow };
     sh.uniforms.uLit = { value: this.lit };
     sh.uniforms.uFar = this.far;
+    sh.uniforms.uShard = SHARDLIGHT;
     sh.uniforms.uSheets = { value: sheets() };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>' + HEAD)
@@ -204,7 +215,7 @@ export class FigureMaterial extends T.MeshToonMaterial {
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <lights_toon_pars_fragment>',
-        'uniform sampler2DArray uSheets;\nuniform vec3 uRim;\nuniform vec4 uGlow;\ncentroid varying vec4 vTone;\ncentroid varying vec3 vOver;\nvarying vec4 vCoat;\nfloat shineK = 1.0;\nfloat uShine = 0.0;\nfloat uSkin = 0.0;\n' +
+        'uniform sampler2DArray uSheets;\nuniform vec3 uRim;\nuniform vec4 uGlow;\nuniform vec4 uShard;\ncentroid varying vec4 vTone;\ncentroid varying vec3 vOver;\nvarying vec4 vCoat;\nfloat shineK = 1.0;\nfloat uShine = 0.0;\nfloat uSkin = 0.0;\n' +
           FLESH +
           LIT,
       )
@@ -220,7 +231,9 @@ export class FigureMaterial extends T.MeshToonMaterial {
       )
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n if ( vCoat.w > 0.5 ) totalEmissiveRadiance = max( totalEmissiveRadiance, uGlow.rgb );\n totalEmissiveRadiance += uRim * ( 1.0 - 0.7 * uSkin ) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);',
+        '#include <emissivemap_fragment>' +
+          FROMSHARD +
+          '\n if ( vCoat.w > 0.5 ) totalEmissiveRadiance = max( totalEmissiveRadiance, uGlow.rgb );\n totalEmissiveRadiance += uRim * ( 1.0 - 0.7 * uSkin ) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);',
       )
       .replace(
         '#include <opaque_fragment>',

@@ -11,6 +11,7 @@ import { bedOf, bootsOff, PILLOW } from './bed.js';
 import { headwear } from './headwear.js';
 import { wrappedHead } from './wrapped.js';
 import { joinFigure, setStill } from './join.js';
+import { fingersOf } from './fingers.js';
 import { capeOf, carry, closedHelm, dress, hang, wardrobe } from './dress.js';
 import { between, NECK } from './form.js';
 
@@ -270,6 +271,24 @@ export function bakeGear(look, what) {
   return out;
 }
 
+// A hand of his whose fingers move (fingers.js), in place of his own for as long as it is out: `side` 'L' or 'R'. It hangs on his wrist, and
+// `hold(a, b, k)` closes it; what he has in it hangs on `thing`. `away()` puts his own back.
+export function jointedHand(rig, look, side) {
+  const hand = buildHumanoid({ ...look, only: 'hand' }),
+    own = [rig.fists[side], side === 'L' && rig.grip].filter(Boolean),
+    s = hand.size;
+  hand.root.scale.set(side === 'L' ? s : -s, s, s);
+  rig.J['ha' + side].add(hand.root);
+  for (const j of own) j.scale.setScalar(0.001);
+  hand.away = () => {
+    if (!hand.root.parent) return;
+    hand.root.removeFromParent();
+    for (const j of own) j.scale.setScalar(1);
+    hand.skel.dispose();
+  };
+  return hand;
+}
+
 // Glass a figure wears or carries: its own colour whatever the light, and just bright enough to bloom.
 const GLASS = new T.Color(0.3, 0.82, 0.74),
   SOFT = new T.Color(0x7a685c);
@@ -380,7 +399,24 @@ export function buildHumanoid(look) {
       : { hang: -0.72, turn: o.robe && !o.half ? -0.16 : 0.06, out: o.half ? -0.5 : -0.2 });
     scabbard.rotation.set(at.hang, at.turn, 0);
   }
+  // (his hands each on a joint of its own, for one who has another in place of it for a while: `jointedHand`)
+  if (o.fists && !o.only) for (const s of ['L', 'R']) H['fist' + s] = joint(J['ha' + s], 0, 0, 0);
   const kit = { mk, M, also, joint, J, H, neck, chest, mSkin, mHair, mEye, hairOf, glass: mGl };
+  if (o.only === 'hand') {
+    // one hand of his with fingers that move, and nothing else of him (`jointedHand`, below)
+    const at = new T.Group(),
+      k = wardrobe(o, kit),
+      hand = fingersOf(kit, at, k.skin, PLN || o.helm === 'wrap' ? null : k.glove),
+      { meshes, skel } = joinFigure({
+        root: at,
+        bones: hand.bones,
+        held: {},
+        parts,
+        pal,
+        rim: o.rim == null ? 0x1c2a55 : o.rim,
+      });
+    return { ...hand, root: at, meshes, skel, size: build?.hand || 1 };
+  }
 
   // ---- what he wears
   let half = null,
@@ -482,6 +518,8 @@ export function buildHumanoid(look) {
         ...between_,
         H.strap,
         H.grip,
+        H.fistL,
+        H.fistR,
       ].filter(Boolean),
       held: { sword: w, shield: J.shield },
       parts,
@@ -538,6 +576,7 @@ export function buildHumanoid(look) {
     },
     unveil: half?.unveil,
     update: half?.update,
+    fists: { L: H.fistL, R: H.fistR },
     grip: H.grip, // (what his shield hand is shut on: gone from it while there is something else in that fist, `inFist` in helpers.js)
     // his shield off his arm, and what held it there
     unshield() {

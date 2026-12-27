@@ -1,21 +1,24 @@
 // The 'muster' chapter. Moved whole from mission.js; what several chapters share is in helpers.js.
 import { G } from '../../core/game.js';
-import { playMusic, preloadMusic } from '../../core/audio.js';
+import { musicVol, playMusic, preloadMusic } from '../../core/audio.js';
 import { PI, rnd } from '../../core/util.js';
 import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { WAY } from '../../world/level.js';
-import { CL } from '../../actors/anim.js';
+import * as T from 'three';
+import { CL, C, P as pose } from '../../actors/anim.js';
+import { ready as readied } from '../../actors/char.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS, TYPES } from '../../actors/data.js';
 import {
   stage,
   wy,
   wy3,
-  takeOut,
-  putAway,
+  inHand,
+  handOf,
+  eyesOn,
+  turnOver,
   glow,
-  beadShot,
   stroll,
   closeOn,
   pass,
@@ -34,6 +37,31 @@ import {
 // tested by seeing whether he quits when it goes bad (review, 5 Dec 2026: the bout used to prove only that he could fight).
 // It is fought with blunted steel (G.blunt): nothing bleeds, nobody dies, and a lost bout is simply fought
 // again. Then he is put on the roll whether he likes it or not, and the clerk asks his name.
+// On the bench with the shard up before him, his head bent to it; breathing in, and out as his hand shuts and goes down; and his head up.
+const SIT = pose({
+    pos: [0, 0.53 - 0.9, -0.04],
+    spine: [0.36],
+    chest: [0.14],
+    neck: [0.26, -0.1, 0],
+    thL: [-1.5, 0.18, 0.2],
+    knL: [1.45],
+    anL: [0.05],
+    thR: [-1.46, -0.12, -0.12],
+    knR: [1.4],
+    anR: [0.05],
+    shL: [-0.62, 0, 0.12],
+    elL: [-1.0],
+    shR: [-0.78, 0, 0.3],
+    elR: [-1.72],
+    haR: [0.2, -1.35, 0],
+  }),
+  SITIN = pose({ spine: [0.34], chest: [0.1], neck: [0.28, -0.1, 0], shR: [-0.77, 0, 0.29] }, SIT),
+  SITOUT = pose(
+    { spine: [0.4], chest: [0.18], neck: [0.3, -0.08, 0], shR: [-0.62, 0, 0.26], elR: [-1.45], haR: [0.1, -0.9, 0] },
+    SIT,
+  ),
+  SITUP = pose({ spine: [0.33], chest: [0.12], neck: [-0.1, 0.32, 0] }, SITOUT);
+
 stage('muster', {
   checkpoint: true,
   async run(d) {
@@ -42,7 +70,7 @@ stage('muster', {
       site: 'way',
       sky: 'morning',
       muster: true,
-      look: 'drifter',
+      look: 'captive',
       player: [...wy(1.5, -8.6), 0],
       corin: null,
     });
@@ -56,6 +84,7 @@ stage('muster', {
     G.maxAtk = 1;
     G.blunt = true;
     playMusic('well', { cross: 2, fade: 3 });
+    musicVol(1, 1); // (it goes down as the shard lights: a chapter begun again in the middle of that had it at half)
     preloadMusic('measure', 'flagstones'); // (it is already playing if he came here from the yard)
     // Two rounds (owner, Nov 2026: one bout was a few blows and over). First one of the line, then the sergeant
     // himself, who is harder and has a shield rush that a raised shield does not stop. Until his turn the sergeant
@@ -106,37 +135,65 @@ stage('muster', {
       e.watch = P;
       co.push(e);
     }
+    readied(LOOKS.drifter, handOf('captive')); // (his arms given back to him, at a cut; and the hand the shard is in)
     const guards = [
       new Extra(LF(3, LOOKS.soldier), ...wy(0.4, -9.5), 0),
       new Extra(LF(7, LOOKS.soldier), ...wy(2.6, -9.5), 0),
     ]; // his escort: the two who took his arms in the yard
     // The officer stands in front of him to put it to him (owner, Nov 2026: he used to speak from behind the camera, and on a
     // phone was never seen at all), so the first shot is the two of them side on, the guards behind, the clerk's table beyond.
-    // ---- The bead, the second time (see takeOut): before anyone speaks. He has been held the night; he has it out, turning to
-    // the light what he took off the dead man. It is dark. It lights, for a moment. He shuts his hand on it and looks up, out
-    // past the gate: that is where it came from. So he goes where they send him, and "deserter" is his cover and not his cage.
+    // ---- The shard, the second time: before anyone speaks. He has been held the night, and sits on the bench by the west wall with one of
+    // the two over him, who looks at the yard. He turns over in his fingers what he took off the dead man. It is dark. It lights, for a
+    // moment, and he stops breathing. He shuts his hand on it and looks up, out past the gate: that is where it came from. So he goes where
+    // they send him, and "deserter" is his cover and not his cage. (Staged again 26 Dec 2026, by the director's plan: he stood like a
+    // statue for seven seconds, with a shield they would have taken off him, and the shot was of his hand; it ended on his scarf. Nothing here
+    // tells the player but what his fingers, his breath and his eyes do.)
     {
-      P.place(...wy(-5.6, -8.4), 0);
-      for (const g of guards) g.setVisible(false);
-      const b = takeOut(P, 0, 0.01);
-      beadShot(P, 9);
-      ui.fade(0, 2.0);
-      await d.wait(3.4); // (off by the west wall, on his own: the escort comes for him after)
-      await glow(d, b, 1, 0.5);
-      await d.wait(1.1);
-      await glow(d, b, 0, 1.3);
-      await d.wait(1.0);
-      putAway(P, b, 0.6);
-      P.lookY = -0.5;
-      P.lookP = -0.12;
-      await d.wait(1.5);
+      const tall = innerWidth < innerHeight,
+        [g] = guards,
+        [mx, , mz] = wy3(-5.85, 0, -11.62), // on the bench, his back to the wall
+        at = (l, y, f) => [mx + l, y, mz + f]; // (to his left, up, ahead: he faces the yard)
+      P.place(mx, mz, 0);
+      guards[1].setVisible(false);
+      g.place(...wy(-4.2, -11.25), 0.12);
+      g.watch = null;
+      const b = inHand(P, 0, { side: 'R' }),
+        spot = new T.Vector3(),
+        eyes = eyesOn(d, P, () => b.getWorldPosition(spot));
+      P.state = 'cine';
+      P.play(C(2.6, [0, SIT], [1.3, SITIN], [2.6, SIT]), 0.01);
+      const S0 = tall ? [at(-0.7, 0.8, 2.6), at(-0.02, 1.02, 0.1)] : [at(-1.02, 0.9, 1.9), at(0.42, 0.98, 0)],
+        S1 = tall ? [at(-0.64, 0.8, 2.35), at(-0.02, 1.02, 0.1)] : [at(-0.94, 0.9, 1.72), at(0.36, 0.99, 0)];
+      cam.shot(...S0, 0, { lens: tall ? 0.55 : 0.65, hand: 0.002 });
+      cam.shot(...S1, 6.9, { ease: 'out' });
+      ui.fade(0, 1.4);
+      await turnOver(d, b, 2.6);
+      musicVol(0.5, 0.6);
+      await glow(d, b, 1, 0.5); // (and nothing of him moves)
+      await d.wait(1.3);
+      await glow(d, b, 0, 1.2);
+      P.play(C(1.1, [0, SIT], [1.1, SITOUT, 'o']), 0.05); // one long breath, and his fingers shut
+      await d.tween(1.0, (u) => b.grip('hold', 'shut', u * u * (3 - 2 * u)));
+      await d.wait(0.25);
+      eyes();
+      const out = new T.Vector3(...wy3(0.5, 1.7, 15)), // (the gate, and what is beyond it)
+        away = eyesOn(d, P, () => out); // his eyes go first,
+      P.play(C(0.75, [0, SITOUT], [0.12, SITOUT], [0.75, SITUP, 'o']), 0.05); // and his head comes up after them: the cut is on that
+      await d.wait(0.22);
+      musicVol(1, 2);
+      cam.hold(at(-0.3, 0.98, tall ? 2.1 : 1.8), at(0.02, 1.25, 0.1), { lens: tall ? 0.36 : 0.34, hand: 0.002 });
+      await d.wait(2.7);
       ui.fade(1, 0.5);
       await d.wait(0.7);
-      P.lookY = 0;
-      P.lookP = 0;
+      away();
+      b.removeFromParent();
+      G.beadOut = null;
+      P.stop(0.01);
+      P.state = 'loco';
       P.calm = true;
       P.place(...wy(1.5, -8.6), 0);
-      for (const g of guards) g.setVisible(true);
+      g.place(...wy(0.4, -9.5), 0);
+      guards[1].setVisible(true);
     }
     off.watch = sgt;
     cam.shot(wy3(-4.2, 1.9, -8.9), wy3(1.75, 1.35, -7.4));
@@ -169,6 +226,7 @@ stage('muster', {
     // other; they stop a few paces apart; then his line, close.
     off.watch = P;
     T1.place(...wy(6.5, 2.5), -2.2);
+    P.wear('drifter'); // (behind the cut: his arms given back to him, blunted)
     cam.shot(wy3(-7.0, 6.4, -10.5), wy3(2.0, 0.6, -1.2), 0, { lens: 1.0 });
     cam.shot(wy3(-5.6, 5.4, -9.2), wy3(2.0, 0.8, -1.4), 8, { lens: 1.0 });
     guards[0].go(...wy(-0.6, -7.6), 1.8);

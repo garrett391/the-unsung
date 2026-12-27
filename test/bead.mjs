@@ -6,7 +6,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'),
-  dist = join(root, 'dist'),
+  dist = process.env.DIST || join(root, 'dist'),
   shots = join(root, 'test/shots');
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mp3': 'audio/mpeg' };
 const server = http
@@ -52,8 +52,15 @@ await page.evaluate(
     G.running = true;
     G.resetWorld({ site, sky, look: 'drifter', corin: null, player: [1.5, 120 - 2.4, 0.6] });
     G.player.setVisible(true);
-    window.B = G.bead.takeOut(G.player, 0, 0.3);
-    G.bead.beadShot(G.player, 0.1);
+    G.player.state = 'cine';
+    window.B = G.bead.inHand(G.player, 0);
+    G.player.play(G.bead.held, 0.3);
+    // (close on his hand, from his sword side)
+    const { x, z } = G.player.pos,
+      s = Math.sin(0.6),
+      k = Math.cos(0.6),
+      at = (l, y, f) => [x + k * l + s * f, y, z - s * l + k * f];
+    G.cam.hold(at(-0.4, 1.5, 1.25), at(0.15, 1.38, 0.26), { lens: 0.62 });
   },
   [process.env.SITE || 'way', process.env.SKY || 'dusk'],
 );
@@ -65,20 +72,6 @@ await shot('1-half');
 await page.evaluate(() => B.lit(1));
 await run(0.2);
 await shot('2-lit');
-// TRY='[[rx, ry, rz, x, y, z], ...]' shoots the shard turned and placed each way in the hand (for choosing how it is held)
-if (process.env.TRY) {
-  for (const [i, r] of JSON.parse(process.env.TRY).entries()) {
-    await page.evaluate((r) => {
-      B.lit(0);
-      B.rotation.set(r[0], r[1], r[2]);
-      if (r[3] != null) B.position.set(r[3], r[4], r[5]);
-      if (r[6]) B.scale.setScalar(r[6]);
-      G.bead.beadShot(G.player, 0.1);
-    }, r);
-    await run(0.3);
-    await shot('try' + i);
-  }
-}
 // and very close, to judge its shape
 await page.evaluate(() => {
   const p = new G.player.pos.constructor();
