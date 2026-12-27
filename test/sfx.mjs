@@ -63,7 +63,7 @@ const ran = await page.evaluate(async () => {
   document.body.click();
   await new Promise((r) => setTimeout(r, 1500));
   const m = G.sfx;
-  for (const k of ['hurt', 'pierce', 'stick', 'charged', 'shatter']) m[k](true);
+  for (const k of ['hurt', 'pierce', 'stick', 'charged', 'shatter', 'sunder']) m[k](true);
   return 'cues played';
 });
 let bad = 0;
