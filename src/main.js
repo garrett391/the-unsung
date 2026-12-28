@@ -118,7 +118,7 @@ G.resetWorld = (o) => {
   G.hitstop = G.slow = G.hurt = 0;
   G.focus = 0;
   G.quiet = !!o.quiet;
-  G.wantHeavy = false;
+  G.wantHeavy = G.wantRoll = false;
   clearBlood();
   clearBeams();
   clearGlass();

@@ -97,10 +97,12 @@ These are never broken without the owner saying so.
 - From the first lesson on, the player learns moves by teaching them to Corin.
 - No lesson inside grief.
 - Every move taught gets the flourish the first time it is done: its name as a banner, the gold flash, the ring. The forecourt's strike is the exception, being too early to make an achievement of.
+- At the waystation the two moves have the gold flash and the ring and no banner: the move's name heads its tip, and goes with it (owner, 28 Dec 2026: "once it's done the text goes away"). No objective stands over a lesson of that kind either: the tip is what is asked.
 
 **Slowed tips** (`ui.tip`).
 - Use them only for first-time tips while a foe is loose, once or twice a chapter.
-- Bring one in at the moment the move is called for (a wind-up, an opening), never at the start of a fight.
+- Bring one in at the moment the move is called for (a wind-up, an opening), never at the start of a fight with nothing coming. A fight may open on that moment: the waystation's duel begins with the raider's swing, and the roll's tip with it (owner, 28 Dec 2026: "it should be like the opening where it happens right away").
+- The second tip follows the first at once, as the forecourt's strike follows its lock. A tip for a blow comes when the foe is within that blow's reach: slowed to a tenth, nobody can walk to him.
 - A lesson where the foe stands still gets a plain hint.
 - Name buttons with placeholders (`{b}`, `{d}`, `{k}`, ...), never in words.
 - A parry is "press and hold", never a tap.

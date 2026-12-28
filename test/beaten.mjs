@@ -86,7 +86,7 @@ if (process.env.ONLY !== 'muster') {
   });
   await draw();
   await shot('rolled');
-  const tip = await steps(12, `return (G.ui._hint || '').includes('heavy') && G.focus;`);
+  const tip = await steps(12, `return (G.ui._hint || '').includes('HEAVY BLOW') && G.focus;`);
   const gap = await page.evaluate(() => G.time - window.rollT);
   console.log('rolled', rolled, '| heavy tip came', tip, 'after', gap.toFixed(2), 's of game time');
   await draw();
