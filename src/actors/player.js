@@ -66,6 +66,7 @@ export class Player extends Char {
     this.loose = true; // (his trunk gives at a run: anim.js, loosen)
     this.stepRound = false;
     this.cineTrail = false;
+    this.trail.film = false;
     this.flashCol = [1, 0.15, 0.1];
     this.lookY = 0;
     this.lookP = 0;

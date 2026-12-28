@@ -214,7 +214,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - Beds: `SFX.amb(bed, vol, fade)`.
 - Recorded takes are counted in `TAKES`.
 
-**Effects** (`src/gfx/fx.js`): `blood`, `poof`, `beam`, `breakGlass`, `FX.glass`, `FX.stains` (`add`, and `wipe(x, z, r)` before something flat is laid down: a stain is drawn over it), `FX.grit.clear()` (thrown sand, at a cut to a close shot: a grain is up to 10 cm across), `setSand([lit, deep])` (the colour of the sand a place throws up; `setSite` sets it). A blade's `Trail` is hidden while nothing of it is in the air, and is let go with its figure (`dispose`); `spareTrail()` is the one `G.warm` draws under a black screen.
+**Effects** (`src/gfx/fx.js`): `blood`, `poof`, `beam`, `breakGlass`, `FX.glass`, `FX.stains` (`add`, and `wipe(x, z, r)` before something flat is laid down: a stain is drawn over it), `FX.grit.clear()` (thrown sand, at a cut to a close shot: a grain is up to 10 cm across), `setSand([lit, deep])` (the colour of the sand a place throws up; `setSite` sets it). A blade's `Trail` is hidden while nothing of it is in the air, and is let go with its figure (`dispose`); `trail.film = true` makes it a thin line for a staged fight and `flashK` (on a `Char`, 1 in play) says how much of a hit's flash is seen: take both off again before play (`Player.reset` does it for him); `spareTrail()` is the one `G.warm` draws under a black screen.
 
 ## Code rules
 

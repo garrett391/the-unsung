@@ -1777,3 +1777,28 @@ The rule is in the bible ("A staged fight").
 - A second pass over the gate's rule (the rules, and the stills of twelve places before and after) found a fault in it: it went by the place the camera looks at, which is between the two men when he is locked on one, so with him in the mouth of the gate and his man in the yard the camera was put in front of him. It goes by him now, and `well.mjs` stands him there. The stills: no leaf in any of the twelve; at three of them he is cut off at the chest (below).
 
 **Checked.** `npm run format`, lint (0 errors), build. `node test/round.mjs`. `test/well.mjs` on both screens against the build of the fiftieth batch. `test/yard.mjs`: `recall` by every way on both screens, begun again at 30 Hz, `sword` (the walk out, at its old length) on both. `ONLY=lesson node test/beaten.mjs`, `node test/paths.mjs`, the movement check and the playtest from the waystation through the muster on both screens (no page errors, to the patrol). Seen in headless stills only: how the camera feels as it goes round, and at the gate, is the owner's to say on a desktop and a phone.
+
+## 28 Dec 2026 (fifty-third batch): the opening fight, so that it can be seen
+
+**Asked.** The owner had Fable audit the opening fight and passed it on: "If you'd like to take any of this into account, feel free." Its eight points, in its order: the sword trails hide the blows; a man struck turns solid white; the captain is small and often has his back to us; the roll does not read; the first 1.75 s are an empty court, and the first clear look is three fights in a clump behind his back; it is dark; on an upright phone the fight is a thin band; the sentries' arms are stiff.
+
+**Looked at first** (a still every 0.35 s of the build before, both screens). It was right about the first five and mostly about the seventh. All of this is in `lastStand` (`src/story/chapters/forecourt.js`); who fights whom, when, with which move and where they fall is as it was.
+
+**Taken:**
+- **Streaks.** In this scene a blade leaves a thin line that is gone in 0.06 s, from the last quarter of the blade (`Trail.film`, `fx.js`; about 290 points of it a second at any frame rate, `char.js`, or the arc has corners). Play has its own as before.
+- **The flash.** A man struck keeps his colours (`Char.flashK`, 0.015 here and 1 in play). The sparks, the blood and the glass blade breaking are at the place of the blow, and are as they were. The captain's shield flares half as much at the parry.
+- **It opens on the fight.** From high over the court with the red gate behind them: his in the middle, one of ours on either side of it on a wide screen (an upright phone has his and the one behind). Then down and in to the parry, with no cut: it is one take now from the first frame to where he is the player's. The doors are no longer the first thing seen; they come into view at the end, as he walks out toward them.
+- **Nearer, and from the side.** At the parry he is about 55 % of the picture's height on a wide screen and 38 % on a phone. For the shield bash, the rising cut and the roll the camera goes round by the west, so that he is seen from the side as he faces the gate; as he comes up out of the roll it swings back to have him and the sentry side by side; and it is with his run to the last of them.
+- The two from the road come round the wall beside the gate (they used to appear on the road, which nobody saw because of the cut).
+- The camera starts round to the doors 0.4 s sooner, so that it need not hurry.
+
+**Left:**
+- *It is dark.* With the gate and its sky behind nearly every blow, the red captain and the tan sentries are plain. No light was added (one more makes every shader again), and the sky was not touched.
+- *Stiff arms.* What it saw is the sentries' wind-up from play, the blade drawn back at arm's length, which is there to be read. It is play's.
+- The white burst as a sentry's glass blade breaks when he dies: play's too, and at the place it happens.
+
+**Reviewed.** `rules-reviewer`: nothing leaks into play; it found the streak cut off square at its end (too few points kept for its length; now it goes by time). `shot-reviewer`: the arcs of the two big blows still too large and the struck man still pale (both cut down further), the pair on the left out of the picture as it opens, the last sentry at the phone's edge (both put right). It also called the roll a lump at the one still of it; at a still every quarter second he goes down, under, and is up beside him, so it was left.
+
+**What it costs on a phone** (`test/weigh.mjs phone`, the forecourt, beside the build of the fiftieth batch, whose court is the same): 243 draw calls usual and 307 worst (240 and 305); triangles 510,000 and 620,000 (484,000 and 603,000), for he is nearer. Who changes his detail in view (`test/swaps.mjs phone`, `REAL=1`): three, all of them an eighth of the picture high, as before. A first start from farther off on a phone made it five, the captain one of them, so it starts nearer there.
+
+**Checked.** Format, lint (0 errors), build. `test/opening.mjs` on both screens (nobody stands longer than 0.42 s; all five down). The scene run on both shapes of screen at 60, 30 and 20 frames a second: it ends at the same time, they fall in the same places, he is never out of the picture, nobody nearer the camera than 3.6 m. A still every quarter second looked at, wide and phone. The prologue played on a phone and with the movement check: no page errors, no note in the forecourt. **Not checked:** a real phone, the sound, and how the take feels in motion.

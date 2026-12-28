@@ -14,7 +14,7 @@ const wrap = (a) => {
   if (a < 0) a += 2 * Math.PI;
   return a - Math.PI;
 };
-// the yard as `level.js` has it (WAY.z = 120; YARD and the gate's passage, a metre in from the walls) and the well house
+// the yard as `level.js` has it (`WAY.z = 120`; YARD and the gate's passage, a metre in from the walls) and the well house
 const WELL = { x: -6.0, z: 125.4, r: 1.5, see: 1.9, tall: 3.3 },
   roomy = (x, z) =>
     (x >= -9.9 && x <= 9.9 && z >= 109 && z <= 131) || (x >= -1.95 && x <= 1.95 && z >= 130.5 && z <= 153),

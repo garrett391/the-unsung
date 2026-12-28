@@ -124,6 +124,7 @@ export class Char {
     this.twist = 0;
     this.flash = 0;
     this.flashCol = [1, 1, 1];
+    this.flashK = 1; // how much of that flash is seen (a staged fight has less: he is a white cut-out in a still camera)
     this.trail = null;
     this.trailOn = false;
     this.dead = false;
@@ -227,7 +228,7 @@ export class Char {
     this.pos.y = G.level && G.level.ground ? G.level.ground(this.pos.x, this.pos.z) : 0; // pos.y is the ground under him: zero everywhere but in open country
     this.root.position.set(this.pos.x, this.pos.y + this.yoff, this.pos.z);
     this.root.rotation.y = this.face;
-    const n = this.trailOn && this.trail && this.clip ? 3 : 1,
+    const n = this.trailOn && this.trail && this.clip ? (this.trail.film ? Math.max(1, Math.ceil(dt * 290)) : 3) : 1,
       t0 = this.ct;
     this.blend = Math.min(1, this.blend + dt / this.blendDur);
     const w = sstep(this.blend);
@@ -236,7 +237,7 @@ export class Char {
       else locoPose(this.tgt, this, time);
       for (let i = 0; i < PL; i++) this.cur[i] = w >= 1 ? this.tgt[i] : lerp(this.snap[i], this.tgt[i], w);
       this.apply(time);
-      if (this.trailOn && this.trail) {
+      if (this.trailOn && this.trail && (dt > 0 || !this.trail.film)) {
         this.root.updateMatrixWorld(true);
         this.trail.add(this.rig.wBase.getWorldPosition(tmpA), this.rig.wTip.getWorldPosition(tmpB));
       }
@@ -249,7 +250,7 @@ export class Char {
     if (this.flash > 0 || this._fl) {
       this.flash = Math.max(0, this.flash - dt * 7);
       this._fl = this.flash > 0;
-      const f = this.flash * 1.4;
+      const f = this.flash * 1.4 * this.flashK;
       for (const m of this.rig.mats)
         m.emissive.setRGB(f * this.flashCol[0], f * this.flashCol[1], f * this.flashCol[2]);
     }

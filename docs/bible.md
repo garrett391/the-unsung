@@ -150,6 +150,7 @@ Following from these:
 **A staged fight.**
 - Nobody in it stands and waits his turn (owner, 24 Dec 2026, of the opening: "weird with them all standing and waiting for their turn to get slashed"). Whoever is in the picture is at swords with somebody, on his way, or off his balance, and the next is on the hero before the last is done with. If there are more foes than he can fight at once, others of ours are fighting them. (Of the scenes; how foes take turns in play is how the fight plays, and is the owner's.)
 - The hero never turns his back on a foe he knows is there, or walks away from one, so that the next move can be staged (owner, 28 Dec 2026, of the opening: "why are you shuffling away when you know there is another enemy right there"). He faces him, and what he dodges he goes in under.
+- The blow is what is seen, not the light round it: in a staged fight a blade leaves a thin line and a man struck keeps his colours. Play has its streaks and its flash as before; they are part of how a blow feels, and the owner's to change. (Owner, 28 Dec 2026, passing on an audit of the opening to take or leave.)
 
 **Camera.**
 - Use held set-ups, not shot and reverse shot.

@@ -79,6 +79,7 @@ const QUICK = { w: 0.4, slash: eClip('slash', 0.4, 0.4), over: eClip('over', 0.4
 // What it keeps (owner, 5 and 6 Dec 2026): a fight already going on, not a run up the road; the parry and riposte; after it one take with
 // no cut, low in the court, the gate and the red sky behind; every blow of his one he has in play, at the speed it is played at. The
 // letterbox, and the buttons put away. The take no longer ends with the last kill: it goes on round behind him to where he is the player's.
+// Since 28 Dec 2026 it is one take from the first frame, begun on the fight and not on the doors, and nearer him.
 // Whoever is not in a move of his own from play (startMove) is in the state 'cine', which his own mind knows nothing of: `mind` turns him
 // to whoever he fights and moves him, and the script plays his clips. Waits are in game time (gw): the director's are real time, and the
 // riposte's slow motion would leave the script ahead of the clips.
@@ -116,6 +117,11 @@ async function lastStand(d, S, knight) {
     c.keep = true; // (he lies where he falls, for as long as the scene is on)
     cast.set(c, { foe, to: null, sp: 0, round: 0 });
     c.face = c.angleTo(foe);
+    // In this scene a blade leaves a line and not a sheet of light, and a man struck does not turn white: with people who look real the
+    // one hid the blow and the other looked like a fault. (Fable's audit, which the owner passed on, 28 Dec 2026. In play both are as they
+    // were: they are how a blow feels, and the owner's to change.)
+    c.trail.film = true;
+    c.flashK = 0.015;
     return c;
   };
   const sentry = (x, z, foe) => put(G.spawn('glasssentry', ...fx(x, z)), foe);
@@ -131,11 +137,12 @@ async function lastStand(d, S, knight) {
     s1 = sentry(1.5, 9.8, P),
     s2 = sentry(1.6, 14.1, k1),
     s5 = sentry(5.2, 6.4, k2),
-    s3 = sentry(-0.5, 22.4, P),
-    s4 = sentry(0.6, 23.4, P);
+    s3 = sentry(6.6, 20.6, P), // (behind the wall beside the gate until they run in)
+    s4 = sentry(7.8, 21.4, P);
   put(k1, s2);
   put(k2, s5);
   P.face = P.angleTo(s1);
+  P.trail.film = true;
   for (const e of [s3, s4]) {
     e.unbound = true; // (the road they come up is past where anybody may walk)
     e.root.visible = false;
@@ -304,21 +311,75 @@ async function lastStand(d, S, knight) {
     return [P.pos.x + (x / l) * r, P.pos.z + (z / l) * r];
   };
 
-  // ---- 1. The court: down off the doors, through the smoke, onto the fight. Steel is heard before it is seen.
-  // (The look comes round to them sooner than the camera comes down: an empty court for a second, no more.)
-  const up = G.time,
-    V = (...v) => new T.Vector3(...v),
-    eye0 = V(...fx3(-7.4, 8.6, 14.0)),
-    look0 = V(...fx3(0, 5.5, -13)),
-    eye1 = V(...(tall ? fx3(-6.3, 2.2, 6.9) : fx3(-4.7, 1.8, 8.1))),
-    look1 = V(...(tall ? fx3(0.3, 1.2, 11.2) : fx3(0.7, 1.2, 10.4))),
-    ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u)),
-    along = (a, b, u) => a.clone().lerp(b, ease(u)).toArray();
-  const crane = d.every(() => {
-    const t = G.time - up;
-    cam.hold(along(eye0, eye1, t / 3.4), along(look0, look1, (t - 0.1) / 2.4), { lens: 0.85 });
-  });
-  ui.fade(0, 1.6);
+  // ---- 1. From high over the court, all three fights at once and the red gate behind them; and down, and in, to the parry.
+  // (It opened on the doors and an empty court, and came round to the fight from behind his back: 1.75 s before anybody was seen.)
+  // The camera goes round him, a fixed way off the fight: from the north, with the gate behind them; by the west, where the strokes at whoever
+  // comes in at the gate are seen from the side; back for the run to the last; and in the end to the north again, behind his back.
+  const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u)),
+    up = G.time,
+    eye = {
+      yaw: 0,
+      v: 0,
+      yawTo: -2.72,
+      sp: 0.1,
+      D: 0,
+      DTo: 4.2,
+      h: 0,
+      hTo: 1.05,
+      foe: s1,
+      w: 0.46,
+      lim: tall ? 0.7 : 1.5,
+      k: 2,
+      down: true, // still on its way down
+      end: 0,
+    };
+  const at = new T.Vector3((P.pos.x + s1.pos.x) / 2, 0, (P.pos.z + s1.pos.z) / 2);
+  let seen = G.time,
+    aside = 0;
+  // How far off it may stand on the side it is on: the broken obelisk is there, and it must not look at him from behind it.
+  const [bx, bz] = fx(-5.4, 5.2);
+  const room = () => {
+    const s = Math.sin(eye.yaw),
+      c = Math.cos(eye.yaw),
+      half = 1.45, // (its foot is 1 m each way)
+      a = [(bx - half - at.x) / s, (bx + half - at.x) / s].sort((p, q) => p - q),
+      b = [(bz - half - at.z) / c, (bz + half - at.z) / c].sort((p, q) => p - q),
+      into = Math.max(a[0], b[0]);
+    return into > 0 && into < Math.min(a[1], b[1]) ? into : 99;
+  };
+  const film = () => {
+    const dt = G.time - seen;
+    seen = G.time;
+    // between him and the one he fights, nearer him; never so far off him that he is at the edge of the picture
+    const f = eye.foe,
+      w = f ? Math.min(eye.w, eye.lim / (P.dist(f) || 1)) : 0,
+      k = 1 - Math.exp(-dt * eye.k * (tall ? 1.7 : 1));
+    at.x += (lerp(P.pos.x, f ? f.pos.x : 0, w) - at.x) * k;
+    at.z += (lerp(P.pos.z, f ? f.pos.z : 0, w) - at.z) * k;
+    if (eye.down) {
+      const q = ease((G.time - up) / 3.3);
+      eye.yaw = lerp(-3.1, -2.85, q);
+      eye.D = lerp(tall ? 7.8 : 9.4, 3.7, q); // (any farther on a phone, and he is drawn as people far off are, and changes as it comes in)
+      aside = tall ? 0 : 1.6 * (1 - q); // (it looks toward the pair on the left, or they are out of the picture)
+      eye.h = lerp(tall ? 4.4 : 5, 1.1, q);
+    }
+    eye.v = damp(eye.v, clamp((eye.yawTo - eye.yaw) * 1.4, -eye.sp, eye.sp), 2.5, dt);
+    eye.yaw += eye.v * dt;
+    const far = room() / (tall ? 1.14 : 1);
+    eye.D = damp(eye.D, Math.min(eye.DTo, far), far < eye.D ? 5 : 1.3, dt);
+    eye.h = damp(eye.h, eye.hTo, 1.1, dt);
+    const u = eye.end,
+      D = eye.D * (tall ? lerp(1.14, 1, u) : 1),
+      [ex, ey, ez] = fx3(0, 1.8, -10);
+    cam.hold(
+      [at.x + Math.sin(eye.yaw) * D, P.pos.y + eye.h, at.z + Math.cos(eye.yaw) * D],
+      [lerp(at.x + aside, ex, u), lerp(P.pos.y + 1.4, ey, u), lerp(at.z, ez, u)],
+      { lens: 0.92, hand: 0.01 },
+    );
+  };
+  film();
+  const take = d.every(film);
+  ui.fade(0, 1.0);
   let k1Done = false,
     k2Done = false;
   const first = bout(k1, s2, () => k1Done),
@@ -343,62 +404,8 @@ async function lastStand(d, S, knight) {
   k1Done = true;
   await by(1.5, () => s1.state === 'strike');
 
-  // ---- 2. The parry, cut on the stroke as his shield meets it; and from here one take. The camera goes round him, low in the court, a
-  // fixed way off the fight: from the south, with the gate behind them, by the west, and in the end to the north, behind his back.
-  const eye = {
-    yaw: -2.85,
-    v: 0,
-    yawTo: -2.72,
-    sp: 0.1,
-    D: 4.3,
-    DTo: 4.6,
-    h: 1.0,
-    hTo: 1.05,
-    foe: s1,
-    w: 0.46,
-    lim: tall ? 0.7 : 1.5,
-    k: 2,
-    end: 0,
-  };
-  const at = new T.Vector3((P.pos.x + s1.pos.x) / 2, 0, (P.pos.z + s1.pos.z) / 2);
-  let seen = G.time;
-  // How far off it may stand on the side it is on: the broken obelisk is there, and it must not look at him from behind it.
-  const [bx, bz] = fx(-5.4, 5.2);
-  const room = () => {
-    const s = Math.sin(eye.yaw),
-      c = Math.cos(eye.yaw),
-      half = 1.45, // (its foot is 1 m each way)
-      a = [(bx - half - at.x) / s, (bx + half - at.x) / s].sort((p, q) => p - q),
-      b = [(bz - half - at.z) / c, (bz + half - at.z) / c].sort((p, q) => p - q),
-      into = Math.max(a[0], b[0]);
-    return into > 0 && into < Math.min(a[1], b[1]) ? into : 99;
-  };
-  const film = () => {
-    const dt = G.time - seen;
-    seen = G.time;
-    // between him and the one he fights, nearer him; never so far off him that he is at the edge of the picture
-    const f = eye.foe,
-      w = f ? Math.min(eye.w, eye.lim / (P.dist(f) || 1)) : 0,
-      k = 1 - Math.exp(-dt * eye.k * (tall ? 1.7 : 1));
-    at.x += (lerp(P.pos.x, f ? f.pos.x : 0, w) - at.x) * k;
-    at.z += (lerp(P.pos.z, f ? f.pos.z : 0, w) - at.z) * k;
-    eye.v = damp(eye.v, clamp((eye.yawTo - eye.yaw) * 1.4, -eye.sp, eye.sp), 2.5, dt);
-    eye.yaw += eye.v * dt;
-    const far = room() / (tall ? 1.14 : 1);
-    eye.D = damp(eye.D, Math.min(eye.DTo, far), far < eye.D ? 5 : 1.3, dt);
-    eye.h = damp(eye.h, eye.hTo, 1.1, dt);
-    const u = eye.end,
-      D = eye.D * (tall ? lerp(1.14, 1, u) : 1),
-      [ex, ey, ez] = fx3(0, 1.8, -10);
-    cam.hold(
-      [at.x + Math.sin(eye.yaw) * D, P.pos.y + eye.h, at.z + Math.cos(eye.yaw) * D],
-      [lerp(at.x, ex, u), lerp(P.pos.y + 1.4, ey, u), lerp(at.z, ez, u)],
-      { lens: 0.92, hand: 0.01 },
-    );
-  };
-  crane();
-  film();
-  const take = d.every(film);
+  // ---- 2. The parry, as the camera comes to them.
+  eye.down = false;
   P.play(CL.par, 0.04);
   SFX.parry();
   FX.sparks.emit(
@@ -412,14 +419,14 @@ async function lastStand(d, S, knight) {
   G.hitstop = 0.13;
   G.slow = 0.28;
   G.shake = 0.25;
-  P.shPop = 1.6;
+  P.shPop = 0.7;
   s1.parried();
   for (const [e, x] of [
     [s3, -0.9],
     [s4, 0.3],
   ]) {
     e.root.visible = true;
-    away(run(e, () => fx(x, 13.4), 4.4)); // (two more, up the road at a run)
+    away(run(e, () => (e.pos.z > fx(0, 17)[1] ? fx(x + 0.9, 16.6) : fx(x, 13.4)), 4.8)); // (two more, round the wall and in at a run)
   }
   await gw(0.3);
   {
@@ -433,7 +440,7 @@ async function lastStand(d, S, knight) {
   await first;
   eye.foe = s2;
   if (tall) eye.lim = 1.5; // (both of them in it)
-  eye.DTo = tall ? 5.2 : 5.5;
+  eye.DTo = tall ? 4.9 : 4.7;
   eye.yawTo = -2.5;
   eye.sp = 0.16;
   await gw(0.12);
@@ -450,6 +457,9 @@ async function lastStand(d, S, knight) {
 
   // ---- 4. The two from the road, one on the other's heels: the shield puts the first into the second, and the rising cut lifts him off his feet.
   eye.foe = s3;
+  eye.yawTo = -2.1; // (from the side: he has his face to the gate now, and from the north there was his cape)
+  eye.sp = 0.6;
+  eye.DTo = tall ? 4.8 : 4.5;
   if (tall) eye.lim = 0.7;
   away(run(s3, near(1.3, -0.62, 0.78), 4.6));
   away(
@@ -488,9 +498,6 @@ async function lastStand(d, S, knight) {
   eye.foe = s4;
   eye.w = 0.35;
   if (tall) eye.lim = 0.4;
-  eye.yawTo = -2.4;
-  eye.DTo = tall ? 5.3 : 5.8;
-  eye.sp = 0.2;
   await reel;
   await by(0.6, () => s4.state !== 'stagger');
   s4.cd = 99;
@@ -512,7 +519,9 @@ async function lastStand(d, S, knight) {
           sp = u < 0.32 ? 5.6 : lerp(5.6, 1.2, Math.min(1, (u - 0.32) / 0.2));
         P.vel.set(Math.sin(f) * sp, 0, Math.cos(f) * sp);
       });
-    eye.k = 5; // (the camera keeps up with him)
+    eye.k = 5; // (the camera keeps up with him, and comes round to have them side by side as he is up: he goes round behind the sentry)
+    eye.yawTo = -2.85;
+    eye.sp = 1.1;
     await gw(0.42);
     faces = s4; // up and round
     await gw(0.14);
@@ -530,7 +539,9 @@ async function lastStand(d, S, knight) {
   eye.foe = s5;
   eye.w = 0.45;
   eye.lim = tall ? 1.4 : 2.3; // (whoever he runs to is in the picture with him)
-  eye.yawTo = -2.3;
+  eye.yawTo = -2.6;
+  eye.sp = 0.3;
+  eye.DTo = tall ? 5.7 : 5;
   eye.k = 3;
   walk(...fx(0.2, 9.2), 5); // (round the first sentry's head, where he lies, and then straight at them; under 4.8 he has a walk's short steps)
   await by(2, () => P.pos.z < fx(0, 9.8)[1]);
@@ -563,21 +574,22 @@ async function lastStand(d, S, knight) {
     const [x, z] = fx(0.1, -6.4);
     S.pos.set(x, 0, z);
   }
-  await gw(0.8);
+  await gw(0.4);
+  eye.yawTo = 0.12;
+  eye.sp = 0.95;
+  await gw(0.4);
   eye.foe = null;
   P.stop(0.35);
   P.state = 'loco';
   P.calm = true;
   P.lookY = clamp(wrap(P.angleTo(k2) - P.face), -0.9, 0.9);
   P.lookP = 0.35;
-  eye.yawTo = 0.12;
-  eye.sp = 0.8;
   eye.hTo = 2.7;
   eye.DTo = 5.2;
   const t0 = G.time;
   // (the look goes to the doors only as the camera comes round behind him, or he would slide out of the picture)
   const lift = d.every(
-    () => (eye.end = ease(Math.min((G.time - t0 - 1.2) / 2.4, 1 - (0.04 - eye.yaw) / (tall ? 0.6 : 0.9)))),
+    () => (eye.end = ease(Math.min((G.time - t0 - 1.2) / 2.4, 1 - (0.04 - eye.yaw) / (tall ? 0.8 : 1.3)))),
   );
   await gw(0.9);
   P.lookY = P.lookP = 0;
@@ -591,6 +603,7 @@ async function lastStand(d, S, knight) {
   take();
   mind();
   P.cineTrail = false;
+  P.trail.film = false;
   // They go as the fallen do in play (a phone has the less to draw), but each only once he is behind the camera.
   const see = new T.Vector3();
   const clear = d.every(() => {
