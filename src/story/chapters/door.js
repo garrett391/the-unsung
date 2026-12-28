@@ -936,6 +936,7 @@ stage('door', {
         dir = point.clone().sub(hilt).normalize(),
         b = hilt.clone().addScaledVector(dir, (-27.68 - hilt.z) / Math.max(0.1, dir.z));
       for (const m of U.rig.blade) m.visible = false;
+      hole.children[1].visible = false; // (its light was the blade's)
       h.off = 0;
       breakGlass(b, dir, b.distanceTo(point), {
         n: 14,
