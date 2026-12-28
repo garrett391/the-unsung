@@ -146,6 +146,7 @@ Following from these:
 
 **A staged fight.**
 - Nobody in it stands and waits his turn (owner, 24 Dec 2026, of the opening: "weird with them all standing and waiting for their turn to get slashed"). Whoever is in the picture is at swords with somebody, on his way, or off his balance, and the next is on the hero before the last is done with. If there are more foes than he can fight at once, others of ours are fighting them. (Of the scenes; how foes take turns in play is how the fight plays, and is the owner's.)
+- The hero never turns his back on a foe he knows is there, or walks away from one, so that the next move can be staged (owner, 28 Dec 2026, of the opening: "why are you shuffling away when you know there is another enemy right there"). He faces him, and what he dodges he goes in under.
 
 **Camera.**
 - Use held set-ups, not shot and reverse shot.
@@ -207,7 +208,7 @@ Dialogue scenes, glances and cards stay full-frame.
 |---|---|---|---|
 | **The hero** | The knights' colours in the prologue; a labourer's head-wrap in the years between; the line's steel with a closed helm, dark scarf and short brown mantle; the corporal's crimson stripe on his sword arm | Few words. Answers his own people. At home only in a fight | Lives. Saves the realm twice, unknown |
 | **The Usurper** | Pale plate, tarnished gold, a crown and sword of glass, glass growing from his shoulder | A man given the sword to see what he would do with forever. Says almost nothing in Book One; speaks through lit glass ("...There you are.") | Sealed, not killed. His sword broke in the Door |
-| **The dying knight** (halls) | Helmed in the captain's colours, a woman | Tells him to put the Usurper through the Door and shut it | Dies; gone with the war |
+| **The dying knight** (halls) | Helmed in the captain's colours, a woman; the snapped end of a guard's blade in her side | Two lines, no more (owner, 27 Dec 2026): put the Usurper through the Door and shut it | Dies in the shot, where we see it; gone with the war |
 | **The drover** | A cloth figure | A witness. Hid at the waystation; the caravan's survivor ("You're the yard hand." / "I was."), who knew one of the Veiled | Dies: a javelin at the caravan, before he can finish saying it (owner, 16 Dec 2026) |
 | **The lieutenant** | A Black man, medium-dark brown, black hair and moustache | Decides. "Then he is a soldier." | Open |
 | **The sergeant** | A crimson crest across the helm from ear to ear, crimson sash, grey beard, shield | Tests him at the muster, gives him the stripe, has a minute of his own at the whetstone | Run through with a glass blade in the tracks north, saving the corporal with his shield rush; turned to glass; the Usurper speaks through him |

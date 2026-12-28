@@ -17,10 +17,11 @@ import {
   live,
   actOne,
   glance,
-  takeOut,
+  inHand,
   putAway,
+  handOf,
+  turnOver,
   glow,
-  beadShot,
   pass,
   settled,
   fr,
@@ -42,6 +43,20 @@ const HAUL = pose(
   { spine: [0.3], chest: [0.08], neck: [-0.15], shR: [-0.75, 0, -1.15], elR: [-0.35], haR: [0.2] },
   PZ.sit,
 ); // (the beacon) leaning forward off the rock, his right arm out for the boy at his side to get under (for a right arm, out is -z)
+
+// The shard at the beacon: his right hand at his belt, where he keeps it; up before his breast with it; and his head up, to where they come from.
+const RAISED = pose({
+    spine: [0.03, 0.05, 0],
+    chest: [0.05, 0.05, 0],
+    neck: [0.48, -0.08, 0],
+    shR: [-0.36, 0, 0.33],
+    elR: [-1.5],
+    haR: [0.12, -1.35, 0],
+    shL: [0.25, 0, -0.02],
+    elL: [-0.15],
+  }),
+  ATBELT = pose({ neck: [0.2, -0.05, 0], shR: [0.05, 0, 0.3], elR: [-1.15], haR: [0, -0.4, 0] }, RAISED),
+  HEARD = pose({ neck: [-0.1, 0.6, 0], shR: [-0.32, 0, 0.34], elR: [-1.6], haR: [0.1, -0.9, 0] }, RAISED);
 
 stage('beacon', {
   checkpoint: true,
@@ -151,7 +166,7 @@ stage('beacon', {
     ui.objective('');
     ui.fade(1, 0.5);
     await d.wait(0.6); // (wherever the fight ended, they would be standing in the shot)
-    ready({ ...SQ('wren'), weapon: 'none', shield: undefined }, lookOf('brute')); // (as she goes up to the fire, and who comes in the hold)
+    ready({ ...SQ('wren'), weapon: 'none', shield: undefined }, lookOf('brute'), handOf('ranker')); // (as she goes up to the fire, and the hand the shard is in, and who comes in the hold)
     L.setSky('day', 'dusk');
     L.setDawn(0); // the day has gone on (unseen: the sun is never moved in view, except slowly through the hold)
     // Marks (owner, 6 Dec 2026: the shots revisited). He stands out in front of the corporal, a little to the side away from the boy;
@@ -287,15 +302,42 @@ stage('beacon', {
     }
     cam.shot(fr3(12, 2.4, 36), [L.front.beacon[0], L.front.top + 6, L.front.beacon[1]], 2.5);
     await d.wait(2.6);
+    // The shard: his hand has gone to it, and it is lit. They are coming. (One shot of him, 26 Dec 2026, by the director's plan: it was of his
+    // hand, and ended on his cloak. His own right hand, his sword put up for it; and he looks where they will come from.)
     {
-      const b = takeOut(P, 0, 0.5);
-      beadShot(P, 5);
-      await d.wait(0.9);
-      await glow(d, b, 1, 0.6);
-      await d.wait(1.3);
-      putAway(P, b, 0.4);
-      await d.wait(0.4);
-    } // the bead (see takeOut): his hand has gone to it, and it is lit. They are coming
+      const tall = innerWidth < innerHeight,
+        [mx, mz] = fr(15.2, 38.6), // out in the open of the basin, clear of them all
+        face = 0.9,
+        s = Math.sin(face),
+        k = Math.cos(face),
+        gy = L.height(mx, mz),
+        by = (l, y, f) => [mx + k * l + s * f, gy + y, mz - s * l + k * f];
+      P.place(mx, mz, face);
+      P.rig.wTip.parent.visible = false;
+      P.state = 'cine';
+      const b = inHand(P, 0, { side: 'R', grip: 'shut' });
+      P.play(C(1.0, [0, ATBELT], [1.0, RAISED]), 0.01);
+      cam.hold(...(tall ? [by(-0.6, 1.22, 2.3), by(-0.02, 1.4, 0)] : [by(-0.95, 1.22, 1.6), by(0.04, 1.38, 0)]), {
+        lens: tall ? 0.52 : 0.62,
+        hand: 0.002,
+      });
+      await d.wait(0.25);
+      await d.tween(0.7, (u) => b.grip('shut', 'hold', u * u * (3 - 2 * u)));
+      await turnOver(d, b, 1.0);
+      SFX.amb('wind', 0.4, 0.8);
+      await glow(d, b, 1, 0.45);
+      await d.wait(1.0);
+      P.play(C(0.7, [0, RAISED], [0.15, RAISED], [0.7, HEARD, 'o']), 0.05);
+      d.tween(0.55, (u) => {
+        b.grip('hold', 'shut', u * u * (3 - 2 * u));
+        b.lit(1 - 0.35 * u);
+      }).catch(() => {});
+      await d.wait(1.5);
+      putAway(P, b, 0.01);
+      P.rig.wTip.parent.visible = true;
+      SFX.amb('wind', 0.26, 3); // (as the place has it)
+      P.face = P.pface = face + 0.5; // (and play begins looking where he looked)
+    }
     G.cinematic = false;
     ui.cinematic(false);
     P.calm = false;

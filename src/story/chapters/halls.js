@@ -7,12 +7,97 @@ import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { HALLS } from '../../world/halls.js';
 import { PZ, C, P as pose, eClip } from '../../actors/anim.js';
-import { blood } from '../../gfx/fx.js';
+import { FX, blood } from '../../gfx/fx.js';
+import { toon } from '../../gfx/materials.js';
 import { ready } from '../../actors/char.js';
 import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
-import { stage, live, glance, stroll, turnTo, settled, hx, hx3, learned } from '../helpers.js';
+import { stage, live, glance, march, stroll, turnTo, settled, hx, hx3, learned } from '../helpers.js';
+
+// ---- The dying knight. (Owner, 27 Dec 2026: "have some way of showing the hallway soldier as wounded so it makes sense they die right
+// after", and her lines in two and not three.) Blood on red armour is not seen from where we stand, so what is seen is the end of a guard's
+// blade, broken off in her side, her hand shut on the root of it; and she dies in the shot, not after it.
+// How she sits: her weight on the wall, her head hung; lifted to him, which she cannot keep up; sunk between two breaths; and gone.
+const HURT = pose(
+  {
+    neck: [0.62, -0.05, 0.2],
+    spine: [0.24, 0, 0.07],
+    chest: [0.16, 0, 0.05],
+    shL: [-0.12, -0.35, 0.12],
+    elL: [-1.32],
+    haL: [0.15],
+    shR: [0.28, 0, -0.36],
+    elR: [-0.12],
+  },
+  PZ.sit,
+);
+const LIFTED = pose({ neck: [-0.16, -0.14, 0.06], spine: [0.06, 0, 0.05], chest: [0.02, 0, 0.03] }, HURT),
+  SUNK = pose({ neck: [0.72, -0.04, 0.12], spine: [0.32, 0, 0.09], chest: [0.24, 0, 0.06] }, HURT),
+  HALF = pose({ neck: [0.22, -0.12, 0.16], spine: [0.24, 0, 0.09], chest: [0.16, 0, 0.05] }, HURT),
+  SLIPPED = pose({ neck: [0.45, -0.05, 0.14], shL: [0.2, -0.05, 0.2], elL: [-0.12], haL: [0.1] }, SUNK), // (the hand off the glass, and down on the stone)
+  GONE = pose(
+    { neck: [0.98, 0.04, 0.12], spine: [0.42, 0, 0.12], chest: [0.3, 0, 0.08], shL: [-0.3, -0.05, 0.2] },
+    SLIPPED,
+  ); // (her chin on her breastplate)
+// A hand and a half of a guard's blade, snapped, bloody at the root. Its glass is dull: lit glass is somebody watching.
+let STUCK = null; // (made once: a chapter begun again wears the same one)
+const stuckBlade = () => {
+  if (STUCK) return new T.Mesh(...STUCK);
+  const pos = [],
+    col = [],
+    ix = [],
+    GLASS = new T.Color(0xb4d6cd),
+    BLOOD = new T.Color(0x3a090b),
+    c = new T.Color();
+  // rings along it: how far out, half its width, half its thickness, how bloody
+  const rows = [
+    [-0.05, 0.028, 0.01, 1],
+    [0.0, 0.028, 0.01, 1],
+    [0.12, 0.028, 0.009, 0.85],
+    [0.18, 0.027, 0.009, 0.1],
+    [0.34, 0.025, 0.008, 0],
+  ];
+  const quad = (a, b, u, v) => {
+    const n = pos.length / 3;
+    for (const [p, k] of [
+      [a, u],
+      [b, u],
+      [a, v],
+      [b, v],
+    ]) {
+      pos.push(...p[k === u ? 0 : 1]);
+      c.copy(GLASS).lerp(BLOOD, k);
+      col.push(c.r, c.g, c.b);
+    }
+    ix.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+  };
+  // its four faces, each flat, from ring to ring; the break runs across it aslant, one edge longer
+  const at = ([z, w, t], k) => {
+    const last = z > 0.3;
+    return [
+      [w, 0, z + (last ? 0.05 : 0)],
+      [0, t, z + (last ? 0.01 : 0)],
+      [-w, 0, z - (last ? 0.045 : 0)],
+      [0, -t, z + (last ? 0.01 : 0)],
+    ][k % 4];
+  };
+  for (let i = 0; i + 1 < rows.length; i++)
+    for (let k = 0; k < 4; k++)
+      quad(
+        [at(rows[i], k), at(rows[i + 1], k)],
+        [at(rows[i], k + 1), at(rows[i + 1], k + 1)],
+        rows[i][3],
+        rows[i + 1][3] - 1e-4,
+      );
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  STUCK = [g, toon(0xffffff, { vertexColors: true, side: T.DoubleSide, emissive: 0x1c2b29 })];
+  return new T.Mesh(...STUCK);
+};
 
 stage('halls', {
   checkpoint: true,
@@ -29,7 +114,19 @@ stage('halls', {
     preloadMusic('blade', 'sealed');
     ready(lookOf('glassshield')); // (he comes out into the rotunda, in view)
     const K = new Extra(LOOKS.knight, ...hx(-2.95, -25.2), PI / 2);
-    K.play(C(0.1, [0, PZ.sit]), 0.01);
+    K.play(C(0.1, [0, HURT]), 0.01);
+    const stuck = stuckBlade();
+    stuck.frustumCulled = false; // (drawn under the first black, wherever he looks: no shader of its own loads in view)
+    stuck.position.set(0.09, 0.01, 0.17);
+    stuck.rotation.set(-0.72, 0.1, 0.5);
+    K.rig.breast.add(stuck);
+    const torch = (k) => L.torchUp(...hx(-2.6, -22.5), k); // (the one by her)
+    torch(1);
+    let breath = 1; // short, and never two alike; none once she is dead
+    d.every(() => {
+      K.pant = breath * (0.75 + 0.35 * Math.sin(G.time * 1.3) + 0.25 * Math.sin(G.time * 2.9));
+      K.idle.k = 0.8 * breath;
+    });
     const F = G.spawn('glassguard', ...hx(0.6, -13.4), { spare: true });
     F.hold = true; // the first of them, standing over a soldier who is down and not yet dead
     const V = new Extra(LOOKS.line, ...hx(1.25, -14.45), 2.4);
@@ -135,61 +232,85 @@ stage('halls', {
     G.cinematic = true;
     ui.cinematic(true);
     ui.objective('');
-    K.play(C(1.0, [1.0, PZ.sitUp]), 0.2);
     const kz = -25.2,
       s = P.pos.z >= K.pos.z ? 1 : -1; // he goes straight to her and stops on the side he came from (he used to walk round to her far side); the camera takes the other side
-    cam.shot(hx3(1.5, 1.5, kz - 2.8 * s), hx3(-2.4, 0.8, kz + 0.4 * s));
-    cam.shot(hx3(0.7, 1.2, kz - 1.9 * s), hx3(-2.5, 0.8, kz + 0.5 * s), 7); // she is in the front of the shot, and he comes to stand beyond her
+    FX.stains.add(...hx(-2.72, kz - 0.1), 0.6, 900, 0, null, 60);
+    FX.stains.add(...hx(-2.45, kz - 0.22 * s), 0.34, 900, 14, null, 5); // (and some of it fresh, still spreading)
+    const tall = innerWidth < innerHeight,
+      by = tall ? 0.6 : 0; // (an upright phone looks a little to his side, or he is cut in half by its edge)
+    cam.shot(hx3(1.5, 1.5, kz - 2.8 * s), hx3(-2.4, 0.8, kz + (0.4 + by) * s));
+    cam.shot(hx3(0.7, 1.2, kz - 1.9 * s), hx3(-2.5, 0.8, kz + (0.5 + by) * s), 7); // she is in the front of the shot, and he comes to stand beyond her
     await stroll(d, ...hx(-1.5, kz + 1.25 * s), 1.6, 5);
     await turnTo(d, P, P.angleTo(K), 0.4);
+    // Close, from her side: her helm, and the glass standing out of her below it. Her head comes up at the second try.
+    // On a wide screen the blood under her too.
+    const lens = tall ? 1 : 0.92,
+      at = hx3(-2.8, 0.62, kz + 0.05 * s);
+    torch(2.6);
+    cam.shot(hx3(-1.35, 0.98, kz - 1.3 * s), at, 0, { lens });
+    cam.shot(hx3(-1.55, 0.92, kz - 1.12 * s), at, 15, { lens, ease: 'linear' });
+    K.play(C(1.5, [0.45, HALF], [0.75, SUNK], [1.5, LIFTED]), 0.2);
+    await d.wait(1.5);
     await d.talk([
-      ['Knight', 'You came. ...Then one of us can still reach him.'],
-      ['Knight', 'We all cut him. He bled like a man, and got up again. Three times I watched him not die.'],
+      ['Knight', 'You came. ...We all cut him. Three times I watched him get up again.'], // (draft)
     ]);
-    cam.shot(hx3(-0.5, 1.0, kz - 1.0 * s), hx3(-2.85, 0.9, kz));
-    cam.shot(hx3(-0.8, 0.95, kz - 0.8 * s), hx3(-2.85, 0.9, kz), 6); // close on her
+    K.play(C(1.9, [0.8, SUNK], [1.2, SUNK], [1.9, HALF]), 0.2);
+    await d.wait(1.7);
     await d.talk([
       ['Knight', '...The Door. Put him through it. ...Shut it.'], // (draft; audit: she is dying, not briefing him)
     ]);
-    // Below them the glass answers, and the guard come back up.
-    SFX.boom();
-    G.shake = 0.2;
-    L.flare = 0.55;
+    // Her hand comes off the glass, and her head goes down.
+    K.play(C(2.4, [0.9, SLIPPED], [1.1, SLIPPED], [2.2, GONE, 'i']), 0.2);
+    await d.wait(1.0);
+    await d.tween(1.0, (u) => (breath = 1 - u));
+    await d.wait(1.2);
+    // Below them the guard come back up. (Owner, 28 Dec 2026: there was a boom here, with a shake, "to indicate that a door closed or
+    // something?". It was the cue they rose at, from when nobody saw them. Now it is quiet, and then there are feet on the stone, off to
+    // both sides and coming nearer; the next shot shows whose.)
     // (Owner, 3 Dec 2026: sometimes they reached him while she was still talking.) They are held in the side passages, out of
     // sight, until the shot down to the rotunda, and come out into it there; he has control a few seconds before they reach him.
     const back = [
-      [11.6, -38],
-      [-11.6, -38.4],
-      [11.0, -37.2],
+      [9.0, -38],
+      [-9.4, -38.4],
+      [10.4, -37.2],
     ].map(([x, z]) => {
       const e = G.spawn('glassguard', ...hx(x, z));
       e.hold = true;
       return e;
     });
-    await d.wait(0.7);
-    await d.talk([['Knight', 'Go. They are coming back up.']]);
-    K.play(C(1.6, [1.6, PZ.sitDead]), 0.2);
+    for (const [t, v] of [
+      [0.2, 0.05],
+      [0.34, 0.07],
+      [0.2, 0.09],
+      [0.34, 0.12],
+      [0.22, 0.14],
+    ]) {
+      await d.wait(t);
+      SFX.step('gravel', v, 0.8);
+    }
+    torch(1);
+    // They come out into it as he bows to her: no line says so any more.
+    back.forEach((e, i) => {
+      march(d, e, ...hx([3.2, -3.4, 5.4][i], [-37.4, -37.8, -36.4][i]), 2.6).catch(() => {});
+    });
     {
-      const x = P.pos.x + 0.7,
-        z = P.pos.z + 5.75;
-      cam.shot([x, 3.3, z], hx3(0, 0.6, -33));
-      cam.shot([x + 0.1, 3.25, z - 0.4], hx3(0, 0.6, -33), 2.5);
+      const x = P.pos.x + (tall ? 0.35 : 0.7),
+        z = P.pos.z + 5.75,
+        to = hx3(tall ? -0.9 : 0, 0.6, -33); // (an upright phone: he and she are both in it, on the left)
+      cam.shot([x, 3.3, z], to);
+      cam.shot([x + 0.1, 3.25, z - 0.4], to, 2.5);
     } // from behind him and above, down to the rotunda: he is in the shot, low on the left, so the thought that follows is over his head (owner, 29 Nov 2026)
     // (Director's audit, Dec 2026, item 8: the thoughts are cut to four, and the rest are staged.) He used to think "Gone.
     // ...The Door, then." Now: his head stays bowed to her a beat too long; then it comes up, and he turns to the way down.
     P.lookY = clamp(wrap(P.angleTo(K) - P.face), -0.9, 0.9);
-    P.lookP = 0.4;
+    P.lookP = 0.6;
     await d.wait(2.3);
     P.lookP = 0;
     P.lookY = 0;
     await d.wait(0.5);
     await d.wait(0.5);
-    for (const e of back) {
-      e.hold = false;
-      e.cd = rnd(1.2, 2.0);
-    }
     await turnTo(d, P, PI, 0.8);
-    await d.wait(0.3); // (the guards are let go as his head comes up, so he still has control a few seconds before they reach him)
+    await d.wait(0.3);
     G.cinematic = false;
     ui.cinematic(false);
     P.calm = false;
@@ -197,6 +318,11 @@ stage('halls', {
     cam.behind();
     P.controlEnabled = true;
     G.quiet = false;
+    // (let go only now: he has a few seconds before they reach him)
+    for (const e of back) {
+      e.hold = false;
+      e.cd = rnd(1.2, 2.0);
+    }
     ui.objective('Cut your way down to the vault');
     await d.until(() => left() === 0);
     // The rotunda: they come out of the side passages, twice.

@@ -148,6 +148,30 @@ const dressed = () => {
   });
 };
 
+// The same stone rubbed fair, for what is large and seen whole (mouldings, shafts, obelisks: masonry.js): the chisel only just shows, a stain
+// here and there, few chips. It comes round again after a metre or so.
+const fair = () => {
+  const big = noise(81, 4),
+    mid = noise(83, 11),
+    small = noise(85, 37),
+    fine = noise(87, 120),
+    chip = noise(89, 31);
+  return painting(256, 256, (u, v) => {
+    const s = (u * 0.3 + v) * 40 + 0.5 * mid(u, v),
+      f = Math.abs(s - Math.floor(s) - 0.5);
+    return [
+      0.9 +
+        0.07 * big(u, v) +
+        0.05 * mid(v, u) +
+        0.025 * small(u, v) +
+        0.03 * fine(u, v) -
+        0.03 * sm(0.3, 0, f) * (0.5 + 0.5 * mid(u, v)) -
+        0.16 * sm(0.72, 0.95, chip(u, v)),
+      0.012 * big(v, u),
+    ];
+  });
+};
+
 // Sacking: a coarse weave, its threads thick and thin, and the long soft creases of cloth that has been carried.
 const sacking = () => {
   const big = noise(61, 4),
@@ -175,6 +199,7 @@ const made = {};
 export const STUFF = {
   wood: () => (made.wood ||= toon(0xffffff, { map: timber(), vertexColors: true })),
   stone: () => (made.stone ||= toon(0xffffff, { map: dressed(), vertexColors: true })),
+  fair: () => (made.fair ||= toon(0xffffff, { map: fair(), vertexColors: true })),
   hemp: () => (made.hemp ||= toon(0xffffff, { map: sacking(), vertexColors: true })),
   iron: () => (made.iron ||= toon(0xfff0d6, { map: forged(), vertexColors: true, shine: 0.7 })),
   water: () => (made.water ||= toon(0xffffff, { vertexColors: true, shine: 1 })),

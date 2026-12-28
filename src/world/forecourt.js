@@ -1,14 +1,29 @@
 import * as T from 'three';
 import { PI, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
-import { DECAL, decals } from '../gfx/decals.js';
+import { DECAL, ON_GROUND, decals } from '../gfx/decals.js';
 import { PZ } from '../actors/anim.js';
 import { LOOKS } from '../actors/data.js';
 import { wreckage } from './halls.js';
 import { lineOff } from './waystation.js';
-import { pole, plank, ring, work } from './craft.js';
+import { block as hewnBlock, pole, plank, ring, work } from './craft.js';
+import { arms, colours as cloth } from './banner.js';
 import { cart, chest, gateLeaf, sack, wheel } from './joinery.js';
 import { cask, jar, trough } from './wares.js';
+import {
+  SLATE,
+  chunk,
+  obelisk,
+  obeliskLength,
+  roseGlass,
+  roseStone,
+  rubble,
+  slates,
+  spire,
+  surround,
+  voussoirs,
+} from './masonry.js';
+import { runner } from './runner.js';
 import { bench, bowl, brazier, canopy, jug, post, rack, rod, spear, spikes, stool, trestle, tub } from './fittings.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -110,11 +125,18 @@ export function buildFore(scene, kit) {
   const mWall = stone(new T.Color(1.2, 1.06, 0.97)),
     mKeep = stone(0x988c8a), // (the vault's stone is painted dark, for its own light: out here it is lifted)
     mTrim = stone(new T.Color(1.5, 1.36, 1.24)),
-    mSlate = toon(0x2c2830),
+    mSlate = toon(SLATE, { map: slates() }),
     mWood = toon(0x4a3524),
     mChar = toon(0x1a1513),
     mDark = new T.MeshBasicMaterial({ color: 0x070506 });
-  const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 });
+  // (the same stones as they are on a bench, whose painting is lighter: the walls', and the pale dressings')
+  const WALL = 0x82848f,
+    TRIM = 0x91949f,
+    KEEP = 0x47464e;
+  const shades = (i) => {
+    const k = 0.9 + 0.2 * Math.abs(Math.sin(i * 12.9));
+    return (p, c) => c.multiplyScalar(k);
+  };
 
   // ---- ground: the court's paving, running out under the gate and in under the doors; a worn road outside
   const flat = (w, d, mat, x, y, z) => {
@@ -125,7 +147,45 @@ export function buildFore(scene, kit) {
     scene.add(m);
     return m;
   };
-  flat(24.6, 33.6, toon(new T.Color(1.35, 1.22, 1.1), { map: tex(paving, 24.6 / 2.9, 33.6 / 2.9) }), 0, 0.012, -1.6);
+  // Before the doors it gives way to a darker floor with a kerb of pale stone round it. All of it lies in one plane, each piece in a hole
+  // cut for it in the last. (Owner, 26 Dec 2026: the dead by the doors flickered. The dark floor was a sheet laid 8 mm over the court's, at
+  // the very height the blood under them lies at (`pool`, halls.js): the two fought over every pixel of it.)
+  const APRON = { x: 3.7, z0: -13.5, z1: -9.1, kerb: 0.24 };
+  {
+    const { x, z0, z1, kerb } = APRON,
+      w = 24.6,
+      d = 33.6,
+      top = -1.6 - d / 2;
+    // the part of the court between these, its painting where it would be if the court were whole
+    const part = (xa, za, xb, zb) => {
+      const g = new T.PlaneGeometry(xb - xa, zb - za).rotateX(-PI / 2).translate((xa + xb) / 2, 0, (za + zb) / 2),
+        p = g.attributes.position,
+        uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, 1 - (p.getZ(i) - top) / d);
+      return g;
+    };
+    const lay = (parts, mat) => {
+      const m = new T.Mesh(mergeGeometries(parts), mat);
+      m.position.set(X(0), 0.012, Z(0));
+      m.receiveShadow = true;
+      scene.add(m);
+    };
+    const xk = x + kerb,
+      zk = z1 + kerb;
+    lay(
+      [part(-w / 2, top, -xk, zk), part(xk, top, w / 2, zk), part(-xk, top, xk, z0), part(-w / 2, zk, w / 2, top + d)],
+      toon(new T.Color(1.35, 1.22, 1.1), { map: tex(paving, w / 2.9, d / 2.9) }),
+    );
+    flat(x * 2, z1 - z0, toon(0xa89c94, { map: tex(paving, 3, 2) }), 0, 0.012, (z0 + z1) / 2);
+    // the kerb: long stones end to end, their tops level with the paving
+    const stones = (n, len, at) => {
+      for (let i = 0; i < n; i++) at(len / n, (i + 0.5) * (len / n));
+    };
+    // (no gap between them: the sand under the court shone through it)
+    stones(7, xk * 2, (l, s) => box(l, 0.1, kerb, mTrim, -xk + s, -0.038, z1 + kerb / 2));
+    for (const sd of [-1, 1])
+      stones(4, z1 - z0, (l, s) => box(kerb, 0.1, l, mTrim, sd * (x + kerb / 2), -0.038, z0 + s));
+  }
   // the road: a ribbon along FROAD that starts where the court's paving ends (the two used to overlap in one plane under the arch, and flickered)
   {
     const cv = new T.CatmullRomCurve3(FROAD.map(([x, z]) => V(X(x), 0.012, Z(z)))),
@@ -308,7 +368,6 @@ export function buildFore(scene, kit) {
         }
     }
   }
-  flat(7.4, 4.4, toon(0xa89c94, { map: tex(paving, 3, 2) }), 0, 0.02, -11.3); // a darker apron before the doors
 
   // ---- the enclosing walls: dressed stone, a walk along the top behind what is left of the battlements
   const WH = 6.4,
@@ -349,19 +408,17 @@ export function buildFore(scene, kit) {
     } // buttresses, each weathered back to the wall by a sloped top (a wedge: it was a tilted block, which stuck out past the buttress's face and down through the banner's pole)
   // the east wall has taken something heavy: a bite out of its top, and what came down lying at its foot
   only(war, () => {
+    const W = work();
     for (let i = 0; i < 16; i++) {
       const s = Q(0.3, 0.9);
-      put(
-        tbox(s * 1.5, s, s),
-        mWall,
-        XW - 1.2 - Q(0, 2.4),
-        s * 0.4,
-        3.4 + Q(-2.6, 2.6),
-        Q(0, 3),
-        Q(-0.4, 0.4),
-        Q(-0.4, 0.4),
-      );
+      W.put('fair', chunk(s * 1.5, s, s, { seed: i + 3, breaks: 1 + (i % 2), b: 0.03 }), {
+        at: [X(XW - 1.2 - Q(0, 2.4)), s * 0.4, Z(3.4 + Q(-2.6, 2.6))],
+        turn: ((ry) => [Q(-0.4, 0.4), ry, Q(-0.4, 0.4)])(Q(0, 3)),
+        tint: WALL,
+        paint: shades(i),
+      });
     }
+    W.done(scene);
     block(XW - 1.9, 3.4, 1.5);
     block(XW - 1.6, 1.6, 1.0);
     block(XW - 1.6, 5.2, 1.0);
@@ -400,7 +457,11 @@ export function buildFore(scene, kit) {
         o = { tint: 0x7d6450, dark: 0x5a4735, broken: true };
       // hanging open, off true, clear of the tower's foot
       leafAt(W, -3.33, 2.3, ZN - 2.02, 2.62, 0, -0.07, { ...o, seed: 11, back: true });
-      leafAt(W, 3.9, 0.075, 9.6, 0.5, -PI / 2, 0, { ...o, seed: 12, pull: [2.2, 1.7] }); // torn off and thrown down
+      for (const k of [-0.9, -0.3, 0.3, 0.9]) block(-3.33 - k * 0.867, ZN - 2.02 - k * 0.498, 0.25);
+      // torn off and thrown down in the corner by the gate, out of the way of the opening's fight (26 Dec 2026: it lay where the men of it
+      // fall, and they were in the wood of it to the ears); nobody walks through it
+      leafAt(W, 7.4, 0.075, 12.0, 1.4, -PI / 2, 0, { ...o, seed: 12, pull: [2.2, 1.7] });
+      for (const k of [-1.3, 0, 1.3]) block(7.4 + k, 12.0 + k * 0.17, 1.0);
       W.done(scene);
     });
     only(whole, () => {
@@ -432,13 +493,31 @@ export function buildFore(scene, kit) {
     hl.lineTo(-DW, 0);
     sh.holes.push(hl);
     put(new T.ExtrudeGeometry(sh, { depth: 4.6, bevelEnabled: false, curveSegments: 20 }), mKeep, 0, 0, ZF - 4.6); // the doorway is a passage through its whole depth
-    put(new T.TorusGeometry(DW + 0.16, 0.2, 8, 24, PI), mTrim, 0, DS, ZF + 0.04);
-    for (const sd of [-1, 1]) {
-      put(new T.CylinderGeometry(0.2, 0.2, DS, 12), mTrim, sd * (DW + 0.16), DS / 2, ZF + 0.04);
-      put(new T.CylinderGeometry(0.3, 0.3, 0.3, 12), mTrim, sd * (DW + 0.16), 0.15, ZF + 0.04);
-    }
-    put(new T.TorusGeometry(DW + 0.62, 0.13, 6, 24, PI), mTrim, 0, DS, ZF + 0.03);
-    box(0.7, 0.9, 0.5, mTrim, 0, DS + DW + 0.55, ZF + 0.1); // an outer order, and a keystone
+    const W = work();
+    W.at(X(0), 0, Z(ZF), 0, () => {
+      surround(W, DW, DS, { w: 0.4, d: 0.24, n: 13, key: 'device', tint: TRIM, dark: 0x787b86, seed: 3 });
+      // an outer order over it, its two ends on corbels
+      W.at(0, DS, 0, 0, () =>
+        voussoirs(
+          W,
+          [
+            [DW + 0.56, -0.05],
+            [DW + 0.56, 0.12],
+            [DW + 0.64, 0.2],
+            [DW + 0.72, 0.22],
+            [DW + 0.78, 0.15],
+            [DW + 0.8, -0.05],
+          ],
+          14,
+          { tint: TRIM, seed: 4 },
+        ),
+      );
+      for (const sd of [-1, 1]) {
+        W.put('fair', hewnBlock(0.36, 0.13, 0.34, 0.02), { at: [sd * (DW + 0.68), DS - 0.065, 0.12], tint: TRIM });
+        W.put('fair', hewnBlock(0.26, 0.12, 0.24, 0.03), { at: [sd * (DW + 0.68), DS - 0.19, 0.08], tint: TRIM });
+        W.put('fair', hewnBlock(0.15, 0.1, 0.15, 0.03), { at: [sd * (DW + 0.68), DS - 0.3, 0.04], tint: TRIM });
+      }
+    });
     for (const y of [6.4, 13.2]) box(TW + 0.3, 0.3, 4.9, mTrim, 0, y, ZF - 2.3); // string courses
     for (const sd of [-1, 1]) {
       box(1.0, TH, 0.6, mKeep, sd * (TW / 2 - 0.42), TH / 2, ZF + 0.25);
@@ -448,23 +527,29 @@ export function buildFore(scene, kit) {
     for (let i = 0; i < 5; i++)
       for (const b of [-1, 1]) box(0.9, 0.9, 0.6, mKeep, -3.2 + i * 1.6, TH + 1.15, ZF - 2.3 + b * 2.3);
     {
-      const g = new T.ConeGeometry(4.4, 8.5, 4);
+      const g = spire(4.4, 8.5, 4, true);
       g.rotateY(PI / 4);
       put(g, mSlate, 0, TH + 0.7 + 4.25, ZF - 2.3);
       put(new T.CylinderGeometry(0.05, 0.09, 1.8, 6), mIron, 0, TH + 9.9, ZF - 2.3);
     }
-    // the round window over the doors: iron tracery, its glass gone dark, and the Usurper's glass pushing out through it
-    put(new T.TorusGeometry(1.45, 0.2, 8, 28), mTrim, 0, 9.7, ZF + 0.05);
-    for (let i = 0; i < 4; i++) box(2.9, 0.07, 0.07, mIron, 0, 9.7, ZF + 0.06, 0, 0, (i * PI) / 4);
-    put(new T.TorusGeometry(0.62, 0.04, 6, 20), mIron, 0, 9.7, ZF + 0.06);
+    // the round window over the doors: a wheel of stone, most of its glass out, and the Usurper's pushing through it
     {
-      const m = new T.Mesh(
-        new T.CircleGeometry(1.45, 28),
-        new T.MeshBasicMaterial({ color: new T.Color(0.035, 0.1, 0.095) }),
-      );
-      m.position.set(X(0), 9.7, Z(ZF + 0.03));
-      scene.add(m);
+      W.at(X(0), 9.7, Z(ZF + 0.05), 0, () => roseStone(W, 1.45, { tint: TRIM, dark: KEEP, seed: 6 }));
+      const back = (hex) => {
+        const m = new T.Mesh(new T.CircleGeometry(1.45, 28), new T.MeshBasicMaterial({ color: hex }));
+        m.position.set(X(0), 9.7, Z(ZF + 0.02));
+        scene.add(m);
+      };
+      only(war, () => back(new T.Color(0.035, 0.1, 0.095)));
+      only(whole, () => back(0x08070a));
+      for (const g of [war, whole])
+        only(g, () => {
+          const G = work();
+          G.at(X(0), 9.7, Z(ZF + 0.035), 0, () => roseGlass(G, 1.45, { whole: g === whole }));
+          G.done(scene, { cast: false });
+        });
     }
+    W.done(scene);
     for (const [x, y, w] of [
       [-2.1, 14.6, 0.34],
       [2.1, 14.6, 0.34],
@@ -512,9 +597,51 @@ export function buildFore(scene, kit) {
   doorL.position.set(X(0), 1.6, Z(ZF - 1.2));
   doorL.userData.base = 14;
   war.add(doorL);
+  // four lights side by side, each of small lozenge panes: greenish old glass, no two alike; `all`: none is out
+  const leaded = (all) => {
+    const c = document.createElement('canvas'),
+      b = rng(829);
+    c.width = 512;
+    c.height = 384;
+    const g = c.getContext('2d'),
+      dx = 32,
+      dy = 38;
+    g.fillStyle = '#0b0a0c';
+    g.fillRect(0, 0, 512, 384);
+    for (let j = -1; j < 22; j++)
+      for (let i = -1; i < 18; i++) {
+        const x = i * dx + (j % 2 ? dx / 2 : 0),
+          y = (j * dy) / 2,
+          out = b(),
+          t = b();
+        if (!all && out < 0.4 + 0.25 * Math.sin(i * 0.9 + j * 0.35)) continue;
+        const k = (all ? 1 : 0.62) * (0.62 + 0.55 * t);
+        g.fillStyle = `rgb(${(74 * k) | 0},${(92 * k) | 0},${(98 * k) | 0})`;
+        g.beginPath();
+        g.moveTo(x, y - dy / 2 + 2.4);
+        g.lineTo(x + dx / 2 - 2, y);
+        g.lineTo(x, y + dy / 2 - 2.4);
+        g.lineTo(x - dx / 2 + 2, y);
+        g.closePath();
+        g.fill();
+        g.fillStyle = 'rgba(220,235,235,.12)';
+        g.beginPath();
+        g.moveTo(x, y - dy / 2 + 3);
+        g.lineTo(x + dx / 2 - 3, y);
+        g.lineTo(x - dx / 2 + 3, y);
+        g.closePath();
+        g.fill();
+      }
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
   // the wings, with two tall windows each, and the body of the building behind
   const WGH = 9.8,
     ZW = -14.2;
+  const WW = work(),
+    lights4 = [];
   for (const sd of [-1, 1]) {
     box(7.0, WGH, 3.0, mKeep, sd * 7.1, WGH / 2, ZW - 1.5);
     box(7.0, 1.1, 0.8, mTrim, sd * 7.1, 0.55, ZW + 0.3);
@@ -526,22 +653,39 @@ export function buildFore(scene, kit) {
       else m();
     }
     for (const wx of [5.3, 8.6]) {
-      const sp = new T.Shape();
-      sp.moveTo(-0.55, 0);
-      sp.lineTo(0.55, 0);
-      sp.lineTo(0.55, 2.6);
-      sp.absarc(0, 2.6, 0.55, 0, PI);
-      sp.lineTo(-0.55, 0);
-      const m = new T.Mesh(new T.ShapeGeometry(sp, 12), mDark);
-      m.position.set(X(sd * wx), 2.4, Z(ZW + 0.04));
-      scene.add(m);
-      put(new T.TorusGeometry(0.66, 0.11, 6, 16, PI), mTrim, sd * wx, 5.0, ZW + 0.06);
-      for (const k of [-1, 1])
-        put(new T.CylinderGeometry(0.11, 0.11, 2.6, 8), mTrim, sd * wx + k * 0.66, 3.7, ZW + 0.06);
-      box(1.6, 0.16, 0.3, mTrim, sd * wx, 2.36, ZW + 0.1);
-      for (const k of [-0.2, 0.2]) box(0.045, 3.1, 0.045, mIron, sd * wx + k, 3.95, ZW + 0.05);
+      lights4.push([sd * wx, 2.4]);
+      WW.at(X(sd * wx), 2.4, Z(ZW + 0.03), 0, () => {
+        surround(WW, 0.55, 2.6, { w: 0.24, d: 0.14, n: 7, courses: 6, tint: TRIM, foot: false, seed: wx * 2 + sd });
+        WW.put('fair', hewnBlock(1.76, 0.15, 0.36, 0.02), { at: [0, -0.07, 0.13], tint: TRIM });
+        WW.put('fair', hewnBlock(1.6, 0.1, 0.24, 0.03), { at: [0, -0.19, 0.07], tint: TRIM });
+        // iron let into the stone: two uprights and three across
+        for (const k of [-0.19, 0.19])
+          WW.put('iron', hewnBlock(0.03, 3.05, 0.03, 0.006), { at: [k, 1.52, 0.05], tint: 0x2b2c33 });
+        for (const y of [0.62, 1.4, 2.18, 2.72])
+          WW.put('iron', hewnBlock(1.12, 0.035, 0.022, 0.006), { at: [0, y, 0.035], tint: 0x2b2c33 });
+      });
     }
   }
+  WW.done(scene);
+  // their glass: small panes in lead, a good many out while the war is on
+  for (const g of [war, whole])
+    only(g, () => {
+      const parts = lights4.map(([x, y], i) => {
+          const sp = new T.Shape();
+          sp.moveTo(-0.55, 0);
+          sp.lineTo(0.55, 0);
+          sp.lineTo(0.55, 2.6);
+          sp.absarc(0, 2.6, 0.55, 0, PI);
+          sp.lineTo(-0.55, 0);
+          const s = new T.ShapeGeometry(sp, 12),
+            uv = s.attributes.uv;
+          for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) + 0.55 + i * 1.1) / 4.4, uv.getY(k) / 3.2);
+          return s.translate(X(x), y, Z(ZW + 0.04));
+        }),
+        m = new T.Mesh(mergeGeometries(parts), toon(0xffffff, { map: leaded(g === whole), shine: 0.8 }));
+      m.receiveShadow = true;
+      scene.add(m);
+    });
   box(27, 12.5, 14, mKeep, 0, 6.25, -24.6);
   {
     const sh = new T.Shape();
@@ -563,7 +707,7 @@ export function buildFore(scene, kit) {
     put(new T.CylinderGeometry(2.25, 2.0, 0.5, 20), mTrim, x, h - 2.2, z);
     const cap = () => {
       put(new T.CylinderGeometry(2.3, 2.05, 0.4, 20), mTrim, x, h + 0.2, z);
-      put(new T.ConeGeometry(2.6, 5.2, 20), mSlate, x, h + 0.4 + 2.6, z);
+      put(spire(2.6, 5.2, 20), mSlate, x, h + 0.4 + 2.6, z);
     };
     if (sd > 0) cap();
     else
@@ -597,7 +741,7 @@ export function buildFore(scene, kit) {
   ]) {
     box(w, h, w, mSlate, x, h / 2, z, 0.3);
     if (cap) {
-      const g = new T.ConeGeometry(w * 0.82, w * 1.3, 4);
+      const g = spire(w * 0.82, w * 1.3, 4, true);
       g.rotateY(PI / 4 + 0.3);
       put(g, mSlate, x, h + w * 0.65, z);
     } else
@@ -662,7 +806,7 @@ export function buildFore(scene, kit) {
       m.rotation.x = -PI / 2;
       m.rotation.z = PI / 2;
       m.position.set(X(0), 0.03, Z(ZF + 3.6));
-      m.renderOrder = 1;
+      m.renderOrder = ON_GROUND.light;
       scene.add(m);
     }
   });
@@ -671,34 +815,31 @@ export function buildFore(scene, kit) {
   for (const sd of [-1, 1]) {
     const x = sd * 5.4,
       z = 5.2;
-    box(2.0, 0.5, 2.0, mTrim, x, 0.25, z);
-    box(1.5, 1.1, 1.5, mKeep, x, 1.05, z);
-    box(1.7, 0.2, 1.7, mTrim, x, 1.7, z);
     block(x, z, 1.25);
-    const ob = (h, w0, w1) => {
-      const g = new T.CylinderGeometry(w1, w0, h, 4);
-      g.rotateY(PI / 4);
-      return g;
+    const stand = (o) => {
+      const W = work();
+      W.at(X(x), 0, Z(z), 0, () => obelisk(W, { tint: TRIM, dark: KEEP, seed: 4 + sd, ...o }));
+      W.done(scene);
     };
-    const tall = () => {
-      put(ob(6.4, 0.72, 0.42), mWall, x, 1.8 + 3.2, z);
-      const g = new T.ConeGeometry(0.42, 0.7, 4);
-      g.rotateY(PI / 4);
-      put(g, mWall, x, 8.55, z);
-    };
-    if (sd > 0) tall();
+    if (sd > 0) stand();
     else
-      (only(whole, tall),
+      (only(whole, stand),
         only(war, () => {
-          put(ob(1.5, 0.72, 0.65), mWall, x, 2.55, z);
-          put(ob(2.6, 0.64, 0.52), mWall, x + 1.6, 0.42, z - 2.2, 1.18, 0, PI / 2 - 0.04);
-          put(ob(2.0, 0.5, 0.42), mWall, x + 2.6, 0.36, z - 4.7, 1.3, 0, PI / 2);
+          stand({ broken: 1.5 });
+          const W = work();
+          W.at(X(x + 1.12), 0, Z(z - 1.05), 1.18, () => obeliskLength(W, 1.5, 4.0, { tint: TRIM, seed: 8 }));
+          W.at(X(x + 2.25), 0, Z(z - 3.5), 1.3, () => obeliskLength(W, 4.1, 6.4, { tint: TRIM, seed: 9, tip: true }));
           block(x + 1.6, z - 2.2, 1.0);
           block(x + 2.6, z - 4.7, 0.8); // it fell south-east, clear of the way down the middle
+          const bits = [];
           for (let i = 0; i < 9; i++) {
             const s = Q(0.15, 0.45);
-            put(new T.DodecahedronGeometry(s, 0), mWall, x + Q(0.2, 3.4), s * 0.5, z + Q(-5.6, -0.4), Q(0, 3), Q(0, 3));
+            bits.push([X(x + Q(0.2, 3.4)), Z(z + Q(-5.6, -0.4)), s * 0.8]);
+            Q(0, 6); // (the draws the old stones took, so that what is laid after them lands where it did)
           }
+          Q(0, 9);
+          rubble(W, bits, { tint: TRIM, seed: 5 });
+          W.done(scene);
         }));
   }
 
@@ -972,36 +1113,29 @@ export function buildFore(scene, kit) {
   only(whole, () => {
     const w = rng(977),
       WQ = (a, b) => a + w() * (b - a);
-    const mCloth = toon(0x8a2228),
-      mGilt = toon(0xc9a24a),
-      mBed = toon(0x3a2c22),
+    const mBed = toon(0x3a2c22),
       W = work();
     const hang = (x, y, z, ry, bw, bh) => {
-      const b = new T.Mesh(new T.PlaneGeometry(bw, bh, 1, 4), mBanner);
+      const b = cloth(bw, bh, { seed: Math.round(x * 3 + z * 7) & 63, wind: 0.8 });
       b.position.set(X(x), y, Z(z));
       b.rotation.y = ry;
-      b.castShadow = true;
       scene.add(b);
-    };
+      W.at(X(x), y, Z(z), ry, () => {
+        rod(W, bw + 0.26);
+        arms(W, bw + 0.26, 0.18);
+      });
+    }; // (y: its rod's height; a hand out from the wall, for its folds)
     for (const sd of [-1, 1]) {
       for (const z of [-6.5, 0.5, 7.5]) {
-        hang(sd * (XW - 1.12), 3.0, z, (-sd * PI) / 2, 1.0, 2.6);
-        W.at(X(sd * (XW - 1.14)), 4.34, Z(z), PI / 2, () => rod(W, 1.24));
+        hang(sd * (XW - 1.18), 4.34, z, (-sd * PI) / 2, 1.0, 2.6);
       }
-      hang(sd * 3.5, 6.2, ZN - 1.23, PI, 1.2, 3.2);
-      W.at(X(sd * 3.5), 7.84, Z(ZN - 1.25), 0, () => rod(W, 1.5));
+      hang(sd * 3.5, 7.84, ZN - 1.3, PI, 1.2, 3.2);
     }
     // the runner, crimson edged with gold, from the doors out onto the paving
     {
-      const strip = (bw, mat, x, y) => {
-        const r = new T.Mesh(new T.PlaneGeometry(bw, 5.6), mat);
-        r.rotation.x = -PI / 2;
-        r.position.set(X(x), y, Z(-10.3));
-        r.receiveShadow = true;
-        scene.add(r);
-      };
-      strip(1.7, mCloth, 0, 0.034);
-      for (const k of [-1, 1]) strip(0.1, mGilt, k * 0.72, 0.04);
+      const r = runner(1.7, 5.6);
+      r.position.set(X(0), 0.012, Z(-10.3));
+      scene.add(r);
     }
     // the awning over the stores under the east wall
     W.at(X(11.1), 0, Z(4.8), -PI / 2, () =>
@@ -1067,7 +1201,17 @@ export function buildFore(scene, kit) {
     block(7.1, 13.7, 0.6);
     // beds along the foot of the wings: clipped green, and a little colour in it
     for (const sd of [-1, 1]) {
-      box(5.6, 0.3, 0.8, mTrim, sd * 7.3, 0.15, -13.0);
+      for (let k = 0; k < 4; k++)
+        W.put('fair', hewnBlock(1.39, 0.32, 0.16, 0.022), {
+          at: [X(sd * 7.3 - 2.1 + k * 1.4), 0.16, Z(-12.68)],
+          tint: TRIM,
+          paint: shades(k + sd),
+        });
+      for (const e of [-1, 1])
+        W.put('fair', hewnBlock(0.16, 0.32, 0.64, 0.022), {
+          at: [X(sd * 7.3 + e * 2.72), 0.16, Z(-13.08)],
+          tint: TRIM,
+        });
       box(5.4, 0.06, 0.6, mBed, sd * 7.3, 0.31, -13.0);
       for (let k = 0; k < 70; k++) w(); // (the draws the old round bushes took, so the wear below lands where it did; the plants are built after this block, with their own numbers)
       for (let i = 0; i < 4; i++) block(sd * (5.3 + i * 1.3), -13.0, 0.55);
@@ -1264,21 +1408,25 @@ export function buildFore(scene, kit) {
 
   // ---- colours: the realm's, hanging on the front; one has come down
   const colours = (x, tilt) => {
-    const b = new T.Mesh(new T.PlaneGeometry(1.3, 3.4, 1, 4), mBanner);
-    b.position.set(X(x), 7.4 - tilt * 0.6, Z(ZW + 0.12));
+    const b = cloth(1.3, 3.4, { seed: x > 0 ? 21 : 23, wind: 0.8, torn: tilt });
+    b.position.set(X(x), 9.14 - tilt * 0.3, Z(ZW + 0.36));
     b.rotation.z = tilt * 0.3;
-    b.castShadow = true;
     scene.add(b);
-    box(1.7, 0.08, 0.08, mWood, x, 9.14 - tilt * 0.3, ZW + 0.14, 0, 0, tilt * 0.3);
+    const r = work();
+    b.updateMatrix();
+    r.within(b.matrix, () => {
+      rod(r, 1.6);
+      arms(r, 1.6, 0.36);
+    });
+    r.done(scene);
   };
   colours(-7.1, 0);
   only(war, () => colours(7.1, 0.5));
   only(whole, () => colours(7.1, 0));
   only(war, () => {
-    const b = new T.Mesh(new T.PlaneGeometry(1.3, 3.4, 1, 4), mBanner);
+    const b = cloth(1.3, 3.4, { seed: 25, torn: 0.8, flat: true });
     b.rotation.set(-PI / 2, 0, 0.8);
-    b.position.set(X(-3.6), 0.035, Z(-8.4));
-    b.receiveShadow = true;
+    b.position.set(X(-3.6), 0.02, Z(-8.4));
     scene.add(b);
   });
 
@@ -1303,7 +1451,7 @@ export function buildFore(scene, kit) {
       [bare(LINE), PZ.back2, 6.0, BZ - 1.3, 2.0],
       [LINE, PZ.crawl, -3.9, BZ - 3.4, 3.0],
       [KNIGHT, B, 1.9, -8.6, 2.7],
-      [LINE, D, -1.7, -10.2, -0.4],
+      [LINE, D, -1.2, -10.6, 0.15],
       [GLASS, PR, 0.5, -7.2, 0.3],
       [bare(KNIGHT), PZ.sitDead, -3.0, -12.5, 0],
       [LINE, PZ.sitDead, 4.3, -12.55, 0],
@@ -1314,7 +1462,7 @@ export function buildFore(scene, kit) {
       [GLASS, B, -7.9, -7.6, -1.1],
       [LINE, PZ.sitDead, 10.45, -7.0, -PI / 2],
       [KNIGHT, D, -8.6, 1.2, 1.6],
-      [LINE, PR, 2.3, 10.6, 0.2],
+      [LINE, PR, 7.6, 9.2, 1.1],
     ].forEach(([look, pose, x, z, face]) =>
       body(look, pose, x, z, face, { scale: Q(0.96, 1.04), pool: pose === PZ.crawl ? 0.5 : 0.85 }),
     );
@@ -1322,8 +1470,8 @@ export function buildFore(scene, kit) {
     shield(0.9, BZ - 0.2, 2.2, 2, 0.15);
     shield(-3.4, BZ - 1.9, 1.3, 0);
     shield(5.2, BZ - 2.3, -0.7, 2);
-    shield(2.9, -9.6, 0.4, 0, 0.12);
-    shield(-0.8, -11.3, 2.7, 2);
+    shield(2.0, -11.0, 0.4, 0);
+    shield(0.1, -11.2, 2.7, 2);
     shield(8.6, 3.2, 1.9, 2);
     shield(-5.4, 9.0, -1.1, 2, 0.14);
     shield(3.0, BZ + 3.4, 1.0, 1);
@@ -1341,7 +1489,7 @@ export function buildFore(scene, kit) {
     piece(0.5, BZ + 2.9, 0.4, true, 0.5);
     sword(-7.0, -6.9, 0.8, true);
     sword(7.0, 2.9, -2.2);
-    sword(-1.2, -9.4, 1.6);
+    sword(1.2, -12.2, 1.0);
     spear(-5.6, BZ - 0.6, 1.2, 2.3);
     spear(1.2, BZ + 4.6, -0.3, 2.3);
     spear(-3.6, -11.2, 1.9, 1.1, false);
@@ -1376,19 +1524,19 @@ export function buildFore(scene, kit) {
       for (const d of [soot, ash, crack, prints, drag]) d.done();
     }
     {
-      const parts = [];
+      const bits = [],
+        W = work();
       for (let i = 0; i < 60; i++) {
         const s = Q(0.06, 0.26),
-          g = new T.DodecahedronGeometry(s, 0),
           edge = q() < 0.6,
           x = edge ? (q() < 0.5 ? -1 : 1) * Q(9.2, 10.7) : Q(-10, 10),
           z = edge ? Q(-12, 13.5) : Q(-12.5, 13.5);
-        g.applyMatrix4(M.makeRotationFromEuler(eu.set(Q(0, 3), Q(0, 3), 0)).setPosition(X(x), s * 0.5, Z(z)));
-        parts.push(g);
+        Q(0, 6); // (as above)
+        Q(0, 6);
+        if (Math.hypot(Math.abs(x) - 5.4, z - 5.2) > 1.6) bits.push([X(x), Z(z), s * 0.85]); // (none in the obelisks' steps)
       }
-      const m = new T.Mesh(mergeGeometries(parts), mTrim);
-      m.castShadow = m.receiveShadow = true;
-      scene.add(m);
+      rubble(W, bits, { tint: TRIM, seed: 6 });
+      W.done(scene);
     }
     // on the road outside, the last of those who ran for the gate (placed after everything else that draws on the court's random numbers)
     for (const [look, pose, x, z, face] of [

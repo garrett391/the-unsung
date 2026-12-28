@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { G } from '../core/game.js';
 import { gfx, startGfx, applyGfx, capGfx } from './quality.js';
+import { SHARDLIGHT } from './figure.js';
 
 // Grade: cool shadows and warm highlights, a little more contrast and colour, a vignette,
 // a red pulse at the frame edge when the captain is cut (uHurt), and fine noise that
@@ -112,6 +113,9 @@ export function initRenderer(canvas) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const scene = new T.Scene();
+  scene.onAfterRender = () => {
+    SHARDLIGHT.value.w = 0; // (a lit shard says each frame that it is there, and where)
+  };
   const camera = new T.PerspectiveCamera(54, 1, 0.1, 900);
   // The scene is drawn into the composer's own target, which is not antialiased unless asked:
   // without samples every thin edge (door leading, gilt fillets, blade) crawls as the camera moves.

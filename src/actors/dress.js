@@ -124,6 +124,10 @@ export function wardrobe(o, K) {
         M(new T.Color(o.skin).multiply(SHADE), { skin: true }),
         M(lerped(o.skin, NAIL, 0.28), { skin: true }),
       ),
+    // (the leather of his gauntlets, and the steel on it)
+    get glove() {
+      return { ...worn('steel', slot(o.dark || 0x3a2c22), slot(o.armor, STEEL)), over: ON.hand };
+    },
     legs: [J.hips, J.thL, J.knL, J.thR, J.knR],
     trunk: [J.hips, J.spine, J.chest],
     yoke: [J.chest, H.shL, H.shR, ...(o.mantle ? [loose(J.chest, 0.045)] : [])], // (a mantle lies on his back as he lies on his face)
@@ -151,7 +155,7 @@ export function wardrobe(o, K) {
   };
   // (the shut hand is made for his right, the loose one for his left)
   k.hand = (g, m, on, s, shut) => {
-    mk(g(shut), { ...m, over: ON.hand }, on).scale.x = shut ? -s : s;
+    mk(g(shut), { ...m, over: ON.hand }, H[s > 0 ? 'fistL' : 'fistR'] || on).scale.x = shut ? -s : s;
   };
   return k;
 }
@@ -287,7 +291,7 @@ function inPlate(k) {
     mail = { ...worn('mail', links, links), over: ON.cloth },
     quilt = { ...worn('quilt', slot(o.under), slot(lerped(o.under, EARTH, 0.22))), over: ON.cloth },
     hose = { ...worn('weave', slot(o.under), slot(lerped(o.under, EARTH, 0.22))), over: ON.cloth },
-    glove = { ...worn('steel', slot(o.dark || 0x3a2c22), slot(o.armor, STEEL)), over: ON.hand },
+    glove = k.glove,
     hide = leather(HIDE);
   // (what shows of what is under it: at the neck, under his arms, and below the hoops)
   mk(shirtG(fem, 0, true), { ...mail, bones: [...k.trunk, H.shL, H.shR] }, J.hips);

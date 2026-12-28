@@ -2,7 +2,7 @@ import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, clamp, lerp, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck, shieldTex } from '../gfx/materials.js';
-import { DECAL, decals } from '../gfx/decals.js';
+import { DECAL, ON_GROUND, decals } from '../gfx/decals.js';
 import { FX, setGround, setSand } from '../gfx/fx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildWaystation, roadOff, lineOff } from './waystation.js';
@@ -14,8 +14,10 @@ import { buildHollow, HOLLOW, HAREA, hollowRoute } from './hollow.js';
 import { deepen } from './sandglass.js';
 import { buildTents, TENTS, TAREA, tentsRoute } from './tents.js';
 import { crystals, glassDoor } from './glassdoor.js';
-import { pack, settle, work } from './craft.js';
+import { block as hewnBlock, pack, settle, work } from './craft.js';
+import { hungColours, stir } from './banner.js';
 import { pillar } from './joinery.js';
+import { CORNICE, DARK, SKIRTING, course, rib, surround } from './masonry.js';
 import { lightwork, veinwork, wardwork } from './veins.js';
 import { flame, flameMat } from './flame.js';
 
@@ -558,7 +560,6 @@ export function buildLevel() {
     mSteel = toon(0x9aa0aa),
     mStraw = toon(0x9a8a58),
     mInside = new T.MeshBasicMaterial({ color: 0x0c0a09 });
-  const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 });
   const V = (x, y, z) => new T.Vector3(x, y, z),
     UP = V(0, 1, 0);
   // The dunes start past the walls, except along the raiders' road north of the breach, which stays level.
@@ -761,6 +762,7 @@ export function buildLevel() {
     const mWard = lightwork(),
       ward = wardwork(mWard);
     ward.position.set(0, 0.03, -24);
+    ward.renderOrder = ON_GROUND.light;
     scene.add(ward);
     W.ward = mWard;
     // The Door stands in a vault under the ruins, not in the Narrows: a barrel-vaulted hall of
@@ -969,7 +971,8 @@ export function buildLevel() {
       m.castShadow = false;
       return m;
     };
-    const sheets = [];
+    const sheets = [],
+      stones = work();
     const floor = add(new T.PlaneGeometry(HW * 2, LEN), mFloor, 0, 0.012, ZC);
     floor.rotation.x = -PI / 2;
     still(floor);
@@ -982,8 +985,10 @@ export function buildLevel() {
         for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
       }
       sheets.push(still(add(g, sd < 0 ? mWallW : mWallE, sd * HW, (SPR + 0.3) / 2, ZC, (-sd * PI) / 2)));
-      still(add(new T.CylinderGeometry(0.13, 0.13, LEN, 10), mVault, sd * HW, SPR, ZC)).rotation.x = PI / 2; // string course at the springing
-      still(add(new T.CylinderGeometry(0.16, 0.16, LEN, 10), mVaultD, sd * HW, 0.1, ZC)).rotation.x = PI / 2; // skirting
+      stones.at(sd * HW, 0, sd < 0 ? Z1 : Z0, (-sd * PI) / 2, () => {
+        stones.at(0, SPR, 0, 0, () => course(stones, LEN, CORNICE, { seed: 51 + sd })); // where the roof springs
+        course(stones, LEN, SKIRTING, { tint: DARK, seed: 54 + sd, each: 2.4 });
+      });
     }
     {
       const g = new T.CylinderGeometry(HW + 0.05, HW + 0.05, LEN, 28, 1, true, 0, PI);
@@ -994,17 +999,16 @@ export function buildLevel() {
     still(add(new T.PlaneGeometry(HW * 2, 10.4), mEnd, 0, 5.2, Z0));
     still(add(new T.PlaneGeometry(HW * 2, 10.4), mEnd, 0, 5.2, Z1, PI));
     // half-columns and the ribs they carry
-    const ribG = new T.TorusGeometry(HW - 0.02, 0.2, 10, 30, PI),
-      cols = work();
+    const cols = work();
     for (const z of [-13.4, -17.4, -21.4, -25.3]) {
       for (const sd of [-1, 1]) {
         cols.at(sd * HW, 0, z, (-sd * PI) / 2, () => pillar(cols, SPR, { half: true }));
         cluster(sd * (HW - 0.42), 0.02, z + Q(-0.5, 0.5), Q(0.3, 0.75) * (z < -20 ? 1.25 : 0.8), -sd * Q(0.15, 0.5));
       }
-      still(add(ribG, mVault, 0, SPR, z));
+      stones.at(0, SPR, z, 0, () => rib(stones, HW + 0.03, 0.2, 11, { seed: z * 2 }));
     }
     cols.done(scene);
-    still(add(new T.TorusGeometry(HW - 0.1, 0.3, 10, 30, PI), mVault, 0, SPR, -27.0)); // a heavier rib over the Door, where its lintel meets the roof
+    stones.at(0, SPR, -27.0, 0, () => rib(stones, HW + 0.03, 0.31, 11, { seed: 9 })); // a heavier rib over the Door, where its lintel meets the roof
     for (let i = 0; i < 9; i++) {
       const sd = i % 2 ? 1 : -1,
         z = Q(-27.2, -15),
@@ -1033,12 +1037,11 @@ export function buildLevel() {
       d.position.set(0, 0.04, Z1 - 0.03);
       d.rotation.y = PI;
       scene.add(d);
-      still(add(new T.TorusGeometry(1.12, 0.17, 8, 22, PI), mVault, 0, 2.3, Z1 - 0.05));
-      for (const sd of [-1, 1]) {
-        add(new T.CylinderGeometry(0.17, 0.17, 2.3, 12), mVault, sd * 1.12, 1.15, Z1 - 0.05);
-        add(new T.CylinderGeometry(0.24, 0.24, 0.16, 12), mVaultD, sd * 1.12, 0.08, Z1 - 0.05);
-      }
-      still(add(new T.BoxGeometry(1.9, 0.16, 0.3), mVaultD, 0, 0.08, Z1 - 0.2)); // threshold
+      stones.at(0, 0.012, Z1 - 0.01, PI, () => {
+        surround(stones, 0.98, 2.3, { w: 0.3, d: 0.17, key: true, seed: 57 });
+        stones.put('fair', hewnBlock(1.92, 0.14, 0.34, 0.025), { at: [0, 0.07, 0.19], tint: DARK }); // threshold
+      });
+      stones.done(scene, { cast: false });
     }
     // cold light off the glass, down the middle of the hall
     const vaultL = [
@@ -1061,6 +1064,7 @@ export function buildLevel() {
           })), // (fainter underfoot)
           mVein,
         );
+        m.renderOrder = ON_GROUND.light;
         scene.add(m);
         return m;
       };
@@ -1334,21 +1338,10 @@ export function buildLevel() {
     OBSTACLES.push({ x: -16.4, z, r: 0.75 });
   }
   const banner = (x, y, z, ry) => {
-    const g = new T.Group();
+    const g = hungColours(1.0, 2.6, { seed: W.banners.length + 11 });
     g.position.set(x, y, z);
     g.rotation.y = ry;
     scene.add(g);
-    const pole = new T.Mesh(new T.BoxGeometry(1.2, 0.08, 0.08), mWood);
-    g.add(pole);
-    const cl = new T.Mesh(new T.PlaneGeometry(1.0, 2.6, 1, 6), mBanner);
-    cl.position.y = -1.32;
-    cl.castShadow = true;
-    g.add(cl);
-    for (const s of [-1, 1]) {
-      const k = new T.Mesh(new T.SphereGeometry(0.07, 8, 6), mGold);
-      k.position.x = s * 0.62;
-      g.add(k);
-    }
     W.banners.push(g);
   };
   banner(-16.9, 4.6, 6, PI / 2);
@@ -2200,8 +2193,12 @@ export function buildLevel() {
     for (let i = 0; i < W.fires.length; i++)
       W.fires[i].intensity =
         (W.fires[i].userData.base || FIRE) * (0.86 + Math.sin(t * 9 + i * 3) * 0.08 + Math.sin(t * 23 + i) * 0.06);
-    for (let i = 0; i < W.banners.length; i++)
-      W.banners[i].rotation.x = Math.sin(t * 1.3 + i * 1.7) * 0.06 + Math.sin(t * 2.9 + i) * 0.02;
+    stir(t);
+    for (let i = 0; i < W.banners.length; i++) {
+      const b = W.banners[i],
+        s = Math.sin(t * 1.3 + i * 1.7) * 0.06 + Math.sin(t * 2.9 + i) * 0.02;
+      b.rotation.x = b.userData.behind ? 0.45 * s - 0.035 : s; // (with a pole or a wall behind it, it swings out from it and not through it)
+    }
     W.flare = Math.max(0, (W.flare || 0) - dt * 0.5); // the Door sealing: ward and glass burn bright, then settle
     W.ward.opacity = Math.min(1, 0.55 + Math.sin(t * 2.2 - 0.8) * 0.25 + W.flare);
     if (W.doorMode) {
@@ -2265,7 +2262,10 @@ export function buildLevel() {
       W.vault.glass.color.setScalar(0.9 + pulse * 0.25 + fl * 1.6);
       for (const l of halls.cold) l.intensity = l.userData.base * (0.85 + pulse * 0.3 + fl * 4);
       halls.lights.forEach((l, i) => {
-        l.intensity = l.userData.base * (0.86 + Math.sin(t * 9 + i * 3) * 0.08 + Math.sin(t * 23 + i) * 0.06);
+        l.intensity =
+          l.userData.base *
+          (l.userData.up || 1) *
+          (0.86 + Math.sin(t * 9 + i * 3) * 0.08 + Math.sin(t * 23 + i) * 0.06);
       });
     }
     if (doorG.visible && Math.random() < dt * 2.5)
@@ -2294,6 +2294,11 @@ export function buildLevel() {
   // `W.way` is where the HUD's pointer leads (hud.js, wayPoint): the marker sets it, and `W.goal(x, z)` sets it without the beam,
   // for places where the beam was taken out on purpose but a player may still need to be told which way. Either cleared by `marker(null)`.
   W.way = null;
+  // The torch of the halls nearest a place burns k times as bright, for a close shot by it (1: as it was): no light more to draw.
+  W.torchUp = (x, z, k) => {
+    const far = (l) => Math.hypot(l.position.x - x, l.position.z - z);
+    halls.lights.reduce((a, b) => (far(b) < far(a) ? b : a)).userData.up = k;
+  };
   W.marker = (x, z) => {
     mk.visible = x != null;
     W.way = x != null ? { x, z } : null;

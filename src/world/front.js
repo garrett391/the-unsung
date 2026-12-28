@@ -23,6 +23,7 @@ import {
   pool,
 } from './wares.js';
 import { stool, trestle } from './fittings.js';
+import { hungColours } from './banner.js';
 
 // The frontier beyond the last wells (owner, Nov 2026: not another walled box with one way in, but open,
 // varied country). A fifth site, far from the others. Coordinates here are local: x east, z north, from FRONT.
@@ -664,8 +665,7 @@ export function buildFront(scene, kit) {
     mRope = toon(0x8a7650),
     mCoal = new T.MeshBasicMaterial({ color: new T.Color(1.25, 0.3, 0.06) }),
     mDark = new T.MeshBasicMaterial({ color: 0x0c0a09 });
-  const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 }),
-    mScrub = toon(0x8a8a52),
+  const mScrub = toon(0x8a8a52),
     mScrubD = toon(0x6c6440),
     mThorn = toon(0x5a4a38);
   const parts = new Map(),
@@ -762,14 +762,9 @@ export function buildFront(scene, kit) {
       by = on(bx, bz);
     put(new T.CylinderGeometry(0.05, 0.06, 4.6, 8), mWood, bx, by + 2.3, bz);
     block(bx, bz, 0.3);
-    const b = new T.Group();
-    b.position.set(bx, by + 4.4, bz + 0.08);
+    const b = hungColours(1.0, 2.6, { seed: 4 });
+    b.position.set(bx, by + 4.4, bz + 0.1);
     g.add(b);
-    b.add(new T.Mesh(new T.BoxGeometry(1.2, 0.08, 0.08), mWood));
-    const cl = new T.Mesh(new T.PlaneGeometry(1.0, 2.6, 1, 6), mBanner);
-    cl.position.y = -1.32;
-    cl.castShadow = true;
-    b.add(cl);
     banners.push(b);
     // a spear rack
     {
@@ -1281,15 +1276,10 @@ export function buildFront(scene, kit) {
       const [a, b] = F.w(-W / 2 - 0.5, Dp / 2 + 0.3); // and his pennant on a pole by the door
       stick(V(a, on(a, b) - 0.1, b), V(a, on(a, b) + 3.4, b), 0.04, mWood);
       block(a, b, 0.25);
-      const pn = new T.Group();
-      pn.position.set(a, on(a, b) + 3.3, b);
+      const pn = hungColours(0.6, 1.4, { seed: 9 });
+      pn.position.set(a + Math.sin(f) * 0.085, on(a, b) + 3.3, b + Math.cos(f) * 0.085);
       pn.rotation.y = f;
       g.add(pn);
-      pn.add(new T.Mesh(new T.BoxGeometry(0.7, 0.05, 0.05), mWood));
-      const cl = new T.Mesh(new T.PlaneGeometry(0.6, 1.3, 1, 4), mBanner);
-      cl.position.y = -0.68;
-      cl.castShadow = true;
-      pn.add(cl);
       banners.push(pn);
     }
 

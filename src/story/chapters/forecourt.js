@@ -6,6 +6,7 @@ import { PI, clamp, damp, lerp, wrap } from '../../core/util.js';
 import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { FORE } from '../../world/forecourt.js';
+import { confine } from '../../world/level.js';
 import { FX, Trail, blood } from '../../gfx/fx.js';
 import { CL, PZ, C, eClip } from '../../actors/anim.js';
 import { Extra } from '../../actors/extra.js';
@@ -15,19 +16,46 @@ import { stage, TAP, live, glance, stroll, turnTo, march, fx, fx3 } from '../hel
 
 // The last two of the realm's line in the court fall in the opening, and lie there afterwards (on a retry too): where, and facing which way.
 const FELL = [
-  [0.4, 11.9, -0.1],
-  [2.9, 9.1, 2.55],
+  [1.6, 11.8, -0.17],
+  [3.65, 10.2, 2.37],
 ];
-// How far above the court's stones the ground is where the gate's fallen leaf lies (forecourt.js of the world: 2.3 by 4.4 m, its face 14 cm up,
-// turned by half a radian; a body on it sank into the wood).
-const LEAF = [3.9, 9.6, 0.5];
-const onLeaf = (c) => {
-  const [x0, z0] = fx(LEAF[0], LEAF[1]),
-    x = c.pos.x - x0,
-    z = c.pos.z - z0,
-    s = Math.sin(LEAF[2]),
-    q = Math.cos(LEAF[2]);
-  return Math.abs(x * q - z * s) < 1.2 && Math.abs(x * s + z * q) < 2.25 ? 0.14 : 0;
+// The knight who fell before either of them came.
+const KNIGHT = [7.0, 6.9, 2.2];
+// Whoever lies on his face, as five points along him from his feet to his head (metres before where he stands), and how far the middle of one
+// must be from the middle of another for neither to lie on the other's arms or shield.
+const LONG = [-0.85, -0.4, 0.05, 0.5, 0.95],
+  CLEAR = 1.1;
+// The leaf of the gate that still hangs, as if somebody lay along the foot of it.
+const HUNG = { pos: { x: fx(-3.33, 0)[0], z: fx(0, 12.88)[1] }, face: 1.05, clear: 0.55 };
+// Where he can fall and lie clear of all of them (`lying`), of the walls and of what stands about: the nearest such place to `x`, `z`,
+// and one the blow carries him to (`vel`), if there is any: a man struck does not come down behind whoever struck him, or slide across
+// the feet of the next.
+const clearOf = (lying, { face, vel }, x, z) => {
+  const at = { x, z },
+    along = (o, f, k) => [o.x + Math.sin(f) * k, o.z + Math.cos(f) * k],
+    free = () => {
+      const mine = LONG.map((k) => along(at, face, k));
+      for (const [px, pz] of mine) {
+        const p = { x: px, z: pz };
+        confine(p, 0.25);
+        if (Math.hypot(p.x - px, p.z - pz) > 0.02) return false;
+      }
+      return lying.every((o) => {
+        const his = LONG.map((k) => along(o.pos, o.face, k));
+        return mine.every((a) => his.every((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) > (o.clear || CLEAR)));
+      });
+    };
+  const blow = Math.atan2(vel.x, vel.z);
+  for (const wide of [1.2, PI])
+    for (let r = 0; r < 2.2; r += 0.1)
+      for (let i = 0; i < 16; i++) {
+        const a = (i * PI) / 8;
+        if (r && Math.abs(wrap(a - blow)) > wide) continue;
+        at.x = x + Math.sin(a) * r;
+        at.z = z + Math.cos(a) * r;
+        if (free()) return at;
+      }
+  return { x, z };
 };
 // How one of them goes down: the blow takes him in the chest, he sinks to his knees, and falls on his face.
 const DROPS = C(
@@ -54,7 +82,7 @@ const QUICK = { w: 0.4, slash: eClip('slash', 0.4, 0.4), over: eClip('over', 0.4
 // Whoever is not in a move of his own from play (startMove) is in the state 'cine', which his own mind knows nothing of: `mind` turns him
 // to whoever he fights and moves him, and the script plays his clips. Waits are in game time (gw): the director's are real time, and the
 // riposte's slow motion would leave the script ahead of the clips.
-async function lastStand(d, S) {
+async function lastStand(d, S, knight) {
   const P = G.player,
     tall = innerWidth < innerHeight, // an upright phone sees half as far to the sides: it stands farther off
     gw = (s) => {
@@ -98,11 +126,11 @@ async function lastStand(d, S) {
     k.trail.life = 0.12;
     return k;
   };
-  const k1 = ours(0.1, 12.3),
-    k2 = ours(3.8, 8.1), // (he and his are side-on to the camera all through, or he is a back that hides whoever he fights)
+  const k1 = ours(1.2, 12.3),
+    k2 = ours(4.5, 7.9), // (he and his are side-on to the camera all through, or he is a back that hides whoever he fights)
     s1 = sentry(1.5, 9.8, P),
-    s2 = sentry(0.5, 14.1, k1),
-    s5 = sentry(4.5, 6.6, k2),
+    s2 = sentry(1.6, 14.1, k1),
+    s5 = sentry(5.2, 6.4, k2),
     s3 = sentry(-0.5, 22.4, P),
     s4 = sentry(0.6, 23.4, P);
   put(k1, s2);
@@ -115,6 +143,7 @@ async function lastStand(d, S) {
   let was = G.time,
     cut = 0, // his blade leaves its streak only while it is cutting
     faces = null; // the way he turns to, quickly but never in one frame: a figure he keeps his eyes on, or an angle
+  const lying = [HUNG, knight];
   const mind = d.every(() => {
     P.cineTrail = G.time < cut;
     const dt = G.time - was;
@@ -125,8 +154,20 @@ async function lastStand(d, S) {
       P.face = wrap(P.face + clamp(a, -15 * dt, 15 * dt));
     }
     for (const [c, m] of cast) {
-      if (c === k2 || c === s5) c.yoff = damp(c.yoff, onLeaf(c), 14, dt); // (they fight across the gate's fallen leaf)
-      if (c.steps) c.blockW = damp(c.blockW, !c.dead && (m.round || !c.clip) ? 1 : 0, 10, dt); // (ours: the shield up between blows)
+      if (c.dead) {
+        // Nobody comes down on one who lies there already: the blow carries him to where he is clear of him. (Owner, 26 Dec 2026: the
+        // bodies by the gate's door lay in each other. Where they fall is never twice quite the same: it goes by the fight.)
+        if (!m.fall) {
+          const { x, z } = c.pos;
+          m.fall = { t: 0, x, z, to: clearOf(lying, c, x + c.vel.x * 0.2, z + c.vel.z * 0.2) };
+          lying.push(c);
+        }
+        const u = 1 - Math.min(1, (m.fall.t += dt) / 0.9),
+          k = 1 - u * u;
+        c.vel.set(0, 0, 0);
+        c.pos.x = lerp(m.fall.x, m.fall.to.x, k);
+        c.pos.z = lerp(m.fall.z, m.fall.to.z, k);
+      }
       if (c.dead || c.state !== 'cine') continue;
       let a = c.angleTo(m.foe);
       const slow = Math.exp(-7 * dt);
@@ -282,7 +323,7 @@ async function lastStand(d, S) {
     k2Done = false;
   const first = bout(k1, s2, () => k1Done),
     second = bout(k2, s5, () => k2Done, 1.75);
-  away(first.then(() => run(s2, near(1.9, -0.75, 0.66), 4.4))); // (he comes on over the body, whatever the captain is at)
+  away(first.then(() => run(s2, near(1.9, -0.85, 0.5), 5.2))); // (he comes on over the body, whatever the captain is at)
   away(second);
   await gw(0.45);
   strikes(s1);
@@ -391,12 +432,13 @@ async function lastStand(d, S) {
   // ---- 3. Behind them the first of ours goes down; the one who killed him comes over the body at the captain. Three strokes, into his swing.
   await first;
   eye.foe = s2;
+  if (tall) eye.lim = 1.5; // (both of them in it)
   eye.DTo = tall ? 5.2 : 5.5;
   eye.yawTo = -2.5;
   eye.sp = 0.16;
   await gw(0.12);
   faces = s2;
-  await by(1.5, () => P.dist(s2) < 2.5);
+  await by(1.5, () => P.dist(s2) < 2.5 && s2.pos.x < P.pos.x - 1.2); // (beside him, clear of the gate's leaf)
   strikes(s2, 0.1);
   await gw(0.26);
   await swing('l1', s2, 0);
@@ -408,6 +450,7 @@ async function lastStand(d, S) {
 
   // ---- 4. The two from the road, one on the other's heels: the shield puts the first into the second, and the rising cut lifts him off his feet.
   eye.foe = s3;
+  if (tall) eye.lim = 0.7;
   away(run(s3, near(1.3, -0.62, 0.78), 4.6));
   away(
     run(
@@ -424,40 +467,42 @@ async function lastStand(d, S) {
   SFX.clang();
   G.shake = Math.max(G.shake, 0.2);
   shove(P, s3, 7);
-  away(
-    d
-      .until(() => s3.dist(s4) < 1.2 || s3.dead)
-      .then(() => {
-        shove(s3, s4, 4);
-        cast.get(s4).to = null;
-        s4.stagDur = 0.55;
-        s4.set('stagger');
-        s4.play(CL.hit, 0.05);
-        SFX.clang(0.7);
-      }),
-  );
+  const reel = d
+    .until(() => s3.dist(s4) < 1.2 || s3.dead)
+    .then(() => {
+      shove(s3, s4, 4);
+      cast.get(s4).to = null;
+      s4.stagDur = 0.55;
+      s4.set('stagger');
+      s4.play(CL.hit, 0.05);
+      SFX.clang(0.7);
+    });
+  away(reel);
   await gw(0.34);
   await swing('f2', s3, true, { gap: 1.6 });
 
-  // ---- 5. He starts for the one who is left, and the second is at his back: under the blade without a look, and up cutting.
-  await gw(0.4);
-  s4.cd = 99;
+  // ---- 5. The other is up again before the first is down, and he has his eyes on him: he meets him, goes in under the blade as it comes
+  // round, past his sword arm, and up cutting. (Owner, 28 Dec 2026: he used to walk off from this one, his back to him, to have him behind
+  // him for the roll. "Why are you shuffling away when you know there is another enemy right there.")
+  faces = s4;
   eye.foe = s4;
   eye.w = 0.35;
   if (tall) eye.lim = 0.4;
   eye.yawTo = -2.4;
   eye.DTo = tall ? 5.3 : 5.8;
   eye.sp = 0.2;
-  walk(k2.pos.x, k2.pos.z, 1.9);
-  away(run(s4, near(1.2, -0.8, 0.5), 4.8));
-  await by(2, () => P.dist(s4) < 1.75);
+  await reel;
+  await by(0.6, () => s4.state !== 'stagger');
+  s4.cd = 99;
+  away(run(s4, near(1.8, 0.15, 1), 4.8)); // (round the one who has just gone down)
+  await by(0.5, () => P.dist(s4) < 2.1);
   strikes(s4, 0.1);
   s4.st = s4.ct = 0.4; // (he comes with it drawn back already)
-  await by(1, () => s4.st > s4.mv.wind - 0.12);
+  await by(1, () => s4.st > s4.mv.wind - 0.05); // (so that it goes over him as he is lowest)
   {
     P.walk = null;
     P.state = 'cine';
-    const f = (faces = Math.atan2(0.15, -1)); // forward, down the court, from under the blade
+    const f = (faces = P.angleTo(s4) + 0.8);
     P.play(CL.roll, 0.06);
     SFX.roll();
     FX.dust.emit(P.pos, 5, 1.2, 0xb8a37c, 0.4, { flat: 1, grav: -1, up: 0.4 });
@@ -468,9 +513,7 @@ async function lastStand(d, S) {
         P.vel.set(Math.sin(f) * sp, 0, Math.cos(f) * sp);
       });
     eye.k = 5; // (the camera keeps up with him)
-    await gw(0.2);
-    k2Done = true;
-    await gw(0.22);
+    await gw(0.42);
     faces = s4; // up and round
     await gw(0.14);
     go();
@@ -480,12 +523,18 @@ async function lastStand(d, S) {
   await gw(0.06);
   await swing('ra', s4, true, { gap: 1.5 });
 
-  // ---- 6. One step short of him: the last of ours falls, and the one who killed him comes on over him into the heavy blow.
+  // ---- 6. Now for the last of ours, at a run, and he is a few steps short of him: the man falls, and the one who killed him comes on over
+  // him into the heavy blow.
   await gw(0.3);
+  k2Done = true; // (no sooner: he would be down before anybody has set out for him)
   eye.foe = s5;
   eye.w = 0.45;
+  eye.lim = tall ? 1.4 : 2.3; // (whoever he runs to is in the picture with him)
   eye.yawTo = -2.3;
-  walk(...fx(0.8, 8.8), 2.2); // (south of the first of them, where he lies)
+  eye.k = 3;
+  walk(...fx(0.2, 9.2), 5); // (round the first sentry's head, where he lies, and then straight at them; under 4.8 he has a walk's short steps)
+  await by(2, () => P.pos.z < fx(0, 9.8)[1]);
+  walk(...fx(0.8, 8.5), 5);
   await second;
   away(run(s5, near(1.9, s5.pos.x - P.pos.x, s5.pos.z - P.pos.z), 4.6));
   await by(2, () => P.dist(s5) < 3.9);
@@ -527,7 +576,9 @@ async function lastStand(d, S) {
   eye.DTo = 5.2;
   const t0 = G.time;
   // (the look goes to the doors only as the camera comes round behind him, or he would slide out of the picture)
-  const lift = d.every(() => (eye.end = ease(Math.min((G.time - t0 - 1.2) / 2.4, 1 - (0.04 - eye.yaw) / 0.9))));
+  const lift = d.every(
+    () => (eye.end = ease(Math.min((G.time - t0 - 1.2) / 2.4, 1 - (0.04 - eye.yaw) / (tall ? 0.6 : 0.9)))),
+  );
   await gw(0.9);
   P.lookY = P.lookP = 0;
   const go = stroll(d, ...fx(0, 5.9), 1.7, 5.5);
@@ -586,18 +637,18 @@ stage('forecourt', {
       );
       ui.chronClose();
     } // two lines of footing, once; not again on a retry
-    new Extra(LOOKS.captain, ...fx(4.9, 6.2), 2.2).lie(CL.fall, true); // a knight, who fell before either of them came
+    const knight = new Extra(LOOKS.captain, ...fx(KNIGHT[0], KNIGHT[1]), KNIGHT[2]);
+    knight.lie(CL.fall, true);
     // A fight already going on just inside the gate, and he ends it (lastStand, above). Not on a retry (G.seenFore).
     let glide = 0; // out of the scene the camera is behind him already, and settles into its own place without a cut
     if (!G.seenFore) {
       G.seenFore = true;
-      await lastStand(d, S);
+      await lastStand(d, S, knight);
       glide = 0.9;
     } else {
       P.place(...fx(0, 10.6), PI);
       for (const [x, z, face] of FELL) {
         const k = new Extra(LOOKS.line, ...fx(x, z), face);
-        k.yoff = onLeaf(k);
         k.lie(CL.fall, true);
       }
       ui.fade(0, 0.8);

@@ -392,52 +392,6 @@ export const TEX = {
     3,
     1,
   ),
-  // Wall banner: crimson with a gold border, swallowtail cut and the company's diamond and bar.
-  banner: canvasTex(128, (g, n) => {
-    g.clearRect(0, 0, n, n);
-    const cut = (m) => {
-      g.beginPath();
-      g.moveTo(m, 0);
-      g.lineTo(n - m, 0);
-      g.lineTo(n - m, n - m * 1.2);
-      g.lineTo(n / 2, n * 0.85 - m * 0.6);
-      g.lineTo(m, n - m * 1.2);
-      g.closePath();
-    };
-    g.fillStyle = '#c9a24a';
-    cut(0);
-    g.fill();
-    g.fillStyle = '#8f2226';
-    cut(10);
-    g.fill();
-    g.save();
-    cut(10);
-    g.clip();
-    g.fillStyle = 'rgba(40,10,14,.22)';
-    for (let y = 6; y < n; y += 18) g.fillRect(0, y, n, 5);
-    g.fillStyle = 'rgba(255,200,180,.07)';
-    for (let x = 0; x < n; x += 3) g.fillRect(x, 0, 1, n);
-    g.restore();
-    g.fillStyle = '#c9a24a';
-    g.fillRect(0, 0, n, 5);
-    g.beginPath();
-    g.moveTo(64, 26);
-    g.lineTo(94, 40);
-    g.lineTo(64, 54);
-    g.lineTo(34, 40);
-    g.closePath();
-    g.fill();
-    g.fillStyle = '#8f2226';
-    g.beginPath();
-    g.moveTo(64, 31);
-    g.lineTo(83, 40);
-    g.lineTo(64, 49);
-    g.lineTo(45, 40);
-    g.closePath();
-    g.fill();
-    g.fillStyle = '#c9a24a';
-    g.fillRect(36, 60, 56, 4);
-  }),
   moon: canvasTex(128, (g, n) => {
     g.fillStyle = '#f2f4ff';
     g.fillRect(0, 0, n, n);

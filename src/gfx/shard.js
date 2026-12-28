@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clamp, rng } from '../core/util.js';
+import { SHARDLIGHT } from './figure.js';
 
 // The shard he carries, and the piece of a Veiled's blade that Wren picks up (Dec 2026, the objects' audit, its second batch). It was a hull of
 // flat faces with a thin white line along every edge and a bright hull inside it: three things to draw, and from near by a paper crystal.
@@ -246,7 +247,8 @@ diffuseColor.a = clamp( 0.74 + 0.2 * thick + F * 0.5 + edge * 0.4 + 0.5 * uGlowi
 #include <opaque_fragment>
 `;
 const DARK = new T.Color(0.012, 0.028, 0.025),
-  LIGHT = new T.Color(0.75, 2.1, 1.9);
+  LIGHT = new T.Color(0.75, 2.1, 1.9),
+  SHINES = 1.5; // (how strongly it lights who holds it)
 // One shard. `lit(k)`: how much light is in it, 0 to 1. `dull`: a dead piece, that nothing has looked out of for a while.
 export const shard = ({ dull = 0 } = {}) => {
   readyShard();
@@ -275,6 +277,15 @@ export const shard = ({ dull = 0 } = {}) => {
     m.k = k;
     glowing.value.copy(DARK).lerp(LIGHT, clamp(k, 0, 1));
     return m;
+  };
+  // Its light on whoever is near it (figure.js): told where it is as each frame is drawn, and forgotten once it has been (renderer.js), so
+  // that nothing is left of a shard that has gone. Of all there are, the brightest gives it.
+  const upd = m.updateMatrixWorld;
+  m.updateMatrixWorld = function (force) {
+    upd.call(this, force);
+    const k = m.k * m.k * SHINES,
+      e = m.matrixWorld.elements;
+    if (k > 0 && k >= SHARDLIGHT.value.w) SHARDLIGHT.value.set(e[12], e[13], e[14], k);
   };
   return m.lit(0);
 };

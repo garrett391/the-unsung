@@ -20,7 +20,8 @@ import { coarse } from '../core/input.js';
 import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
 import { brokenJavelin } from '../actors/missile.js';
-import { JI } from '../actors/rig.js';
+import { JI, jointedHand } from '../actors/rig.js';
+import { GRIP } from '../actors/fingers.js';
 import { LOOKS, TYPES, SQUAD, FACES, FACE } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
@@ -81,43 +82,70 @@ export const wy = (x, z) => [WAY.x + x, WAY.z + z],
 // him do it; at the muster it lights for a moment in his hand; on the frontier it is his secret, and it lights when they come
 // (the beacon) and when the Veiled stand (the caravan). Nobody speaks of it and it has no name. If it is lit, he is watching.
 // For now it is a plain bead: what it looks like up close, and whether anyone names it, is the owner's to say.
-// What it looks like is in gfx/shard.js: a splinter of a glass blade, some 13 cm long (17 in his hand, where it must clear his fingers). The helpers
+// What it looks like is in gfx/shard.js: a splinter of a glass blade, some 13 cm long. The helpers
 // keep the name "bead" (owner, 6 Dec 2026: it is a shard of glass, not a bead). `dull`: a dead piece, as Wren's is.
 export function makeBead(o) {
   const m = shard(o);
   m.scale.setScalar(1.5);
-  m.rotation.set(0.35, 0.5, 1.25); // (a holder sets its own turn: upright out of the top of the fist in takeOut, flat on the ground by the raid leader)
+  m.rotation.set(0.35, 0.5, 1.25); // (a holder sets its own turn: `inHand`, or flat on the ground by the raid leader)
   return m;
 }
-export const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], neck: [0.42], chest: [0.1] }); // the off hand up before him, palm up, and his head bent to it
-// What is put in his shield hand takes the place of the shield's grip there for as long as it is in it, whoever takes it out again:
-// with both in his fist, the shard was a blade on a handle.
-const inFist = (c, b) => {
-  const { J, grip } = c.rig;
-  J.haL.add(b);
-  if (!grip) return;
-  grip.scale.setScalar(0.001);
-  b.addEventListener('removed', () => grip.scale.setScalar(1));
-};
-// He has it out: the bead on his lifted palm (lit by k), and he looks down at it. `putAway` closes the hand and it is gone.
-export function inHand(c, k = 0) {
-  const b = makeBead().lit(k);
-  b.position.set(0, -0.04, 0.035);
-  b.rotation.set(1.57, 0, 0.3);
-  b.scale.setScalar(2);
-  inFist(c, b);
+// How he holds it (Dec 2026; until then his hand was a shut fist, and the shard stood out of the top of it like a dagger): in a hand whose
+// fingers move (`jointedHand`, rig.js), which he has in place of his own only while it is out, palm up, the shard between the thumb and two
+// fingers. BHOLD: the hand up before him, and his head bent to it.
+export const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], haL: [0.2, 1.35, 0], neck: [0.42], chest: [0.1] });
+export const SHARD = 1.4; // (how large it is in his fingers: some 12 cm)
+// The shard put in his hand: `side` 'L' or 'R', `grip` as it begins (`GRIP` in fingers.js), `b` a shard there is already. `b.grip(a, to, u)`
+// goes from one grip to another. Whoever takes the shard out again (`removeFromParent`) has his own hand back.
+export function inHand(c, k = 0, { side = 'L', grip = 'hold', b = makeBead() } = {}) {
+  const h = jointedHand(c.rig, LOOKS[c.look], side);
+  b.removeFromParent();
+  b.lit(k);
+  b.position.set(0, 0, 0);
+  b.rotation.set(0, 0, 0);
+  b.scale.setScalar(SHARD);
+  b.grip = (from, to = from, u = 0) => h.hold(GRIP[from], GRIP[to], u);
+  b.grip(grip);
+  b.hand = h;
+  h.thing.add(b);
+  const back = () => {
+    b.removeEventListener('removed', back);
+    h.away();
+  };
+  b.addEventListener('removed', back);
   G.beadOut = b;
   return b;
-} // (the shard in his left hand, upright out of the top of the fist; a script that plays its own reach for it puts it there with this)
-export function takeOut(c, k = 0, t = 0.7) {
-  const b = inHand(c, k);
-  if (c === G.player) {
-    c.state = 'cine';
-    c.calm = true;
-  }
-  c.play(C(0.1, [0, BHOLD], [1, BHOLD]), t);
-  return b;
 }
+// The hand it is held in, by the name of his look: for `ready`, where the screen is black (its making is some hundredths of a second on a phone).
+export const handOf = (look) => ({ ...LOOKS[look], only: 'hand' });
+// His eyes on something, however his head is turned: in his head, with his lids after them. `what()` gives a place, or null for straight ahead.
+// Runs until what it returns is called, and is the stage's own.
+export const eyesOn = (d, c, what) => {
+  const v = new T.Vector3(),
+    at = [0, 0],
+    stop = d.every((dt) => {
+      const e = c.rig.face?.eyes?.[0],
+        to = what();
+      let x = 0,
+        y = 0;
+      if (e && to) {
+        e.parent.worldToLocal(v.copy(to)).sub(e.position);
+        x = clamp(Math.atan2(-v.y, Math.hypot(v.x, v.z)), -0.3, 0.5);
+        y = clamp(Math.atan2(v.x, v.z), -0.45, 0.45);
+      }
+      const k = 1 - Math.exp(-dt * 14);
+      at[0] += (x - at[0]) * k;
+      at[1] += (y - at[1]) * k;
+      c.gaze = at;
+      c.lids = clamp(at[0] * 0.8, 0, 0.34);
+    });
+  return () => {
+    stop();
+    c.gaze = null;
+    c.lids = 0;
+  };
+};
+// He puts it away: it is gone, and his own hand is back.
 export function putAway(c, b, t = 0.6) {
   G.beadOut = null;
   b.removeFromParent();
@@ -128,22 +156,12 @@ export const glow = (d, b, k, dur) => {
   const k0 = b.k;
   return d.tween(dur, (u) => b.lit(k0 + (k - k0) * u * u * (3 - 2 * u)));
 };
-// A close shot of it in his hand, from in front of him, drifting in.
-export function beadShot(c, dur = 6) {
-  const s = Math.sin(c.face),
-    k = Math.cos(c.face),
-    gy = G.level.height(c.pos.x, c.pos.z),
-    sc = c.scale || 1,
-    at = (f, l, y) => [c.pos.x + s * f + k * l, gy + y * sc, c.pos.z + k * f - s * l];
-  // (5 Dec 2026: aimed at the shard itself when it is out, and nearer, so the shard is what the shot is of; it read as a speck.)
-  // (The hand's pose under BHOLD is fixed, so the shard's place is fixed against him; the hand's world position can't be read
-  // here, since takeOut and this are called in the same frame, before the hold is drawn.)
-  const L = at(0.26, 0.15, 1.3),
-    off = (f, l, y) => [L[0] + s * f + k * l, L[1] + y, L[2] + k * f - s * l];
-  cam.shot(off(1.05, -0.62, 0.22), L, 0, { lens: 0.62 });
-  cam.shot(off(0.88, -0.52, 0.18), L, dur, { ease: 'out' }); // an insert: a long lens from further off, so the hand and the bead fill the frame and the rest falls away; one slow push // (from his sword side: the shield hangs on the other arm, and would hide the hand)
-}
-G.bead = { takeOut, putAway, beadShot, make: makeBead, find: (...a) => findShard(...a) }; // (for tests)
+// Turned slowly between his fingers, half round and back, over `dur` seconds.
+export const turnOver = (d, b, dur) =>
+  d.tween(dur, (u) => {
+    b.rotation.y = 1.1 * Math.sin(u * PI * 2) * Math.sin(u * PI);
+  });
+G.bead = { inHand, putAway, held: C(1, [0, BHOLD]), make: makeBead, find: (...a) => findShard(...a) }; // (for tests)
 // ---- Finding the shard at the waystation (owner, 5 Dec 2026: it was hard to follow; he seemed to walk to nothing and have it
 // in his hand). The cord broke as the leader fell, and it lies in the dirt by him. The yard is quiet and he is winded where the
 // fight ended, bent over his knees; something in the dirt some way off is pulsing with light. He looks up at it, goes to it,
@@ -351,19 +369,21 @@ export async function findShard(d, chief, worn) {
   await d.wait(1.0);
   pulse();
   B.lit(hi);
-  B.removeFromParent();
-  B.position.set(0, -0.12, 0.07);
-  inFist(P, B); // it is in his hand
+  inHand(P, hi, { b: B }); // it is in his hand
   P.play(
     C(0.1, [
       0,
-      pose({ neck: [0.45], shL: [-0.45, 0, -0.3], elL: [-1.6], shR: [0.25, 0, -0.2], elR: [-0.5] }, PZ.kneelBy),
+      pose(
+        { neck: [0.45], shL: [-0.5, 0, -0.3], elL: [-1.55], haL: [0.2, 1.35, 0], shR: [0.25, 0, -0.2], elR: [-0.5] },
+        PZ.kneelBy,
+      ),
     ]),
     0.7,
   );
   await d.wait(0.5);
   await glow(d, B, 0, 0.8);
   await d.wait(0.9); // and dark
+  await d.tween(0.4, (u) => B.grip('hold', 'shut', u * u * (3 - 2 * u))); // (his hand shuts on it before he looks about him)
   P.lookY = 0.75;
   await d.wait(0.9);
   P.lookY = -0.6;

@@ -238,6 +238,7 @@ const TAKES = {
     charged: 4,
     shatter: 3,
     pane: 1,
+    sunder: 1,
   },
   takes = {},
   lastTake = {};
@@ -536,6 +537,10 @@ export const SFX = {
       steel(3400, 0.07, 0.38);
       steel(1650, 0.07, 0.7);
     }
+  },
+  // The sword the Door shuts on: a hard crack, thick glass going, and its pieces on the stone (made of several recordings: docs/music.md).
+  sunder: () => {
+    if (!take('sunder', 0.95, 1, 0.02)) SFX.shatter();
   },
   // A life spent off a Veiled (Enemy.spend): the same recorded break, quieter and higher, so it is not taken for his blade going.
   chip: () => {

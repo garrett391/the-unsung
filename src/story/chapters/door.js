@@ -808,7 +808,7 @@ stage('door', {
       FX.sparks.emit(b, 30, 1.2, 0xffffff, 0.25, { grav: 0, boost: 3 }); // (a white flash where it goes)
       FX.sparks.emit(b, 60, 4.5, 0x9ff0e0, 0.7, { vz: 2, boost: 2.2 });
       FX.grit.emit(b, 40, 3, 0xc8fff2, 1.0, { vz: 1.5, up: 1 });
-      SFX.shatter();
+      SFX.sunder();
       G.hitstop = Math.max(G.hitstop, 0.08);
       G.shake = Math.max(G.shake, 0.3);
       G.level.flare = 1;

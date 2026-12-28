@@ -136,6 +136,19 @@ Tried and dropped: a recorded tick of struck steel for `SFX.cue` (the fourth hit
 
 Candidates in the same folders for the cues still synthesized, not yet cut: swings ("SWSH_Woodstick Swish 03", four quick swishes with a 20 ms attack, which would keep the swing's timing; the MeleeSwingsPack takes peak 175 ms in), a body falling on a kill ("RL_bodyfall_Dirt_M4_Close_Stereo_Hard_Impact_10", "ARMOR Body Drop Chain Leather Short 02"), a shield block ("WEAPArmr_Metal Shield Block Hits", five takes). The swing is part of how the fighting feels: change it only on the owner's word.
 
+### The sword breaks in the Glass Door (27 Dec 2026)
+
+Owner: "Right now it sounds like a glass bottle breaking." It was one of the three `shatter` takes, small breaks with nothing under 800 Hz (their weight is at 5 to 9 kHz). `public/sfx/sunder1.wav` (`SFX.sunder`, 2 s, mono 44.1 kHz) is made of eight CC0 recordings laid over each other; none needs a credit:
+
+| Part | When | Recording | What was done |
+|---|---|---|---|
+| the crack | 0 | Zane Little Music, "Deep Break 1" (a low, hard break); Kenney, Impact Sounds: "impactGlass_heavy_004"; IgnasD, "Ice breaking/shattering": the 0.59 s take, played at 0.7 | the first 0.5 s of the break; the glass thud 3 dB under it, the ice 4 dB |
+| the blade going | 10 to 30 ms | IgnasD, the same set: its longest take (1.32 s) played at 0.72; the game's own `pane1` (thick plate glass) at 0.8, 7 dB under | slowed, so the pieces are bigger |
+| more of it | 160 ms | IgnasD, the 1.04 s take at 0.8 | 9 dB under |
+| pieces on the stone | 0.42, 0.55, 0.8 s | rubberduck, "75 CC0 breaking / falling / hit sfx": "bfh1_glass_falling_01" and "_04" slowed to 0.75 and 0.8, "bfh1_metal_falling_02" high-passed at 700 Hz | 13 to 17 dB under |
+
+Then a little of the hall round it (the mix through 1.3 s of falling noise, 15 dB under), a high-pass at 45 Hz, a soft limit and a peak of -1 dB. Its weight is now at 0.8 to 6 kHz, with a tenth under 800 Hz. The recordings came from mirrors of OpenGameArt and Kenney on GitHub (`zuujis-cc0/opengameart-sound-effect-9`, `-10` and `-11`, `lavenderdotpet/CC0-Public-Domain-Sounds`), each with a CC0 licence file: this session reaches no other site. **Unheard:** made by measurement, and two other mixes were sent to the owner beside it (one with steel in it, one deeper, with stone). The glass blades that break in fights still play `shatter`.
+
 ### Birds in the restored court (2 Dec 2026)
 
 `public/sfx/birds.mp3`: 42.5 s from 50.5 s of "MOROCCO Desert Camp Morning Birds 2.wav" (Sonniss GDC 2019 picks, ambience), mono, 32 kHz, high-passed twice at 700 Hz to take out the rumble, raised 38 dB (the recording is very quiet), then denoised hard (`afftdn=nr=30:nf=-25`: the owner heard hiss after the first, light pass) and low-passed at 10 kHz. Played by `SFX.amb('birds', 0.3, 5)` in the `ascent` stage once he is out in the court, looped with a 2.5 s crossfade made in the browser. The level is a guess for the owner's ear. Second pass (owner, Dec 2026: "very wavy when the birds aren't whistling"): the hard denoise had left the wind's remains at 0.7 to 1.5 kHz as a watery, flickering band between calls. Re-cut from the shipped mp3 (the source wasn't to hand): high-passed steeply at 1.9 kHz (six poles) and low-passed at 8.5 kHz. The birds are 2 to 7 kHz and keep their level; the gaps are a steady faint hiss. A gate was tried and dropped: it made the hiss pump.

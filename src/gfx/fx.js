@@ -3,6 +3,7 @@ import { G } from '../core/game.js';
 import { PI, rnd, rng, clamp } from '../core/util.js';
 import { TEX, canvasTex } from './materials.js';
 import { opts } from '../core/input.js';
+import { ON_GROUND } from './decals.js';
 
 const V3 = T.Vector3;
 let GY = null; // the ground's height at (x, z) in open country, or null where the ground is flat (level.js sets it with the site)
@@ -342,7 +343,7 @@ class Stains {
       };
       const mesh = new T.InstancedMesh(g, mat, n);
       mesh.frustumCulled = false;
-      mesh.renderOrder = 1;
+      mesh.renderOrder = ON_GROUND.stain;
       G.scene.add(mesh);
       const d = [];
       for (let k = 0; k < n; k++) {
@@ -386,8 +387,8 @@ class Stains {
   clear() {
     for (const s of this.sets) for (const d of s.d) if (d.age <= d.life) d.age = d.life;
   }
-  // Take away what reaches within `r` of a place where something flat is to lie (out of sight: it is gone at once). Stains are drawn last
-  // and a few centimetres up, so one shows over a rag thrown down on it.
+  // Take away what reaches within `r` of a place where something flat is to lie (out of sight: it is gone at once). Stains lie a
+  // few centimetres up, so one shows over a rag thrown down on it.
   wipe(x, z, r) {
     for (const s of this.sets)
       for (const d of s.d) {

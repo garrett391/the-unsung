@@ -1564,3 +1564,124 @@ The owner had another model audit everybody's body shape and pasted its report: 
 
 **Not checked:** on a real phone.
 
+
+## 25 Dec 2026 (forty-fourth batch): the waystation's guard, the rope, the arrest, and the company's red colours
+
+**The owner's notes (the bodies batch, played):** the waystation "is looking good", but the dead sentry clips through the floor as he lies there; the raider who asks for the yard hand's hands looks straight ahead and not at him; when the guards arrest him and hold up their swords, one goes through him. And: "Can you also make the red banners look better? They still look like the earlier block style".
+
+**The waystation** (`chapters/waystation.js`):
+- **The dead guard** fell with the clip of a fight (`CL.death`), which leaves shield, hand and hat in the ground. He has a fall of his own (`SLAIN`): face down on the ground, a knee out, his sword arm flung ahead of him. He turns as he falls (`FELL`) so that the sword lies where the yard hand goes for it: in that shot one saw no sword before, and now it is in his hand in the foreground. The same on a retry, where the yard hand begins half a metre farther off, clear of the dead man's hand. The one who killed him walks round the body, and not over it.
+- **The raider with the rope** (`standsOver`): his head and his eyes are on the man at his feet from the moment he stands before him, and his sword, which lay across the yard hand's face, hangs down at his side. It is put away over the cut to the tying (both his hands work). All of it is let go at the kick. A figure has `gaze` for this, `[down, to his left]`: what a scene turns his eyes by, beside what they do by themselves (`head.js`).
+- **The arrest:** the two stand a little farther off (1.55 m to each side) and the camera with them, so both blades are held on him and neither reaches him. They used to take him by the arms with their swords in those same hands: now the swords are put up while the lieutenant is in the picture (`sheathe`, `hiltOf`: a hilt in the scabbard), and each comes half a step in and takes the arm nearest him.
+
+**The red colours** (`src/world/banner.js`): each was a flat sheet that swung like a board. Now cloth: loops over the rod, folds that fall from them, a gold braid, the tabard's device sewn on, two tails with a tassel to each, and a ripple that runs down it. In the halls and on the front after the fight they are torn and sooted; two lie on the ground. The rods on the walls have iron arms to hold them. The same in every place they hang: the forecourt (both ways), the halls, the ruins, the muster, the picket, the officer's awning, and the long pennant on the waystation's tower, which was a flat strip.
+
+**On the way:** `bakeGear`'s shape can't be cut down by giving it a shorter index: its lighter selves are runs in that index. `deal` (`join.js`) does it (`rules-reviewer`: the hilts were drawn in bits).
+
+**What it costs on a phone** (`test/cost.mjs`, live game and this one): the forecourt 163 and 162 draw calls, the halls 212 and 212, the muster 108 and 108, the picket 188 and 190; half a hundredth more triangles; 1.9 MB more of pictures and shapes; no more shaders. The time to draw is the same.
+
+**Not touched:** any number of a fight, any clip of the player's, any line. The old game under Trials is as it was.
+
+**Checked:** played on both screens from the forecourt to the end of the picket ("no page errors" in all eight parts, each read to its last chapter), its stills looked at, the muster's beside the live game's; `test/people.mjs`; `test/yard.mjs` (new: the five moments at real timing, on both screens or from close by) beside the live build; `test/banners.mjs` (new: every cloth from in front); `rules-reviewer`, and `shot-reviewer` on 24 stills: the raider's eyes still went past him, the rods had nothing to hold them, a crack lay over the fallen cloth, no hilts to be seen (all four put right). Lint with no errors, format, build.
+
+**Not checked:** on a real phone.
+
+## 27 Dec 2026 (forty-fifth batch): the shard in his hand, and the dead of the court
+
+**The owner's notes:** another model's audit of the shots where he looks at the shard ("If you want you can address some of this but I'll defer to your opinion"), and: "in the courtyard on the opening scene there is a lot of clipping / flickering of the dead bodies in the front area of the four dead bodies by the door".
+
+**The shard: what was wrong.** The audit was checked on stills at real timing (`test/holds.mjs`, new) and was right in every point: the shard stood out of the top of a shut fist like a dagger; his eyes and his helm looked past it; for seven seconds at the muster nothing of him moved; the two close shots were of his hand and not of him, and ended on a scarf and on a cloak; its light lit nothing. And at the muster, held all night under guard, he still had the dead guard's shield.
+
+**A hand whose fingers move** (`src/actors/fingers.js`, `jointedHand` in `rig.js`): fifteen bones under one skin, bare or in his gauntlet with a plate to each bone, made from his own look and put in place of his own hand only while the shard is out. He holds it between thumb and two fingers, turns it over, and shuts his hand on it. Shut, the shard is drawn a quarter smaller: at its own length it stood out on both sides of his fist. The left is what is made; the right is its mirror.
+
+**Its light** falls on whoever is near it (`SHARDLIGHT`, `figure.js`): his fingers, his scarf, the underside of his face or helm. It is not a light of the scene. A lit shard says in every frame that it is there, and is forgotten once the frame is drawn (`renderer.js`), so a scene left halfway leaves no light behind.
+
+**His eyes** are on it (`eyesOn`): down in his head, the lids after them.
+
+**The four times:**
+- **The waystation:** as it was, but he holds it up in his fingers, and shuts his hand on it before he looks about him.
+- **The muster,** staged again (the `director`'s plan): he sits on the bench by the west wall, without sword or shield, one of the two guards by him looking at the yard. He turns it over in his fingers, breathing. It lights, and he stops. It dies; one long breath out, and his hand shuts. His eyes go up first, then his head; the cut is on that, to his face, looking out past the gate, and it holds there. The music goes down by half while it is lit. He has his arms again from the high shot in which he is walked to the ring.
+- **The beacon,** one shot in place of the hand's: his own right hand comes up from his belt with it, he bows to it, it lights, and he shuts his hand on it and looks to where they will come from. Play begins looking that way. The wind comes up a little under it (not listened to).
+- **The caravan:** the scene is as the owner has tuned it. Only the hand is another, and the shard is as large as everywhere (it was half as large again).
+
+**The dead of the court** (`world/forecourt.js`): the flicker was not theirs. The darker stone before the doors was a sheet laid 2 cm over the floor, and the blood under the dead lies at the same 2 cm: two things in one plane (code rule 15), and the picture went from one to the other as the camera moved. The floor is one plane now with the dark stone let into it and a kerb of pale stones round it. The clipping: two of the four, a shield and a sword by the doors lay in each other, and are moved apart.
+
+At the gate, where the opening's fight leaves its own dead, they fell wherever the fight had them, on each other and into the gate's fallen leaf. Each one who falls is carried by the blow to the nearest place where he lies clear of all the others, of the walls and of what stands about (`clearOf`, `chapters/forecourt.js`). The leaf that was torn off lies in the corner now and can't be walked through; the knight who fell before the scene begins lies a little farther off. `onLeaf`, which laid a man along that leaf, is gone.
+
+**What it costs on a phone** (`test/cost.mjs`, `test/weigh.mjs phone`, beside the build before): the muster 108 draw calls and 250k triangles, now 106 and 253k (the whole man where there was a hand; the guard on the bench's end is not drawn on an upright phone, whose picture has no room for him); the beacon 125 and 467k, now 127 and 467k; the court 162 and 285k, the waystation 96 and 194k, both as they were. The worst moment of each chapter from the muster to the beacon is as it was. No new shader loads in view: his other hand is made and drawn once under the black (`handOf`).
+
+**Not touched:** Wren's dull piece, shut in her fist (she shows it and puts it back); the caravan's shots and their timing.
+
+**Checked:** the whole game played on a desktop, and the forecourt to the beacon on a phone, without an error; the four holds at real timing on both screens; the opening from above, everybody who fell clear of the others; the flicker, by drawing one still picture seven times with the camera's near plane moved by a hair (what changes is two things fighting for one place: 227 points round the dead by the doors before, 31 now); `broken`, `paths`, `opening`, `snatch`, `yard`, `shard`, `people`. The `rules-reviewer` twice: a shard's light outlived a scene left halfway, now it cannot. The `shot-reviewer`: his face at the end of the muster was heavy-lidded (his back was bent and only his eyes went up: his head comes up now), the shard stood out of his shut fist, and its point touched his helm at the beacon; all three put right. `test/held.mjs` had failed since the duel was made again, by itself: it named the place to start from after the chapter had begun. It names it first now.
+
+**Not checked:** a real phone; the sound (the music at the muster, the wind at the beacon).
+
+## 27 Dec 2026 (forty-sixth batch): the sword breaking in the Door, and the halls gone dark once
+
+**The owner's notes:** "can you find a better shattering noise for the sword that shatters in the door? Right now it sounds like a glass bottle breaking. I give you full authority to search the web"; and a phone picture of the halls with their walls black ("something happened in the halls so now it's extremely dark"), then: "I reloaded the game and it fixed it".
+
+**The break.** `SFX.sunder()` (`audio.js`, take `sunder1`), played only where the Door shuts on the blade (`door.js`); if the file has not loaded, `SFX.shatter()` as before. It is a mix of eight CC0 recordings (a low hard break, ice, thick glass, pieces falling on stone): `docs/music.md` says which and how. `test/sounds.html` has a button for it, `test/sfx.mjs` runs it. The blades of the Veiled still break with `shatter`: not asked, and a fight wants a short sound.
+
+**The dark halls: not found.** On a phone screen the halls look the same in seven builds from `a156e0e` to this one, and the same after a fight through the forecourt into them. Tried in the page, each followed by a picture of the rotunda: the quality stepped down to medium and low and back, another place and back (the forecourt, the waystation, the vault), the halls "after" and back, the graphics chip's context lost and given back. None of them darkens anything. What the picture shows is the walls alone black, with the dome, the floor and the arch as they should be: one painting or one material gone, which a phone short of memory can do. If it comes back, what he did before it (which chapter he came from, whether the page had been left in the background) is what would find it.
+
+**Checked:** lint, build; `test/sfx.mjs` (61 of 61 takes decode, the cues run); `rules-reviewer`: no problems. `test/kick.mjs` plays the scene through the break (`shut` and `pieces` true) and then fails on its last step, a line of talk it waits eight seconds for: it fails the same way on the build that is live, so the test is stale there and not the scene. Not put right in this batch. **Not checked:** the sound itself, by ear.
+
+## 27 Dec 2026 (forty-seventh batch): the blood of the court, and the dying knight
+
+**The owner's notes:** "In the opening courtyard the blood pooling around the dead bodies by the door laying on the floor still flickers. Also can / should we have some way of showing the hallway soldier as wounded so it makes sense they die right after? And can we truncate their lines down to two taps instead of three?"
+
+**The blood.** What was put right in the forty-fifth batch (the dark floor in the blood's own plane) was there, but was not all of it. The pools were drawn after everything in the air, so each of the court's 150 embers was cut off along a pool's edge as it drifted before it, and came back on the other side: glows going out and coming on all round the dead. Found by holding the camera still and letting time run. Now what lies on the ground and can be seen through is drawn first, in one order (`ON_GROUND`, `gfx/decals.js`): the sand run to glass, worn patches, grime, light in the paving, pools, smears, fresh blood; then all that is in the air. That holds everywhere: the blood of every fight had the same fault with sparks, dust and flames. The vault's veins and the wards had been drawn over or under blood by chance of the number, and are named too.
+- The pools' edges thin out over their last few centimetres (they were cut hard, and crawled as one walked by), and their smallest drops, too small to fill a dot of a phone's screen, are gone. They also count as a little nearer than the floor, as the other patches on the ground do, in case a phone measures depth more coarsely than this machine.
+
+**The dying knight** (`chapters/halls.js`; the `director`'s plan, with changes). Nothing said she was hurt: red armour takes blood without showing it, she sat upright, and she died after the camera had left.
+- The snapped end of a guard's glass blade is in her (`stuckBlade`), bloody at the root, her hand shut on it. Its glass is dull: lit glass is somebody watching. Blood under her, some of it fresh and still spreading.
+- She sits slumped, her breath short and uneven; her head comes up to him at the second try, sinks between the lines, and comes half up for the last.
+- After it her hand slips off the glass and down on the stone and her chin goes down on her breastplate, in the same shot. Then the boom.
+- One close shot from her left for both lines. The torch by her burns brighter while it lasts (`level.torchUp`): no light more to draw. The crystals that stood behind her are moved along the wall: the glass in her was lost before them.
+- Four lines are two (drafts): "You came. ...We all cut him. Three times I watched him get up again." and "...The Door. Put him through it. ...Shut it." Her "Go. They are coming back up." is gone: the three guards are seen coming out into the rotunda instead, from both sides, as he bows to her. They are about eight metres nearer than they were, so they are let go only as he is the player's again, and he has a few seconds, as before.
+- On an upright phone the first shot has him whole (he was cut in half by its edge) and the last has her in it.
+
+**What it costs on a phone** (`test/weigh.mjs phone`, forecourt to road, beside the build before): draw calls the same in every chapter (240 and 242 usual, 303 and 384 worst); triangles within one or two in a hundred usual.
+
+**Checked:** lint and build; the whole campaign played in parts (forecourt to muster on a wide screen, forecourt to the waystation and patrol to the tents on a phone's, the tents to the end on a wide one; halls to the waystation again on both after the last change), no page errors; `test/knight.mjs` (new) at real timing on both screens; an ember followed across a pool in the build before and this one, frame by frame. Not checked on a real phone. The `rules-reviewer` found the hollow's pan of glass sharing a number with the prints on it (it has its own now) and the blade made again at every retry (kept now); the `shot-reviewer` found the death too slight, the shot too dark, the guards not to be seen and the phone's framing, all changed after it; it has not seen the new stills.
+
+## 28 Dec 2026 (forty-eighth batch): the boom after the knight, and the stonework of the court, the halls and the vault
+
+**The owner's notes:** "For the soldiers death, after she passes there is a little pulse or boom type thing I think to indicate that a door closed or something? Please look into that. Next can you audit some misc objects in the courtyard and halls that might still have the old styling? For example the fallen over columns, the red carpet in the scene after the usurper is defeated, the window at the top of the temple, and the courtyard obelisk all look like the blocky old art style."
+
+**The boom** (`chapters/halls.js`) was no door. It was the cue the guard got up on, below, from when nobody saw them do it: a thud, a shake and a flare of the glass. Since the last batch they are seen walking out, so it told nothing. All three are gone. Now it is quiet after she dies; then five steps on stone, each a little nearer (`SFX.step`), and the cut to the rotunda shows whose they are. Other booms (the Door, the beacon) are as they were.
+
+**The audit.** Old: both obelisks and the broken one's pieces, the round window, the runner, the arch round the doors, the black windows in the wings, the wall's fallen blocks, all loose rubble, the bare roofs, the kerbs of the flower beds; in the halls and the vault, the lengths of broken column, the steps, and every arch, rib, cornice and skirting (bent pipes in one flat colour). All of them are made again:
+- `src/world/masonry.js` (new) has the shapes, laid on the bench of `craft.js` in a stone of their own (`fair`: rubbed smooth, few chips; the rough `stone` made a large thing look mouldy).
+- **The obelisks:** a moulded foot, lozenges cut into the shaft, gilt ones on the foot. The broken one lies where it fell, in two lengths and its point.
+- **The round window:** a wheel of stone with twelve petals. Stained glass after the war; in the war most of it is out, with the Usurper's glass through it.
+- **The runner** (`src/world/runner.js`, new): woven, a border of lozenges between two braids, trodden pale down the middle, a fringe, and it does not lie quite flat.
+- **The doorway** is of cut stones, its outer order on corbels (it ended in the air), a gilt lozenge on its keystone. The wings' windows have old leaded glass, a good many panes out in the war. The roofs are slate.
+- **The fallen column** is fluted as those that stand, with broken ends, and its capital lies in the corner by it (with an obstacle; the shorter length has one too now: he used to walk through it).
+- Arches, ribs, cornices, skirting and steps are of separate stones in all three places.
+- Tried and dropped: small bars between the obelisks' lozenges (they looked like scratches); a deeper break on the drums (a star of spikes); an obstacle twice as wide round the capital (a guard was caught between it and the column: `ONLY=halls node test/paths.mjs`, new, says so).
+
+Left as they were: the camp of the ruins, the Door, the columns that stand, the planting, the banners. The random numbers that place the dressing are drawn as before, so all else lies where it lay.
+
+**What it costs on a phone** (`test/weigh.mjs phone`, forecourt to road, beside the build before): draw calls the same or a few fewer (forecourt 240 usual and 306 worst, was 240 and 303; halls 231 and 368, was 242 and 384; the Door 79 and 279, was 81 and 275); triangles the same in the court, two to five in a hundred more in the halls, up to three in a hundred more in the Door's and the ascent's worst. Memory as each chapter starts (`test/memory.mjs`): one to five MB more of about 300 to 390.
+
+**Checked:** lint and build; the forecourt to the road played on both screens and again on a phone's after the last change, no page errors; every object shot from a fixed place beside the build before (`test/court.mjs`, new), and every cutscene of these four chapters looked at on both screens; `knight` at real timing; `paths` for the court and the rotunda. The `rules-reviewer` found the shorter length of column without an obstacle and lying across a dead soldier's leg: moved, and given one. The `shot-reviewer`: the runner too bright under the captain's red legs, the fallen lengths paler than the columns, the fallen obelisk's borders like rails: all three toned down. Its flight of steps with no steps to be seen goes down, and was left. A line of lit sand that showed through the kerb before the doors is gone. **Not checked:** a real phone; how the five steps sound.
+
+## 28 Dec 2026 (forty-ninth batch): the opening fight, and the sentry he turned his back on
+
+**The owner's note:** "In the opening fight cinematic I don't like his shuffle away before he rolls and kills the glass guard. It's like why are you shuffling away when you know there is another enemy right there."
+
+**It was scripted so** (`lastStand`, beat 5, in `src/story/chapters/forecourt.js`). When the first of the two from the road went down, the other stood in front of him, 2.6 metres off; the script turned him round and walked him off for a second toward the last of ours, to have the sentry at his back for a roll "without a look".
+
+**Now:**
+- He keeps his eyes on the second one, who is up again at once and comes at him with his blade drawn back. He goes in under it, past the sword arm, as it sweeps over him, and is up cutting at the sentry's side. The same moves of his as before (the roll, the cut out of it), at the speed they have in play; the scene is about as long as it was.
+- Only then does he go for the last of ours, and at a run, not a walk; that man falls when he is a few steps short. (A `walk` slower than 4.8 has a walk's short steps, `gait` in `player.js`: at 4 he scurried.)
+- For that, the first of ours and the sentry he fights stand a metre farther east (he came up out of the roll standing in the body), and the sentry comes round to his side before the three strokes. `FELL`, where the two of ours lie on a retry, is where they fall now.
+- Whoever is killed comes down where the blow carries him (`clearOf` looks that way first). The place it found could be behind him, and one of them slid two metres through the next man. Where all of them fall is now the same at 60, 45 and 30 frames a second.
+- On an upright phone: both in the picture at the three strokes, and the man he runs to is in it before he gets there.
+
+The rule is in the bible ("A staged fight").
+
+**What it costs on a phone** (`test/weigh.mjs phone`): the same (forecourt 246 draw calls usual and 305 worst, was 240 and 306; triangles 484,000 and 603,000, was 482,000 and 603,000).
+
+**Checked:** lint and build; `test/opening.mjs` on both screens (nobody stands longer than 0.42 s, as before); the scene filmed whole on a wide screen and an upright phone, and the changed part of it a still every 0.15 s; where everybody falls at 60, 45 and 30 frames a second; the start after a retry; the forecourt to the road played on both screens, no page errors; the movement check of the forecourt. The `rules-reviewer` found the walk's short steps at a run's pace, the run not aimed at the man he runs to, and a stagger that could be lost: all three put right. The `shot-reviewer`: the blade never seen over him (it is now, as he is lowest), and the man he runs to out of the picture (in it now). **Not checked:** a real phone.

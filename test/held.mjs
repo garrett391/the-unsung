@@ -8,7 +8,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'),
-  dist = join(root, 'dist'),
+  dist = process.env.DIST || join(root, 'dist'),
   shots = join(root, 'test/shots');
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mp3': 'audio/mpeg' };
 const server = http
@@ -40,7 +40,7 @@ page.on('pageerror', (e) => {
 await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
 await page.goto(`http://localhost:${server.address().port}/`);
 await page.waitForTimeout(800);
-const lvl = +process.env.LVL || 3,
+const lvl = +process.env.LVL || 4, // (where the chapter starts: it reads this once, as it begins)
   tag = innerTag();
 function innerTag() {
   return +process.env.W && +process.env.W < (+process.env.H || 560) ? 'heldp' : 'held';
@@ -115,9 +115,6 @@ const need = async (what, ok) => {
   }
 };
 const step = +process.env.STEP || 0.1;
-await page.evaluate(() => {
-  G.seenCaravan = 4;
-});
 await need('the wall never came', await play(60, { until: beat('wall') }));
 await play(20, { until: 'G.player.controlEnabled' });
 await need('the fight never ended', await play(120, { kill: true, until: beat('glass') }));

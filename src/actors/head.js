@@ -742,7 +742,8 @@ const HAIR = {
 
 // ==== his eyes live. They blink, every few seconds and now and then twice, and wander a little from where his head is turned, in quick
 // small moves; and they shut when he sleeps, or is dead. `shut`: how far the lids turn to close. What it returns is asked each frame:
-// `time`, and how far something holds his eyes shut (`held`, 0 to 1), which it goes to over a second (at once, when he is first seen).
+// `time`, and how far something holds his eyes shut (`held`, 0 to 1), which it goes to over a second (at once, when he is first seen);
+// `gaze`, if a scene turns his eyes in his head: how far down and how far to his left.
 const BLINK = [0.06, 0.1, 0.25]; // (seconds from its start: down, still down, up again)
 const TOE = 0.045; // (how far each is turned in, toward what he looks at: with the two of them side by side he looked through everybody)
 function lively(lids, eyes, shut) {
@@ -754,7 +755,7 @@ function lively(lids, eyes, shut) {
     from = -9, // when he last did,
     move = 0, // and when his eyes move
     down = 0;
-  return (time, held = 0) => {
+  return (time, held = 0, gaze = null) => {
     if (last === null || time < last) {
       due = time + rnd(0.2, 4);
       move = time + rnd(0, 2);
@@ -784,7 +785,7 @@ function lively(lids, eyes, shut) {
     lids.rotation.x = shut * over;
     for (const i of [0, 1]) at[i] += (to[i] - at[i]) * k;
     eyes.forEach((e, i) => {
-      e.rotation.set(at[0], at[1] + (i ? TOE : -TOE), 0);
+      e.rotation.set(at[0] + (gaze ? gaze[0] : 0), at[1] + (gaze ? gaze[1] : 0) + (i ? TOE : -TOE), 0);
       e.position.z = lids.position.z - 0.0026 * over; // (sunk a little, so that nothing of them comes through the lids)
     });
   };

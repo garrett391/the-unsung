@@ -2,6 +2,7 @@ import * as T from 'three';
 import { PI, clamp, lerp, rng } from '../core/util.js';
 import { HEART, areaOf, came, clip, inGlass, inset, shattered } from './glassdoor.js';
 import { block, nail, noise, sm } from './craft.js';
+import { ON_GROUND } from '../gfx/decals.js';
 
 // The door of glass that stands in the sand with no wall round it (the hollow, world/hollow.js), what grows about its foot, the sand run
 // to glass before it, and what is left when it is broken. Made again in Dec 2026 (the objects' audit): it was thirteen of the vault's crystals
@@ -674,7 +675,7 @@ export const pan = (hl, [cx, cz], r, door) => {
   mat.customProgramCacheKey = () => 'pan';
   const m = new T.Mesh(g, mat);
   m.receiveShadow = true;
-  m.renderOrder = -1; // (before the prints and the blood that lie on it)
+  m.renderOrder = ON_GROUND.glass; // (before the prints and the blood that lie on it)
   m.door = (k) => {
     set.uDoor.value = k;
   };

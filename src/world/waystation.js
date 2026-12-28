@@ -4,6 +4,7 @@ import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { plank, pole, work } from './craft.js';
+import { hungColours, pennant } from './banner.js';
 import { cart, casement, chest, gateLeaf, houseDoor, sack as sackOf } from './joinery.js';
 import { bale, bolt, bucket, cask, cobble, jar as clayJar, trough, wellHouse } from './wares.js';
 import {
@@ -372,17 +373,9 @@ export function buildWaystation(scene, ox, oz) {
       const b = new T.Group();
       b.position.set(-TX, TH + 3.3, 12.6);
       g.add(b);
-      const pg = new T.PlaneGeometry(2.2, 0.5, 6, 1),
-        pp = pg.attributes.position;
-      for (let i = 0; i < pp.count; i++) {
-        const u = pp.getX(i) / 2.2 + 0.5;
-        pp.setY(i, pp.getY(i) * (1 - u * 0.75) - u * u * 0.5);
-      }
-      pg.translate(1.1, -0.2, 0);
-      pg.computeVertexNormals();
-      const c = new T.Mesh(pg, toon(0x8a3a2c, { side: T.DoubleSide }));
+      const c = pennant(2.2, 0.62, { seed: 5 });
+      c.position.set(0.03, -0.2, 0);
       c.rotation.y = -0.5;
-      c.castShadow = true;
       b.add(c);
       banners.push(b);
     }
@@ -1251,22 +1244,14 @@ export function buildWaystation(scene, ox, oz) {
     own.at(tx - 0.2, 0.86, tz + 0.05, 0.1, () => book(own, { seed: 3 }));
     own.at(tx + 0.35, 0.86, tz + 0.15, 0, () => inkpot(own));
     block(tx, tz, 1.15, obsMuster);
-    const mBanner = toon(0xffffff, { map: TEX.banner, side: T.DoubleSide, alphaTest: 0.5 });
     for (const s of [-1, 1]) {
       const x = tx + s * 1.9,
         z = tz - 1.6;
       post(own, x, z, 4.4, 0.055, { seed: s + 2, tied: false });
       block(x, z, 0.3, obsMuster);
-      const b = new T.Group();
-      b.position.set(x, 4.2, z + 0.08);
+      const b = hungColours(1.0, 2.6, { seed: s + 3 });
+      b.position.set(x, 4.2, z + 0.1);
       muster.add(b);
-      const r = work();
-      rod(r, 1.24);
-      r.done(b);
-      const cl = new T.Mesh(new T.PlaneGeometry(1.0, 2.6, 1, 6), mBanner);
-      cl.position.y = -1.32;
-      cl.castShadow = true;
-      b.add(cl);
       banners.push(b);
     }
     own.done(muster);
