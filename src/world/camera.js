@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, wrap, damp, rnd, sstep, lerp } from '../core/util.js';
-import { clampCamera, indoors } from './level.js';
+import { clampCamera, indoors, TALL, roomFor } from './level.js';
+import { round, turned } from './sight.js';
 
 // Third-person camera: free orbit that drifts behind the runner, a lock-on
 // framing that keeps both fighters in view, and fixed shots for cutscenes.
@@ -119,6 +120,36 @@ cam.behind = (yaw, dur = 0) => {
 };
 const bP = new T.Vector3(),
   bL = new T.Vector3();
+// what `round` is asked each frame where a tall thing stands (the waystation's well house)
+const ASK = {
+  things: TALL,
+  who: null,
+  to: null,
+  y: 0,
+  reach: 0,
+  rise: 0,
+  yaw: 0,
+  goal: null,
+  rate: 0,
+  cross: false,
+  half: 1,
+  roomy: roomFor,
+};
+function clearOf(p, to, y, out, goal, rate, cross, snap) {
+  ASK.who = p.pos;
+  ASK.to = to;
+  ASK.y = y;
+  ASK.reach = Math.cos(cam.pitch) * out;
+  ASK.rise = Math.sin(cam.pitch) * out;
+  ASK.yaw = cam.yaw;
+  ASK.goal = goal;
+  ASK.rate = rate;
+  ASK.cross = cross;
+  ASK.half = 0.55 * Math.tan((fovOf(1) * PI) / 360) * (innerWidth / innerHeight);
+  const r = round(ASK);
+  if (snap && r.shut && r.goal !== null) cam.yaw = r.goal;
+  return r;
+}
 
 export function updateCamera(dt, snap) {
   const camera = G.camera,
@@ -163,25 +194,54 @@ export function updateCamera(dt, snap) {
     const dx = p.lock.pos.x - p.pos.x,
       dz = p.lock.pos.z - p.pos.z,
       d = Math.hypot(dx, dz);
-    const want = Math.atan2(-dx, -dz) + 0.36 * (portrait ? 0.5 : 1);
-    cam.yaw += wrap(want - cam.yaw) * (1 - Math.exp(-(d < 1.5 ? 1.5 : 5) * dt));
+    // Behind him and a little to one side. Where a tall thing stands (the waystation's well house) the heading goes round
+    // it, and looks nearer to him the farther aside it is: `round` says where and how fast, and nothing else turns it.
+    let goal = Math.atan2(-dx, -dz) + 0.36 * (portrait ? 0.5 : 1),
+      rate = d < 1.5 ? 1.5 : 5,
+      k = 0.4,
+      near = null;
+    if (TALL.length) {
+      const r = clearOf(p, p.lock.pos, 1.25, (dist + Math.min(3.5, d * 0.42)) * cam.zoom, goal, rate, true, snap);
+      goal = r.goal;
+      rate = r.rate;
+      k = r.k;
+      near = r;
+    }
+    cam.yaw = near ? turned(cam.yaw, goal, rate, dt, near.least, near.most) : turned(cam.yaw, goal, rate, dt);
     cam.pitch = damp(cam.pitch, 0.32, 4, dt);
     dist += Math.min(3.5, d * 0.42);
-    cLook.set(p.pos.x + dx * 0.4, 1.25 + lerp(p.pos.y, p.lock.pos.y, 0.4), p.pos.z + dz * 0.4);
+    cLook.set(p.pos.x + dx * k, 1.25 + lerp(p.pos.y, p.lock.pos.y, k), p.pos.z + dz * k);
   } else {
     const sp = Math.hypot(p.vel.x, p.vel.z),
       sw = cam.swing;
+    // a heading it is drawn to (`goal`, at `rate`): behind him at once when the player asks, or slowly as he runs
+    let goal = null,
+      rate = 0,
+      near = null;
     if (sw && cam.manualT > sw.t) cam.swing = null;
     else if (sw && G.time - sw.t > 0.8)
       cam.swing = null; // (against a wall it can't get all the way round)
     else if (sw) {
-      const df = wrap(sw.yaw - cam.yaw);
-      cam.yaw += df * (1 - Math.exp(-14 * dt));
+      goal = sw.yaw;
+      rate = 14;
+    } else if (sp > 1.5 && G.time - cam.manualT > 1.1 && p.state === 'loco') {
+      const to = Math.atan2(p.vel.x, p.vel.z) + PI;
+      if (Math.abs(wrap(to - cam.yaw)) < 2.5) {
+        goal = to;
+        rate = 1.5;
+      }
+    }
+    if (TALL.length) {
+      const r = clearOf(p, null, 1.3, dist * cam.zoom, goal, rate, !!cam.swing, snap);
+      goal = r.goal;
+      rate = r.rate;
+      near = r;
+    }
+    const df = goal === null ? 0 : wrap(goal - cam.yaw);
+    cam.yaw = near ? turned(cam.yaw, goal, rate, dt, near.least, near.most) : turned(cam.yaw, goal, rate, dt);
+    if (cam.swing) {
       cam.pitch = damp(cam.pitch, 0.3, 14, dt);
       if (Math.abs(df) < 0.01) cam.swing = null;
-    } else if (sp > 1.5 && G.time - cam.manualT > 1.1 && p.state === 'loco') {
-      const df = wrap(Math.atan2(p.vel.x, p.vel.z) + PI - cam.yaw);
-      if (Math.abs(df) < 2.5) cam.yaw += df * (1 - Math.exp(-1.5 * dt));
     }
     cLook.set(p.pos.x, 1.3 + p.pos.y, p.pos.z);
   }

@@ -252,6 +252,15 @@ if (ONLY.includes('recall')) {
     if (b.hp < hp && way !== 'late') wrong(`${way}: the blade found him (${hp} to ${b.hp})`);
     await on(1.0, 'false');
     await shot(`recall-${way}-3-heavy-tip`);
+    console.log(
+      `  ${way}: at the heavy blow's tip he is at ` +
+        (await page.evaluate(() => {
+          const e = G.player.lock || G.enemies.find((x) => !x.hold && !x.dead) || G.enemies[0],
+            c = G.camera.position,
+            f = (v) => `${v.x.toFixed(1)}, ${(v.z - 120).toFixed(1)}`;
+          return `${f(G.player.pos)}, the raider at ${f(e.pos)}, the camera at ${f(c)}, ${c.y.toFixed(1)} up`;
+        })),
+    ); // (to see where the play camera has gone: it goes round the well house)
     await page.evaluate(() => {
       G.keys.KeyK = true;
       G.press('h');

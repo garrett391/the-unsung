@@ -412,6 +412,7 @@ export function buildWaystation(scene, ox, oz) {
   // 6 Dec 2026: it had none), and its crank is on the yard's side
   bench.at(-6.0, 0, 5.4, 0, () => wellHouse(bench, { seed: 4 }));
   block(-6.0, 5.4, 1.5);
+  Object.assign(obs[obs.length - 1], { tall: 3.3, see: 1.9 }); // (its roof is as high as the play camera, which goes round it: `sight.js`)
 
   // lean-to stable against the west wall: thatch on posts, a trough, straw
   {

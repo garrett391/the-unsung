@@ -881,18 +881,19 @@ stage('waystation', {
       }
       ui.say('Raider', 'You should have stayed on your knees.', 2.6); // (draft; owner, 6 Dec 2026: the one he kicked says it as he gets up, not the second raider)
       {
-        const [fx, fz] = wy(-2.0, -5.6),
-          [hx, hz] = wy(-2.0, -1.0),
+        const [fx, fz] = wy(-1.5, -2.8),
+          [hx, hz] = wy(-1.5, 1.8),
           t0 = G.time;
-        // (Where the duel stands is fitted to the yard, for it begins with a roll, and the camera stands seven to nine metres
-        // behind him when he is locked on a man. Farther north (28 Dec 2026, the fiftieth batch: 1.8) a roll straight back
-        // left the camera in the gate's passage, and a roll to his left put the well house between it and him: its roof
-        // filled the picture. Farther south, a roll to his right puts a raider who waits by the stalls in front of it.)
+        // (Three metres farther up the yard than it was before the fiftieth batch: the duel begins with a roll, and one
+        // straight back from the blade left him in the mouth of the gate. For a day, 28 Dec 2026, it stood three metres
+        // farther up still, at -1.0, because a roll to his left from here put the well house between the camera and him;
+        // the owner: "the run a few extra meters back looks a little silly". The camera goes round the well house now
+        // (`sight.js`), and he walks no farther than he must.)
         await d.until(() => !['air', 'down', 'getup'].includes(k.state) || G.time - t0 > 3);
         cam.shot(wy3(2.9, 2.0, 9.4), wy3(-1.5, 1.1, 2.0));
-        cam.shot(wy3(1.2, 1.9, 6.0), wy3(-2.0, 1.15, -3.0), 4.2);
+        cam.shot(wy3(1.9, 1.8, 6.6), wy3(-1.5, 1.15, -0.6), 3.2);
         const off0 = march(d, k, fx, fz, 3.2).catch(() => {});
-        await stroll(d, hx, hz, 2.4, 6);
+        await stroll(d, hx, hz, 2.4, 4);
         await off0;
         k.vel.set(0, 0, 0);
         await turnTo(d, k, k.angleTo(P), 0.3);

@@ -157,6 +157,7 @@ Following from these:
 - Nothing stands between the lens and the subject: no props, backs, helms or crates.
 - The camera is never inside geometry.
 - Control is handed back by easing from the shot to the chase camera (`cam.behind`).
+- The camera is fitted to the place, not the people to the camera: nobody walks farther than the scene needs so that the play camera has room (owner, 28 Dec 2026, of the duel moved down the waystation's yard to keep the well house out of its way: "the run a few extra meters back looks a little silly"). In play the camera goes round a tall thing marked for it (`sight.js`; so far only the waystation's well house), and keeps out of a gate it cannot see him through.
 
 **The letterbox** is for turning points only:
 - the opening fight;
