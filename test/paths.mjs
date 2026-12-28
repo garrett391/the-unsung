@@ -1,5 +1,5 @@
 // Can every kind of raider get from where it spawns to the captain? Spawns each kind at each entrance
-// (the breach and the east gap at the camp; both flanks at the waystation; the doors at the forecourt), steps the game, and reports
+// (the breach and the east gap at the camp; both flanks at the waystation; the doors at the forecourt; the rotunda), steps the game, and reports
 // any that are still far from him.   npm run build && node test/paths.mjs
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -76,7 +76,7 @@ const BREACH = [
     [22, -2],
   ];
 let bad = [];
-const ONLY = process.env.ONLY; // ONLY=front: just the frontier (ONLY=wash: just the wash)
+const ONLY = process.env.ONLY; // ONLY=front: just the frontier (and wash, hollow, tents, fore, halls)
 if (!ONLY)
   for (const at of [
     [0, 6],
@@ -110,7 +110,7 @@ if (!ONLY)
     bad = bad.concat(
       await run(`yard, captain at ${at}`, { site: 'way', sky: 'day', player: [0, 120, 0], corin: null }, at, each(WAY)),
     );
-if (!ONLY)
+if (!ONLY || ONLY === 'fore')
   for (const at of [
     [-150, 71],
     [-158, 66],
@@ -128,6 +128,34 @@ if (!ONLY)
           ],
         ],
       ]),
+    );
+// The rotunda of the halls: from the ways in to him, among what fell of the broken column and behind it.
+if (!ONLY || ONLY === 'halls')
+  for (const at of [
+    [6.9, -33],
+    [5.4, -31],
+    [7.2, -35.9],
+    [2, -34],
+    [-6, -32],
+  ])
+    bad = bad.concat(
+      await run(
+        `rotunda, captain at ${at}`,
+        { site: 'halls', player: [-110, -20, 0], corin: null },
+        [-110 + at[0], at[1]],
+        [
+          [
+            'glassguard',
+            [
+              [-101, -38],
+              [-119.4, -38.4],
+              [-110, -26],
+              [-110, -49],
+            ],
+          ],
+        ],
+        20,
+      ),
     );
 // The frontier: open ground made of circles, with a riverbed that bends. From every place raiders get up out of the sand, to him anywhere on it.
 const FR = [

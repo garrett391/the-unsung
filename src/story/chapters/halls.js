@@ -264,10 +264,9 @@ stage('halls', {
     await d.wait(1.0);
     await d.tween(1.0, (u) => (breath = 1 - u));
     await d.wait(1.2);
-    // Below them the glass answers, and the guard come back up.
-    SFX.boom();
-    G.shake = 0.2;
-    L.flare = 0.55;
+    // Below them the guard come back up. (Owner, 28 Dec 2026: there was a boom here, with a shake, "to indicate that a door closed or
+    // something?". It was the cue they rose at, from when nobody saw them. Now it is quiet, and then there are feet on the stone, off to
+    // both sides and coming nearer; the next shot shows whose.)
     // (Owner, 3 Dec 2026: sometimes they reached him while she was still talking.) They are held in the side passages, out of
     // sight, until the shot down to the rotunda, and come out into it there; he has control a few seconds before they reach him.
     const back = [
@@ -279,7 +278,16 @@ stage('halls', {
       e.hold = true;
       return e;
     });
-    await d.wait(0.7);
+    for (const [t, v] of [
+      [0.2, 0.05],
+      [0.34, 0.07],
+      [0.2, 0.09],
+      [0.34, 0.12],
+      [0.22, 0.14],
+    ]) {
+      await d.wait(t);
+      SFX.step('gravel', v, 0.8);
+    }
     torch(1);
     // They come out into it as he bows to her: no line says so any more.
     back.forEach((e, i) => {

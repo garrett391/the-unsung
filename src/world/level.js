@@ -14,9 +14,10 @@ import { buildHollow, HOLLOW, HAREA, hollowRoute } from './hollow.js';
 import { deepen } from './sandglass.js';
 import { buildTents, TENTS, TAREA, tentsRoute } from './tents.js';
 import { crystals, glassDoor } from './glassdoor.js';
-import { pack, settle, work } from './craft.js';
+import { block as hewnBlock, pack, settle, work } from './craft.js';
 import { hungColours, stir } from './banner.js';
 import { pillar } from './joinery.js';
+import { CORNICE, DARK, SKIRTING, course, rib, surround } from './masonry.js';
 import { lightwork, veinwork, wardwork } from './veins.js';
 import { flame, flameMat } from './flame.js';
 
@@ -970,7 +971,8 @@ export function buildLevel() {
       m.castShadow = false;
       return m;
     };
-    const sheets = [];
+    const sheets = [],
+      stones = work();
     const floor = add(new T.PlaneGeometry(HW * 2, LEN), mFloor, 0, 0.012, ZC);
     floor.rotation.x = -PI / 2;
     still(floor);
@@ -983,8 +985,10 @@ export function buildLevel() {
         for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
       }
       sheets.push(still(add(g, sd < 0 ? mWallW : mWallE, sd * HW, (SPR + 0.3) / 2, ZC, (-sd * PI) / 2)));
-      still(add(new T.CylinderGeometry(0.13, 0.13, LEN, 10), mVault, sd * HW, SPR, ZC)).rotation.x = PI / 2; // string course at the springing
-      still(add(new T.CylinderGeometry(0.16, 0.16, LEN, 10), mVaultD, sd * HW, 0.1, ZC)).rotation.x = PI / 2; // skirting
+      stones.at(sd * HW, 0, sd < 0 ? Z1 : Z0, (-sd * PI) / 2, () => {
+        stones.at(0, SPR, 0, 0, () => course(stones, LEN, CORNICE, { seed: 51 + sd })); // where the roof springs
+        course(stones, LEN, SKIRTING, { tint: DARK, seed: 54 + sd, each: 2.4 });
+      });
     }
     {
       const g = new T.CylinderGeometry(HW + 0.05, HW + 0.05, LEN, 28, 1, true, 0, PI);
@@ -995,17 +999,16 @@ export function buildLevel() {
     still(add(new T.PlaneGeometry(HW * 2, 10.4), mEnd, 0, 5.2, Z0));
     still(add(new T.PlaneGeometry(HW * 2, 10.4), mEnd, 0, 5.2, Z1, PI));
     // half-columns and the ribs they carry
-    const ribG = new T.TorusGeometry(HW - 0.02, 0.2, 10, 30, PI),
-      cols = work();
+    const cols = work();
     for (const z of [-13.4, -17.4, -21.4, -25.3]) {
       for (const sd of [-1, 1]) {
         cols.at(sd * HW, 0, z, (-sd * PI) / 2, () => pillar(cols, SPR, { half: true }));
         cluster(sd * (HW - 0.42), 0.02, z + Q(-0.5, 0.5), Q(0.3, 0.75) * (z < -20 ? 1.25 : 0.8), -sd * Q(0.15, 0.5));
       }
-      still(add(ribG, mVault, 0, SPR, z));
+      stones.at(0, SPR, z, 0, () => rib(stones, HW + 0.03, 0.2, 11, { seed: z * 2 }));
     }
     cols.done(scene);
-    still(add(new T.TorusGeometry(HW - 0.1, 0.3, 10, 30, PI), mVault, 0, SPR, -27.0)); // a heavier rib over the Door, where its lintel meets the roof
+    stones.at(0, SPR, -27.0, 0, () => rib(stones, HW + 0.03, 0.31, 11, { seed: 9 })); // a heavier rib over the Door, where its lintel meets the roof
     for (let i = 0; i < 9; i++) {
       const sd = i % 2 ? 1 : -1,
         z = Q(-27.2, -15),
@@ -1034,12 +1037,11 @@ export function buildLevel() {
       d.position.set(0, 0.04, Z1 - 0.03);
       d.rotation.y = PI;
       scene.add(d);
-      still(add(new T.TorusGeometry(1.12, 0.17, 8, 22, PI), mVault, 0, 2.3, Z1 - 0.05));
-      for (const sd of [-1, 1]) {
-        add(new T.CylinderGeometry(0.17, 0.17, 2.3, 12), mVault, sd * 1.12, 1.15, Z1 - 0.05);
-        add(new T.CylinderGeometry(0.24, 0.24, 0.16, 12), mVaultD, sd * 1.12, 0.08, Z1 - 0.05);
-      }
-      still(add(new T.BoxGeometry(1.9, 0.16, 0.3), mVaultD, 0, 0.08, Z1 - 0.2)); // threshold
+      stones.at(0, 0.012, Z1 - 0.01, PI, () => {
+        surround(stones, 0.98, 2.3, { w: 0.3, d: 0.17, key: true, seed: 57 });
+        stones.put('fair', hewnBlock(1.92, 0.14, 0.34, 0.025), { at: [0, 0.07, 0.19], tint: DARK }); // threshold
+      });
+      stones.done(scene, { cast: false });
     }
     // cold light off the glass, down the middle of the hall
     const vaultL = [

@@ -1,8 +1,22 @@
 import * as T from 'three';
-import { work } from './craft.js';
+import { block as hewnBlock, turned, work } from './craft.js';
 import { rod, sconce } from './fittings.js';
 import { arms, colours } from './banner.js';
-import { pillar } from './joinery.js';
+import { capital, pillar } from './joinery.js';
+import {
+  CORNICE,
+  DARK,
+  PALE,
+  SKIRTING,
+  course,
+  drum,
+  flight,
+  rib,
+  rubble,
+  stump,
+  surround,
+  voussoirs,
+} from './masonry.js';
 import { lightwork, wardwork } from './veins.js';
 import { PI, rng } from '../core/util.js';
 import { toon, TEX, canvasTex } from '../gfx/materials.js';
@@ -328,22 +342,7 @@ export function buildHalls(scene, kit) {
     Q = (a, b) => a + q() * (b - a),
     X = (x) => HALLS.x + x,
     Z = (z) => HALLS.z + z;
-  const {
-    tex,
-    ashlar,
-    paving,
-    veinTex,
-    floorVein,
-    veins,
-    vmat,
-    cluster,
-    shard,
-    mVault,
-    mVaultD,
-    mInside,
-    mIron,
-    still,
-  } = kit;
+  const { tex, ashlar, paving, veinTex, floorVein, veins, vmat, cluster, shard, mInside, still } = kit;
   const add = (geo, mat, x, y, z, ry) => {
     const m = new T.Mesh(geo, mat);
     m.position.set(X(x), y, Z(z));
@@ -369,7 +368,8 @@ export function buildHalls(scene, kit) {
     );
     fl.rotation.x = -PI / 2;
     still(fl);
-    const sheets = [fl];
+    const sheets = [fl],
+      M = work();
     for (const sd of [-1, 1]) {
       const g = new T.PlaneGeometry(len, spr + 0.3);
       if (sd > 0) {
@@ -388,8 +388,11 @@ export function buildHalls(scene, kit) {
           ),
         ),
       );
-      still(add(new T.CylinderGeometry(0.13, 0.13, len, 10), mVault, sd * hw, spr, zc)).rotation.x = PI / 2;
-      still(add(new T.CylinderGeometry(0.16, 0.16, len, 10), mVaultD, sd * hw, 0.1, zc)).rotation.x = PI / 2;
+      // the cornice the vault springs from, and the skirting
+      M.at(X(sd * hw), 0, Z(sd < 0 ? z0 : z1), (-sd * PI) / 2, () => {
+        M.at(0, spr, 0, 0, () => course(M, len, CORNICE, { seed: o.seed + sd }));
+        course(M, len, SKIRTING, { tint: DARK, seed: o.seed + sd * 2, each: 2.4 });
+      });
     }
     {
       const g = new T.CylinderGeometry(hw + 0.05, hw + 0.05, len, 28, 1, true, 0, PI);
@@ -398,16 +401,16 @@ export function buildHalls(scene, kit) {
       still(add(g, vmat(tex(ashlar, len / 3.9, 2.4), null, { side: T.BackSide }), 0, spr, zc));
     }
     veins(sheets);
-    const ribG = new T.TorusGeometry(hw - 0.02, 0.2, 10, 30, PI),
-      cols = work();
+    const cols = work();
     for (const z of o.bays) {
       for (const sd of [-1, 1]) cols.at(X(sd * hw), 0, Z(z), (-sd * PI) / 2, () => pillar(cols, spr, { half: true }));
-      still(add(ribG, mVault, 0, spr, z));
+      M.at(X(0), spr, Z(z), 0, () => rib(M, hw + 0.03, 0.2, hw > 3 ? 13 : 11, { seed: z * 2 }));
     }
     if (o.bays.length) cols.done(scene);
+    M.done(scene, { cast: false });
   };
   // A flat wall `w` wide and `h` high with an arched opening cut in it (half-width hw, springing spr), standing at (x, z) and turned by ry.
-  const wall = (w, h, hw, spr, x, z, ry, mat) => {
+  const wall = (w, h, hw, spr, x, z, ry, mat, key = false) => {
     const s = new T.Shape();
     s.moveTo(-w / 2, 0);
     s.lineTo(w / 2, 0);
@@ -425,9 +428,14 @@ export function buildHalls(scene, kit) {
     }
     const m = still(add(new T.ShapeGeometry(s, 20), mat, x, 0, z, ry));
     if (hw) {
-      const a = still(add(new T.TorusGeometry(hw + 0.12, 0.17, 8, 24, PI), mVault, x, spr, z, ry));
-      a.position.x += Math.sin(ry || 0) * 0.04;
-      a.position.z += Math.cos(ry || 0) * 0.04;
+      // its stones: down to the floor, unless there are half-columns under it
+      const M = work();
+      M.at(X(x), 0.012, Z(z), ry || 0, () =>
+        hw > 2
+          ? M.at(0, spr, 0, 0, () => surround(M, hw, 0, { w: 0.34, d: 0.2, seed: spr * 7 + z }))
+          : surround(M, hw, spr, { w: 0.3, d: 0.17, key, seed: spr * 7 + z }),
+      );
+      M.done(scene, { cast: false });
     } // a moulding round the arch
     return m;
   };
@@ -443,22 +451,15 @@ export function buildHalls(scene, kit) {
     // the north end: the stair he came down. The arch opens on a flight of steps climbing to the forecourt, lit from the top:
     // by the fires outside while the war is on, by daylight afterwards (`day` is the opening at the head of it, `stairL` its light).
     wall(GH * 2, GS + GH + 0.4, 1.1, 2.4, 0, 1.4, PI, mWall());
-    for (const sd of [-1, 1]) add(new T.CylinderGeometry(0.17, 0.17, 2.4, 12), mVault, sd * 1.22, 1.2, 1.35);
     const N = 13,
       RISE = 0.22,
       RUN = 0.5,
       top = N * RISE,
-      z1 = 1.4 + N * RUN,
-      parts = [];
-    for (let k = 0; k < N; k++) {
-      const g = new T.BoxGeometry(2.3, RISE * (k + 1), RUN);
-      g.translate(X(0), (RISE * (k + 1)) / 2, Z(1.4 + RUN * (k + 0.5)));
-      parts.push(g);
-    }
+      z1 = 1.4 + N * RUN;
     {
-      const m = new T.Mesh(mergeGeometries(parts), mVaultD);
-      m.receiveShadow = true;
-      scene.add(m);
+      const M = work();
+      M.at(X(0), 0, Z(1.4), 0, () => flight(M, 2.3, N, RISE, RUN, { seed: 1 }));
+      M.done(scene, { cast: false });
     }
     for (const sd of [-1, 1])
       still(
@@ -528,14 +529,55 @@ export function buildHalls(scene, kit) {
       ),
     );
     dome.scale.y = 0.62;
-    still(add(new T.TorusGeometry(6.2, 0.24, 10, 48), mVault, 0, RH, RC)).rotation.x = PI / 2;
-    for (let i = 0; i < 8; i++) {
-      const a = (i * PI) / 4,
-        rib = still(add(new T.TorusGeometry(6.1, 0.13, 6, 16, PI / 2), mVault, 0, RH, RC));
-      rib.scale.y = 0.62;
-      rib.rotation.y = a;
-    } // ribs up to the crown
-    add(new T.CylinderGeometry(0.5, 0.7, 0.3, 12), mVaultD, 0, RH + 6.2 * 0.62 - 0.2, RC);
+    // the ring the dome stands on, its ribs, and the boss they meet at
+    const M = work();
+    M.at(
+      X(0),
+      RH,
+      Z(RC),
+      0,
+      () =>
+        voussoirs(
+          M,
+          [
+            [5.98, -0.1],
+            [5.98, 0.1],
+            [6.05, 0.2],
+            [6.16, 0.22],
+            [6.24, 0.13],
+            [6.42, 0.11],
+            [6.46, 0],
+          ],
+          24,
+          { a: 0, l: PI * 2, m: 2, seed: 12 },
+        ),
+      PI / 2,
+    );
+    for (let i = 0; i < 4; i++)
+      M.within(
+        new T.Matrix4()
+          .makeRotationY((i * PI) / 4)
+          .setPosition(X(0), RH, Z(RC))
+          .scale(new T.Vector3(1, 0.62, 1)),
+        () => rib(M, 6.22, 0.14, 15, { m: 2, seed: 20 + i }),
+      );
+    M.put(
+      'fair',
+      turned(
+        [
+          [0.02, -0.3],
+          [0.16, -0.27],
+          [0.2, -0.18],
+          [0.34, -0.15],
+          [0.42, -0.04],
+          [0.58, 0],
+          [0.66, 0.1],
+          [0.66, 0.2],
+        ],
+        16,
+      ),
+      { at: [X(0), RH + 6.2 * 0.62 - 0.22, Z(RC)], tint: DARK },
+    );
     const cols = work();
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
@@ -545,18 +587,45 @@ export function buildHalls(scene, kit) {
           h = broken ? 2.6 : RH - 1.0;
         cols.at(X(x), 0, Z(z), 0, () => pillar(cols, RH, { r: 0.45, short: broken ? h : 0 }));
         if (broken) {
-          const drum = add(new T.CylinderGeometry(0.42, 0.42, 2.6, 20), mVault, x - 1.9, 0.42, z + 1.5, 0.5);
-          drum.rotation.z = PI / 2;
+          // what fell of it: two lengths of its shaft, and its capital in the corner
+          cols.at(X(x), 0, Z(z), 0.4, () => stump(cols, h, { r: 0.4, seed: 3 }));
+          cols.at(X(x - 1.9), 0.41, Z(z + 1.5), 0.5, () =>
+            cols.at(1.3, 0, 0, 0, () => drum(cols, 2.6, { seed: 4 }), 0, PI / 2),
+          );
           block(x - 1.9, z + 1.5, 1.0);
-          add(new T.CylinderGeometry(0.4, 0.42, 1.3, 20), mVault, x + 1.3, 0.4, z - 1.6, 2.1).rotation.z = PI / 2;
+          cols.at(X(x + 1.85), 0.4, Z(z - 1.7), 2.1, () =>
+            cols.at(0.65, 0, 0, 0, () => drum(cols, 1.3, { r: 0.41, seed: 5, foot: 0.08 }), 0, PI / 2),
+          );
+          cols.at(X(x + 2.35), 0.4, Z(z + 2.4), -0.46, () =>
+            cols.at(
+              0,
+              0,
+              0,
+              0,
+              () => {
+                capital(cols, 0, { r: 0.45 });
+                cols.put('stone', hewnBlock(1.18, 0.14, 1.18, 0.03), { at: [0, 0.71, 0], tint: PALE });
+                cols.at(0, -0.12, 0, 0, () => drum(cols, 0.15, { r: 0.39, foot: 0.07, head: null, seed: 6 }));
+              },
+              0,
+              -PI / 2 + 0.24,
+            ),
+          );
+          block(x + 2.65, z + 2.55, 0.62);
+          block(x + 1.85, z - 1.7, 0.6);
         }
         block(x, z, 0.72);
       }
     cols.done(scene);
     for (const sd of [-1, 1])
-      still(add(new T.CylinderGeometry(0.16, 0.16, 16, 10), mVaultD, sd * RW, 0.1, RC)).rotation.x = PI / 2;
-    still(add(new T.CylinderGeometry(0.14, 0.14, 16, 10), mVault, 0, RH - 0.1, -30.05)).rotation.z = PI / 2;
-    still(add(new T.CylinderGeometry(0.14, 0.14, 16, 10), mVault, 0, RH - 0.1, -45.95)).rotation.z = PI / 2;
+      for (const e of [-1, 1])
+        // (not across the way into the passages)
+        M.at(X(sd * RW), 0, Z(RC + (sd < 0 ? (e > 0 ? 8 : -1.95) : e > 0 ? 1.95 : -8)), (-sd * PI) / 2, () =>
+          course(M, 6.05, SKIRTING, { tint: DARK, seed: 30 + sd + e * 3, each: 2.4 }),
+        );
+    M.at(X(-RW), RH - 0.14, Z(-30.0), PI, () => M.at(-16, 0, 0, 0, () => course(M, 16, CORNICE, { seed: 41 })));
+    M.at(X(-RW), RH - 0.14, Z(-46.0), 0, () => course(M, 16, CORNICE, { seed: 42 }));
+    M.done(scene, { cast: false });
   }
   // the side passages: short, unlit, ending in the dark
   for (const sd of [-1, 1]) {
@@ -588,25 +657,12 @@ export function buildHalls(scene, kit) {
       z0 = -58,
       z1 = z0 - N * RUN,
       drop = N * RISE;
-    wall(5.2, 7, A, SP, 0, z0, 0, mWall());
-    for (const sd of [-1, 1]) {
-      add(new T.CylinderGeometry(0.19, 0.19, SP, 12), mVault, sd * (A + 0.13), SP / 2, z0 + 0.07);
-      add(new T.CylinderGeometry(0.26, 0.26, 0.16, 12), mVaultD, sd * (A + 0.13), 0.08, z0 + 0.07);
-    }
-    const parts = [];
-    for (let k = 0; k < N; k++) {
-      const top = -RISE * k,
-        g = new T.BoxGeometry(A * 2, 8 + top, RUN);
-      g.translate(X(0), (-8 + top) / 2, Z(z0 - RUN * (k + 0.5)));
-      parts.push(g);
-    }
+    wall(5.2, 7, A, SP, 0, z0, 0, mWall(), true);
     {
-      const m = new T.Mesh(mergeGeometries(parts), mVaultD);
-      m.receiveShadow = true;
-      scene.add(m);
+      const M = work();
+      M.at(X(0), 0.012, Z(z0), PI, () => flight(M, A * 2, N, -RISE, RUN, { seed: 2 }));
+      M.done(scene, { cast: false });
     }
-    for (let k = 0; k < N; k++)
-      still(add(new T.BoxGeometry(A * 2, 0.04, 0.05), mVault, 0, -RISE * k + 0.005, z0 - RUN * k - 0.025)); // worn nosings, so the treads read in the half-light
     for (const sd of [-1, 1])
       still(
         add(
@@ -623,10 +679,13 @@ export function buildHalls(scene, kit) {
         c = still(add(new T.PlaneGeometry(A * 2, l), mStoneD, 0, SP + A - drop / 2 + 0.02, (z0 + z1) / 2));
       c.rotation.x = PI / 2 - Math.atan2(drop, N * RUN);
     } // the roof, falling with the steps
-    for (let k = 1; k < 4; k++) {
-      const z = z0 - (N * RUN * k) / 4,
-        y = SP - (drop * k) / 4;
-      still(add(new T.TorusGeometry(A - 0.04, 0.12, 8, 18, PI), mStoneD, 0, y, z));
+    {
+      const M = work();
+      for (let k = 1; k < 4; k++)
+        M.at(X(0), SP - (drop * k) / 4, Z(z0 - (N * RUN * k) / 4), 0, () =>
+          rib(M, A + 0.06, 0.13, 7, { tint: 0x242936, seed: k }),
+        );
+      M.done(scene, { cast: false });
     } // arches over the flight
     // at the foot, the flight turns away: a wall lit from round the corner, by the Door's light while the war is on, dark afterwards (`glow`; level.setSite sets its colour)
     const fade = canvasTex(64, (g, n) => {
@@ -960,21 +1019,19 @@ export function buildHalls(scene, kit) {
     scene.add(b);
   } // one torn down and trodden on
   {
-    const M = new T.Matrix4(),
-      e = new T.Euler(),
-      parts = [];
+    const bits = [],
+      M = work();
     for (let i = 0; i < 46; i++) {
       const z = -Q(1, 57),
         hw = (z > -30 ? GH : z > -46 ? RW : 2.6) - 0.3,
         x = q() < 0.7 ? (q() < 0.5 ? -1 : 1) * (hw - Q(0, 0.8)) : Q(-hw, hw),
-        s = Q(0.06, 0.24),
-        g = new T.DodecahedronGeometry(s, 0);
-      g.applyMatrix4(M.makeRotationFromEuler(e.set(Q(0, 3), Q(0, 3), 0)).setPosition(X(x), s * 0.5, Z(z)));
-      parts.push(g);
+        s = Q(0.06, 0.24);
+      Q(0, 6); // (two draws, so that what is laid after them lands where it did)
+      Q(0, 6);
+      bits.push([X(x), Z(z), s * 0.85]);
     }
-    const m = new T.Mesh(mergeGeometries(parts), mVault);
-    m.castShadow = m.receiveShadow = true;
-    scene.add(m);
+    rubble(M, bits, { seed: 7, tint: 0x6d7688 });
+    M.done(scene);
   }
   const { sword, piece, spear, shield, helm, body } = wreckage(scene, X, Z, Q);
   // Looks: the realm's knights wear what he wears (he is one of them); its line soldiers are in plain steel; the Usurper's guard in pale plate with glass in it.

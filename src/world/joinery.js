@@ -897,6 +897,72 @@ export const sack = simply(
   makeSack,
 );
 
+// a turned moulding on a column `r` thick: [how thick, how high] in the shaft's thickness; `half`: only the front of it
+const turnOn =
+  (W, r, half) =>
+  (list, y, t, shade = 1) => {
+    const a0 = half ? -PI * 0.56 : 0,
+      span = half ? PI * 1.12 : PI * 2,
+      l = new T.LatheGeometry(
+        list.map(([a, b]) => new T.Vector2(a * r, b * r)),
+        half ? 8 : 15,
+        a0,
+        span,
+      ),
+      u = l.attributes.uv;
+    for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) * span * r) / 0.6, l.attributes.position.getY(i) / 0.9);
+    W.put('stone', l, {
+      at: [0, y, 0],
+      tint: t,
+      paint: (p, c, n) => c.multiplyScalar(shade * (n.y < -0.2 ? 0.62 : 1)),
+    });
+  };
+// the head of a column, its foot at `y`: a bell with leaves round it, under a square of mouldings
+export const capital = (W, y, { r = 0.32, half = false, tint = 0x8a94a6 } = {}) => {
+  const turn = turnOn(W, r, half);
+  turn(
+    [
+      [0.87, -0.02],
+      [0.99, 0.0],
+      [1.02, 0.07],
+      [0.97, 0.13],
+      [0.86, 0.16],
+      [0.88, 0.4],
+      [0.98, 0.72],
+      [1.22, 1.02],
+      [1.34, 1.1],
+    ],
+    y,
+    tint,
+    0.9,
+  );
+  turn(
+    [
+      [1.34, 1.1],
+      [1.46, 1.13],
+      [1.46, 1.3],
+      [1.52, 1.36],
+      [1.52, 1.45],
+      [0.4, 1.45],
+    ],
+    y,
+    tint,
+    1.04,
+  );
+  // the leaves
+  const n = half ? 7 : 12;
+  for (let i = 0; i < n; i++) {
+    const a = half ? -PI * 0.46 + (PI * 0.92 * i) / (n - 1) : (i / n) * PI * 2,
+      long = i % 2 ? 0.62 : 0.86;
+    W.at(Math.sin(a) * r * 0.86, y + 0.15 * r, Math.cos(a) * r * 0.86, a, () =>
+      W.put('stone', leaf(r * 0.24, r * long, r * 0.3), {
+        tint,
+        paint: (p, c, nn) => c.multiplyScalar(0.8 + 0.45 * sm(-0.2, 0.7, nn.y + 0.3)),
+      }),
+    );
+  }
+  return W;
+};
 // ---- a column, fluted: a foot of three mouldings, a shaft, and a head of leaves under a plate. It stands on y = 0 at x, z = 0 and is `h`
 // high. `half`: only the side toward +z (it stands in a wall). `r`: how thick at the foot. `short`: it is broken off that high.
 export const pillar = (
@@ -947,22 +1013,7 @@ export const pillar = (
   const g = shape(pos, nor, uv, idx);
   g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   W.put('stone', g, { tint, paint: (p, c) => c.multiplyScalar(0.82 + 0.18 * sm(foot, foot + 1.4, p.y)) });
-  // (a turned moulding: [how thick, how high] in the shaft's thickness)
-  const turn = (list, y, t, shade = 1) => {
-    const l = new T.LatheGeometry(
-        list.map(([a, b]) => new T.Vector2(a * r, b * r)),
-        half ? 8 : 15,
-        a0,
-        span,
-      ),
-      u = l.attributes.uv;
-    for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) * span * r) / 0.6, l.attributes.position.getY(i) / 0.9);
-    W.put('stone', l, {
-      at: [0, y, 0],
-      tint: t,
-      paint: (p, c, n) => c.multiplyScalar(shade * (n.y < -0.2 ? 0.62 : 1)),
-    });
-  };
+  const turn = turnOn(W, r, half);
   turn(
     [
       [1.5, 0],
@@ -1004,49 +1055,7 @@ export const pillar = (
     tint,
   );
   if (short) return W;
-  const y = top;
-  turn(
-    [
-      [0.87, -0.02],
-      [0.99, 0.0],
-      [1.02, 0.07],
-      [0.97, 0.13],
-      [0.86, 0.16],
-      [0.88, 0.4],
-      [0.98, 0.72],
-      [1.22, 1.02],
-      [1.34, 1.1],
-    ],
-    y,
-    tint,
-    0.9,
-  );
-  turn(
-    [
-      [1.34, 1.1],
-      [1.46, 1.13],
-      [1.46, 1.3],
-      [1.52, 1.36],
-      [1.52, 1.45],
-      [0.4, 1.45],
-    ],
-    y,
-    tint,
-    1.04,
-  );
-  // the leaves
-  const n = half ? 7 : 12;
-  for (let i = 0; i < n; i++) {
-    const a = half ? -PI * 0.46 + (PI * 0.92 * i) / (n - 1) : (i / n) * PI * 2,
-      long = i % 2 ? 0.62 : 0.86;
-    W.at(Math.sin(a) * r * 0.86, y + 0.15 * r, Math.cos(a) * r * 0.86, a, () =>
-      W.put('stone', leaf(r * 0.24, r * long, r * 0.3), {
-        tint,
-        paint: (p, c, nn) => c.multiplyScalar(0.8 + 0.45 * sm(-0.2, 0.7, nn.y + 0.3)),
-      }),
-    );
-  }
-  return W;
+  return capital(W, top, { r, half, tint });
 };
 // a leaf standing against something, its tip curling out: `w` half as wide, `h` high, `out` how far its tip comes
 const leaf = (w, h, out) => {
