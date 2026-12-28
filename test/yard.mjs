@@ -212,6 +212,14 @@ if (ONLY.includes('recall')) {
   for (const way of (process.env.WAYS || 'back,left,right,fore').split(',')) {
     await start({ seenWay: !!process.env.RETRY, taughtWay: false });
     await must('the sword in his hand and play handed over', steps(200, 'G.wantRoll && P.controlEnabled'));
+    console.log(
+      `  ${way}: play begins with him at ` +
+        (await page.evaluate(() => {
+          const e = G.enemies.find((x) => !x.hold && !x.dead) || G.enemies[0],
+            f = (c) => `${c.pos.x.toFixed(1)}, ${(c.pos.z - 120).toFixed(1)}`;
+          return `${f(G.player)} and the raider at ${f(e)}`;
+        })),
+    );
     const hp = (await state()).hp;
     await shot(`recall-${way}-0-begins`);
     const tTip = await on(8, 'G.focus');

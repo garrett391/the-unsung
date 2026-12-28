@@ -103,6 +103,7 @@ These are never broken without the owner saying so.
 - Use them only for first-time tips while a foe is loose, once or twice a chapter.
 - Bring one in at the moment the move is called for (a wind-up, an opening), never at the start of a fight with nothing coming. A fight may open on that moment: the waystation's duel begins with the raider's swing, and the roll's tip with it (owner, 28 Dec 2026: "it should be like the opening where it happens right away").
 - The second tip follows the first at once, as the forecourt's strike follows its lock. A tip for a blow comes when the foe is within that blow's reach: slowed to a tenth, nobody can walk to him.
+- Nobody is stunned to make room for a tip (owner, 28 Dec 2026, of the raider left reeling after the roll: "Seems odd to me"). The foe stands as he fights and only holds his next cut while the tip is read and the move made.
 - A lesson where the foe stands still gets a plain hint.
 - Name buttons with placeholders (`{b}`, `{d}`, `{k}`, ...), never in words.
 - A parry is "press and hold", never a tap.
