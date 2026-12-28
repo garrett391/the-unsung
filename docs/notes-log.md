@@ -1858,3 +1858,15 @@ The owner: "When the usurper is kicked through the door, his sword just floats t
 **Reviewed.** `rules-reviewer`: a vortex outliving a scene cut short, one swelling after its end, shaders loading in view, the docs: all put right. `shot-reviewer` (21 stills): the point not seen to be in the stone, sparks above it, a hard edge at his waist in the wide shot: put right. It would have him hang lower with the arm straighter up; left, because it is the light behind him that pulls, not the ground.
 
 **Checked.** Format, lint (0 errors), build. `test/kick.mjs` from four places on the floor, wide and upright. The chapter played on both screens, no page errors. **Unheard:** the sounds are made by measurement, and the scene's were recorded from the game itself. **Not checked:** a real phone.
+
+## 28 Dec 2026, fifty-sixth batch: the sounds of the Usurper going into the Door, made again
+
+Owner, of the fifty-fifth batch (on `main`): the picture and the animation are "great", "especially with the sword sticking in"; "it's just the sounds at the moment that are the issue": "a little too cartoonish". He thought the flight back had been silent before, and it had. Asked for: silence there again, and "some sort of power sound effect when he's getting sucked in and trying to hold himself".
+
+**Built.** Sound only; no picture, timing or pose touched.
+- `door.js`: nothing plays from the kick's boom until the point goes in. There `SFX.bite` and `SFX.pull` start together, the pull at full force; it ducks as the blade breaks, is loudest as he is taken, and ends as the leaves meet.
+- `audio.js`: `SFX.pull` in place of `SFX.vortex`: one recording, and the scene moves only its volume (`stopPull` in `resetWorld`). `SFX.strain` is gone: the straining is in the pull. `sunder`, `bite` and `slam` are new recordings, each in a real church's echo, and always at the same pitch.
+- `vortex.mp3` and `strain1.wav` are gone, `pull.mp3` is new. What each is made of, and what was tried: `docs/music.md`.
+- `test/sfx.mjs` also decodes the long recordings (`LONG`), which it left out.
+
+**Checked.** Lint, build, `sfx.mjs` (65 of 65 decode), `kick.mjs` (two cases on each screen), the playtest of the chapter on both screens, the rules-reviewer (no bugs). The scene's own sound recorded from the game and measured. **Not heard:** the owner's ear decides. Found and left: a pause does not stop a sound already playing, here or anywhere in the game.

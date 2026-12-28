@@ -240,7 +240,6 @@ const TAKES = {
     pane: 1,
     sunder: 1,
     bite: 1,
-    strain: 1,
     slam: 1,
   },
   takes = {},
@@ -266,7 +265,7 @@ function loadTakes() {
   }
 }
 // Longer recorded effects that a scene starts and stops: SFX.quake() returns a stop(fade).
-const LONG = { quake: 'sfx/quake.mp3', vortex: 'sfx/vortex.mp3' },
+const LONG = { quake: 'sfx/quake.mp3', pull: 'sfx/pull.mp3' },
   longs = {};
 let rumT = -9;
 function loadLongs() {
@@ -326,67 +325,40 @@ function long(name, vol, o = {}) {
     return none;
   }
 }
-// The pull of the open Glass Door (owner, 28 Dec 2026: "a powerful vortex sounding noise to indicate he's getting pulled in"): one
-// recorded wind that the scene drives. `to(k, sec)` takes it to k (0: a low, slow, far-off turning; 1: all of it, bright and
-// fast) over that long; `end(sec)`. The three go together: how loud, how much of its top is let through, how fast it turns.
-// resetWorld ends one that its scene never got to (`stopVortex`).
+// The pull of the open Glass Door on the Usurper as he hangs there (docs/music.md): one recording that opens at full force and
+// has its own rise in it. The scene moves only how loud it is (owner, 28 Dec 2026: one whose pitch and top moved with the scene
+// was "a little too cartoonish"): `to(k, sec)`, `end(sec)`. resetWorld ends one that its scene never got to (`stopPull`).
 let pulling = null;
-export const stopVortex = () => pulling?.end(0.2);
-function vortex(vol) {
-  stopVortex();
+export const stopPull = () => pulling?.end(0.2);
+function pull(vol) {
+  stopPull();
   const none = { to() {}, end() {} };
-  if (!AC || !longs.vortex) return none;
+  if (!AC || !longs.pull) return none;
   try {
     const s = AC.createBufferSource(),
-      f = AC.createBiquadFilter(),
-      g = AC.createGain(),
-      loud = (k) => vol * k ** 0.9,
-      open = (k) => 380 * 24 ** k,
-      turn = (k) => 0.74 + 0.5 * k;
-    let k0 = 0,
-      k1 = 0,
-      t0 = AC.currentTime,
-      len = 0,
-      over = false;
-    const at = (t) => (len > 0 ? k0 + (k1 - k0) * Math.min(1, (t - t0) / len) : k1);
-    s.buffer = longs.vortex;
-    f.type = 'lowpass';
-    f.frequency.value = open(0);
-    s.playbackRate.value = turn(0);
-    g.gain.value = 0;
-    s.connect(f);
-    f.connect(g);
+      g = AC.createGain();
+    let over = false;
+    s.buffer = longs.pull;
+    g.gain.value = vol;
+    s.connect(g);
     g.connect(master);
     s.start();
-    const to = (k, sec) => {
-      if (over) return;
-      const t = AC.currentTime,
-        now = at(t);
-      k0 = now;
-      k1 = k;
-      t0 = t;
-      len = Math.max(0.02, sec);
-      for (const [p, of, first] of [
-        [g.gain, loud, g.gain.value],
-        [f.frequency, open, open(now)],
-        [s.playbackRate, turn, turn(now)],
-      ]) {
-        p.cancelScheduledValues(t);
-        p.setValueAtTime(first, t);
-        p.linearRampToValueAtTime(of(k), t + len);
-      }
+    const go = (v, sec) => {
+      const t = AC.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(v, t + sec);
+      return t + sec;
     };
     const me = {
-      to,
+      to: (k, sec) => {
+        if (!over) go(vol * k, sec);
+      },
       end: (sec) => {
         if (over) return;
         over = true;
         if (pulling === me) pulling = null;
-        const t = AC.currentTime;
-        g.gain.cancelScheduledValues(t);
-        g.gain.setValueAtTime(g.gain.value, t);
-        g.gain.linearRampToValueAtTime(0, t + sec);
-        s.stop(t + sec + 0.05);
+        s.stop(go(0, sec) + 0.05);
       },
     };
     return (pulling = me);
@@ -609,18 +581,17 @@ export const SFX = {
       steel(1650, 0.07, 0.7);
     }
   },
-  // The sword the Door shuts on: a hard crack, thick glass going, and its pieces on the stone (made of several recordings: docs/music.md).
+  // The sword the Door shuts on, and what is round it: each made of several recordings, in a church's echo (docs/music.md).
   sunder: () => {
-    if (!take('sunder', 1, 1, 0.02)) SFX.shatter();
+    if (!take('sunder', 1, 1, 0)) SFX.shatter();
   },
   bite: () => {
-    if (!take('bite', 0.9, 1, 0.02)) SFX.clang();
+    if (!take('bite', 0.9, 1, 0)) SFX.clang();
   }, // its point driven into the stone beside the Door
-  strain: () => take('strain', 0.7, 1, 0.03), // and its glass beginning to go as he hangs from it
   slam: () => {
-    if (!take('slam', 1, 1, 0.02)) SFX.boom();
+    if (!take('slam', 1, 1, 0)) SFX.boom();
   }, // the leaves of the Glass Door meeting
-  vortex: (vol = 1.35) => vortex(vol),
+  pull: (vol = 1.2) => pull(vol),
   // A life spent off a Veiled (Enemy.spend): the same recorded break, quieter and higher, so it is not taken for his blade going.
   chip: () => {
     if (!take('shatter', 0.3, 1.45)) {

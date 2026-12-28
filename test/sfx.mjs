@@ -12,7 +12,11 @@ const list = (name, f) =>
   Object.entries((0, eval)('(' + src.match(new RegExp(`const ${name} = (\{[^}]*\})`))[1] + ')')).flatMap(([k, n]) =>
     Array.from({ length: n }, (_, i) => f(k, i + 1)),
   );
-const files = [...list('TAKES', (k, i) => `sfx/${k}${i}.wav`), ...list('STEPS', (k, i) => `sfx/step-${k}${i}.mp3`)];
+const files = [
+  ...list('TAKES', (k, i) => `sfx/${k}${i}.wav`),
+  ...list('STEPS', (k, i) => `sfx/step-${k}${i}.mp3`),
+  ...Object.values((0, eval)('(' + src.match(/const LONG = (\{[^}]*\})/)[1] + ')')),
+];
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 const server = http
   .createServer(async (q, s) => {
@@ -63,8 +67,8 @@ const ran = await page.evaluate(async () => {
   document.body.click();
   await new Promise((r) => setTimeout(r, 1500));
   const m = G.sfx;
-  for (const k of ['hurt', 'pierce', 'stick', 'charged', 'shatter', 'sunder', 'bite', 'strain', 'slam']) m[k](true);
-  const v = m.vortex();
+  for (const k of ['hurt', 'pierce', 'stick', 'charged', 'shatter', 'sunder', 'bite', 'slam']) m[k](true);
+  const v = m.pull();
   v.to(0.5, 0.1);
   v.end(0.1);
   return 'cues played';

@@ -817,14 +817,11 @@ stage('door', {
         return u >= 1;
       });
     }; // a tween in game time, so the slow motion slows it
-    const draw = SFX.vortex(); // the Door drawing him in: from here till the leaves meet, more all the time
-    draw.to(0.15, 0.3);
     await slowly(0.7 + Math.hypot(door.x - fx0, door.z - fz0) * 0.07, (u) => {
       U.pos.x = lerp(fx0, door.x, u);
       U.pos.z = lerp(fz0, door.z, u);
       U.yoff = 0.45 * U.scale * Math.sin((Math.min(1, u / 0.4) * PI) / 2);
       pull.u = clamp((u - 0.1) / 0.3, 0, 1) ** 2;
-      draw.to(0.15 + 0.45 * u, 0.06);
       chest(pull.to);
       G.level.flare = Math.max(G.level.flare, 0.45 + 0.45 * u);
       if (Math.random() < 0.7)
@@ -919,7 +916,7 @@ stage('door', {
     h.t = 0;
     // the point goes in, and he is brought up short
     SFX.bite();
-    draw.to(0.8, 1.1);
+    const draw = SFX.pull(); // the Door's whole force on him, from here till the leaves meet (his flight is silent: owner, 28 Dec 2026)
     G.hitstop = 0.07;
     G.shake = 0.3;
     hole.visible = true;
@@ -949,9 +946,9 @@ stage('door', {
       FX.sparks.emit(b, 60, 4.5, 0x9ff0e0, 0.7, { vz: 2, boost: 2.2 });
       FX.grit.emit(b, 40, 3, 0xc8fff2, 1.0, { vz: 1.5, up: 1 });
       SFX.sunder();
-      draw.to(0.3, 0.05); // (out of the way of the break, and then all of it as he goes)
+      draw.to(0.35, 0.03); // (out of the way of the break, and then all of it as he goes)
       d.wait(0.14).then(
-        () => draw.to(1, 0.3),
+        () => draw.to(1.35, 0.15),
         () => {},
       );
       G.hitstop = Math.max(G.hitstop, 0.08);
@@ -996,7 +993,6 @@ stage('door', {
     );
     shut.catch(() => {});
     await d.wait(0.34);
-    SFX.strain();
     P.setVisible(false);
     {
       const c = portrait ? [0.4, 1.35, -24.2] : [1.0, 1.6, -24.95],
