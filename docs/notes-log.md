@@ -1666,3 +1666,22 @@ Left as they were: the camp of the ruins, the Door, the columns that stand, the 
 **What it costs on a phone** (`test/weigh.mjs phone`, forecourt to road, beside the build before): draw calls the same or a few fewer (forecourt 240 usual and 306 worst, was 240 and 303; halls 231 and 368, was 242 and 384; the Door 79 and 279, was 81 and 275); triangles the same in the court, two to five in a hundred more in the halls, up to three in a hundred more in the Door's and the ascent's worst. Memory as each chapter starts (`test/memory.mjs`): one to five MB more of about 300 to 390.
 
 **Checked:** lint and build; the forecourt to the road played on both screens and again on a phone's after the last change, no page errors; every object shot from a fixed place beside the build before (`test/court.mjs`, new), and every cutscene of these four chapters looked at on both screens; `knight` at real timing; `paths` for the court and the rotunda. The `rules-reviewer` found the shorter length of column without an obstacle and lying across a dead soldier's leg: moved, and given one. The `shot-reviewer`: the runner too bright under the captain's red legs, the fallen lengths paler than the columns, the fallen obelisk's borders like rails: all three toned down. Its flight of steps with no steps to be seen goes down, and was left. A line of lit sand that showed through the kerb before the doors is gone. **Not checked:** a real phone; how the five steps sound.
+
+## 28 Dec 2026 (forty-ninth batch): the opening fight, and the sentry he turned his back on
+
+**The owner's note:** "In the opening fight cinematic I don't like his shuffle away before he rolls and kills the glass guard. It's like why are you shuffling away when you know there is another enemy right there."
+
+**It was scripted so** (`lastStand`, beat 5, in `src/story/chapters/forecourt.js`). When the first of the two from the road went down, the other stood in front of him, 2.6 metres off; the script turned him round and walked him off for a second toward the last of ours, to have the sentry at his back for a roll "without a look".
+
+**Now:**
+- He keeps his eyes on the second one, who is up again at once and comes at him with his blade drawn back. He goes in under it, past the sword arm, as it sweeps over him, and is up cutting at the sentry's side. The same moves of his as before (the roll, the cut out of it), at the speed they have in play; the scene is about as long as it was.
+- Only then does he go for the last of ours, and at a run, not a walk; that man falls when he is a few steps short. (A `walk` slower than 4.8 has a walk's short steps, `gait` in `player.js`: at 4 he scurried.)
+- For that, the first of ours and the sentry he fights stand a metre farther east (he came up out of the roll standing in the body), and the sentry comes round to his side before the three strokes. `FELL`, where the two of ours lie on a retry, is where they fall now.
+- Whoever is killed comes down where the blow carries him (`clearOf` looks that way first). The place it found could be behind him, and one of them slid two metres through the next man. Where all of them fall is now the same at 60, 45 and 30 frames a second.
+- On an upright phone: both in the picture at the three strokes, and the man he runs to is in it before he gets there.
+
+The rule is in the bible ("A staged fight").
+
+**What it costs on a phone** (`test/weigh.mjs phone`): the same (forecourt 246 draw calls usual and 305 worst, was 240 and 306; triangles 484,000 and 603,000, was 482,000 and 603,000).
+
+**Checked:** lint and build; `test/opening.mjs` on both screens (nobody stands longer than 0.42 s, as before); the scene filmed whole on a wide screen and an upright phone, and the changed part of it a still every 0.15 s; where everybody falls at 60, 45 and 30 frames a second; the start after a retry; the forecourt to the road played on both screens, no page errors; the movement check of the forecourt. The `rules-reviewer` found the walk's short steps at a run's pace, the run not aimed at the man he runs to, and a stagger that could be lost: all three put right. The `shot-reviewer`: the blade never seen over him (it is now, as he is lowest), and the man he runs to out of the picture (in it now). **Not checked:** a real phone.
