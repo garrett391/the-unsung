@@ -331,31 +331,68 @@ async function lastStand(d, S, knight) {
       lim: tall ? 0.7 : 1.5,
       k: 2,
       down: true, // still on its way down
-      end: 0,
+      home: null, // the last move, to where the play camera stands
     };
   const at = new T.Vector3((P.pos.x + s1.pos.x) / 2, 0, (P.pos.z + s1.pos.z) / 2);
+  const drift = { x: 0, z: 0 };
   let seen = G.time,
     aside = 0;
   // How far off it may stand on the side it is on: the broken obelisk is there, and it must not look at him from behind it.
   const [bx, bz] = fx(-5.4, 5.2);
-  const room = () => {
-    const s = Math.sin(eye.yaw),
-      c = Math.cos(eye.yaw),
+  const room = (yaw = eye.yaw) => {
+    const s = Math.sin(yaw),
+      c = Math.cos(yaw),
       half = 1.45, // (its foot is 1 m each way)
       a = [(bx - half - at.x) / s, (bx + half - at.x) / s].sort((p, q) => p - q),
       b = [(bz - half - at.z) / c, (bz + half - at.z) / c].sort((p, q) => p - q),
       into = Math.max(a[0], b[0]);
     return into > 0 && into < Math.min(a[1], b[1]) ? into : 99;
   };
+  // The end of the take: round behind him and down into the play camera's own place (`updateCamera`: 0.3 up, looking 1.3 m off the ground,
+  // 4.6 m off or 5.6), all of it on one curve, so that there is nothing left to put right as he is handed over. (Owner, 28 Dec 2026: "It
+  // shifts up very briefly and then shifts back down." It went up to look at the doors first.)
+  const homeward = (o, dt) => {
+    const u = ease((G.time - o.t) / o.dur),
+      far = tall ? 5.6 : 4.6;
+    o.x = damp(o.x, P.pos.x, 4, dt);
+    o.z = damp(o.z, P.pos.z, 4, dt);
+    // (what way the look still had on it runs out)
+    const s = G.time - o.t,
+      way = s * Math.exp(-3 * s);
+    at.x = o.x + o.dx * (1 - u) + o.vx * way;
+    at.z = o.z + o.dz * (1 - u) + o.vz * way;
+    eye.yaw = lerp(o.yaw, 0, u);
+    // Nearer on the way, for the obelisk. If the fight ended where that is not enough, it draws in before it comes to the corner.
+    const want = lerp(o.D, far * Math.cos(0.3), u) - o.dip * 4 * u * (1 - u),
+      ahead = Math.min(...[0, 0.15, 0.3, 0.45, 0.6].map((a) => room(Math.min(0, eye.yaw + a))));
+    o.near = damp(o.near, Math.max(0, want - ahead + 0.15), 4, dt);
+    const D = want - o.near,
+      h = lerp(o.h, 1.3 + far * Math.sin(0.3), u);
+    cam.hold(
+      [at.x + Math.sin(eye.yaw) * D, P.pos.y + h, at.z + Math.cos(eye.yaw) * D],
+      [at.x, P.pos.y + lerp(1.4, 1.3, u), at.z],
+      { lens: lerp(0.92, 1, u), hand: 0.01 * (1 - u) },
+    );
+  };
   const film = () => {
     const dt = G.time - seen;
     seen = G.time;
+    if (eye.home) return homeward(eye.home, dt);
     // between him and the one he fights, nearer him; never so far off him that he is at the edge of the picture
     const f = eye.foe,
       w = f ? Math.min(eye.w, eye.lim / (P.dist(f) || 1)) : 0,
-      k = 1 - Math.exp(-dt * eye.k * (tall ? 1.7 : 1));
-    at.x += (lerp(P.pos.x, f ? f.pos.x : 0, w) - at.x) * k;
-    at.z += (lerp(P.pos.z, f ? f.pos.z : 0, w) - at.z) * k;
+      k = eye.k * (tall ? 3.4 : 2);
+    // (it gathers way and loses it: when he turned from one man to the next it used to be off at once at nine metres a second)
+    for (const [c, to] of [
+      ['x', lerp(P.pos.x, f ? f.pos.x : 0, w)],
+      ['z', lerp(P.pos.z, f ? f.pos.z : 0, w)],
+    ]) {
+      const off = at[c] - to,
+        t = (drift[c] + k * off) * dt,
+        e = Math.exp(-k * dt);
+      drift[c] = (drift[c] - k * t) * e;
+      at[c] = to + (off + t) * e;
+    }
     if (eye.down) {
       const q = ease((G.time - up) / 3.3);
       eye.yaw = lerp(-3.1, -2.85, q);
@@ -368,12 +405,10 @@ async function lastStand(d, S, knight) {
     const far = room() / (tall ? 1.14 : 1);
     eye.D = damp(eye.D, Math.min(eye.DTo, far), far < eye.D ? 5 : 1.3, dt);
     eye.h = damp(eye.h, eye.hTo, 1.1, dt);
-    const u = eye.end,
-      D = eye.D * (tall ? lerp(1.14, 1, u) : 1),
-      [ex, ey, ez] = fx3(0, 1.8, -10);
+    const D = eye.D * (tall ? 1.14 : 1);
     cam.hold(
       [at.x + Math.sin(eye.yaw) * D, P.pos.y + eye.h, at.z + Math.cos(eye.yaw) * D],
-      [lerp(at.x + aside, ex, u), lerp(P.pos.y + 1.4, ey, u), lerp(at.z, ez, u)],
+      [at.x + aside, P.pos.y + 1.4, at.z],
       { lens: 0.92, hand: 0.01 },
     );
   };
@@ -542,7 +577,7 @@ async function lastStand(d, S, knight) {
   eye.yawTo = -2.6;
   eye.sp = 0.3;
   eye.DTo = tall ? 5.7 : 5;
-  eye.k = 3;
+  eye.k = 2;
   walk(...fx(0.2, 9.2), 5); // (round the first sentry's head, where he lies, and then straight at them; under 4.8 he has a walk's short steps)
   await by(2, () => P.pos.z < fx(0, 9.8)[1]);
   walk(...fx(0.8, 8.5), 5);
@@ -565,6 +600,7 @@ async function lastStand(d, S, knight) {
   }
   await gw(ATK.hs.act[0] + 0.04);
   s5.takeHit(ATK.hs, P, 999);
+  G.shake = Math.min(G.shake, 0.11); // (as the blows before it: the camera is near, and hopped 30 cm up and down)
   G.hitstop = Math.max(G.hitstop, 0.12);
   G.slow = Math.max(G.slow, 0.7);
 
@@ -574,32 +610,36 @@ async function lastStand(d, S, knight) {
     const [x, z] = fx(0.1, -6.4);
     S.pos.set(x, 0, z);
   }
-  await gw(0.4);
-  eye.yawTo = 0.12;
-  eye.sp = 0.95;
-  await gw(0.4);
-  eye.foe = null;
+  await gw(0.45);
+  eye.home = {
+    t: G.time,
+    dur: 4.6,
+    x: P.pos.x,
+    z: P.pos.z,
+    dx: at.x - P.pos.x,
+    dz: at.z - P.pos.z,
+    yaw: eye.yaw,
+    D: eye.D * (tall ? 1.14 : 1),
+    h: eye.h,
+    dip: tall ? 1 : 0.3,
+    vx: drift.x,
+    vz: drift.z,
+    near: 0,
+  };
+  await gw(0.35);
   P.stop(0.35);
   P.state = 'loco';
   P.calm = true;
   P.lookY = clamp(wrap(P.angleTo(k2) - P.face), -0.9, 0.9);
   P.lookP = 0.35;
-  eye.hTo = 2.7;
-  eye.DTo = 5.2;
-  const t0 = G.time;
-  // (the look goes to the doors only as the camera comes round behind him, or he would slide out of the picture)
-  const lift = d.every(
-    () => (eye.end = ease(Math.min((G.time - t0 - 1.2) / 2.4, 1 - (0.04 - eye.yaw) / (tall ? 0.8 : 1.3)))),
-  );
-  await gw(0.9);
+  await gw(1.5);
   P.lookY = P.lookP = 0;
   const go = stroll(d, ...fx(0, 5.9), 1.7, 5.5);
   S.root.visible = true;
   away(march(d, S, ...fx(0.3, -3.1), 1.5).then(() => (S.face = 0)));
   await go;
   await turnTo(d, P, PI, 0.4);
-  await by(3, () => eye.end >= 1);
-  lift();
+  await by(3, () => G.time - eye.home.t >= eye.home.dur);
   take();
   mind();
   P.cineTrail = false;

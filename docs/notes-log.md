@@ -1802,3 +1802,32 @@ The rule is in the bible ("A staged fight").
 **What it costs on a phone** (`test/weigh.mjs phone`, the forecourt, beside the build of the fiftieth batch, whose court is the same): 243 draw calls usual and 307 worst (240 and 305); triangles 510,000 and 620,000 (484,000 and 603,000), for he is nearer. Who changes his detail in view (`test/swaps.mjs phone`, `REAL=1`): three, all of them an eighth of the picture high, as before. A first start from farther off on a phone made it five, the captain one of them, so it starts nearer there.
 
 **Checked.** Format, lint (0 errors), build. `test/opening.mjs` on both screens (nobody stands longer than 0.42 s; all five down). The scene run on both shapes of screen at 60, 30 and 20 frames a second: it ends at the same time, they fall in the same places, he is never out of the picture, nobody nearer the camera than 3.6 m. A still every quarter second looked at, wide and phone. The prologue played on a phone and with the movement check: no page errors, no note in the forecourt. **Not checked:** a real phone, the sound, and how the take feels in motion.
+
+## 28 Dec 2026 (fifty-fourth batch): the end of the opening fight, and the camera
+
+The owner, of the fifty-third batch: "a great improvement. The only thing that really stands out is a couple of the quick camera movements towards the very end. One such camera movement, but not the only one, is the final camera movement before control gets handed back to the user. It shifts up very briefly and then shifts back down."
+
+**What was found**, by writing down where the camera stood at every frame of the last seven seconds (`lastStand` in `forecourt.js`):
+1. *The hand-over.* The camera came round looking up at the doors (2 degrees below level), and then had 0.9 s to tip down to where the play camera looks (17 below): 37 degrees a second, after everything had come to rest. This is the one he named.
+2. *The look up to the doors before it.* As the look left him for the doors the turn went from 53 degrees a second to 120, on a phone too.
+3. *His run to the last sentry.* The camera was off after him at nearly 9 metres a second from one frame to the next.
+4. *The start of the way round*, after the last man is down: at 6 metres a second (8 on a phone) in a fifth of a second.
+5. *The last blow* shook the camera 30 cm up and down, twice as much as those before it.
+
+**What was built.**
+- `homeward`: after the last blow the camera goes round behind him and down, all on one eased curve of 4.6 s, and ends exactly where the play camera stands (`updateCamera`: its height, distance, lens and what it looks at). `cam.behind` has nothing left to put right. The doors and their light come into the picture as it comes round; it no longer looks up at them for themselves.
+- It comes nearer on the way for the broken obelisk, and, if the fight ends where that is not enough, draws in before it comes to the corner (found by `rules-reviewer`: it could have hopped there on a phone).
+- `film` follows the fight on a spring (`drift`), so it gathers way and loses it, all through the scene.
+- The last blow's shake is no more than that of the blows before it (`G.shake` at most 0.11, there only). Its stop and its slowness are as they were, and so is all of play.
+- He looks down at the man 0.6 s longer before he walks, so as not to stand waiting for the camera at the end. Control comes 0.6 s later than it did, but nothing moves after it.
+
+**Measured, before and after** (desktop): the fastest turn 121 degrees a second, now 48; tipping up or down 37, now 8; the fastest start 8.8 m/s, now 5.3; after control is given the picture tipped 15 degrees, now nothing.
+On a phone 109 and 48, 35 and 9, 9.5 and 6.7.
+
+**Reviewed.** `rules-reviewer`: the obelisk's corner, and that the last move began by stopping dead what the look was still doing (both put right; the corner tried with the fight's end moved by up to 1.6 m: no hop). `shot-reviewer` (22 stills): no defect.
+
+**What it costs on a phone** (`test/weigh.mjs phone`, the forecourt): 238 draw calls usual and 316 worst (243 and 307 in the batch before); triangles 553,000 and 611,000 (510,000 and 620,000): the camera looks down the court toward the doors for longer. Who changes his detail in view (`test/swaps.mjs phone`, `REAL=1`): three, as before.
+
+**Checked.** Format, lint (0 errors), build. `test/opening.mjs` on both screens. The scene at 60, 30 and 20 frames a second: control comes, nobody stands, he is never out of the picture, nobody nearer the camera than 3.7 m. The prologue played on a phone and with the movement check: no page errors, no note in the forecourt. **Not checked:** a real phone, and how it feels in motion.
+
+(For whoever measures the camera: a script that calls `cam.behind(yaw, dur)` puts it at the play camera's place for a moment after the frame is drawn and before the next is worked out. Read right after `G.step`, that looks like a jump of one frame; it is never on the screen.)
