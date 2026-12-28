@@ -1831,3 +1831,30 @@ On a phone 109 and 48, 35 and 9, 9.5 and 6.7.
 **Checked.** Format, lint (0 errors), build. `test/opening.mjs` on both screens. The scene at 60, 30 and 20 frames a second: control comes, nobody stands, he is never out of the picture, nobody nearer the camera than 3.7 m. The prologue played on a phone and with the movement check: no page errors, no note in the forecourt. **Not checked:** a real phone, and how it feels in motion.
 
 (For whoever measures the camera: a script that calls `cam.behind(yaw, dur)` puts it at the play camera's place for a moment after the frame is drawn and before the next is worked out. Read right after `G.step`, that looks like a jump of one frame; it is never on the screen.)
+
+## 28 Dec 2026 (fifty-fifth batch): the Usurper hangs from his sword in the Door, and what it sounds like
+
+The owner: "When the usurper is kicked through the door, his sword just floats there a little bit until it shatters. It works but it kind of looks weird. We can just the movements if we need to, or do something like have the usurper grab onto the sides?" And of the break: "regarding the shattering noise, I still don't like it. Maybe a powerful vortex sounding noise to indicate he's getting pulled in? I give you full authority to find sound effects online and choose one."
+
+**What was wrong.** He was gone in one frame, and the sword stood in the doorway by itself for 1.6 s until the leaves met.
+
+**What happens now** (`src/story/chapters/door.js`, from the flight to the leaves shut; the poses `PZ.hang`, `PZ.haul`, `PZ.gone` in `anim.js`):
+- At the end of his flight he drives the point of his sword into the stone inside the doorway, on his sword hand's side (always the left of the picture), and is brought up short: sparks, grit, a short freeze.
+- He hangs from the hilt by one arm for 1.2 s, the light hauling at him, dark against it, the other hand reaching out. The close shot begins a third of a second after the point goes in. The captain is not drawn while it lasts (he can stand anywhere, the lens included).
+- The leaves are already coming. One meets the blade, the blade breaks where they cross, and he goes: a third of a second, the hilt with him. The leaves meet 0.7 s after the break.
+- From the kick to the shut Door it is 0.3 s longer than before (4.7 s from the middle of the floor; it was 4.4).
+- Then the wide shot starts a little lower than it did and drifts up, so nothing jumps.
+
+**How.** `hung` (a `d.every`) moves all of him each frame so that the point stays where it went in, whatever the pose does. `sway` is his weight: past the mark as it catches him, back, then hauled out level. `halo()` is a glow where his body goes into the light, or he is cut off there in a line. `brokenStone()` is the hole and the cracks where the blade meets the stone, which spread as he hangs: without them the point looked as if it stopped in the air (`shot-reviewer`). The place was measured with a ray down the blade; if the doorway or the pose is moved, measure it again.
+
+**Tried and dropped.** Hands on the sides of the doorway (the owner's thought): his legs would hang below the shot and the sword would have no part in it. Seven even cracks round the hole: a spider.
+
+**The sounds** (`docs/music.md`, "The Usurper goes into the Glass Door", has each source): `SFX.vortex()`, recorded wind made to go round, driven by the scene (`to(k, sec)`, `end(sec)`; `resetWorld` ends one left running); `bite`, `strain`, `sunder` (new), `slam`. The break gives twice, and has a fifth of the bright glass that the last one had. The bible has the vortex and the slam as an exception for this moment only.
+
+**On a phone.** The hole, the glow and the lying pieces of glass are drawn once under the black screen as the chapter begins (`drawOnce`): nothing new is loaded during the scene now, where one shader was before. The Door chapter weighs 79 draw calls usual and 278 worst, 155,000 and 528,000 triangles (weighed before the hole in the stone went in: two small shapes more). The five sound files are 610 KB in all, of which 150 KB replace 176.
+
+**Tests.** `test/kick.mjs` follows the new scene (the catch, he is still on the hilt when it breaks, he is taken, the leaves shut, the captain drawn again, the court) and no longer waits for a line that was cut long ago. `test/sfx.mjs` plays the new cues, in a small window: at full size the menu's drawing kept it from ever starting. The playtest's shots `00b14` to `00b16` follow the scene.
+
+**Reviewed.** `rules-reviewer`: a vortex outliving a scene cut short, one swelling after its end, shaders loading in view, the docs: all put right. `shot-reviewer` (21 stills): the point not seen to be in the stone, sparks above it, a hard edge at his waist in the wide shot: put right. It would have him hang lower with the arm straighter up; left, because it is the light behind him that pulls, not the ground.
+
+**Checked.** Format, lint (0 errors), build. `test/kick.mjs` from four places on the floor, wide and upright. The chapter played on both screens, no page errors. **Unheard:** the sounds are made by measurement, and the scene's were recorded from the game itself. **Not checked:** a real phone.

@@ -136,7 +136,7 @@ Tried and dropped: a recorded tick of struck steel for `SFX.cue` (the fourth hit
 
 Candidates in the same folders for the cues still synthesized, not yet cut: swings ("SWSH_Woodstick Swish 03", four quick swishes with a 20 ms attack, which would keep the swing's timing; the MeleeSwingsPack takes peak 175 ms in), a body falling on a kill ("RL_bodyfall_Dirt_M4_Close_Stereo_Hard_Impact_10", "ARMOR Body Drop Chain Leather Short 02"), a shield block ("WEAPArmr_Metal Shield Block Hits", five takes). The swing is part of how the fighting feels: change it only on the owner's word.
 
-### The sword breaks in the Glass Door (27 Dec 2026)
+### The sword breaks in the Glass Door, the first time (27 Dec 2026; replaced the next day, see below)
 
 Owner: "Right now it sounds like a glass bottle breaking." It was one of the three `shatter` takes, small breaks with nothing under 800 Hz (their weight is at 5 to 9 kHz). `public/sfx/sunder1.wav` (`SFX.sunder`, 2 s, mono 44.1 kHz) is made of eight CC0 recordings laid over each other; none needs a credit:
 
@@ -148,6 +148,20 @@ Owner: "Right now it sounds like a glass bottle breaking." It was one of the thr
 | pieces on the stone | 0.42, 0.55, 0.8 s | rubberduck, "75 CC0 breaking / falling / hit sfx": "bfh1_glass_falling_01" and "_04" slowed to 0.75 and 0.8, "bfh1_metal_falling_02" high-passed at 700 Hz | 13 to 17 dB under |
 
 Then a little of the hall round it (the mix through 1.3 s of falling noise, 15 dB under), a high-pass at 45 Hz, a soft limit and a peak of -1 dB. Its weight is now at 0.8 to 6 kHz, with a tenth under 800 Hz. The recordings came from mirrors of OpenGameArt and Kenney on GitHub (`zuujis-cc0/opengameart-sound-effect-9`, `-10` and `-11`, `lavenderdotpet/CC0-Public-Domain-Sounds`), each with a CC0 licence file: this session reaches no other site. **Unheard:** made by measurement, and two other mixes were sent to the owner beside it (one with steel in it, one deeper, with stone). The glass blades that break in fights still play `shatter`.
+
+### The Usurper goes into the Glass Door (28 Dec 2026)
+
+Owner, of the break above: "I still don't like it", and "Maybe a powerful vortex sounding noise to indicate he's getting pulled in? I give you full authority to find sound effects online and choose one." What was measured wrong with it: a steady band of bright glass, from the ice and the plate glass, which is what a bottle is. Five files, all from Freesound (the high-quality previews; the licence of each read on its page on 28 Dec 2026), all CC0, no credit needed:
+
+| File | Cue | Made of |
+|---|---|---|
+| `vortex.mp3` (12 s, mono, 80 kbps) | `SFX.vortex()`, driven by the scene: `to(k, sec)`, `end(sec)` | craigsmith, "S21-17 Tornado wind; canvas wind machine" (675708), the voice of it, made to go round 2.6 times a second (3.5 dB nearer and farther, 5% higher as it comes and lower as it goes); BaDoink, "Vortex" (567241) under it; tec_studio, "Black Hole" (232302), only its hiss at 1.5 to 5 kHz |
+| `sunder1.wav` (1.7 s) | `SFX.sunder` | it gives twice, a crack and 75 ms later all of it: utsuru, "Wood Crack 1" (183453), its second crack; JarredGibb, "Ice 2" (263913) slowed to 0.62; Bertsz, "Rock destroy" (524312) without its bottom; Aurelon, "Break something" (422633) and "Breaking ice" (422621) slowed to 0.6 and 0.7; the end of the ice again for the pieces. Falls away above 3.5 kHz: 5% of it is over that, where the last one had 24% |
+| `bite1.wav` | `SFX.bite`, the point into the stone | spookymodem, "Pick Hitting Rock" (202103); ultraaxvii, "rock hitting icy lake" (591152); Breviceps, "Metallic / mechanical sound" (505669) |
+| `strain1.wav` | `SFX.strain`, the blade beginning to go | small cracks from 183453; one from unfa, "Glass Screen Protector Breaking & Cracking" (610933) |
+| `slam1.wav` | `SFX.slam`, the leaves meeting (it was `boom`, a synthesized one, which other scenes still use) | qubodup, "Door Smash 3" (218888); craigsmith, "R09-01-Metal Door Slam" (483191) slowed to 0.8 |
+
+The vortex starts as the light reaches for him, swells through the flight and the hang, drops out of the way as the blade breaks, comes back whole as he goes, and stops dead as the leaves meet. The three things that change with `k` go together: how loud, how much of its top is let through, how fast it turns. **Unheard:** made by measurement. The scene's sound was recorded from the game itself, played to the measured times of the scene. Two other breaks were made and not used (one crack only; mostly stone).
 
 ### Birds in the restored court (2 Dec 2026)
 

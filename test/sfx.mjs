@@ -37,7 +37,7 @@ const browser = await chromium.launch({
     '--autoplay-policy=no-user-gesture-required',
   ],
 });
-const page = await browser.newPage();
+const page = await browser.newPage({ viewport: { width: 320, height: 180 } }); // (nothing to see: drawn at full size, the menu can keep the sounds from ever getting a turn)
 const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));
 await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
@@ -63,7 +63,10 @@ const ran = await page.evaluate(async () => {
   document.body.click();
   await new Promise((r) => setTimeout(r, 1500));
   const m = G.sfx;
-  for (const k of ['hurt', 'pierce', 'stick', 'charged', 'shatter', 'sunder']) m[k](true);
+  for (const k of ['hurt', 'pierce', 'stick', 'charged', 'shatter', 'sunder', 'bite', 'strain', 'slam']) m[k](true);
+  const v = m.vortex();
+  v.to(0.5, 0.1);
+  v.end(0.1);
   return 'cues played';
 });
 let bad = 0;

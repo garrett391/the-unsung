@@ -194,6 +194,8 @@ Dialogue scenes, glances and cards stay full-frame.
 - Use recordings over synthesis.
 - No pitched or sweeping synthesized cues, nothing that sounds 8-bit or 16-bit, no cheesy swooshes or chimes, and none at all on the Door.
 - From the sound library, nothing cinematic: no booms, airy whooshes or doors.
+- The one exception (owner, 28 Dec 2026): the Usurper going into the Glass Door. The pull is a vortex (recorded wind), and the leaves meet with a recorded slam. They belong to that moment only.
+- Glass that matters must not break like a bottle: weight and stone in it, little above 5 kHz.
 - The objective cue and the swings stay synthesized on purpose. The swings are part of combat feel.
 - Footsteps are quiet.
 - The owner judges every sound by ear. Nothing is final until he has heard it.

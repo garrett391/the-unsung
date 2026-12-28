@@ -450,12 +450,12 @@ if (at('door')) {
   await shot('00b12b-the-kick'); // the heel lands (shot in the freeze)
   await play(0.4);
   await shot('00b13-flung');
-  await play(10, { until: 'G.level.flare>0.95' });
-  await shot('00b14-into-the-light'); // back through the doorway, and the light takes him
+  await play(10, { until: 'G.level.doorU<0.98' });
+  await shot('00b14-hangs'); // back through the doorway, and he hangs there from his sword, its point in the stone
   await play(10, { until: 'G.level.doorU<0.1' });
-  await shot('00b15-shut-on-the-blade');
+  await shot('00b15-taken'); // the leaves have broken it, and he is gone
   await play(0.35);
-  await shot('00b16-the-pieces'); // the leaves shut on his sword, and its pieces go off up the hall
+  await shot('00b16-shut');
   await play(0.9);
   await shot('00c-sealing'); // the blood drawn off the floor into the glass
   await play(2.5);
