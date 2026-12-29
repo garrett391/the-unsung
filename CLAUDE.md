@@ -68,6 +68,7 @@ What a stage script has:
 - Saves store the stage's name (`the-unsung.checkpoint`), so never rename a checkpoint stage.
 - `LESSONS` says which chapter teaches which `taught*` flag.
 - `fresh()` clears the `seen*` / `taught*` flags when a chapter is picked.
+- **Back to the title** (`G.toTitle()`: QUIT TO TITLE, and the end of the book) does not load the page again since 29 Dec 2026: that cost as long as opening the game. `G` is put back to what it was when the page had loaded (`blank`), and so is who listens; `resetWorld` does the rest. So a chapter or a system that keeps something of its own outside `G` (a `let` at the head of a file) sets it at its start. Never `location.reload()` for it.
 
 **`G.resetWorld(o)`** builds a stage's world. Its options:
 - `site`, `sky` (a name or `[a, b]` for `setDawn`), `player: [x, z, face]`, `look`;
@@ -265,6 +266,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 - Most areas have their own scripts in `test/` (`snatch.mjs`, `bend.mjs`, `narrows.mjs`, `column.mjs`, `paths.mjs`, `cast.mjs`, `shot.mjs`, ...). Each one's header says what it shoots.
 - `test/cost.mjs` measures one moment on a phone's settings (time to draw, draw calls, triangles, memory, shaders loaded there), to compare with another build of the game (`DIST`). Run it when a figure or a place gets heavier.
 - `test/opening.mjs` (`W=390 H=780`) shoots the opening fight, then plays it twelve times at uneven frame rates (`TRIES`; `ONLY=tries` for that alone) and fails if anybody stands about. A scene in which several scripts run side by side is right only if it is right at uneven frames: give each the time it has to be done by, and don't have one ask now and then whether the other is.
+- `test/quit.mjs` (`FROM=<stage>,<stage>:card,end`, `W=390 H=780`) quits to the title from the middle of each chapter and lays the title, its picture and the state of the game beside a page just opened: it fails at any difference. Run it after a change to `resetWorld`, to what a stage puts in `G`, or to the menus.
 - `test/rotunda.mjs` (`AT=<x>,<z>,<degrees>`, `W=390 H=780`, `SHOOT=1`) says how far and how fast the camera turns as the second of the guard come out in the halls, from several places.
 - `test/knight.mjs` (`W=390 H=780`, `CLOSE=1`) shoots the dying knight of the halls at real timing.
 - `test/yard.mjs` (`ONLY=dead`, `hands`, `sword`, `retry`, `arrest` or `recall`) shoots the waystation's guard lying dead, the raider with the rope, the dead man's sword taken, that fight begun again and the arrest, at real timing. `recall` plays the lesson of the roll and the heavy blow by the keys (`WAYS=back,left,right,fore,late`, `RETRY=1`, `HZ=30`), says how long each tip took to come, and fails if one did not, if the blow could not reach, or if text was left standing.

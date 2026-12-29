@@ -1931,3 +1931,21 @@ Owner: "I had fable audit the clerics walks. If you want you can make adjustment
 **Reviewed.** `rules-reviewer`: nothing wrong; it asked for a look at the elder and the child sitting, and there the knees were found. `shot-reviewer`: no boot, leg or hand through any robe and none of them split; the child's hands, and a corner of the clerk's hem that stands out a little from behind in some steps.
 
 **Checked.** Format, lint (0 errors), build; the Door to the court, the muster and the tents played with stills, no page errors, and the muster on a phone's screen (before the trousers were made thinner; after that the walks, the two sitting and `broken.mjs` again); the court at real timing; the Veiled beside the build before. Weighed on a phone's settings for the muster: 127 draw calls for 125 and no more triangles, which is the fight going otherwise. **Not checked:** a real phone.
+
+## 29 Dec 2026, sixtieth batch: quitting to the title is quick
+
+Owner: "I asked fable to audit why it takes long to quit to title", with the audit: the button loads the page again, so the whole game is built a second time (every place, every shader). It was right. Of its three ways, the first is built (go back without loading), and from the third the part that is worth its trouble (the ground heights of the wash); the second (a place built the first time it is shown) is not begun: it is a big job, and moves the wait to the black before a chapter.
+
+**Built.**
+- `G.toTitle()` (`main.js`), for QUIT TO TITLE and for the end of the book (`tracks.js`), which loaded the page again too. The name and LOADING are up over black at once, and the title's buttons when the world behind them has been put back. `resetWorld` clears the world as for any chapter; `G` itself goes back to what it was when the page had loaded (`blank`: a copy taken at the foot of the file), with whoever a stage had set to listen; the save is read again, and the menu offered from it (`offer`).
+- `hush()` (`audio.js`): what is still sounding in the scene ends, a long rumble too. The title's music comes in by itself; after a page load it had to wait for a tap.
+- A chapter picked, or a checkpoint restarted, no longer begins on the title if he quits within the third of a second it waits (`soon`); a chapter picked while a card is up takes the card down.
+- The wash's `top(x, z)`, asked forty thousand times as the page loads, looks only at the rocks over that metre: the wash is built in 0.4 s where it took 1.2 to 1.8. The heights are the same at 32,000 places, and so are the ledges found with them.
+
+**Measured** on this machine at a phone's size (a phone is slower, in about the same proportions): from the button to the title's buttons 1.1 to 1.5 s, where it was 8.8; opening the page 8.1 s, where it was 9.1 to 9.4. Quitting six times running holds no more in memory after the third round than after the first.
+
+**To know.** Quitting used to fetch a new build of the game as a side effect. It does not now: for a new build the page has to be loaded again.
+
+**Reviewed.** `rules-reviewer` found three things a page load had been clearing, all put right: the sword and shield laid down at the arrest stayed in the yard if he left the chapter there (now `G.prop`), he could not be pushed for the rest of the game if he left it with the guards at his arms (`fixed`, now in `Player.reset`), and the reminder to lock on was not given again. The first two could already be had by picking a chapter there.
+
+**Checked.** `test/quit.mjs` (new): quit from the middle of every chapter, from a card, from the guards' hands and at the end of the book, some on a desktop's screen and some on a phone's; each time the picture of the title, the state of the game and of the page, and what the menu offers are those of a page just opened, and a new game starts from it. Format, lint (0 errors), build; the whole game played in parts, the tents and the tracks on a phone's screen, no page errors; `dev.mjs`, `people.mjs`. The sound was measured, not heard: the scene's goes, the title's comes in. **Not checked:** a real phone.

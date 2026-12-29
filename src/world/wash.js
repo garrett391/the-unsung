@@ -232,22 +232,64 @@ export function buildWash(scene, kit) {
   rock.done();
   // Places up on the banks of the narrows where someone can stand against the sky and jump down into the bed (the Veiled, on
   // the way back: story/chapters/caravan.js). Each: where he stands [x, z], how far that is above the ground there (he may be standing on a
-  // rock: its top is found by a ray straight down), where he lands [x, z], and which bank (-1 west, 1 east); local. The top
+  // rock: its top is found by `top`), where he lands [x, z], and which bank (-1 west, 1 east); local. The top
   // must be level enough to stand on, and the jump (JUMP: its arc and the same curve as Enemy's vault) must clear every rock.
   const rims = [],
-    stones = g.children.slice(nRock),
-    ray = new T.Raycaster(),
-    dn = V(0, -1, 0),
-    o3 = V(0, 0, 0);
+    stones = g.children.slice(nRock);
   // The height of whatever stands highest at (x, z), local: the ground, or a rock's top. (Also returned: the stage's cameras use it to
   // keep a rock out of the near part of a shot.)
+  // Asked some forty thousand times below, so not of three.js's ray, which goes through every face of every rock (a seventh of the whole
+  // load, 29 Dec 2026): each rock is listed in the square metres it covers, and has its upper faces laid out (nine numbers each) the first time
+  // one of those is asked about.
+  const rocksAt = new Map(),
+    cell = (x, z) => Math.floor(x) * 4096 + Math.floor(z);
+  const facesOf = (r) => {
+    const p = r.geo.attributes.position,
+      index = r.geo.index,
+      f = [],
+      v = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)];
+    for (let i = 0; i < (index || p).count; i += 3) {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, index ? index.getX(i + k) : i + k).applyMatrix4(r.at);
+      const [a, b, c] = v;
+      if ((b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z) > 0)
+        f.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    }
+    return new Float64Array(f);
+  };
   const top = (x, z) => {
-    ray.set(o3.set(WASH.x + x, 60, WASH.z + z), dn);
-    const h = ray.intersectObjects(stones, false)[0];
-    return Math.max(hl(x, z), h ? h.point.y : -1e9);
+    let y = hl(x, z);
+    for (const r of rocksAt.get(cell(x, z)) || []) {
+      const f = (r.faces ||= facesOf(r));
+      for (let i = 0; i < f.length; i += 9) {
+        const ax = f[i] - x,
+          az = f[i + 2] - z,
+          bx = f[i + 3] - x,
+          bz = f[i + 5] - z,
+          cx = f[i + 6] - x,
+          cz = f[i + 8] - z,
+          u = bz * cx - bx * cz,
+          v = cz * ax - cx * az,
+          w = az * bx - ax * bz; // (how much of each corner there is in the point)
+        if (u >= 0 && v >= 0 && w >= 0) y = Math.max(y, (u * f[i + 1] + v * f[i + 4] + w * f[i + 7]) / (u + v + w));
+      }
+    }
+    return y;
   };
   {
-    g.updateMatrixWorld(true);
+    const ball = new T.Sphere();
+    for (const im of stones)
+      for (let i = 0; i < im.count; i++) {
+        const r = { geo: im.geometry, at: new T.Matrix4(), faces: null };
+        im.getMatrixAt(i, r.at);
+        if (!r.geo.boundingSphere) r.geo.computeBoundingSphere();
+        const { center: c, radius } = ball.copy(r.geo.boundingSphere).applyMatrix4(r.at);
+        for (let x = Math.floor(c.x - radius); x <= c.x + radius; x++)
+          for (let z = Math.floor(c.z - radius); z <= c.z + radius; z++) {
+            const k = cell(x, z);
+            if (!rocksAt.has(k)) rocksAt.set(k, []);
+            rocksAt.get(k).push(r);
+          }
+      }
     for (let s = 0; s < LLEN; s += 0.6) {
       const [ax, az] = along(s),
         [bx2, bz2] = along(Math.min(LLEN, s + 0.5));

@@ -55,6 +55,11 @@ export function showTouch() {
   I.touch = true;
   $('touch').style.display = 'block';
 }
+// (back to the title: main.js)
+export function hideTouch() {
+  I.touch = false;
+  $('touch').style.display = 'none';
+}
 // Label for an action in hints, matched to the device in use.
 export function label(a) {
   const t = I.touch || coarse;

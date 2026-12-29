@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G } from './core/game.js';
 import { PI, $ } from './core/util.js';
-import { initAudio, playMusic, stopMusic, muteAll, SFX, stopPull } from './core/audio.js';
+import { initAudio, playMusic, stopMusic, musicVol, forgetMusic, muteAll, hush, SFX, stopPull } from './core/audio.js';
 import {
   I,
   keys,
@@ -10,6 +10,7 @@ import {
   pollInput,
   coarse,
   showTouch,
+  hideTouch,
   opts,
   setSens,
   setBlood,
@@ -264,6 +265,7 @@ G.runFrom = async (i) => {
   director.abort();
   const id = ++G.runId;
   ending = 0;
+  ui.chronClose(); // (a chapter picked while a card was up)
   for (const f in LESSONS) if (i > STAGES.findIndex((s) => s.name === LESSONS[f])) G[f] = true; // what an earlier chapter taught has been learned, wherever this run starts (a chapter picked from the list, or CONTINUE after a reload)
   for (let k = i; k < STAGES.length; k++) {
     const s = STAGES[k];
@@ -560,7 +562,14 @@ const chapName = (s) => {
   return l[0].toUpperCase() + l.slice(1);
 };
 const actOf = (s) => (ACTS.find(([, names]) => names.includes(s.name)) || ['Later'])[0];
-const saved = loadSave();
+let saved = loadSave();
+// Under the short fade that a pick, or a retry, cuts in by; not if he has gone back to the title meanwhile.
+const soon = (fn) => {
+  const id = G.runId;
+  setTimeout(() => {
+    if (id === G.runId && G.running) fn();
+  }, 350);
+};
 // From the title a picked chapter fades in like NEW GAME; from the pause menu it cuts in under a short fade.
 // (A chapter that opens on cards keeps whatever is playing under them: STAGES[k].cards.)
 // (lvl, the testing aids: a start inside the chapter, SCENES.)
@@ -575,7 +584,7 @@ const pick = (k, lvl = 0) => {
   ui.fade(1, 0.3);
   if (k === 0) playMusic('title', { cross: 1 });
   else if (lvl || !STAGES[k].cards) stopMusic(1.5);
-  setTimeout(() => G.runFrom(k), 350);
+  soon(() => G.runFrom(k));
 };
 G.drawChapters = () => {
   // the pause menu's list, and the title's under CONTINUE
@@ -633,18 +642,20 @@ const panel = (id, list) => {
   if (id === 'tconf' && !list) $('tgo').focus({ preventScroll: true });
   else document.activeElement?.blur?.(); // so Enter answers the question (Tab and Space are the game's)
 };
-if (saved) {
-  $('tcname').textContent = chapName(STAGES[saved]);
-  $('tcont').style.display = '';
-  $('tcont').addEventListener('click', () => panel('tconf'));
-  $('tgo').addEventListener('click', () => leave(saved));
-  $('tplay').className = 'btn';
-} else if (DEV || reached.size > 1) {
-  $('tchaps').style.display = '';
-  $('tchapg').querySelector('summary').textContent = 'Chapters';
-} // the game finished (G.finish), or the save was lost
+// What the menu offers: set as the page loads, and again each time he comes back to the title, for the save has moved on.
+const offer = () => {
+  const more = !saved && (DEV || reached.size > 1); // the game finished (G.finish), or the save was lost
+  if (saved) $('tcname').textContent = chapName(STAGES[saved]);
+  $('tcont').style.display = saved ? '' : 'none';
+  $('tplay').className = saved ? 'btn' : 'btn main';
+  $('tplay').textContent = saved || reached.size > 1 ? 'NEW GAME' : 'PLAY';
+  $('tchaps').style.display = more ? '' : 'none';
+  $('tchapg').querySelector('summary').textContent = more ? 'Chapters' : 'Choose another chapter';
+};
+offer();
+$('tcont').addEventListener('click', () => panel('tconf'));
+$('tgo').addEventListener('click', () => leave(saved));
 $('tchaps').addEventListener('click', () => panel('tconf', true));
-$('tplay').textContent = saved || reached.size > 1 ? 'NEW GAME' : 'PLAY';
 $('tplay').addEventListener('click', () => leave(0));
 $('tmore').addEventListener('click', () => panel('tmorep'));
 for (const id of ['tback', 'tmback']) $(id).addEventListener('click', () => panel('tmenu'));
@@ -728,17 +739,74 @@ $('presume').addEventListener('click', () => G.pause(false));
 $('pretry').addEventListener('click', () => {
   G.pause(false);
   ui.fade(1, 0.3);
-  setTimeout(() => G.runFrom(G.checkpoint), 350);
+  soon(() => G.runFrom(G.checkpoint));
 });
-$('pquit').addEventListener('click', () => location.reload());
+$('pquit').addEventListener('click', () => G.toTitle());
 // The title shows the Glass Door, drifting closer; nobody is on stage yet. (It borrows the
 // archway at the end of the Narrows, which is the sanctum gate once the game starts.)
-G.resetWorld({ player: [0.6, 12.5, PI], corin: null, gate: 'door' });
-player.setVisible(false);
-player.shadow.visible = false;
-cam.shot([0.5, 1.5, -11.5], [0, 3.2, -27.8]);
-cam.shot([-0.3, 1.7, -18], [0, 3.3, -27.8], 70);
-ui.fade(0, 1.5);
+const titleScene = () => {
+  G.resetWorld({ player: [0.6, 12.5, PI], corin: null, gate: 'door' });
+  player.setVisible(false);
+  player.shadow.visible = false;
+  cam.shot([0.5, 1.5, -11.5], [0, 3.2, -27.8]);
+  cam.shot([-0.3, 1.7, -18], [0, 3.3, -27.8], 70);
+  ui.fade(0, 1.5);
+};
+// Back to the title, from the pause menu or at the end of the book. It used to load the page again, which cost as long as opening the
+// game does (owner, 29 Dec 2026: "why it takes long to quit to title"): every place built once more, every shader made once more. All of
+// it is still here, so only the game is put back to how it is on a page just opened. Its state is in `G`: what a stage has added there or
+// changed goes back to what it was when the page had loaded (BLANK, taken at the foot of this file), and who listens goes with it. A
+// chapter or a system that keeps something of its own outside `G` must set it at its start, as a chapter picked from the menu always needed.
+let BLANK = null,
+  EARS = null;
+const STAYS = new Set(['time', 'clock', 'rdt', 'runId', 'auto', 'manual']); // (moments are measured by the first two all over the game)
+const blank = () => {
+  for (const k of Object.keys(G)) {
+    if (STAYS.has(k)) continue;
+    if (!(k in BLANK)) delete G[k];
+    else if (Object(BLANK[k]) !== BLANK[k]) G[k] = BLANK[k];
+  }
+  for (const fn of [...G.listeners]) if (!EARS.has(fn)) G.listeners.delete(fn);
+};
+G.toTitle = () => {
+  if (!G.running) return;
+  const t = $('title');
+  skipping = false;
+  G.running = false;
+  G.runId++; // (what waits on a run by its number lets go: his death, a stage that has just called this)
+  director.abort();
+  releaseAll();
+  if (document.pointerLockElement) document.exitPointerLock();
+  // The name, and a quiet LOADING, over black at once; the world is changed behind them when that has been drawn.
+  ui.fade(1, 0);
+  ui.banner('', 0);
+  ui.chronClose();
+  hideTouch();
+  $('hud').style.visibility = 'hidden';
+  $('pause').style.display = 'none';
+  t.classList.add('loading');
+  t.style.cssText = '';
+  t.scrollTop = 0;
+  hush();
+  musicVol(1, 1);
+  playMusic('title', { cross: 1 });
+  forgetMusic();
+  const back = () => {
+    titleScene();
+    blank(); // (after it: resetWorld takes what is in `G` out of the world)
+    fresh();
+    G.emit('title');
+    saved = loadSave();
+    leaving = false;
+    offer();
+    G.drawChapters();
+    panel('tmenu');
+    t.classList.remove('loading');
+    last = performance.now();
+  };
+  requestAnimationFrame(() => setTimeout(back, 40));
+};
+titleScene();
 // Title music. Browsers keep sound off until the player first taps, clicks or presses a
 // key, so it is queued now and fades in on that first touch; PLAY / CONTINUE fade it out.
 playMusic('title');
@@ -870,3 +938,6 @@ G.ui = ui;
 G.fx = FX;
 G.sfx = SFX; // (FX and SFX for tests: stills of particles and stains, test/sfx.mjs)
 G.shapes = kept; // (every shape that figures are made from, by name, for test/broken.mjs)
+// (last of all: what the title goes back to, G.toTitle)
+BLANK = { ...G };
+EARS = new Set(G.listeners);
