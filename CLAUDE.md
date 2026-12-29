@@ -178,7 +178,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - Lines: `pass(d, who, text, f)` (a timed line, with `f` as the cut).
 - Shots:
   - `closeOn(e, to, o)` (a close shot of a speaker, clear of everyone);
-  - `glance(d, x, z, o)` (turn to an event and back);
+  - `glance(d, x, z, o)` (turn to an event and back); `faceTo(d, x, z, o)` where he stands in the same room with it: the play camera comes round him to it, once, and stays;
   - `insert(d, pos, look, secs)`;
   - `beside(a, b, ...)` (a two-shot, in depth on an upright phone).
 - Moving people:
@@ -262,6 +262,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 **Test scripts.**
 - Most areas have their own scripts in `test/` (`snatch.mjs`, `bend.mjs`, `narrows.mjs`, `column.mjs`, `paths.mjs`, `cast.mjs`, `shot.mjs`, ...). Each one's header says what it shoots.
 - `test/cost.mjs` measures one moment on a phone's settings (time to draw, draw calls, triangles, memory, shaders loaded there), to compare with another build of the game (`DIST`). Run it when a figure or a place gets heavier.
+- `test/rotunda.mjs` (`AT=<x>,<z>,<degrees>`, `W=390 H=780`, `SHOOT=1`) says how far and how fast the camera turns as the second of the guard come out in the halls, from several places.
 - `test/knight.mjs` (`W=390 H=780`, `CLOSE=1`) shoots the dying knight of the halls at real timing.
 - `test/yard.mjs` (`ONLY=dead`, `hands`, `sword`, `retry`, `arrest` or `recall`) shoots the waystation's guard lying dead, the raider with the rope, the dead man's sword taken, that fight begun again and the arrest, at real timing. `recall` plays the lesson of the roll and the heavy blow by the keys (`WAYS=back,left,right,fore,late`, `RETRY=1`, `HZ=30`), says how long each tip took to come, and fails if one did not, if the blow could not reach, or if text was left standing.
 - `test/well.mjs` (`W=390 H=780`, `LIST=1`, `DIST`, `SHOOT=1 TAG=<name>` for stills, `GATE=1` with it for the gate's) counts, at 176 places round the waystation's well, where the well house is between the play camera and him and where he is out of the picture, and at 63 places before and in the gate, where an open leaf takes the side of the picture or the camera is before him: to lay one build beside another when the play camera is changed (28 Dec 2026: none of either on either screen, where there were 22 and 21 at the well, 5 and 6 at the gate).

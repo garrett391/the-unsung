@@ -1872,3 +1872,21 @@ Owner, of the fifty-fifth batch (on `main`): the picture and the animation are "
 **Checked.** Lint, build, `sfx.mjs` (65 of 65 decode), `kick.mjs` (two cases on each screen), the playtest of the chapter on both screens, the rules-reviewer (no bugs). The scene's own sound recorded from the game and measured. **Not heard:** the owner's ear decides. Found and left: a pause does not stop a sound already playing, here or anywhere in the game.
 
 **After it** (owner, of two pulls sent as clips: "swap with the deeper one from the third"): `pull.mp3` is the deeper one, with the volcano as its voice. Nothing else changed. On `main`.
+
+## 29 Dec 2026, fifty-seventh batch: a softer pull, the turn to the halls' second wave, and no waiting at the Door
+
+Owner, of the fifty-sixth batch: "Looks good". Three notes.
+
+**1. "Can we have the energetic sound be a little quieter when the usurper is pulled in? The quiet to loud is a little jarring."** `SFX.pull(vol, rise)` (`audio.js`) starts at half and is up in half a second, at 0.86 where it was 1.2; for the break it goes to 0.65 and comes back to 1.05 over 0.4 s, where it went to 0.35 and leapt to 1.35 in 0.15; `bite` is 0.8 (0.9). Recorded from the game and measured as the ear weighs it: 4 to 5 dB quieter all through, and nothing leaps after the blade has broken. The recording is the same.
+
+**2. "In the halls after defeating the first wave the camera swings around to show the second wave ... a little dizzying ... it should take into account the direction the hero is standing so it focus on the nearest door."** The shot flew to one spot by the west wall, looked at the east passage wherever he stood, and flew back, past his head: 135 degrees of turning if he looked down the hall, 225 if up it, 315 if west, at up to 876 degrees a second. Now `faceTo` (`helpers.js`, new): the play camera itself comes round him, the shorter way, to the passage nearest to where he looks; he turns to it; control comes back with the camera there, so there is no way back. From the same three places: 55, 86 and 1 degrees, at most 83 a second. The two guards come out of that passage and the one with the shield out of the other, and the wave after it is the other way about (it comes without the camera, as before). A third of a second and the end of his swing go by first. If he is in a side passage himself they wait till he is out of it (the camera can't turn in there, and they came out on top of him).
+
+**3. "After defeating the usurper if we're close to the glass door the hero just stands by the glass door waiting for a second."** After the first defeat he walks to the Door, for 2.7 s, and then the vault shakes. Beaten right before the Door he had half a metre to go, and stood out the rest. The wait is now as long as his way there and his turn to it (2.7 s at the most), and when he is that near the pause over the body is 1.6 s and not 2.4, the shot from the floor looks at him and the Door (it looked at the wall beside it), and he looks round sooner. Wherever he is, the shot of the blow goes up with him as he straightens: he stood up out of the top of it. With his own back to the Door that shot was nothing but his cape; it is now taken from beyond the Usurper.
+
+**Seen and left.** The last shot after the sealing (his back, the shut Door, about four and a half seconds) is as long wherever he stands, and on an upright phone he is out of the picture in it.
+
+**Tests.** `test/rotunda.mjs`, new: the turn from several places, how far, how fast, and that they are before him.
+
+**Reviewed.** `rules-reviewer`: the shorter wait ended before he had turned to the Door, so the next shots were laid from the wrong side (it now waits till he is there and has turned); the guard were held back from him along the whole side wall and not only in a passage. `shot-reviewer`: his head out of the top of the shot, the Door out of the picture on a phone, the first look round late. All put right.
+
+**Checked.** Format, lint (0 errors), build; the halls and the Door played on both screens, no page errors; `rotunda.mjs` from nine places, `kick.mjs` from the corner (upright) and the middle, `sfx.mjs`; the end of the first round filmed from four places by the Door and one farther off. **Unheard**, and not on a real phone.

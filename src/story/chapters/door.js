@@ -314,7 +314,8 @@ stage('door', {
       const mid = [(P.pos.x + U.pos.x) / 2, (P.pos.z + U.pos.z) / 2],
         sd = side(mid[0], -dir.z * 3.3);
       const off = (l) => [mid[0] - dir.z * l, 1.05, mid[1] + dir.x * l],
-        c = pick(off(3.3 * sd), off(-3.3 * sd), off(2.4 * sd), off(-2.4 * sd), [
+        past = (l) => [U.pos.x + dir.x * 2.4 - dir.z * l, 1.05, U.pos.z + dir.z * 2.4 + dir.x * l], // (from beyond the Usurper, if the captain has his back to the Door: there is no room behind him)
+        c = pick(off(3.3 * sd), off(-3.3 * sd), off(2.4 * sd), off(-2.4 * sd), past(1.1 * sd), past(-1.1 * sd), [
           P.pos.x - dir.x * 2.8 - dir.z * 1.1,
           1.5,
           P.pos.z - dir.z * 2.8 + dir.x * 1.1,
@@ -336,7 +337,7 @@ stage('door', {
     P.cineTrail = false;
     P.calm = true;
     P.stop(1.0); // he straightens up over the body. It's done.
-    await d.wait(2.4);
+    cam.shot(cam.pos.toArray(), [lerp(U.pos.x, P.pos.x, 0.75), 1.15, lerp(U.pos.z, P.pos.z, 0.75)], 1.2); // (and the shot goes up with him, or he stands up out of the top of it)
     // He walks away from the body to the Door, seen from the floor behind the body. (Owner, Dec 2026: the knight in the halls told
     // him to put the Usurper through the Door and shut it; he goes to do it, and it is shut fast. It opens only when the glass gets
     // him up again, which is why bringing him down before it the first time could not finish it.) He used to walk off toward the stair.
@@ -346,6 +347,11 @@ stage('door', {
       tx = hall(U.pos.x + (P.pos.x >= U.pos.x ? 1.5 : -1.5));
       if (Math.abs(tx - U.pos.x) < 1.2) tx = hall(U.pos.x - Math.sign(tx - U.pos.x || 1) * 1.5);
     } // round the body, if it lies across his way
+    // (Owner, 29 Dec 2026: "if we're close to the glass door the hero just stands by the glass door waiting".) Beaten right before
+    // the Door, he has a step to go and not a walk: the vault shakes as he comes to it, and does not wait out the time of a walk.
+    const way = Math.hypot(P.pos.x - tx, P.pos.z - tz),
+      close = way < 1.6;
+    await d.wait(close ? 1.6 : 2.4);
     // (Owner, Nov 2026: the camera often sat at the body's feet, looking up between its legs.) He fell forward, along the way he
     // faced: the camera goes down on the floor at his flank, never the feet end, on whichever side leaves the captain walking away beyond him.
     const bf = [Math.sin(U.face), Math.cos(U.face)],
@@ -374,19 +380,33 @@ stage('door', {
     }
     if (!floorCam) floorCam = [hall(body[0] + 2), 0.42, deep(body[1])];
     const floorLook = [lerp(body[0], tx, 0.4), 0.95, lerp(body[1], tz, 0.4)];
-    cam.shot(floorCam, floorLook);
-    cam.shot(
-      [lerp(floorCam[0], body[0], 0.1), 0.4, lerp(floorCam[2], body[1], 0.1)],
-      [lerp(body[0], tx, 0.5), 0.9, lerp(body[1], tz, 0.5)],
-      5,
-    );
+    if (close) {
+      // (he and the Door he is before, not the wall beside it)
+      const at = [lerp(tx, 0, innerWidth < innerHeight ? 0.2 : 0.45), 1.25, lerp(tz, -27.7, 0.6)];
+      cam.shot(floorCam, at, 0, { lens: innerWidth < innerHeight ? 1.25 : 1 });
+      cam.shot([lerp(floorCam[0], body[0], 0.05), 0.4, lerp(floorCam[2], body[1], 0.05)], at, 2.5);
+    } else {
+      cam.shot(floorCam, floorLook);
+      cam.shot(
+        [lerp(floorCam[0], body[0], 0.1), 0.4, lerp(floorCam[2], body[1], 0.1)],
+        [lerp(body[0], tx, 0.5), 0.9, lerp(body[1], tz, 0.5)],
+        5,
+      );
+    }
     P.state = 'loco';
+    let there = false;
     go(tx, tz, 1.3, 6)
       .then(() => {
         if (P.calm && !P.walk) return turn(P, PI, 0.5);
       })
+      .then(() => {
+        there = true;
+      })
       .catch(() => {}); // (and if he gets there, he stands facing it)
-    await d.wait(2.7); // a few steps
+    {
+      const t0 = G.time;
+      await d.until(() => there || G.time - t0 > 2.7);
+    } // a few steps (or till he is there and has turned to it: the next shots are laid from the way he faces)
     // The vault shakes: a tremor more than a jolt (owner: keep the camera steadier). He stops and
     // looks about him, at the wall beside him and then up into the roof, in two closer shots.
     let quake = 0.07,
@@ -428,9 +448,9 @@ stage('door', {
         c = pick(rel(2.2, 0.8 * sd, 1.5), rel(2.2, -0.8 * sd, 1.5), rel(1.5, 0, 1.5));
       cam.shot(c, head);
       cam.shot([c[0] + (head[0] - c[0]) * 0.12, 1.52, c[2] + (head[2] - c[2]) * 0.12], head, 2.2);
-      await d.wait(0.45);
+      await d.wait(close ? 0.15 : 0.45);
       await look(0.8 * sd, 0.06, 0.45);
-      await d.wait(0.75); // from in front: his head comes round to the wall
+      await d.wait(close ? 0.55 : 0.75); // from in front: his head comes round to the wall
       SFX.boom();
       quake = 0.11;
       const c2 = pick(rel(1.0, -1.7 * sd, 0.75), rel(1.0, 1.7 * sd, 0.75), rel(1.9, 0, 0.75)),
@@ -946,9 +966,9 @@ stage('door', {
       FX.sparks.emit(b, 60, 4.5, 0x9ff0e0, 0.7, { vz: 2, boost: 2.2 });
       FX.grit.emit(b, 40, 3, 0xc8fff2, 1.0, { vz: 1.5, up: 1 });
       SFX.sunder();
-      draw.to(0.35, 0.03); // (out of the way of the break, and then all of it as he goes)
+      draw.to(0.65, 0.05); // (a little out of the way of the break, and then all of it as he goes; no leap from quiet to loud: owner, 29 Dec 2026)
       d.wait(0.14).then(
-        () => draw.to(1.35, 0.15),
+        () => draw.to(1.05, 0.4),
         () => {},
       );
       G.hitstop = Math.max(G.hitstop, 0.08);

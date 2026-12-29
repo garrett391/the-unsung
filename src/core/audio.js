@@ -330,7 +330,9 @@ function long(name, vol, o = {}) {
 // was "a little too cartoonish"): `to(k, sec)`, `end(sec)`. resetWorld ends one that its scene never got to (`stopPull`).
 let pulling = null;
 export const stopPull = () => pulling?.end(0.2);
-function pull(vol) {
+// It comes up over `rise` seconds from half of that (owner, 29 Dec 2026: from his silent flight to all of it at once was "a
+// little jarring", and all of it was too loud).
+function pull(vol, rise) {
   stopPull();
   const none = { to() {}, end() {} };
   if (!AC || !longs.pull) return none;
@@ -339,7 +341,7 @@ function pull(vol) {
       g = AC.createGain();
     let over = false;
     s.buffer = longs.pull;
-    g.gain.value = vol;
+    g.gain.value = vol * 0.5;
     s.connect(g);
     g.connect(master);
     s.start();
@@ -350,6 +352,7 @@ function pull(vol) {
       g.gain.linearRampToValueAtTime(v, t + sec);
       return t + sec;
     };
+    go(vol, rise);
     const me = {
       to: (k, sec) => {
         if (!over) go(vol * k, sec);
@@ -586,12 +589,12 @@ export const SFX = {
     if (!take('sunder', 1, 1, 0)) SFX.shatter();
   },
   bite: () => {
-    if (!take('bite', 0.9, 1, 0)) SFX.clang();
+    if (!take('bite', 0.8, 1, 0)) SFX.clang();
   }, // its point driven into the stone beside the Door
   slam: () => {
     if (!take('slam', 1, 1, 0)) SFX.boom();
   }, // the leaves of the Glass Door meeting
-  pull: (vol = 1.2) => pull(vol),
+  pull: (vol = 0.86, rise = 0.5) => pull(vol, rise),
   // A life spent off a Veiled (Enemy.spend): the same recorded break, quieter and higher, so it is not taken for his blade going.
   chip: () => {
     if (!take('shatter', 0.3, 1.45)) {

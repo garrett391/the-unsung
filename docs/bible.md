@@ -159,6 +159,8 @@ Following from these:
 - The camera is never inside geometry.
 - Control is handed back by easing from the shot to the chase camera (`cam.behind`).
 - The last move of a scene ends where the play camera stands, and goes there one way: it does not rise to look at something and come down again as he is handed over (owner, 28 Dec 2026, of the opening fight: "It shifts up very briefly and then shifts back down"). A camera that follows people gathers way and loses it; it is never at full speed at once.
+- A turn of the camera to show who is coming starts from where he stands and looks: to the nearest door, the shorter way round him, once, and it stays there (owner, 29 Dec 2026, of the halls' second wave: "a little dizzying"). No flight across a room and back.
+- A wait in a scene is as long as what is done in it: if he is already where he was to walk, the next thing happens (owner, 29 Dec 2026, of the captain standing at the Glass Door).
 - The camera is fitted to the place, not the people to the camera: nobody walks farther than the scene needs so that the play camera has room (owner, 28 Dec 2026, of the duel moved down the waystation's yard to keep the well house out of its way: "the run a few extra meters back looks a little silly"). In play the camera goes round a tall thing marked for it (`sight.js`; so far only the waystation's well house), and keeps out of a gate it cannot see him through.
 
 **The letterbox** is for turning points only:
@@ -194,7 +196,7 @@ Dialogue scenes, glances and cards stay full-frame.
 - Use recordings over synthesis.
 - No pitched or sweeping synthesized cues, nothing that sounds 8-bit or 16-bit, no cheesy swooshes or chimes, and none at all on the Door.
 - From the sound library, nothing cinematic: no booms, airy whooshes or doors.
-- The one exception (owner, 28 Dec 2026): the Usurper going into the Glass Door. While he hangs from his sword the Door's pull is a real force (a recorded eruption and storm, deep: the owner's pick of two), and the leaves meet with a recorded slam. They belong to that moment only. His flight back is silent.
+- The one exception (owner, 28 Dec 2026): the Usurper going into the Glass Door. While he hangs from his sword the Door's pull is a real force (a recorded eruption and storm, deep: the owner's pick of two), and the leaves meet with a recorded slam. They belong to that moment only. His flight back is silent, and the pull comes up out of that and never leaps from quiet to loud (owner, 29 Dec 2026).
 - No sound whose pitch or tone is moved about by the scene, and no short dry blow without the room round it: the owner hears both as cartoonish (28 Dec 2026).
 - Glass that matters must not break like a bottle: weight and stone in it, little above 5 kHz.
 - The objective cue and the swings stay synthesized on purpose. The swings are part of combat feel.
