@@ -22,7 +22,7 @@ import {
   trouserG,
 } from './cloth.js';
 import { sabatonG, shoeG } from './feet.js';
-import { loose, trunkR } from './form.js';
+import { loose, panel, trunkR } from './form.js';
 import {
   armStrapG,
   beltG,
@@ -160,6 +160,10 @@ export function wardrobe(o, K) {
   return k;
 }
 
+// Somebody in a long gown who does not fight: a clerk, an elder, the women and the child of the black tents. (He walks as one does in it:
+// `gownPose`, anim.js.)
+export const gowned = (o) => !!o.robe && o.weapon === 'none' && !o.half;
+
 export function dress(k) {
   const { o } = k;
   if (o.plain) inCloth(k);
@@ -178,10 +182,14 @@ function inCloth(k) {
     hide = !!(o.jack || o.jerkin);
   mk(shirtG(fem, 0.05, hide), { ...body, bones: [...k.trunk, H.shL, H.shR] }, J.hips);
   mk(throatG(fem), { ...skin, bones: [J.chest, J.neck] }, J.hips);
-  const legs = (k.tunic = o.robe ? sinks(k, 0.05, { low: 0.11 }) : sinks(k, 0.05, { prone: 0.09 }));
+  const legs = (k.tunic = gowned(o)
+    ? hung(k)
+    : o.robe
+      ? sinks(k, 0.05, { low: 0.11 })
+      : sinks(k, 0.05, { prone: 0.09 }));
   mk(
     o.robe
-      ? skirtG(fem, 0.74, 0.12, 11, { rows: 16, soil: 1 })
+      ? skirtG(fem, 0.74, 0.12, 11, { rows: 16, soil: 1, robe: gowned(o) })
       : skirtG(fem, 0.274, 0.048, 12, { under: hide && 'coat' }),
     { ...body, over: ON.skirt, two: true, bones: legs }, // (the inside of it is seen as he kneels, or falls)
     J.hips,
@@ -189,13 +197,14 @@ function inCloth(k) {
   if (o.sash) {
     const m = { ...cloth(o.sash), over: ON.strap, bones: legs };
     mk(sashG(fem), m, J.hips);
-    mk(sashEndsG(fem), { ...m, two: true }, J.hips);
+    mk(sashEndsG(fem, gowned(o)), { ...m, two: true }, J.hips);
   }
   const boot = o.dark || 0x3a2c22,
     boots = leather(boot, slot(lerped(boot, EARTH, 0.32)));
   sides(({ s, el, ha, sh, th, kn, an, arm, leg, shut, put }) => {
     // his sleeves: long, in the colour of his robe; or his shirt's, rolled to the elbow, and a bare or a bound forearm
-    if (o.robe) put(sleeveG(E + 0.232, 0.02, 0), { ...body, bones: arm }, sh);
+    if (gowned(o)) put(sleeveG(E + 0.25, 0.006, 0, 0.0045, 0.085, 0.021), { ...body, bones: arm }, sh);
+    else if (o.robe) put(sleeveG(E + 0.232, 0.02, 0), { ...body, bones: arm }, sh);
     else {
       put(sleeveG(E + 0.03, 0.011, 1), { ...under, bones: arm }, sh);
       put(forearmG(), skin, el);
@@ -203,7 +212,9 @@ function inCloth(k) {
     }
     hand(bareHandG, skin, ha, s, shut);
     // trousers, into bindings or boots
-    put(trouserG(o.wraps ? 0.53 : 0.492, o.wraps ? 0.013 : 0.008, fat), { ...under, bones: leg }, th);
+    // (thinner under a long robe, where nobody sees them: his knees came through it as he sat on the ground)
+    const thin = gowned(o) ? 0.62 * fat : fat;
+    put(trouserG(o.wraps ? 0.53 : 0.492, o.wraps ? 0.013 : 0.008, thin), { ...under, bones: leg }, th);
     if (o.wraps) put(boundShinG(fat), { ...cloth(o.wraps, 'strips'), over: ON.plate, bones: leg }, th);
     else put(bootG(fat, o.jack), { ...boots, bones: leg }, th);
     put(shoeG(o.wraps ? 'shoe' : 'boot', fat), { ...boots, bones: [kn, an] }, an);
@@ -275,6 +286,15 @@ const sinks = ({ J }, by, { prone = by, low } = {}) => [
     loose(J['th' + s], by, { prone, lap: low ? 0 : 0.55 }),
     low ? loose(J['kn' + s], low, { prone: Math.max(low, prone) }) : J['kn' + s],
   ]),
+];
+
+// ...and those of a long robe: his legs', then the front of it and the back, which hang between them (bendsRobe, cloth.js)
+const hung = (k) => [
+  ...sinks(k, 0.05, { low: 0.11 }),
+  ...[1, -1].flatMap((way) => {
+    const p = panel(k.J, way);
+    return [loose(p, 0.05), loose(p.low, 0.11)];
+  }),
 ];
 
 // A belt: the end of it hangs, and lies down on him as he does

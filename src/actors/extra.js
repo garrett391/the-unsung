@@ -3,6 +3,7 @@ import { G } from '../core/game.js';
 import { damp, clamp, wrap } from '../core/util.js';
 import { JI } from './rig.js';
 import { Char } from './char.js';
+import { gowned } from './dress.js';
 
 const tmp = new T.Vector3();
 const add = (o, j, x, y = 0, z = 0) => {
@@ -198,6 +199,8 @@ export class Extra extends Char {
   constructor(look, x, z, face, o = {}) {
     super(look, o.scale || 1);
     this.type = { name: o.name || '' };
+    this.gown = gowned(look); // (he walks as one does in a long robe: gownPose, anim.js)
+    this.satchel = !!look.strap;
     this.place(x, z, face || 0);
     this.to = null;
     this.watch = null;

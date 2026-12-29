@@ -13,7 +13,7 @@ import { ready } from '../../actors/char.js';
 import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
-import { stage, live, glance, march, stroll, turnTo, settled, hx, hx3, learned } from '../helpers.js';
+import { stage, live, faceTo, march, stroll, turnTo, settled, hx, hx3, learned } from '../helpers.js';
 
 // ---- The dying knight. (Owner, 27 Dec 2026: "have some way of showing the hallway soldier as wounded so it makes sense they die right
 // after", and her lines in two and not three.) Blood on red armour is not seen from where we stand, so what is seen is the end of a guard's
@@ -328,16 +328,31 @@ stage('halls', {
     // The rotunda: they come out of the side passages, twice.
     await d.until(() => south(-33.5));
     G.maxAtk = 2;
-    G.spawn('glassguard', ...hx(11.6, -38));
-    G.spawn('glassguard', ...hx(11.0, -37.2));
-    G.spawn('glassshield', ...hx(-11.6, -38));
-    if (stair[0].hold) await glance(d, ...hx(7.4, -38), { from: hx3(-3.5, 3.0, -33.5) });
+    // The camera shows it once, and by the shortest way (owner, 29 Dec 2026: "a little dizzying ... it should take into account the
+    // direction the hero is standing so it focus on the nearest door"). It used to fly to one spot by the west wall and look at the
+    // east passage wherever he stood, and back again: as much as 300 degrees, past his head. Now the two of them come out of the
+    // passage that is nearest to where he is looking, the play camera comes round him to it, once, and stays there.
+    // (If he has followed the last of them into a passage, they wait till he is out of it: they would come out on top of him, and a
+    // camera can't turn in there.)
+    const out = () => d.until(() => Math.abs(P.pos.x - HALLS.x) < 6.2 || Math.abs(P.pos.z - HALLS.z + 38) > 2.6);
+    await d.wait(0.35);
+    await out();
+    const show = stair[0].hold;
+    if (show) await settled(d);
+    const mouth = (s) => hx(7.4 * s, -38),
+      off = (s) => Math.abs(wrap(cam.yaw - Math.atan2(P.pos.x - mouth(s)[0], P.pos.z - mouth(s)[1]))),
+      s1 = off(1) <= off(-1) ? 1 : -1;
+    G.spawn('glassguard', ...hx(11.6 * s1, -38));
+    G.spawn('glassguard', ...hx(11.0 * s1, -37.2));
+    G.spawn('glassshield', ...hx(-11.6 * s1, -38));
+    if (show) await faceTo(d, ...mouth(s1));
     await d.until(() => left() === 0);
     await d.wait(0.8);
-    G.spawn('glassguard', ...hx(-11.6, -38));
-    G.spawn('glassguard', ...hx(-11.0, -38.8));
-    G.spawn('glassshield', ...hx(11.6, -38));
-    G.spawn('glassguard', ...hx(11.0, -37.2));
+    await out();
+    G.spawn('glassguard', ...hx(-11.6 * s1, -38));
+    G.spawn('glassguard', ...hx(-11.0 * s1, -38.8));
+    G.spawn('glassshield', ...hx(11.6 * s1, -38));
+    G.spawn('glassguard', ...hx(11.0 * s1, -37.2));
     // (owner, 6 Dec 2026: the camera turned to every wave; once is enough, and the second comes without it)
     await d.until(() => left() === 0);
     // The head of the stair.

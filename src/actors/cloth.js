@@ -137,12 +137,24 @@ export const throatG = (fem) =>
 
 // ==== the skirt of it, below the belt, and a long robe's; bones: hips, his left thigh and shin, his right
 // (`least`: how much of it goes with the legs at any rate, over something that does)
-export const bendsLegs = (x, y, knee = -0.45, least = 0) => {
+export const bendsLegs = (x, y, knee = -0.45, least = 0, soft = 0.09) => {
   const leg = Math.max(sm(-0.02, 0.24, -y), least),
     l = leg * sm(-0.11, 0.11, x),
     r = leg - l,
-    k = sm(-knee - 0.09, -knee + 0.09, -y);
+    k = sm(-knee - soft, -knee + soft, -y);
   return [1 - leg, l * (1 - k), l * k, r * (1 - k), r * k];
+};
+// ...and of a long robe: before him and behind him it goes with neither leg, but with what hangs between them (`panel`, form.js); bones: those
+// five, then the front of it above the knee and below, then the back
+export const bendsRobe = (a, x, y) => {
+  const legs = bendsLegs(x, y, -0.45, 0, 0.19), // (over a knee it bends in a curve)
+    c = Math.cos(a),
+    front = sm(0.1, 0.75, c),
+    back = sm(0.1, 0.75, -c),
+    own = 1 - front - back,
+    up = legs[1] + legs[3],
+    low = legs[2] + legs[4];
+  return [legs[0], ...legs.slice(1).map((k) => k * own), up * front, low * front, up * back, low * back];
 };
 // `len`: how far down it comes from the hips' joint; `flare`: how far out it stands at the hem; `n`: how many folds; `off`: how far it is
 // off him at the belt
@@ -163,9 +175,9 @@ const drawnIn = {
   coat: (a, y) => 0.012 * sm(-0.11, -0.05, y),
   cloth: (a, y) => 0.018 * sm(0.62, 0.4, Math.abs(Math.sin(a))) * sm(0.02, -0.08, y),
 };
-export const skirtG = (fem, len, flare, n, { rows = 12, off = 0.011, soil = 0.7, under } = {}) =>
+export const skirtG = (fem, len, flare, n, { rows = 12, off = 0.011, soil = 0.7, under, robe } = {}) =>
   form(
-    `skirt ${!!fem} ${len} ${flare} ${n} ${rows} ${off} ${soil} ${under}`,
+    `skirt ${!!fem} ${len} ${flare} ${n} ${rows} ${off} ${soil} ${under} ${!!robe}`,
     even(n * 8, 2, 4),
     at(
       [...Array.from({ length: rows + 1 }, (_, i) => i / rows), 1.001, 0.93],
@@ -191,7 +203,7 @@ export const skirtG = (fem, len, flare, n, { rows = 12, off = 0.011, soil = 0.7,
           (inn ? 0.3 : lip ? 0.5 : j === rows ? 1.06 : j === rows - 1 ? 0.86 : 1),
         b: 1,
         k: dirt(x, y, z, 0.5 * soil * sm(0.45, 1, v)),
-        on: bendsLegs(x, y),
+        on: robe ? bendsRobe(a, x, y) : bendsLegs(x, y),
       };
     },
     { down: true },
@@ -248,11 +260,12 @@ export const bendsArm = (s, by = 0.085) => {
   return [1 - out, out * (1 - down), out * down * (1 - half), half * (1 - low), low];
 };
 // `len`: how far along it ends; `wide`: how much cloth there is in it; `cuff`: how it ends (a roll of it, or 0: a plain hem); `close`: how
-// far it is off him at the least; `by`: how far below his elbow it is all his forearm's (soon, for one that goes into a plate there)
-export const sleeveG = (len, wide, cuff, close = 0.0055, by = 0.085) => {
+// far it is off him at the least; `by`: how far below his elbow it is all his forearm's (soon, for one that goes into a plate there);
+// `opens`: a gown's, close at the shoulder and wider all the way to the hand (so much more there, in metres)
+export const sleeveG = (len, wide, cuff, close = 0.0055, by = 0.085, opens = 0) => {
   const n = 22;
   return form(
-    `sleeve ${len} ${wide} ${cuff} ${close} ${by}`,
+    `sleeve ${len} ${wide} ${cuff} ${close} ${by} ${opens}`,
     even(28, 2, 4),
     at(
       [...Array.from({ length: n + 1 }, (_, i) => (i / n) ** 1.05), 1.0001, 1.0002, 1.0003, 1.0004],
@@ -272,6 +285,7 @@ export const sleeveG = (len, wide, cuff, close = 0.0055, by = 0.085) => {
         h =
           close +
           wide * full * (0.55 + 0.45 * sm(0.1, len, s)) +
+          opens * sm(E - 0.06, len, s) * (0.75 - 0.25 * Math.cos(b * 2)) + // (it hangs flat against his side)
           (0.2 * close + 0.4 * wide) * full * (long - 0.55) +
           0.5 * (close + wide) * near * (slack - 0.5) +
           0.0035 * (1 - full) * (pull - 0.5) +
@@ -555,7 +569,7 @@ const turnG = (key, on, [y0, w, lift, tip, seed], n = 48) =>
     };
   });
 // the end of one, hanging: `a0` where from, round him; `w` half its width at the foot, `len` how long, `lift` over what is under it
-const fallG = (key, fem, a0, w, len, lift, seed, off = 0.011) =>
+const fallG = (key, fem, a0, w, len, lift, seed, robe, off = 0.011) =>
   form(
     key,
     even(8, 2, 4),
@@ -579,7 +593,7 @@ const fallG = (key, fem, a0, w, len, lift, seed, off = 0.011) =>
         c: lerp(0.5, 1, fold) * lerp(0.5, 1, sm(0, 0.2, s)),
         b: 1,
         k: dirt(x, y, z, 0.3 * s),
-        on: bendsLegs(x, y),
+        on: robe ? bendsRobe(a, x, y) : bendsLegs(x, y),
       };
     },
     { down: true },
@@ -620,11 +634,11 @@ export const sashG = (fem) =>
       knotG('sash knot' + !!fem, on(TIED, BELT) + 0.026, TIED),
     ];
   });
-// (its two ends, which are seen from both sides)
-export const sashEndsG = (fem) =>
-  several('sash ends' + !!fem, () => [
-    fallG('sash end a' + !!fem, fem, TIED - 0.1, 0.045, 0.32, 0, 1),
-    fallG('sash end b' + !!fem, fem, TIED + 0.13, 0.038, 0.23, 0.005, 5),
+// (its two ends, which are seen from both sides; `robe`: over a long one)
+export const sashEndsG = (fem, robe) =>
+  several(`sash ends${!!fem} ${!!robe}`, () => [
+    fallG(`sash end a${!!fem} ${!!robe}`, fem, TIED - 0.1, 0.045, 0.32, 0, 1, robe),
+    fallG(`sash end b${!!fem} ${!!robe}`, fem, TIED + 0.13, 0.038, 0.23, 0.005, 5, robe),
   ]);
 
 // ==== a short cape over his shoulders, closed at the throat, in folds from there; metres from the hips' joint; bones: chest, and what is

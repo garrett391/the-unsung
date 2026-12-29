@@ -1872,3 +1872,62 @@ Owner, of the fifty-fifth batch (on `main`): the picture and the animation are "
 **Checked.** Lint, build, `sfx.mjs` (65 of 65 decode), `kick.mjs` (two cases on each screen), the playtest of the chapter on both screens, the rules-reviewer (no bugs). The scene's own sound recorded from the game and measured. **Not heard:** the owner's ear decides. Found and left: a pause does not stop a sound already playing, here or anywhere in the game.
 
 **After it** (owner, of two pulls sent as clips: "swap with the deeper one from the third"): `pull.mp3` is the deeper one, with the volcano as its voice. Nothing else changed. On `main`.
+
+## 29 Dec 2026, fifty-seventh batch: a softer pull, the turn to the halls' second wave, and no waiting at the Door
+
+Owner, of the fifty-sixth batch: "Looks good". Three notes.
+
+**1. "Can we have the energetic sound be a little quieter when the usurper is pulled in? The quiet to loud is a little jarring."** `SFX.pull(vol, rise)` (`audio.js`) starts at half and is up in half a second, at 0.86 where it was 1.2; for the break it goes to 0.65 and comes back to 1.05 over 0.4 s, where it went to 0.35 and leapt to 1.35 in 0.15; `bite` is 0.8 (0.9). Recorded from the game and measured as the ear weighs it: 4 to 5 dB quieter all through, and nothing leaps after the blade has broken. The recording is the same.
+
+**2. "In the halls after defeating the first wave the camera swings around to show the second wave ... a little dizzying ... it should take into account the direction the hero is standing so it focus on the nearest door."** The shot flew to one spot by the west wall, looked at the east passage wherever he stood, and flew back, past his head: 135 degrees of turning if he looked down the hall, 225 if up it, 315 if west, at up to 876 degrees a second. Now `faceTo` (`helpers.js`, new): the play camera itself comes round him, the shorter way, to the passage nearest to where he looks; he turns to it; control comes back with the camera there, so there is no way back. From the same three places: 55, 86 and 1 degrees, at most 83 a second. The two guards come out of that passage and the one with the shield out of the other, and the wave after it is the other way about (it comes without the camera, as before). A third of a second and the end of his swing go by first. If he is in a side passage himself they wait till he is out of it (the camera can't turn in there, and they came out on top of him).
+
+**3. "After defeating the usurper if we're close to the glass door the hero just stands by the glass door waiting for a second."** After the first defeat he walks to the Door, for 2.7 s, and then the vault shakes. Beaten right before the Door he had half a metre to go, and stood out the rest. The wait is now as long as his way there and his turn to it (2.7 s at the most), and when he is that near the pause over the body is 1.6 s and not 2.4, the shot from the floor looks at him and the Door (it looked at the wall beside it), and he looks round sooner. Wherever he is, the shot of the blow goes up with him as he straightens: he stood up out of the top of it. With his own back to the Door that shot was nothing but his cape; it is now taken from beyond the Usurper.
+
+**Seen and left.** The last shot after the sealing (his back, the shut Door, about four and a half seconds) is as long wherever he stands, and on an upright phone he is out of the picture in it.
+
+**Tests.** `test/rotunda.mjs`, new: the turn from several places, how far, how fast, and that they are before him.
+
+**Reviewed.** `rules-reviewer`: the shorter wait ended before he had turned to the Door, so the next shots were laid from the wrong side (it now waits till he is there and has turned); the guard were held back from him along the whole side wall and not only in a passage. `shot-reviewer`: his head out of the top of the shot, the Door out of the picture on a phone, the first look round late. All put right.
+
+**Checked.** Format, lint (0 errors), build; the halls and the Door played on both screens, no page errors; `rotunda.mjs` from nine places, `kick.mjs` from the corner (upright) and the middle, `sfx.mjs`; the end of the first round filmed from four places by the Door and one farther off. **Unheard**, and not on a real phone.
+
+## 29 Dec 2026, fifty-eighth batch: the two who run in at the gate no longer stand about
+
+Owner, of the fifty-seventh batch: "I want you to audit the opening sequence. Sometimes the two glass guard who run around the corner come early and they just stand there."
+
+**Found by playing it 56 times without pictures**, at several frame rates and at uneven ones. In ten of them the two reached their marks and stood there in full view, up to 0.9 s, and the captain stood too, up to 1.15 s, after his first kill. They were on time; he was late. He waits for the first soldier of ours to fall, and that pair (`bout`, in `lastStand`, `forecourt.js`) was asked only once a round (1.16 s) whether it was over: when the cue came a frame or two too late the man fought one more round. A test at an even sixty frames a second never saw it.
+
+**Built.**
+- `bout` is given the time its last blow is to land (`end1`, `end2`: `{ at }`) in place of a yes or no, and goes round that much longer between the blows, a little in each round, both men moving. The first is told as the scene opens; the second two or three rounds ahead, and again as the captain gets nearer, so the last of ours falls as he is on his way to him, every time.
+- Should the captain be late all the same, the two from the road go round him with their shields up and do not stand (tried with him held up by two and a half seconds).
+- Where the last of ours comes to lie (`clearOf`) was on the very edge of the way a blow may carry a man, and with the new rounds he came down three metres off it in half the runs, on the captain's way and not where a retry lays him (`FELL`). The way is a little wider (1.4 for 1.2); in thirty runs all seven lie where they did.
+- What everybody does, in what order and with which move, and the camera, are as they were in the good runs.
+
+**The rest of the opening, looked at on the way.** The two out of the great doors come on at a walk from the first moment and never stand, from five places of his. Nothing else in the fight stands for more than 0.45 s, but for the captain: in his guard as the picture comes up out of the black, and over the last man, which is meant.
+
+**Tests.** `test/opening.mjs` now plays the fight twelve more times at other rates and at uneven ones (`TRIES`, `ONLY=tries`), and fails if one of the others stands for longer than 0.6 s or the captain for longer than 0.95 in the middle of it. It fails the build before this one.
+
+**Reviewed.** `rules-reviewer`: nothing wrong; it asked whether the two of ours still fall where a retry has them (one did not: above). A second reader ran the fight's own code some hundreds of times without the game: no serious fault; the second pair could go round each other for nearly a second with no blow (our man has one there now), and the test did not count the captain if he stood where a walk had ended (it does). `shot-reviewer` (four sheets): the two come on at a run and nobody else stands; what else it named is the staging as the owner has it.
+
+**Checked.** Format, lint (0 errors), build; the forecourt to the waystation played on both screens, no page errors, and the forecourt again on a phone's after the last change; `opening.mjs` on both screens. **Not checked:** a real phone.
+
+## 29 Dec 2026, fifty-ninth batch: how people in long robes walk
+
+Owner: "I had fable audit the clerics walks. If you want you can make adjustment s", with the audit of the clerk in the restored court (look `scribe`): a soldier's stride in a gown, the robe split open behind with the boot in it, arms that do not swing, shoulders too wide for his head, sleeves that end short, and a lean with the head put forward. Nearly all of it was right, and all of it is built.
+
+**Measured first** (`test/walk.mjs`, new): the foot he stood on slid over 40% of the way at each step, for his legs went at a pace of their own. It is 2 or 3% now.
+
+**Built.** For whoever wears a long robe and does not fight (`gowned`, `dress.js`): the clerk of the court, the muster's clerk, the elder, the clan's women and child.
+- **The walk** (`gownPose`, `gownStep` in `anim.js`; `setLoco` in `char.js`): short steps (59 cm; it was 82), each foot put down where it is to stand and the knee worked out from that; upright, his head over him, his shoulders turning a little against his hips, his arms swinging close to him. The arm on the side of a satchel swings less.
+- **The robe** (`panel` in `form.js`, `bendsRobe` in `cloth.js`): its front and its back hang between his legs on joints of their own and go with whichever leg is foremost or hindmost, so the hem stays shut behind. The sides go with his legs, as before.
+- **Sleeves** to the wrist, a little wider toward the hand. A build `clerk` for the two clerks: narrower shoulders, a shorter neck, a head a little larger.
+- The clerk of the court goes his rounds at 1.25 (was 1.5), and crosses at the end of the Door at 1.25 (was 1.4), from a little nearer.
+- Their trousers are thinner (nobody sees them): the child's knees came through the robe as it sat by the fire. The elder's clasped hands, one of which was sunk in his robe, are now seen whole there.
+
+**Tried and dropped.** The same robe on the Veiled: they run, and it lifted the hem all round so that both boots showed. They are exactly as they were. Slack in the back of the robe as in the front: the hindmost boot came through it.
+
+**Seen and left.** The carter and the others in short coats still walk the old way, and slide as he did. The child by the fire holds its hands before its knees and not round them, as it did before.
+
+**Reviewed.** `rules-reviewer`: nothing wrong; it asked for a look at the elder and the child sitting, and there the knees were found. `shot-reviewer`: no boot, leg or hand through any robe and none of them split; the child's hands, and a corner of the clerk's hem that stands out a little from behind in some steps.
+
+**Checked.** Format, lint (0 errors), build; the Door to the court, the muster and the tents played with stills, no page errors, and the muster on a phone's screen (before the trousers were made thinner; after that the walks, the two sitting and `broken.mjs` again); the court at real timing; the Veiled beside the build before. Weighed on a phone's settings for the muster: 127 draw calls for 125 and no more triangles, which is the fight going otherwise. **Not checked:** a real phone.

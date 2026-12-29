@@ -1013,6 +1013,7 @@ export function locoPose(o, c, t) {
     sa = c.strafe,
     br = Math.sin(t * 1.9 + c.seed),
     yaw = sn * 0.14 * A * tk;
+  if (c.gown) return gownPose(o, c, t);
   if (c.steps) return stepPose(o, c, t);
   const lean = 0.2 * run,
     c2 = Math.cos(c.phase * 2 + 0.6),
@@ -1050,6 +1051,88 @@ export function locoPose(o, c, t) {
   S(o, 'anR', -0.06 - 0.28 * sn * A, -yaw);
   arms(o, c, t, sn, A, run, idle);
   if (c.loose) loosen(o, c, A * run * (1 - 0.5 * c.guard));
+}
+// How somebody in a long gown walks (`gown`, extra.js; owner, 29 Dec 2026, from an audit of the clerk: he strode like a soldier in it, his
+// arms held out stiff). Short steps, upright, the feet hardly off the ground and each going straight to its place: a foot that is down
+// stays where it is on the ground (for the pose above only the pace is right), and his knee follows from where his foot and his hip are.
+// His arms hang and swing, the one with the satchel under it hardly at all.
+// `gownStep`: how long a step is, by how fast he goes, both as if he were of the usual size.
+export const gownStep = (v) => Math.min(0.62, 0.3 + 0.2 * v);
+const UPPER = 0.42,
+  LOWER = 0.38,
+  DOWN = 0.6; // (each foot is down for so much of the stride)
+// where one foot is, `u` through the stride from when it comes down: how far before him, how high its ankle is, and how far the toes point down
+const foot = { z: 0, y: 0, tip: 0 };
+function treads(u, S, w) {
+  const a = 0.52 * S, // (it comes down nearer him than it leaves the ground)
+    b = a - 2 * S * DOWN,
+    m = -2 * S * (1 - DOWN);
+  if (u < DOWN) {
+    const up = clamp((u - 0.36) / (DOWN - 0.36), 0, 1);
+    foot.z = a - 2 * S * u;
+    foot.tip = 0.5 * up * up - 0.2 * Math.max(0, 1 - u / 0.07);
+    foot.y = 0;
+  } else {
+    const v = (u - DOWN) / (1 - DOWN),
+      q = v * v,
+      r = q * v;
+    foot.z = (2 * r - 3 * q + 1) * b + (r - 2 * q + v) * m + (3 * q - 2 * r) * a + (r - q) * m;
+    foot.tip = v < 0.5 ? lerp(0.5, 0.02, sstep(v * 2)) : lerp(0.02, -0.2, sstep(v * 2 - 1));
+    foot.y = 0.035 * Math.sin(v * PI);
+  }
+  foot.tip *= w;
+  foot.y = foot.y * w + (foot.tip > 0 ? 0.13 : -0.05) * Math.sin(foot.tip); // (he rolls over the ball of it, or his heel)
+}
+function gownPose(o, c, t) {
+  const v = (c.speedN * 4.6) / c.scale,
+    w = Math.min(1, v / 0.45), // (how much he is walking, and not standing)
+    round = c.to ? 0 : c.stepK || 0, // (stepping round where he stands)
+    step = lerp(gownStep(v), 0.1, round) * w,
+    p = c.phase,
+    sn = Math.sin(p),
+    cs = Math.cos(p),
+    ribs = Math.sin(p - 0.3),
+    hand = Math.sin(p - 0.45),
+    idle = 1 - w,
+    br = Math.sin(t * 1.9 + c.seed),
+    sw = Math.sin(t * 0.8 + c.seed),
+    pi = NJ * 3,
+    lean = 0.02 * w,
+    yaw = -0.07 * sn * w,
+    roll = -0.028 * cs * w,
+    high = lerp(0.788, 0.766 + 0.012 * Math.cos(2 * p), w); // (his hip's joint over his ankles)
+  S3(o, pi, -0.014 * cs * w, high - UPPER - LOWER + br * 0.004 * idle, 0);
+  S(o, 'hips', lean, yaw, roll + c.turnLean);
+  S(
+    o,
+    'spine',
+    0.03 + c.accF * 0.6,
+    -yaw * 0.5 + 0.05 * ribs * w + c.twist + sw * 0.04 * idle,
+    -roll * 0.6 - c.accS * 0.6,
+  );
+  S(o, 'chest', br * 0.03 * idle, 0.06 * ribs * w + c.twist * 0.5, -roll * 0.5);
+  S(o, 'neck', -0.05 + br * 0.012 * idle, -0.11 * ribs * w - yaw * 0.5 - c.twist * 0.8 - sw * 0.03 * idle, roll * 0.1);
+  for (const [th, kn, an, sd] of STEP) {
+    treads(((((p - (sd * PI) / 2) / (PI * 2)) % 1) + 1) % 1, step, w);
+    const y = high - foot.y,
+      d = Math.min(UPPER + LOWER - 0.001, Math.hypot(foot.z, y)),
+      knee = PI - Math.acos((UPPER * UPPER + LOWER * LOWER - d * d) / (2 * UPPER * LOWER)),
+      fore = Math.atan2(foot.z, y) + Math.acos((UPPER * UPPER + d * d - LOWER * LOWER) / (2 * UPPER * d));
+    S(o, th, -fore - lean, -yaw, sd * 0.03 - roll);
+    S(o, kn, knee);
+    S(o, an, foot.tip + fore - knee, 0, -sd * 0.03);
+  }
+  const L = c.satchel ? 0.25 : 1;
+  S(o, 'shL', 0.02 + 0.3 * hand * w * L + (c.satchel ? -0.02 : 0), 0, c.satchel ? 0.18 : 0.075);
+  S(o, 'elL', -0.16 - 0.05 * w - 0.1 * w * L * (1 - hand) * 0.5);
+  S(o, 'shR', 0.02 - 0.3 * hand * w, 0, -0.075);
+  S(o, 'elR', -0.16 - 0.05 * w - 0.1 * w * (1 + hand) * 0.5);
+  S(o, 'shield', -1.35);
+}
+function S3(o, i, x, y, z) {
+  o[i] = x;
+  o[i + 1] = y;
+  o[i + 2] = z;
 }
 // The captain at a run (`loose`, player.js): his trunk is not a block that rides on his legs. Each part of him goes a little after the one
 // under it: the pelvis with the legs, then the ribs, wound the other way, then the arms, which are thrown by the ribs. His shoulders dip

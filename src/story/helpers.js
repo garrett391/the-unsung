@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
 import { SFX, playMusic } from '../core/audio.js';
-import { PI, clamp, wrap } from '../core/util.js';
+import { PI, clamp, lerp, wrap } from '../core/util.js';
 import { ui } from '../ui/hud.js';
 import { cam } from '../world/camera.js';
 import { WAY, OBSTACLES } from '../world/level.js';
@@ -66,6 +66,39 @@ export async function glance(d, x, z, o = {}) {
   cam.shot(p0, l0, 0.6);
   await d.wait(0.6);
   cam.release();
+  G.cinematic = false;
+  ui.cinematic(false);
+  P.controlEnabled = was;
+  P.buf.a = '';
+}
+
+// The lighter way to show him something, for where he stands in the same room with it: the play camera itself comes round him
+// until the place is before him, he turns to it, and control comes back with the camera there. One turn and no flight, the
+// shorter way round, and slow enough to follow (at most about 100 degrees a second). `hold`: how long it rests before he has control.
+export async function faceTo(d, x, z, o = {}) {
+  const P = G.player,
+    was = P.controlEnabled,
+    to = Math.atan2(P.pos.x - x, P.pos.z - z),
+    aside = innerWidth < innerHeight ? 0.2 : 0.34, // (a little to one side of him, or he stands before what is to be seen)
+    y0 = cam.yaw,
+    [a, b] = [wrap(to + aside - y0), wrap(to - aside - y0)],
+    turn = Math.abs(a) < Math.abs(b) ? a : b,
+    dur = 0.45 + Math.abs(turn) * 0.72,
+    p0 = cam.pitch;
+  P.controlEnabled = false;
+  P.lock = null;
+  P.inv = Math.max(P.inv, dur + (o.hold || 0.7) + 1.2);
+  G.cinematic = true;
+  ui.cinematic(true);
+  cam.swing = null;
+  P.stepRound = true;
+  turnTo(d, P, wrap(to + PI), dur).catch(() => {});
+  await d.tween(dur, (u) => {
+    cam.yaw = y0 + turn * u * u * (3 - 2 * u);
+    cam.pitch = lerp(p0, 0.3, u);
+  });
+  await d.wait(o.hold || 0.7);
+  P.stepRound = false;
   G.cinematic = false;
   ui.cinematic(false);
   P.controlEnabled = was;

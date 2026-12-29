@@ -2,7 +2,7 @@ import * as T from 'three';
 import { G } from '../core/game.js';
 import { PI, clamp, lerp, sstep, wrap, damp } from '../core/util.js';
 import { buildHumanoid, layScabbard, JN, NJ, PL, JI as PIN } from './rig.js';
-import { sample, locoPose } from './anim.js';
+import { gownStep, sample, locoPose } from './anim.js';
 import { TEX } from '../gfx/materials.js';
 import { drip } from '../gfx/fx.js';
 import { SFX } from '../core/audio.js';
@@ -218,7 +218,9 @@ export class Char {
     }
     this.strafe = sa;
     this.strafeS = damp(this.strafeS, f, 12, dt);
-    this.phase += (sp * 1.72 * dt * bk * gait) / (this.scale * this.rig.tall); // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
+    if (this.gown) this.phase += (PI * sp * dt) / (gownStep(sp / this.scale) * this.scale * this.rig.tall);
+    // (his step is as long as his feet are put apart)
+    else this.phase += (sp * 1.72 * dt * bk * gait) / (this.scale * this.rig.tall); // gait > 1: more steps for the ground covered (a slow scripted walk, which otherwise glides)
     // A foot lands at each end of the stride (sin(phase) at +1 or -1): that is when a step sounds.
     const k = Math.floor((this.phase - PI / 2) / PI);
     if (k !== this.footK && this.footK != null && this.speedN > 0.12) footstep(this); // (footK, not stepK: Extra has a stepK of its own)

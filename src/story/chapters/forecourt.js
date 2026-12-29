@@ -46,7 +46,9 @@ const clearOf = (lying, { face, vel }, x, z) => {
       });
     };
   const blow = Math.atan2(vel.x, vel.z);
-  for (const wide of [1.2, PI])
+  // (1.4: at 1.2 the place where the last of ours has always come to lie was just on the edge, and a hair's breadth in the fight threw him
+  // three metres off it, before the captain's feet)
+  for (const wide of [1.4, PI])
     for (let r = 0; r < 2.2; r += 0.1)
       for (let i = 0; i < 16; i++) {
         const a = (i * PI) / 8;
@@ -110,12 +112,13 @@ async function lastStand(d, S, knight) {
   S.root.visible = false; // the last of them is still inside the doors
 
   // ---- who is in it, and what moves them
-  // each one: `foe` whoever he faces; `to` where he runs, `sp` how fast; `round` how fast he steps round his foe, his shield up (+ or -)
+  // each one: `foe` whoever he faces; `to` where he runs, `sp` how fast; `round` how fast he steps round his foe, his shield up (+ or -),
+  // and `off` how far from him
   const cast = new Map();
   const put = (c, foe) => {
     c.state = 'cine';
     c.keep = true; // (he lies where he falls, for as long as the scene is on)
-    cast.set(c, { foe, to: null, sp: 0, round: 0 });
+    cast.set(c, { foe, to: null, sp: 0, round: 0, off: 1.75 });
     c.face = c.angleTo(foe);
     // In this scene a blade leaves a line and not a sheet of light, and a man struck does not turn white: with people who look real the
     // one hid the blow and the other looked like a fault. (Fable's audit, which the owner passed on, 28 Dec 2026. In play both are as they
@@ -191,7 +194,7 @@ async function lastStand(d, S, knight) {
         }
       } else if (m.round) {
         const [x, z] = toward(c, m.foe),
-          off = clamp((c.dist(m.foe) - 1.75) * 1.5, -0.7, 0.7);
+          off = clamp((c.dist(m.foe) - m.off) * 1.5, -0.7, 0.7);
         c.vel.x = damp(c.vel.x, z * m.round + x * off, 6, dt);
         c.vel.z = damp(c.vel.z, -x * m.round + z * off, 6, dt);
       } else c.vel.multiplyScalar(slow);
@@ -244,9 +247,15 @@ async function lastStand(d, S, knight) {
     steel(k, e, 0.45);
     shove(k, e, reach < 1.6 ? 1.4 : 0.4);
   };
-  // One of ours, k, and a sentry, e, blow for blow, and round each other between the blows, until `over()`: then the sentry's next is one
-  // his shield does not stop. (reach: how near he steps in to strike; one who stays farther off is driven back, blow by blow.)
-  const bout = async (k, e, over, reach = 1.5) => {
+  // One of ours, k, and a sentry, e, blow for blow, and round each other between the blows, until `end.at` (game time): the sentry's blow
+  // that lands then is one his shield does not stop. (reach: how near he steps in to strike; one who stays farther off is driven back, blow
+  // by blow.) They are told some way ahead, and go round each other that much longer between the blows, so that it falls just then. (Owner,
+  // 29 Dec 2026: "Sometimes the two glass guard who run around the corner come early and they just stand there." They were on time: he
+  // was late. The pair used to be asked once a round whether it was over, and about one time in six the answer came just too late for one
+  // round and the man fell 1.2 s after his time, with everybody else there waiting for it.)
+  const ROUND = 1.16,
+    LANDS = QUICK.w + 0.09;
+  const bout = async (k, e, end, reach = 1.5) => {
     const mk = cast.get(k),
       me = cast.get(e);
     for (let i = 0; ; i++) {
@@ -256,7 +265,29 @@ async function lastStand(d, S, knight) {
       await gw(0.14);
       k.stop(0.16);
       mk.round = side;
-      const last = over();
+      const left = end.at - G.time - LANDS, // (what there is until the last blow has to start, and how many whole rounds go into it)
+        more = Math.max(0, Math.floor((left + 0.2) / ROUND)), // (rather a fifth of a second late than a long way round)
+        last = !more,
+        rest = left < 9 ? (left - more * ROUND) / (more + 1) : 0;
+      if (rest > 0.03) {
+        me.round = side;
+        await gw(Math.min(rest, 0.2));
+        if (rest > 0.2) {
+          e.stop(0.16);
+          let still = rest - 0.2;
+          if (rest > 0.6) {
+            // (that is long to go round without a blow: he gets one in)
+            me.round = mk.round = 0;
+            await chop(k, e, i % 2 ? 'l1' : 'l2', reach);
+            await gw(0.14);
+            k.stop(0.16);
+            me.round = mk.round = side;
+            still -= 0.27;
+          }
+          await gw(still);
+        }
+        me.round = 0;
+      }
       await cutAt(e, k, last || i % 2 ? 'over' : 'slash');
       mk.round = 0;
       if (last) break;
@@ -415,10 +446,10 @@ async function lastStand(d, S, knight) {
   film();
   const take = d.every(film);
   ui.fade(0, 1.0);
-  let k1Done = false,
-    k2Done = false;
-  const first = bout(k1, s2, () => k1Done),
-    second = bout(k2, s5, () => k2Done, 1.75);
+  const end1 = { at: G.time + 3.25 }, // (as the captain parries: he is down before the riposte goes home)
+    end2 = { at: Infinity }; // (told in time for two or three rounds, and again as the captain gets nearer to him)
+  const first = bout(k1, s2, end1),
+    second = bout(k2, s5, end2, 1.75);
   away(first.then(() => run(s2, near(1.9, -0.85, 0.5), 5.2))); // (he comes on over the body, whatever the captain is at)
   away(second);
   await gw(0.45);
@@ -436,7 +467,6 @@ async function lastStand(d, S, knight) {
   strikes(s1);
   s1.st = s1.ct = 0.12;
   await gw(0.15);
-  k1Done = true;
   await by(1.5, () => s1.state === 'strike');
 
   // ---- 2. The parry, as the camera comes to them.
@@ -456,12 +486,21 @@ async function lastStand(d, S, knight) {
   G.shake = 0.25;
   P.shPop = 0.7;
   s1.parried();
+  let theirs = false; // (their turn has come: beat 4 moves them from there on)
   for (const [e, x] of [
     [s3, -0.9],
     [s4, 0.3],
   ]) {
     e.root.visible = true;
-    away(run(e, () => (e.pos.z > fx(0, 17)[1] ? fx(x + 0.9, 16.6) : fx(x, 13.4)), 4.8)); // (two more, round the wall and in at a run)
+    // (two more, round the wall and in at a run; and should he not be done with the one before them, they go round him, and do not stand)
+    away(
+      run(e, () => (e.pos.z > fx(0, 17)[1] ? fx(x + 0.9, 16.6) : fx(x, 13.4)), 4.8).then(() => {
+        const m = cast.get(e);
+        if (theirs || m.to || e.state !== 'cine') return;
+        m.off = e.dist(P);
+        m.round = x < 0 ? 0.9 : -0.9;
+      }),
+    );
   }
   await gw(0.3);
   {
@@ -489,8 +528,10 @@ async function lastStand(d, S, knight) {
   await gw(0.22);
   await swing('l3', s2, true);
   faces = s3;
+  end2.at = G.time + 3.9;
 
   // ---- 4. The two from the road, one on the other's heels: the shield puts the first into the second, and the rising cut lifts him off his feet.
+  theirs = true;
   eye.foe = s3;
   eye.yawTo = -2.1; // (from the side: he has his face to the gate now, and from the north there was his cape)
   eye.sp = 0.6;
@@ -525,6 +566,7 @@ async function lastStand(d, S, knight) {
   away(reel);
   await gw(0.34);
   await swing('f2', s3, true, { gap: 1.6 });
+  end2.at = G.time + 2.7;
 
   // ---- 5. The other is up again before the first is down, and he has his eyes on him: he meets him, goes in under the blade as it comes
   // round, past his sword arm, and up cutting. (Owner, 28 Dec 2026: he used to walk off from this one, his back to him, to have him behind
@@ -541,6 +583,8 @@ async function lastStand(d, S, knight) {
   strikes(s4, 0.1);
   s4.st = s4.ct = 0.4; // (he comes with it drawn back already)
   await by(1, () => s4.st > s4.mv.wind - 0.05); // (so that it goes over him as he is lowest)
+  // The last of ours falls when the captain has set out for him and is a few steps short: after the roll, the cut, a breath, and most of the run.
+  end2.at = G.time + 0.62 + (ATK.ra.act[0] + 0.03) + 0.3 + 0.72;
   {
     P.walk = null;
     P.state = 'cine';
@@ -567,10 +611,9 @@ async function lastStand(d, S, knight) {
   await gw(0.06);
   await swing('ra', s4, true, { gap: 1.5 });
 
-  // ---- 6. Now for the last of ours, at a run, and he is a few steps short of him: the man falls, and the one who killed him comes on over
-  // him into the heavy blow.
+  // ---- 6. Now for the last of ours, at a run, and he is a few steps short of him: the man falls (`end2`), and the one who killed him comes
+  // on over him into the heavy blow.
   await gw(0.3);
-  k2Done = true; // (no sooner: he would be down before anybody has set out for him)
   eye.foe = s5;
   eye.w = 0.45;
   eye.lim = tall ? 1.4 : 2.3; // (whoever he runs to is in the picture with him)
