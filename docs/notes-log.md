@@ -2000,3 +2000,11 @@ Owner: "When the hero walks out into the restored courtyard can we have him look
 **Tried and changed:** the look back was first shot from behind him, with the camera on the doors' side: he seemed to turn and look at us, and the doors were never seen. The first shot stood too far off for his head to be seen turning. Both were the shot reviewer's.
 
 **Checked.** `test/restored.mjs` (new; real timing, a still every half second) on both screens, looked at one by one; `rules-reviewer` found nothing; from the Door to the road with the bot, on a phone and with the movement check, no page errors; `test/quit.mjs` from `ascent`. Nothing new to draw. Not seen on a real phone, nor in motion.
+
+## 29 Dec 2026, sixty-fourth batch: the look about, shorter
+
+Owner, having played it: "I agree it's slightly too long. Also it's starts he's standing in the doorway for like a second before he starts walking so we could trim time there".
+
+**Changed** (`ascent.js`, times only; the shots are the same). He walks from the moment the picture begins to come up, which it does in 2.2 s and not 3. The looks and the turns are a little quicker, and what he waits between them is about half. He is the player's 9.3 s after the fade begins to lift, where it was 12.5.
+
+**Checked.** `test/restored.mjs` on both screens, in stills; both reviewers (nothing to put right); from the Door to the road with the bot on a phone; `test/quit.mjs` from `ascent`. Not seen in motion.

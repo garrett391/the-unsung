@@ -197,9 +197,8 @@ stage('ascent', {
       }
     });
     cam.shot(fx3(3.4, 1.3, -6.6), fx3(0, 2.4, -13.4));
-    cam.shot(fx3(3.6, 1.5, -5.2), fx3(0.1, 1.75, -11.2), 5.5, { lens: 0.6 });
-    ui.fade(0, 3); // on the doors: he comes out of the dark into the sun
-    await d.wait(1.4);
+    cam.shot(fx3(3.6, 1.5, -5.2), fx3(0.1, 1.75, -11.2), 4, { lens: 0.6 });
+    ui.fade(0, 2.2); // on the doors: he comes out of the dark into the sun, walking as the picture comes up (owner, 29 Dec 2026: he stood there a second)
     // (Owner, 29 Dec 2026: have him look about him as he comes out, puzzled.) His helm is shut, so his head and his feet say it: it goes to one
     // side and the other as he walks, and he slows and stops. Near by: along the wall, and down, tipped to one side, to the bare stone where
     // a knight lay dead as he went in (`forecourt.js`, 1.9, -8.6); then he turns right round to the dark he has come out of. As he turns back
@@ -215,31 +214,31 @@ stage('ascent', {
     };
     const out = stroll(d, ...fx(0, -10.4), 1.4, 7);
     out.catch(() => {}); // (left while his head turns: it is waited for below)
-    await d.wait(1.3);
-    await head(0.6, -0.1, 0, 0.8);
+    await d.wait(1.1);
+    await head(0.6, -0.1, 0, 0.7);
     if (P.walk) P.walk.sp = 1.05;
-    await head(-0.55, -0.05, 0, 1.1);
+    await head(-0.55, -0.05, 0, 0.95);
     await out;
     cam.hold(fx3(-1.25, 1.5, -7.9), fx3(-0.15, 1.45, -10.4), { lens: 0.8 });
-    await d.wait(0.35);
-    await head(0.95, -0.08, 0, 0.9);
-    await d.wait(0.45);
+    await d.wait(0.15);
+    await head(0.95, -0.08, 0, 0.75);
+    await d.wait(0.25);
     await head(0.8, 0.62, -0.16, 0.45);
-    await d.wait(1.1);
+    await d.wait(0.8);
     P.stepRound = true;
     head(0.8, 0, 0, 0.5).catch(() => {});
-    await turnTo(d, P, 2.2, 1.15);
+    await turnTo(d, P, 2.2, 1.05);
     P.stepRound = false;
-    await d.wait(0.9);
+    await d.wait(0.6);
     P.stepRound = true;
     head(0, 0, 0, 0.7).catch(() => {});
-    const back = turnTo(d, P, 0, 1.2);
+    const back = turnTo(d, P, 0, 1.1);
     back.catch(() => {});
-    await d.wait(0.45);
+    await d.wait(0.4);
     cam.hold(fx3(1.1, 1.65, -13.3), fx3(-0.25, 1.5, -8), { lens: 0.9 });
     await back;
     P.stepRound = false;
-    await d.wait(0.3);
+    await d.wait(0.1);
     P.lookY = P.lookP = P.lookR = 0;
     G.cinematic = false;
     ui.cinematic(false);
