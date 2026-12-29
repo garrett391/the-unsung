@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildWaystation, roadOff, lineOff } from './waystation.js';
 import { buildHalls, HALLS, GALLERY, ROTUNDA, DESCENT, PASS_E, PASS_W } from './halls.js';
 import { buildFore, FORE, FCOURT, FGATE, FDOOR, FROAD } from './forecourt.js';
+import { buildGateland } from './gateland.js';
 import { buildFront, FRONT, FAREA, frontRoute } from './front.js';
 import { buildWash, WASH, WAREA, washRoute } from './wash.js';
 import { buildHollow, HOLLOW, HAREA, hollowRoute } from './hollow.js';
@@ -517,7 +518,7 @@ const CLEAR = {
 // The same evening with the war taken out of it (owner, 30 Nov 2026: the seal must not read as time running back, so the
 // hour stays): EMBER's sun, low in the west, in a clear sky; no smoke, gold light instead of red.
 const EVENING = {
-  zen: 0x3b5f9c,
+  zen: 0x5f78a8,
   hor: 0xefb784,
   fog: 0xd8ad8c,
   hemiS: 0xffe4c8,
@@ -1870,6 +1871,10 @@ export function buildLevel() {
   for (const m of scene.children.slice(kn0)) tentsG.add(m);
   scene.add(tentsG);
   W.tents = tents;
+  // the land outside the forecourt's gate. (The last to be built: it borrows the waystation's mesas, as the places before it do, and each
+  // mesa takes its outline from the same run of random numbers, so built any sooner it would give all of theirs another.)
+  const gateland = buildGateland(way.kit);
+  foreG.add(gateland.group);
 
   // far silhouettes
   const mFar = toon(0x2a2a40),
@@ -1890,7 +1895,7 @@ export function buildLevel() {
     if (Math.hypot(x - WAY.x, z - WAY.z) > rb + 64) {
       const m = add(new T.CylinderGeometry(rt, rb, h, 7), mFar, x, h / 2 - 3, z, ry);
       m.castShadow = false;
-      if (Math.hypot(x - FORE.x, z - FORE.z) < rb + 110) farW.push(m);
+      farW.push(m); // (the forecourt has mesas of its own: gateland.js)
       if (Math.hypot(x - FRONT.x, z - FRONT.z) < rb + 400) farF.push(m);
       if (Math.hypot(x - WASH.x, z - WASH.z) < rb + 190) farS.push(m);
       if (Math.hypot(x - HOLLOW.x, z - HOLLOW.z) < rb + 190) farH.push(m);
@@ -2107,7 +2112,7 @@ export function buildLevel() {
     // Under a roof (the halls): no ground or sky to light. The one strong light is the Door's, coming up
     // the stair at the far end and down the whole length of the halls, low, so columns and the dead throw long shadows toward him.
     const ind = !!site.indoor;
-    ground.visible = !ind && !site.open && !door;
+    ground.visible = !ind && !site.open && !door && site !== SITES.fore; // (the forecourt's is gateland.js's)
     scene.fog.near = ind ? 9 : (!W.after && site.fogNear) || 26; // (fogNear: the forecourt's smoke; gone afterwards)
     if (ind) {
       sun.color.setHex(0xbfe6e0);
@@ -2192,6 +2197,7 @@ export function buildLevel() {
     wash.sweep();
     /* before: the caravan's camp the night it was taken (wash.js) */ W.after = !!o.after;
     warG.visible = fore.war.visible = !W.after;
+    gateland.look(W.after);
     fore.whole.visible = W.after; // after: the halls as they are once the Usurper is sealed and his years never happened
     halls.day.material.color.setRGB(...(W.after ? [2.2, 1.8, 1.3] : [0.62, 0.2, 0.09]));
     halls.stairL.color.setHex(W.after ? 0xffe2b8 : 0xff7a40);
@@ -2214,6 +2220,7 @@ export function buildLevel() {
     W.after = !!v;
     warG.visible = fore.war.visible = !W.after;
     fore.whole.visible = W.after;
+    gateland.look(W.after);
     if (W.site === 'fore') {
       OBSTACLES.length = 0;
       OBSTACLES.push(...(W.after ? fore.obsWhole : site.obs));

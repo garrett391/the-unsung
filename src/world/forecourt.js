@@ -5,7 +5,6 @@ import { DECAL, ON_GROUND, decals } from '../gfx/decals.js';
 import { PZ } from '../actors/anim.js';
 import { LOOKS } from '../actors/data.js';
 import { wreckage } from './halls.js';
-import { lineOff } from './waystation.js';
 import { block as hewnBlock, pole, plank, ring, work } from './craft.js';
 import { arms, colours as cloth } from './banner.js';
 import { cart, chest, gateLeaf, sack, wheel } from './joinery.js';
@@ -40,7 +39,7 @@ export const FCOURT = R(-10.9, 10.9, -13.05, 14.2),
   FGATE = R(-2.1, 2.1, 12.4, 20),
   FDOOR = R(-1.35, 1.35, -16.6, -11.4); // the court, the way in under the gate arch, the doorway
 // The road he came by, north from the gate (court coordinates): straight out, then round to the east and lost in
-// the smoke. The dunes are levelled along it (level.js).
+// the smoke. The land is level along it (gateland.js).
 export const FROAD = [
   [0, 15.2],
   [0, 26],
@@ -138,7 +137,7 @@ export function buildFore(scene, kit) {
     return (p, c) => c.multiplyScalar(k);
   };
 
-  // ---- ground: the court's paving, running out under the gate and in under the doors; a worn road outside
+  // ---- ground: the court's paving, running out under the gate and in under the doors
   const flat = (w, d, mat, x, y, z) => {
     const m = new T.Mesh(new T.PlaneGeometry(w, d), mat);
     m.rotation.x = -PI / 2;
@@ -186,188 +185,7 @@ export function buildFore(scene, kit) {
     for (const sd of [-1, 1])
       stones(4, z1 - z0, (l, s) => box(kerb, 0.1, l, mTrim, sd * (x + kerb / 2), -0.038, z0 + s));
   }
-  // the road: a ribbon along FROAD that starts where the court's paving ends (the two used to overlap in one plane under the arch, and flickered)
-  {
-    const cv = new T.CatmullRomCurve3(FROAD.map(([x, z]) => V(X(x), 0.012, Z(z)))),
-      n = 80,
-      pts = cv.getSpacedPoints(n),
-      L = cv.getLength(),
-      pos = [],
-      uv = [],
-      nor = [],
-      idx = [];
-    for (let i = 0; i <= n; i++) {
-      const p = pts[i],
-        a = pts[Math.max(0, i - 1)],
-        c = pts[Math.min(n, i + 1)],
-        dx = c.x - a.x,
-        dz = c.z - a.z,
-        l = Math.hypot(dx, dz),
-        w = (5.2 - 1.4 * Math.min(1, (i / n) * 3)) / 2;
-      pos.push(p.x - (dz / l) * w, p.y, p.z + (dx / l) * w, p.x + (dz / l) * w, p.y, p.z - (dx / l) * w);
-      uv.push(0, ((i / n) * L) / 3, 2, ((i / n) * L) / 3);
-      nor.push(0, 1, 0, 0, 1, 0);
-      if (i < n) {
-        const k = i * 2;
-        idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
-      }
-    }
-    const rg = new T.BufferGeometry();
-    rg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    rg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    rg.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-    rg.setIndex(idx);
-    const m = new T.Mesh(rg, toon(0xb8aa9c, { map: tex(paving, 1, 1) }));
-    m.receiveShadow = true;
-    scene.add(m);
-  }
-
-  // ---- the country the road crosses (owner, Nov 2026: it used to stop at nothing): Joshua trees, rock and dry scrub.
-  // Its own random numbers, so the court's stay as they were.
-  {
-    const t = rng(771),
-      TQ = (a, b) => a + t() * (b - a),
-      UPV = V(0, 1, 0),
-      shagTex = canvasTex(128, (c, n) => {
-        speck(c, n, [214, 206, 192], 26, t);
-        for (let i = 0; i < 260; i++) {
-          c.fillStyle = `rgba(0,0,0,${0.1 + t() * 0.3})`;
-          c.fillRect(t() * n, t() * n, 1 + t() * 1.6, 8 + t() * 26);
-        }
-        for (let i = 0; i < 60; i++) {
-          c.fillStyle = 'rgba(255,255,255,.2)';
-          c.fillRect(t() * n, t() * n, 1, 6 + t() * 14);
-        }
-      }),
-      mBark = toon(0x5c4a3a, { map: shagTex }),
-      mShag = toon(0x6a5a40, { map: shagTex }),
-      mLeaf = toon(0x56683a),
-      mLeaf2 = toon(0x6f7a3c),
-      mHeart = toon(0x3c4a2c),
-      mRock = toon(0x8c7c6c),
-      mScrub = toon(0x8a8450);
-    const gy = (x, z) => kit.dune(X(x), Z(z));
-    const tilt = (dir, az, ang) => {
-      const u = V(dir.z, 0, -dir.x);
-      if (u.lengthSq() < 1e-4) u.set(1, 0, 0);
-      u.normalize();
-      const v = V(0, 0, 0).crossVectors(dir, u);
-      return dir
-        .clone()
-        .multiplyScalar(Math.cos(ang))
-        .addScaledVector(u, Math.cos(az) * Math.sin(ang))
-        .addScaledVector(v, Math.sin(az) * Math.sin(ang));
-    }; // `ang` off `dir`, round it by `az`
-    const along = (g, dir) => g.applyQuaternion(qt.setFromUnitVectors(UPV, dir));
-    // a Joshua tree: a thick trunk that forks and forks again, each arm ending in a skirt of dead leaves and a ball of spikes
-    // (Owner, Nov 2026: more detail.) Bark with its shag painted on, a knuckle at every fork, and each arm ending in a
-    // rosette of thin blades (it was a faceted ball and ten spikes) over a skirt of dead ones.
-    const limb = (p, dir, len, rad, depth) => {
-      const g = new T.CylinderGeometry(rad * 0.8, rad, len, 10, 3);
-      {
-        const q2 = g.attributes.position;
-        for (let i = 0; i < q2.count; i++) {
-          const k = 1 + 0.07 * Math.sin(q2.getY(i) * 9 + q2.getX(i) * 20);
-          q2.setX(i, q2.getX(i) * k);
-          q2.setZ(i, q2.getZ(i) * k);
-        }
-        g.computeVertexNormals();
-      }
-      g.translate(0, len / 2, 0);
-      put(along(g, dir), mBark, p.x, p.y, p.z);
-      const e = p.clone().addScaledVector(dir, len);
-      if (!depth) {
-        const sk = new T.CylinderGeometry(rad * 1.15, rad * 2.0, len * 0.45, 12, 1, true);
-        sk.translate(0, len * 0.74, 0);
-        put(along(sk, dir), mShag, p.x, p.y, p.z);
-        for (let i = 0; i < 12; i++) {
-          const L = TQ(0.3, 0.5),
-            c = new T.ConeGeometry(0.03, L, 3);
-          c.translate(0, L / 2, 0);
-          put(
-            along(c, tilt(dir, TQ(0, 6.3), TQ(2.2, 2.75))),
-            mShag,
-            e.x - dir.x * len * 0.12,
-            e.y - dir.y * len * 0.12,
-            e.z - dir.z * len * 0.12,
-          );
-        } // dead blades, hanging
-        put(new T.SphereGeometry(rad * 1.5, 8, 6), mHeart, e.x, e.y, e.z);
-        for (let i = 0; i < 42; i++) {
-          const L = TQ(0.45, 0.75),
-            c = new T.ConeGeometry(0.046, L, 4);
-          c.scale(1, 1, 0.4);
-          c.translate(0, L / 2, 0);
-          put(along(c, tilt(dir, TQ(0, 6.3), Math.acos(1 - 1.25 * t()))), i % 3 ? mLeaf : mLeaf2, e.x, e.y, e.z);
-        }
-        return;
-      }
-      put(new T.SphereGeometry(rad * 0.84, 10, 8), mBark, e.x, e.y, e.z);
-      const n = depth > 1 && t() < 0.3 ? 3 : 2,
-        a0 = TQ(0, 6.3);
-      for (let k = 0; k < n; k++) {
-        const d2 = tilt(dir, a0 + (k / n) * 2 * PI + TQ(-0.5, 0.5), TQ(0.55, 0.95));
-        d2.y += 0.3;
-        limb(e, d2.normalize(), len * TQ(0.6, 0.8), rad * 0.74, depth - 1);
-      }
-    };
-    for (const [x, z, h] of [
-      [-6.5, 22, 4.6],
-      [7.5, 26, 5.6],
-      [-9, 33, 6.4],
-      [5.5, 38, 4.2],
-      [-4, 44, 5.2],
-      [12, 43, 6.0],
-      [-1, 54, 6.6],
-      [4, 63, 5.0],
-      [-10, 60, 4.4],
-      [17, 52, 4.8],
-      [20, 76, 5.8],
-      [30, 60, 5.2],
-      [-16, 47, 5.6],
-      [36, 82, 6.0],
-      [48, 65, 5.0],
-      [-24, 37, 4.8],
-      [16, 30, 4.4],
-      [-13, 20.5, 5.2],
-    ])
-      limb(
-        V(x, gy(x, z) - 0.4, z),
-        V(TQ(-0.12, 0.12), 1, TQ(-0.12, 0.12)).normalize(),
-        h * 0.4 + 0.4,
-        h * 0.05,
-        h > 5 ? 3 : 2,
-      );
-    for (let i = 0; i < 70; i++) {
-      const x = TQ(-34, 62),
-        z = TQ(16.5, 86);
-      if (
-        lineOff(FROAD, x, z) < 3.6 ||
-        (z < 17.5 && Math.abs(x) < 14) ||
-        Math.hypot(x + 21, z - 24) < 5 ||
-        Math.hypot(x - 26, z - 18) < 5.5
-      )
-        continue;
-      if (i % 3) {
-        const s = TQ(0.2, 0.85),
-          g = new T.DodecahedronGeometry(s, 0);
-        g.scale(1.25, 0.6, 1);
-        put(g, mRock, x, gy(x, z) + s * 0.1, z, TQ(0, 3), TQ(-0.2, 0.2));
-      } else
-        for (let k = 0; k < 7; k++) {
-          const L = TQ(0.35, 0.7),
-            c = new T.ConeGeometry(0.035, L, 4);
-          c.translate(0, L / 2, 0);
-          put(
-            along(c, tilt(UPV, TQ(0, 6.3), TQ(0.1, 0.9))),
-            mScrub,
-            x + TQ(-0.15, 0.15),
-            gy(x, z) - 0.05,
-            z + TQ(-0.15, 0.15),
-          );
-        }
-    }
-  }
+  // (the road outside, and the country it crosses: gateland.js)
 
   // ---- the enclosing walls: dressed stone, a walk along the top behind what is left of the battlements
   const WH = 6.4,

@@ -1,5 +1,6 @@
 // The stone and the cloth of the court, the halls and the vault, a thing to a picture, for judging them (28 Dec 2026):
 //   npm run build && node test/court.mjs      (writes test/shots/court-*.png)
+//   ONLY=road is the land outside the forecourt's gate; ONLY=road-after of the evening alone
 //   DIST=<dir> another build; TAG=was names the pictures; ONLY=obelisk,rose some of them; W=390 H=780 a phone's screen; PR=2 twice as fine
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -80,6 +81,22 @@ const LIST = [
   ['vault', 'vault', [0.6, 1.8, -13.2], [-0.4, 3.2, -28]],
   ['vault-up', 'vault', [-0.4, 1.8, -24.0], [0.4, 4.2, -11.2]],
   ['after-gallery', 'halls-after', [0.4, 1.8, -20.0], [-0.4, 2.4, -2]],
+  // the land outside the gate, in the war and in the evening: as the opening sees it, as he does on his way out, and from places nobody stands
+  ...['war', 'after'].flatMap((p) =>
+    [
+      ['high', [-0.4, 5.4, 1.6], [0, 1.3, 10.4]],
+      ['court', [0.5, 2.6, -3.6], [0, 1.6, 6]],
+      ['arch', [0.3, 2.7, 5.6], [0.1, 1.5, 14]],
+      ['gate', [0.3, 2.7, 13.0], [0.4, 1.7, 24]],
+      ['step', [0.2, 1.9, 19.6], [1.5, 2.3, 45]],
+      ['west', [1.6, 2.4, 17.4], [-14, 1.8, 27]],
+      ['east', [-1.6, 2.4, 17.4], [16, 1.8, 27]],
+      ['foot', [0.6, 1.5, 21.0], [-0.4, 0, 26]],
+      ['back', [3.0, 2.2, 38], [0, 4, 14]],
+      ['bend', [4, 1.8, 40], [21, 2.5, 64]],
+      ['over', [-16, 22, 12], [8, 0, 48]],
+    ].map(([n, from, to]) => [`road-${p}-${n}`, p, from, to]),
+  ),
 ].filter((l) => !only || only.some((o) => l[0].startsWith(o)));
 const PLACE = {
   war: { site: 'fore' },

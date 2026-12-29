@@ -224,7 +224,7 @@ for (const from of (process.env.FROM || ALL).split(',')) {
     return [on('tcont'), on('tchaps'), document.getElementById('tcname').textContent];
   });
   if (end) need(!menu[0] && menu[1], 'after the end it offers the chapters, and nothing to continue');
-  else if (name !== 'forecourt') need(menu[0] && !menu[1], 'it offers to continue');
+  else if (!['forecourt', 'ascent'].includes(name)) need(menu[0] && !menu[1], 'it offers to continue'); // (the first stage, and the walk back up: no save of theirs)
   if (menu[0]) console.log(`  CONTINUE: ${menu[2]}`);
 }
 // and in again, by the title's own buttons: a new game, and out once more at once
