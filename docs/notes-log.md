@@ -1870,3 +1870,5 @@ Owner, of the fifty-fifth batch (on `main`): the picture and the animation are "
 - `test/sfx.mjs` also decodes the long recordings (`LONG`), which it left out.
 
 **Checked.** Lint, build, `sfx.mjs` (65 of 65 decode), `kick.mjs` (two cases on each screen), the playtest of the chapter on both screens, the rules-reviewer (no bugs). The scene's own sound recorded from the game and measured. **Not heard:** the owner's ear decides. Found and left: a pause does not stop a sound already playing, here or anywhere in the game.
+
+**After it** (owner, of two pulls sent as clips: "swap with the deeper one from the third"): `pull.mp3` is the deeper one, with the volcano as its voice. Nothing else changed. On `main`.

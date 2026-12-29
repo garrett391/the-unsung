@@ -157,12 +157,12 @@ All from Freesound (the high-quality previews; each licence read on its page), a
 
 | File | Cue | Made of |
 |---|---|---|
-| `pull.mp3` (6 s, mono, 112 kbps) | `SFX.pull()`: `to(k, sec)` (volume only), `end(sec)` | CHallSmith, "Metal Distress, Barbed Wire in Windstorm" (870790), the voice of it: wind tearing at steel; FALL-E, "Avalanche, snowstorm" (702903), its top, gusting unevenly; phonoflora, "liner gangplank groaning" (500008), coming up as he hangs; Hendrik, a small eruption of Yasur (176589); jfmcrae, "Thunder Sheet" (512928); ThomEvans, "Tam tam (soft)" (423477). About 80% of it is over 200 Hz, so a phone plays it |
+| `pull.mp3` (6 s, mono, 112 kbps) | `SFX.pull()`: `to(k, sec)` (volume only), `end(sec)` | Hendrik, a small eruption of the volcano Yasur (176589), the voice of it; FALL-E, "Avalanche, snowstorm" (702903); ThomEvans, "Tam tam (soft)" (423477); jfmcrae, "Thunder Sheet" (512928); CHallSmith, "Metal Distress, Barbed Wire in Windstorm" (870790); phonoflora, "liner gangplank groaning" (500008), coming up as he hangs. Most of it is over 200 Hz, so a phone plays it |
 | `bite1.wav` | `SFX.bite`, the point into the stone | NeoSpica, "Rock Smash" (512243); ivolipa, "Hammering_rock" (332163); petebuchwald, "Sledgehammer Hitting Spike" (351312) slowed to 0.55; a little of xkeril, "Big falling debris" (703247) |
 | `sunder1.wav` | `SFX.sunder`, the blade breaks | Euphrosyyn, "SFX_Destruction_Ice_x04" (380493), the body of it; Bini_trns, "splitting an old tree trunk" (354104) slowed to 0.75; ozymandias37, "Dead tree cracking" (867720); gladkiy, "breaking_glass_mirror" (276939) slowed to 0.7, low; 703247 |
 | `slam1.wav` | `SFX.slam`, the leaves meeting (it was `boom`, a synthesized one, which other scenes still use) | TurtleLG, "JailDoorClose" (80449); kyles, "door metal big heavy close" (406197); j1987, "halldoor" (106128) |
 
-**Unheard** by whoever made it: chosen by two machine listeners (one that names a sound, one that says how near it is to a sentence) and by measurement. What they said was wrong on the way, to save doing it twice: a rocket, a volcano or a drone as the voice of the pull is heard as a car or an aircraft; a tornado as a train; the first set as a train, a crowd and a whale. A deeper pull (more of the volcano) was made and sent to the owner beside this one.
+**Unheard** by whoever made it: chosen by two machine listeners (one that names a sound, one that says how near it is to a sentence) and by measurement. What they said was wrong on the way, to save doing it twice: a rocket, a volcano or a drone as the voice of the pull is heard as a car or an aircraft; a tornado as a train; the first set as a train, a crowd and a whale. Two pulls were sent to the owner, and **he chose this one, the deeper** (28 Dec 2026). The other had the wind on steel wire as its voice, with a brighter, gusting top, and the volcano low under it.
 
 ### Birds in the restored court (2 Dec 2026)
 
