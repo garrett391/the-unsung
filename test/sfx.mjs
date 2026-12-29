@@ -12,7 +12,11 @@ const list = (name, f) =>
   Object.entries((0, eval)('(' + src.match(new RegExp(`const ${name} = (\{[^}]*\})`))[1] + ')')).flatMap(([k, n]) =>
     Array.from({ length: n }, (_, i) => f(k, i + 1)),
   );
-const files = [...list('TAKES', (k, i) => `sfx/${k}${i}.wav`), ...list('STEPS', (k, i) => `sfx/step-${k}${i}.mp3`)];
+const files = [
+  ...list('TAKES', (k, i) => `sfx/${k}${i}.wav`),
+  ...list('STEPS', (k, i) => `sfx/step-${k}${i}.mp3`),
+  ...Object.values((0, eval)('(' + src.match(/const LONG = (\{[^}]*\})/)[1] + ')')),
+];
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 const server = http
   .createServer(async (q, s) => {
@@ -37,7 +41,7 @@ const browser = await chromium.launch({
     '--autoplay-policy=no-user-gesture-required',
   ],
 });
-const page = await browser.newPage();
+const page = await browser.newPage({ viewport: { width: 320, height: 180 } }); // (nothing to see: drawn at full size, the menu can keep the sounds from ever getting a turn)
 const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));
 await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
@@ -63,7 +67,10 @@ const ran = await page.evaluate(async () => {
   document.body.click();
   await new Promise((r) => setTimeout(r, 1500));
   const m = G.sfx;
-  for (const k of ['hurt', 'pierce', 'stick', 'charged', 'shatter', 'sunder']) m[k](true);
+  for (const k of ['hurt', 'pierce', 'stick', 'charged', 'shatter', 'sunder', 'bite', 'slam']) m[k](true);
+  const v = m.pull();
+  v.to(0.5, 0.1);
+  v.end(0.1);
   return 'cues played';
 });
 let bad = 0;

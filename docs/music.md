@@ -136,7 +136,7 @@ Tried and dropped: a recorded tick of struck steel for `SFX.cue` (the fourth hit
 
 Candidates in the same folders for the cues still synthesized, not yet cut: swings ("SWSH_Woodstick Swish 03", four quick swishes with a 20 ms attack, which would keep the swing's timing; the MeleeSwingsPack takes peak 175 ms in), a body falling on a kill ("RL_bodyfall_Dirt_M4_Close_Stereo_Hard_Impact_10", "ARMOR Body Drop Chain Leather Short 02"), a shield block ("WEAPArmr_Metal Shield Block Hits", five takes). The swing is part of how the fighting feels: change it only on the owner's word.
 
-### The sword breaks in the Glass Door (27 Dec 2026)
+### The sword breaks in the Glass Door, the first time (27 Dec 2026; replaced the next day, see below)
 
 Owner: "Right now it sounds like a glass bottle breaking." It was one of the three `shatter` takes, small breaks with nothing under 800 Hz (their weight is at 5 to 9 kHz). `public/sfx/sunder1.wav` (`SFX.sunder`, 2 s, mono 44.1 kHz) is made of eight CC0 recordings laid over each other; none needs a credit:
 
@@ -148,6 +148,21 @@ Owner: "Right now it sounds like a glass bottle breaking." It was one of the thr
 | pieces on the stone | 0.42, 0.55, 0.8 s | rubberduck, "75 CC0 breaking / falling / hit sfx": "bfh1_glass_falling_01" and "_04" slowed to 0.75 and 0.8, "bfh1_metal_falling_02" high-passed at 700 Hz | 13 to 17 dB under |
 
 Then a little of the hall round it (the mix through 1.3 s of falling noise, 15 dB under), a high-pass at 45 Hz, a soft limit and a peak of -1 dB. Its weight is now at 0.8 to 6 kHz, with a tenth under 800 Hz. The recordings came from mirrors of OpenGameArt and Kenney on GitHub (`zuujis-cc0/opengameart-sound-effect-9`, `-10` and `-11`, `lavenderdotpet/CC0-Public-Domain-Sounds`), each with a CC0 licence file: this session reaches no other site. **Unheard:** made by measurement, and two other mixes were sent to the owner beside it (one with steel in it, one deeper, with stone). The glass blades that break in fights still play `shatter`.
+
+### The Usurper goes into the Glass Door (28 Dec 2026, made again the same day)
+
+Owner, of the first set: "a little too cartoonish". What was: one wind whose pitch, top and speed the scene moved (it wobbled, like a drawn whirlwind), and short dry blows with no room round them. Now his flight back is silent (only the kick, the boom and the hall), and from the moment his point goes in the stone until the leaves meet there is one recording of force that opens at once and climbs; the scene moves only how loud it is (it ducks for the break, and is louder as he goes). Every blow is played in a real church: the recorded echo of one (Nox_Sound, "IR_Church_Small_5m_Stereo", 585739; the break in "IR_Cathedral_5m_Stereo", 648945).
+
+All from Freesound (the high-quality previews; each licence read on its page), all CC0, no credit needed:
+
+| File | Cue | Made of |
+|---|---|---|
+| `pull.mp3` (6 s, mono, 112 kbps) | `SFX.pull()`: `to(k, sec)` (volume only), `end(sec)` | Hendrik, a small eruption of the volcano Yasur (176589), the voice of it; FALL-E, "Avalanche, snowstorm" (702903); ThomEvans, "Tam tam (soft)" (423477); jfmcrae, "Thunder Sheet" (512928); CHallSmith, "Metal Distress, Barbed Wire in Windstorm" (870790); phonoflora, "liner gangplank groaning" (500008), coming up as he hangs. Most of it is over 200 Hz, so a phone plays it |
+| `bite1.wav` | `SFX.bite`, the point into the stone | NeoSpica, "Rock Smash" (512243); ivolipa, "Hammering_rock" (332163); petebuchwald, "Sledgehammer Hitting Spike" (351312) slowed to 0.55; a little of xkeril, "Big falling debris" (703247) |
+| `sunder1.wav` | `SFX.sunder`, the blade breaks | Euphrosyyn, "SFX_Destruction_Ice_x04" (380493), the body of it; Bini_trns, "splitting an old tree trunk" (354104) slowed to 0.75; ozymandias37, "Dead tree cracking" (867720); gladkiy, "breaking_glass_mirror" (276939) slowed to 0.7, low; 703247 |
+| `slam1.wav` | `SFX.slam`, the leaves meeting (it was `boom`, a synthesized one, which other scenes still use) | TurtleLG, "JailDoorClose" (80449); kyles, "door metal big heavy close" (406197); j1987, "halldoor" (106128) |
+
+**Unheard** by whoever made it: chosen by two machine listeners (one that names a sound, one that says how near it is to a sentence) and by measurement. What they said was wrong on the way, to save doing it twice: a rocket, a volcano or a drone as the voice of the pull is heard as a car or an aircraft; a tornado as a train; the first set as a train, a crowd and a whale. Two pulls were sent to the owner, and **he chose this one, the deeper** (28 Dec 2026). The other had the wind on steel wire as its voice, with a brighter, gusting top, and the volcano low under it.
 
 ### Birds in the restored court (2 Dec 2026)
 

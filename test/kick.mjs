@@ -1,7 +1,7 @@
 // The kick that puts the Usurper through the Door (the end of the `door` stage), from several places on the ward: the stage
 // is run quickly to round two, the Usurper and the captain are set where a fight might end, and he is brought to 1 hp there.
-// Shoots each beat as kick-<case>-<beat>.png and fails if the kick never lands, he never goes into the Door, or his sword
-// doesn't break in it.
+// Shoots each beat as kick-<case>-<beat>.png and fails if the kick never lands, he doesn't catch himself by his sword, it doesn't
+// break in the Door with him on the other end of it, he isn't taken, or the court above never comes.
 //   npm run build && node test/kick.mjs        (W=390 H=780 for a phone held upright; ONLY=corner for one case)
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -126,29 +126,35 @@ for (const [name, ux, uz, px, pz] of CASES) {
   await shot(`${name}-5-flung`);
   await play(0.9);
   await shot(`${name}-6-flung`);
-  const taken = await play(6, 'G.level.flare>0.95');
-  await shot(`${name}-7-into-the-light`);
-  await play(0.6);
-  await shot(`${name}-7b-the-blade`);
-  const shut = await play(4, 'G.level.doorU<0.1');
-  await shot(`${name}-7c-shut-on-it`);
+  const caught = await play(6, 'G.level.doorU<0.998');
+  await shot(`${name}-7-caught`);
   await play(0.35);
-  await shot(`${name}-7d-pieces`);
-  const pieces = await page.evaluate(() =>
-    G.scene.children.some((c) => c.type === 'Group' && c.children.some((m) => m.userData && m.userData.v)),
-  ); // the sword broke into pieces
-  await play(2.4);
+  await shot(`${name}-7a-hangs`);
+  await play(0.35);
+  await shot(`${name}-7b-hangs`);
+  const PIECES =
+      'G.scene.children.some((c) => c.type === "Group" && c.children.some((m) => m.userData && m.userData.v))',
+    pieces = await play(4, PIECES), // the sword broke into pieces
+    held = await page.evaluate(() => G.enemies.length > 0 && G.boss.root.visible); // and he was on the other end of it
+  await shot(`${name}-7c-breaks`);
+  await play(0.17);
+  await shot(`${name}-7d-goes`);
+  const shut = await play(4, 'G.level.doorU<=0');
+  const taken = await page.evaluate(() => !G.boss && G.enemies.length === 0);
+  await shot(`${name}-7e-shut`);
+  await play(1.6);
   await shot(`${name}-8-shut`);
-  const talk = await play(8, "document.getElementById('dlg').style.display==='block'");
-  await play(0.5);
-  await shot(`${name}-9-talk`);
+  const drawn = await page.evaluate(() => G.player.root.visible); // (he is not drawn while he would be in the way of the close shot)
   const at = await page.evaluate(() => [G.player.pos.x.toFixed(2), G.player.pos.z.toFixed(2)]);
-  const ok = began && landed && taken && shut && pieces && talk;
+  const court = await play(12, 'G.level.site==="fore"');
+  await play(1.8);
+  await shot(`${name}-9-court`);
+  const ok = began && landed && caught && pieces && held && shut && taken && drawn && court;
   if (!ok) bad++;
   console.log(
     name.padEnd(9),
     ok ? 'ok' : 'FAILED',
-    JSON.stringify({ began, landed, taken, shut, pieces, talk, captainEndsAt: at }),
+    JSON.stringify({ began, landed, caught, pieces, held, shut, taken, drawn, court, captainEndsAt: at }),
   );
 }
 if (errors.length) bad++;

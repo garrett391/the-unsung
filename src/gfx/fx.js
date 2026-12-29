@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
-import { PI, rnd, rng, clamp } from '../core/util.js';
+import { PI, rnd, rng, clamp, lerp } from '../core/util.js';
 import { TEX, canvasTex } from './materials.js';
 import { opts } from '../core/input.js';
 import { ON_GROUND } from './decals.js';
@@ -163,6 +163,7 @@ export class Trail {
   constructor(color) {
     this.N = 30;
     this.life = 0.16;
+    this.film = false; // thin, faint and soon gone, for a staged fight (update, below); never in play
     this.pts = [];
     this.c = new T.Color(color);
     const g = new T.BufferGeometry();
@@ -202,7 +203,8 @@ export class Trail {
   }
   update(dt) {
     for (const q of this.pts) q.age += dt;
-    while (this.pts.length && this.pts[this.pts.length - 1].age > this.life) this.pts.pop();
+    const life = this.film ? 0.06 : this.life;
+    while (this.pts.length && this.pts[this.pts.length - 1].age > life) this.pts.pop();
     const n = this.pts.length;
     // Nothing of it in the air, nothing to draw: everybody who has a sword has one of these, and with none of its triangles showing each
     // was still two draw calls a frame (forty of some two hundred, in the caravan's fight).
@@ -210,7 +212,8 @@ export class Trail {
     if (n < 2) return;
     for (let i = 0; i < n; i++) {
       const q = this.pts[i],
-        f = Math.pow(1 - q.age / this.life, 1.4) * 1.6,
+        k = 1 - q.age / life,
+        f = Math.pow(k, 1.4) * 1.6 * (this.film ? 0.32 : 1),
         j = i * 6;
       this.p[j] = q.a.x;
       this.p[j + 1] = q.a.y;
@@ -218,6 +221,11 @@ export class Trail {
       this.p[j + 3] = q.b.x;
       this.p[j + 4] = q.b.y;
       this.p[j + 5] = q.b.z;
+      if (this.film) {
+        // only what the last quarter of the blade leaves, and narrower as it fades: a line drawn through the air, with the men to be seen past it
+        const w = 0.26 * k;
+        for (let c = 0; c < 3; c++) this.p[j + c] = lerp(this.p[j + 3 + c], this.p[j + c], w);
+      }
       this.cl[j] = this.c.r * f * 0.1;
       this.cl[j + 1] = this.c.g * f * 0.1;
       this.cl[j + 2] = this.c.b * f * 0.1;

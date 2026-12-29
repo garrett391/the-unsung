@@ -43,7 +43,15 @@ export const WSIDE = { x0: WAY.x - 14, x1: WAY.x + 14, z0: WAY.z + 15.0, z1: WAY
 export const WROAD = { x0: WAY.x - 2.95, x1: WAY.x + 2.95, z0: WAY.z + 9.5, z1: WAY.z + 34 }; // through the gatehouse, between its leaves
 const SITES = {
   ruins: { at: [0, 0], player: [COURT, NARROWS], all: [COURT, NARROWS, BREACH, EAST], obs: [], sky: ['night', 'dawn'] },
-  way: { at: [WAY.x, WAY.z], player: [YARD], all: [YARD, WROAD, WSIDE], obs: [], sky: ['late', 'dusk'], shadow: 30 },
+  way: {
+    at: [WAY.x, WAY.z],
+    player: [YARD],
+    all: [YARD, WROAD, WSIDE],
+    obs: [],
+    sky: ['late', 'dusk'],
+    shadow: 30,
+    gate: { x: WAY.x, z: WAY.z + 11.15, half: 2.92 },
+  },
   halls: {
     at: [HALLS.x, HALLS.z - 29],
     player: [GALLERY, ROTUNDA, DESCENT],
@@ -115,6 +123,11 @@ let PLAYER_AREA = SITES.ruins.player,
   ALL_AREA = SITES.ruins.all,
   INDOOR = false;
 export const OBSTACLES = []; // the current site's
+export const TALL = []; // those of them the play camera goes round and does not look through (`tall`, `see`: `sight.js`)
+const retall = () => {
+  TALL.length = 0;
+  for (const o of OBSTACLES) if (o.tall) TALL.push(o);
+};
 
 // Keep a circle inside the walkable rectangles, then out of round obstacles.
 export function confine(p, r, isPlayer) {
@@ -254,6 +267,36 @@ const inAny = (x, z, m) =>
   ALL_AREA.some((R) =>
     R.r ? Math.hypot(x - R.x, z - R.z) <= R.r - m : x >= R.x0 + m && x <= R.x1 - m && z >= R.z0 + m && z <= R.z1 - m,
   );
+export const roomFor = (x, z) => inAny(x, z, 1); // (room for the play camera, a metre clear of the walls)
+// A gate the play camera can back into (`gate` of a site: the middle of its mouth, and half its width). The leaves of the
+// waystation's gate stand open along the walls of its passage, 2.9 m long and as tall as the camera is high, and the
+// passage is ground to walk on: with him before the gate and off to one side, the camera stood in the passage with a
+// leaf for half its picture, or in the leaf (28 Dec 2026; it was so before the camera went round the well house, and was
+// seen then, in the lesson fought before that gate). So the gate is a wall to the camera, except as far as its line to
+// what it looks at goes through the middle of the mouth: straight through, it may stand as deep as it likes; 70 cm from a leaf's
+// end, not at all; and between the two, part of the way, so that it never jumps. It is pulled in along its line and
+// lifted, as from any wall. If he is in the gate himself, it is as it was, and the rule comes on over the first 60 cm
+// he is out of it (`before`): or the camera was on top of him the moment he stepped out past a leaf. It is he that
+// counts for that and not the place looked at, which is 40 cm in every metre toward his man when he is locked on one:
+// by that, with him in the mouth and his man in the yard, the camera was put in front of him.
+let GATE = null;
+function throughGate(p, look) {
+  const g = GATE,
+    z0 = g.z - 0.45,
+    ax = Math.abs(p.x - g.x),
+    his = Math.max(look.z, G.player ? G.player.pos.z : look.z); // (locked on a man, it looks at a place between the two)
+  if (his >= z0 || p.z <= z0 || ax >= g.half + 1.1) return;
+  const xm = look.x + ((p.x - look.x) * (g.z - look.z)) / (p.z - look.z),
+    open = clamp((g.half - 0.7 - Math.abs(xm - g.x)) / 1.0, 0, 1),
+    side = clamp((g.half + 1.1 - ax) / 0.4, 0, 1),
+    before = clamp((z0 - his) / 0.6, 0, 1),
+    most = lerp(p.z, z0 + (1 - side * (1 - open)) * 6, before);
+  if (p.z <= most) return;
+  const u = (most - look.z) / (p.z - look.z);
+  p.x = lerp(look.x, p.x, u);
+  p.z = most;
+  p.y = lerp(look.y, p.y, 0.45 + 0.55 * u) + (1 - u) * 1.2;
+}
 // Pull the camera toward its target until it is no longer inside a wall.
 // Indoors (the halls; owner, 30 Nov 2026: the camera felt crowded there): the walls are the walkable strip's own edges, so a camera
 // that ran out of it used to be pulled in along the line to his head, and with his back to a wall it ended up over him looking
@@ -317,6 +360,7 @@ export function clampCamera(p, look, fresh) {
     return;
   } // open country: nothing to keep it inside, only the ground to stay above
   if (INDOOR && hallCam(p, look, fresh)) return;
+  if (GATE) throughGate(p, look);
   if (inAny(p.x, p.z, 0.35)) return;
   for (let k = 1; k <= 12; k++) {
     const u = 1 - k / 12,
@@ -326,9 +370,10 @@ export function clampCamera(p, look, fresh) {
       p.x = x;
       p.z = z;
       p.y = lerp(look.y, p.y, 0.45 + 0.55 * u) + (1 - u) * 1.2;
-      return;
+      break;
     }
   }
+  if (GATE) throughGate(p, look); // (pulled in from beyond the wall, it may have come to rest in the gate)
 }
 
 // Skies. A site has a pair, and `setDawn(u)` runs from the first to the second: the ruins from night
@@ -2154,6 +2199,8 @@ export function buildLevel() {
     halls.glow.material.color.setRGB(...(W.after ? [0.07, 0.065, 0.06] : [0.2, 0.62, 0.56]));
     OBSTACLES.length = 0;
     OBSTACLES.push(...(name === 'fore' && W.after ? fore.obsWhole : site.obs), ...(o.muster ? way.obsMuster : [])); // (the forecourt afterwards has no barricade or rubble to walk round)
+    retall();
+    GATE = site.gate || null;
     const sk = Array.isArray(o.sky) ? o.sky : [o.sky || site.sky[0], o.sky || site.sky[1]];
     SA = SKIES[sk[0]];
     SB = SKIES[sk[1]]; // (o.sky may be a pair, for setDawn to run between)
@@ -2170,6 +2217,7 @@ export function buildLevel() {
     if (W.site === 'fore') {
       OBSTACLES.length = 0;
       OBSTACLES.push(...(W.after ? fore.obsWhole : site.obs));
+      retall();
     }
     W.applyGate();
   };

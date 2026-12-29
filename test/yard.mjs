@@ -2,8 +2,12 @@
 //   dead     the gate's guard, cut down, then lying there (does he lie on the ground, or in it?)
 //   hands    the raider standing over the yard hand with the rope, "Hands.", up to the kick (does he look at him?)
 //   arrest   the soldiers coming to the yard hand's sides, "Put it down.", and taking him (is a blade in anybody?)
+//   recall   the duel after the sword is in his hand, played by the keys: the roll's tip as it begins, a roll each way (`WAYS`,
+//            of back, left, right, fore, and late: the tip let go by and the blade taken first), the heavy blow's tip after it, the blow. Says how long each took to come, and fails if
+//            a tip did not come, the blade found him after his roll, the blow could not reach, or text was left standing.
+//            `RETRY=1`: the same after he has died in it once (it begins with the sword in his hand). `HZ=30`: at half the frames.
 //   npm run build && node test/yard.mjs        (test/shots/yard-*.png; W=390 H=780 for a phone)
-// `ONLY`: dead, hands, sword (he takes the dead man's), retry (that fight begun again) or arrest (each by itself is quicker: run three side by side). `TAG=was` and `DIST` for another build of the game.
+// `ONLY`: dead, hands, sword (he takes the dead man's), retry (that fight begun again), arrest or recall (each by itself is quicker: run three side by side). `TAG=was` and `DIST` for another build of the game.
 // The fights are ended for him.
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -31,7 +35,7 @@ const server = http
 await mkdir(shots, { recursive: true });
 const W = +process.env.W || 960,
   H = +process.env.H || 560,
-  ONLY = (process.env.ONLY || 'dead,hands,sword,retry,arrest').split(','),
+  ONLY = (process.env.ONLY || 'dead,hands,sword,retry,arrest,recall').split(','),
   tag = (W < H ? 'yardp-' : 'yard-') + (process.env.TAG ? process.env.TAG + '-' : '');
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/google-chrome',
@@ -136,10 +140,11 @@ if (ONLY.includes('dead') || ONLY.includes('hands')) {
 if (ONLY.includes('sword')) {
   await start({ seenWay: false });
   await must('the one with the rope kicked down', steps(150, `G.enemies.some((e) => e.state === 'down' && !e.dead)`));
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 24; i++) {
     await steps(0.35);
     await shot(`sword-${String(i).padStart(2, '0')}`);
-  }
+    if (await page.evaluate(() => G.player.controlEnabled && !G.cinematic)) break;
+  } // (to the moment play is handed over: the walk out into the yard is the end of it)
   await beside('sword-z-above', 'X[0]', [0.3, 3.2, 0.1], [0, 0, 0.3]);
 }
 if (ONLY.includes('retry')) {
@@ -165,6 +170,118 @@ if (ONLY.includes('arrest')) {
     }
     if (await page.evaluate(() => G.stageName && G.stageName !== 'waystation')) break;
     await steps(i < 11 ? 0.9 : 0.3);
+  }
+}
+if (ONLY.includes('recall')) {
+  const KEY = { back: 'KeyS', left: 'KeyA', right: 'KeyD', fore: 'KeyW', late: 'KeyA' },
+    HZ = +process.env.HZ || 60;
+  // steps on as it is played (nobody struck down for him), until `js` holds: how many seconds of the clock on the wall it took, or -1
+  const on = (sec, js) =>
+    page.evaluate(
+      async ({ sec, js, HZ }) => {
+        const f = new Function('P', 'E', 'return ' + js);
+        for (let i = 0; i < sec * HZ; i++) {
+          if (f(G.player, G.enemies)) return i / HZ;
+          if (G.talking && G.ui.lineDone) G.confirm = true;
+          G.step(1 / HZ, true);
+          for (let k = 0; k < 24; k++) await null;
+        }
+        return -1;
+      },
+      { sec, js, HZ },
+    );
+  const state = () =>
+    page.evaluate(() => {
+      const P = G.player,
+        e = G.enemies.find((x) => !x.hold && !x.dead) || G.enemies[0];
+      return {
+        d: +P.dist(e).toFixed(2),
+        hp: P.hp,
+        foe: e.state,
+        him: P.state,
+        hint: document.getElementById('hint').style.opacity > 0 ? document.getElementById('hint').textContent : '',
+        banner:
+          +document.getElementById('banner').style.opacity > 0 ? document.getElementById('banner').textContent : '',
+        obj: document.getElementById('obj').style.opacity > 0 ? document.getElementById('obj').textContent : '',
+      };
+    });
+  const wrong = (what) => {
+    bad++;
+    console.log('WRONG: ' + what);
+  };
+  for (const way of (process.env.WAYS || 'back,left,right,fore').split(',')) {
+    await start({ seenWay: !!process.env.RETRY, taughtWay: false });
+    await must('the sword in his hand and play handed over', steps(200, 'G.wantRoll && P.controlEnabled'));
+    console.log(
+      `  ${way}: play begins with him at ` +
+        (await page.evaluate(() => {
+          const e = G.enemies.find((x) => !x.hold && !x.dead) || G.enemies[0],
+            f = (c) => `${c.pos.x.toFixed(1)}, ${(c.pos.z - 120).toFixed(1)}`;
+          return `${f(G.player)} and the raider at ${f(e)}`;
+        })),
+    );
+    const hp = (await state()).hp;
+    await shot(`recall-${way}-0-begins`);
+    const tTip = await on(8, 'G.focus');
+    const a = await state();
+    if (tTip < 0) wrong(`${way}: the roll's tip never came`);
+    await on(1.0, 'false');
+    await shot(`recall-${way}-1-roll-tip`);
+    if (way === 'late') {
+      await on(7, 'false');
+      await shot(`recall-${way}-1b-struck`);
+    }
+    let went = -1;
+    for (let i = 0; i < 12 && went < 0; i++) {
+      const was = await state();
+      await page.evaluate((k) => {
+        G.keys[k] = true;
+        G.press('d');
+      }, KEY[way]);
+      went = await on(0.25, `P.state === 'roll'`);
+      if (went < 0)
+        console.log(`  ${way}: Dodge pressed and no roll (he was in '${was.him}', the raider in '${was.foe}')`);
+    } // (pressed again if he was being struck as it was pressed)
+    if (went < 0) wrong(`${way}: he did not roll`);
+    await on(0.2, 'false');
+    await page.evaluate((k) => (G.keys[k] = false), KEY[way]);
+    await shot(`recall-${way}-2-rolling`);
+    const tHeavy = await on(6, 'G.focus');
+    const b = await state();
+    if (tHeavy < 0) wrong(`${way}: the heavy blow's tip never came`);
+    if (b.hp < hp && way !== 'late') wrong(`${way}: the blade found him (${hp} to ${b.hp})`);
+    await on(1.0, 'false');
+    await shot(`recall-${way}-3-heavy-tip`);
+    console.log(
+      `  ${way}: at the heavy blow's tip he is at ` +
+        (await page.evaluate(() => {
+          const e = G.player.lock || G.enemies.find((x) => !x.hold && !x.dead) || G.enemies[0],
+            c = G.camera.position,
+            f = (v) => `${v.x.toFixed(1)}, ${(v.z - 120).toFixed(1)}`;
+          return `${f(G.player.pos)}, the raider at ${f(e.pos)}, the camera at ${f(c)}, ${c.y.toFixed(1)} up`;
+        })),
+    ); // (to see where the play camera has gone: it goes round the well house)
+    await page.evaluate(() => {
+      G.keys.KeyK = true;
+      G.press('h');
+    });
+    if ((await on(2, `P.state === 'wind'`)) < 0) wrong(`${way}: he did not wind up`);
+    await on(+process.env.HELD || 0.5, 'false');
+    await shot(`recall-${way}-4-wound-up`);
+    await page.evaluate(() => (G.keys.KeyK = false));
+    const tDone = await on(4, 'G.taughtWay');
+    if (tDone < 0) wrong(`${way}: the blow did not reach him`);
+    await on(0.25, 'false');
+    await shot(`recall-${way}-5-lands`);
+    const c = await state();
+    await on(2.0, 'false');
+    await shot(`recall-${way}-6-after`);
+    const z = await state();
+    if (c.hint || z.hint) wrong(`${way}: a hint left standing: ${c.hint || z.hint}`);
+    if (b.banner || c.banner) wrong(`${way}: a banner: ${b.banner || c.banner}`);
+    console.log(
+      `${way}: roll's tip ${tTip.toFixed(2)} s after play began, the raider ${a.d} m off (${a.foe}); heavy blow's tip ${(tHeavy + 0.2).toFixed(2)} s after the roll, ${b.d} m off (${b.foe}); done ${tDone.toFixed(2)} s after letting go; then "${z.obj}"`,
+    );
   }
 }
 await browser.close();

@@ -239,6 +239,8 @@ const TAKES = {
     shatter: 3,
     pane: 1,
     sunder: 1,
+    bite: 1,
+    slam: 1,
   },
   takes = {},
   lastTake = {};
@@ -263,7 +265,7 @@ function loadTakes() {
   }
 }
 // Longer recorded effects that a scene starts and stops: SFX.quake() returns a stop(fade).
-const LONG = { quake: 'sfx/quake.mp3' },
+const LONG = { quake: 'sfx/quake.mp3', pull: 'sfx/pull.mp3' },
   longs = {};
 let rumT = -9;
 function loadLongs() {
@@ -319,6 +321,47 @@ function long(name, vol, o = {}) {
         /* ignore */
       }
     };
+  } catch (e) {
+    return none;
+  }
+}
+// The pull of the open Glass Door on the Usurper as he hangs there (docs/music.md): one recording that opens at full force and
+// has its own rise in it. The scene moves only how loud it is (owner, 28 Dec 2026: one whose pitch and top moved with the scene
+// was "a little too cartoonish"): `to(k, sec)`, `end(sec)`. resetWorld ends one that its scene never got to (`stopPull`).
+let pulling = null;
+export const stopPull = () => pulling?.end(0.2);
+function pull(vol) {
+  stopPull();
+  const none = { to() {}, end() {} };
+  if (!AC || !longs.pull) return none;
+  try {
+    const s = AC.createBufferSource(),
+      g = AC.createGain();
+    let over = false;
+    s.buffer = longs.pull;
+    g.gain.value = vol;
+    s.connect(g);
+    g.connect(master);
+    s.start();
+    const go = (v, sec) => {
+      const t = AC.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(v, t + sec);
+      return t + sec;
+    };
+    const me = {
+      to: (k, sec) => {
+        if (!over) go(vol * k, sec);
+      },
+      end: (sec) => {
+        if (over) return;
+        over = true;
+        if (pulling === me) pulling = null;
+        s.stop(go(0, sec) + 0.05);
+      },
+    };
+    return (pulling = me);
   } catch (e) {
     return none;
   }
@@ -538,10 +581,17 @@ export const SFX = {
       steel(1650, 0.07, 0.7);
     }
   },
-  // The sword the Door shuts on: a hard crack, thick glass going, and its pieces on the stone (made of several recordings: docs/music.md).
+  // The sword the Door shuts on, and what is round it: each made of several recordings, in a church's echo (docs/music.md).
   sunder: () => {
-    if (!take('sunder', 0.95, 1, 0.02)) SFX.shatter();
+    if (!take('sunder', 1, 1, 0)) SFX.shatter();
   },
+  bite: () => {
+    if (!take('bite', 0.9, 1, 0)) SFX.clang();
+  }, // its point driven into the stone beside the Door
+  slam: () => {
+    if (!take('slam', 1, 1, 0)) SFX.boom();
+  }, // the leaves of the Glass Door meeting
+  pull: (vol = 1.2) => pull(vol),
   // A life spent off a Veiled (Enemy.spend): the same recorded break, quieter and higher, so it is not taken for his blade going.
   chip: () => {
     if (!take('shatter', 0.3, 1.45)) {

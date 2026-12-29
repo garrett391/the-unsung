@@ -97,10 +97,13 @@ These are never broken without the owner saying so.
 - From the first lesson on, the player learns moves by teaching them to Corin.
 - No lesson inside grief.
 - Every move taught gets the flourish the first time it is done: its name as a banner, the gold flash, the ring. The forecourt's strike is the exception, being too early to make an achievement of.
+- At the waystation the two moves have the gold flash and the ring and no banner: the move's name heads its tip, and goes with it (owner, 28 Dec 2026: "once it's done the text goes away"). No objective stands over a lesson of that kind either: the tip is what is asked.
 
 **Slowed tips** (`ui.tip`).
 - Use them only for first-time tips while a foe is loose, once or twice a chapter.
-- Bring one in at the moment the move is called for (a wind-up, an opening), never at the start of a fight.
+- Bring one in at the moment the move is called for (a wind-up, an opening), never at the start of a fight with nothing coming. A fight may open on that moment: the waystation's duel begins with the raider's swing, and the roll's tip with it (owner, 28 Dec 2026: "it should be like the opening where it happens right away").
+- The second tip follows the first at once, as the forecourt's strike follows its lock. A tip for a blow comes when the foe is within that blow's reach: slowed to a tenth, nobody can walk to him.
+- Nobody is stunned to make room for a tip (owner, 28 Dec 2026, of the raider left reeling after the roll: "Seems odd to me"). The foe stands as he fights and only holds his next cut while the tip is read and the move made.
 - A lesson where the foe stands still gets a plain hint.
 - Name buttons with placeholders (`{b}`, `{d}`, `{k}`, ...), never in words.
 - A parry is "press and hold", never a tap.
@@ -147,6 +150,7 @@ Following from these:
 **A staged fight.**
 - Nobody in it stands and waits his turn (owner, 24 Dec 2026, of the opening: "weird with them all standing and waiting for their turn to get slashed"). Whoever is in the picture is at swords with somebody, on his way, or off his balance, and the next is on the hero before the last is done with. If there are more foes than he can fight at once, others of ours are fighting them. (Of the scenes; how foes take turns in play is how the fight plays, and is the owner's.)
 - The hero never turns his back on a foe he knows is there, or walks away from one, so that the next move can be staged (owner, 28 Dec 2026, of the opening: "why are you shuffling away when you know there is another enemy right there"). He faces him, and what he dodges he goes in under.
+- The blow is what is seen, not the light round it: in a staged fight a blade leaves a thin line and a man struck keeps his colours. Play has its streaks and its flash as before; they are part of how a blow feels, and the owner's to change. (Owner, 28 Dec 2026, passing on an audit of the opening to take or leave.)
 
 **Camera.**
 - Use held set-ups, not shot and reverse shot.
@@ -154,6 +158,8 @@ Following from these:
 - Nothing stands between the lens and the subject: no props, backs, helms or crates.
 - The camera is never inside geometry.
 - Control is handed back by easing from the shot to the chase camera (`cam.behind`).
+- The last move of a scene ends where the play camera stands, and goes there one way: it does not rise to look at something and come down again as he is handed over (owner, 28 Dec 2026, of the opening fight: "It shifts up very briefly and then shifts back down"). A camera that follows people gathers way and loses it; it is never at full speed at once.
+- The camera is fitted to the place, not the people to the camera: nobody walks farther than the scene needs so that the play camera has room (owner, 28 Dec 2026, of the duel moved down the waystation's yard to keep the well house out of its way: "the run a few extra meters back looks a little silly"). In play the camera goes round a tall thing marked for it (`sight.js`; so far only the waystation's well house), and keeps out of a gate it cannot see him through.
 
 **The letterbox** is for turning points only:
 - the opening fight;
@@ -188,6 +194,9 @@ Dialogue scenes, glances and cards stay full-frame.
 - Use recordings over synthesis.
 - No pitched or sweeping synthesized cues, nothing that sounds 8-bit or 16-bit, no cheesy swooshes or chimes, and none at all on the Door.
 - From the sound library, nothing cinematic: no booms, airy whooshes or doors.
+- The one exception (owner, 28 Dec 2026): the Usurper going into the Glass Door. While he hangs from his sword the Door's pull is a real force (a recorded eruption and storm, deep: the owner's pick of two), and the leaves meet with a recorded slam. They belong to that moment only. His flight back is silent.
+- No sound whose pitch or tone is moved about by the scene, and no short dry blow without the room round it: the owner hears both as cartoonish (28 Dec 2026).
+- Glass that matters must not break like a bottle: weight and stone in it, little above 5 kHz.
 - The objective cue and the swings stay synthesized on purpose. The swings are part of combat feel.
 - Footsteps are quiet.
 - The owner judges every sound by ear. Nothing is final until he has heard it.

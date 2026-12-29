@@ -1685,3 +1685,190 @@ The rule is in the bible ("A staged fight").
 **What it costs on a phone** (`test/weigh.mjs phone`): the same (forecourt 246 draw calls usual and 305 worst, was 240 and 306; triangles 484,000 and 603,000, was 482,000 and 603,000).
 
 **Checked:** lint and build; `test/opening.mjs` on both screens (nobody stands longer than 0.42 s, as before); the scene filmed whole on a wide screen and an upright phone, and the changed part of it a still every 0.15 s; where everybody falls at 60, 45 and 30 frames a second; the start after a retry; the forecourt to the road played on both screens, no page errors; the movement check of the forecourt. The `rules-reviewer` found the walk's short steps at a run's pace, the run not aimed at the man he runs to, and a stagger that could be lost: all three put right. The `shot-reviewer`: the blade never seen over him (it is now, as he is lowest), and the man he runs to out of the picture (in it now). **Not checked:** a real phone.
+
+## 28 Dec 2026 (fiftieth batch): the waystation's two tips, at once and gone
+
+**Asked.** "Now at the way station I think the roll and heavy tutorial are still odd. I think it should be like the opening where it happens right away and once it's done the text goes away. So after the raider gets kicked over and he gets the sword and they go to duel the roll tip can go right away and then the heavy after", and, a little later: "I can't remember but if it doesn't teach pressing and holding heavy I think we can add that small note for holding too".
+
+**As it was** (`chapters/waystation.js`, the block `if (!G.taughtWay)`). Play was handed over with an objective alone ("Remember how to get clear of a blade"); the raider's first swing came 2.6 s or more later, and the roll's tip with it. After the roll: the banner THE ROLL, a second objective ("Remember how to end it in one blow"), a wait of 1.6 s, the heavy blow's tip, the banner THE HEAVY BLOW, another wait, and the yard's objective. Seven pieces of text, and two stretches with nothing asked.
+
+**Now:**
+- The duel opens on the raider's blow. As play is handed over he runs in, and the script starts his cut when he is 3.3 m off (from where it reaches); the roll's tip comes on that wind-up, **0.55 s after play begins** (1.5 s on a retry, where he has the yard to cross). The rule of 29 Nov still holds, the tip comes with a blade: it is the blade that comes at once.
+- No objective during the lesson, and no banner after a move. The move's name heads its tip (`.mv`, as in the lessons with the boy), and goes with it. The gold flash, the ring and the sound stay.
+- The swing he rolls under cannot find him, whichever way he rolled (`hitDone`), and no second cut is chained to it.
+- The heavy blow's tip follows by itself: the raider comes straight on after his miss and is left reeling the moment the captain is on his feet within the blow's reach (3.4 m), and the tip comes with that: 0.8 s after a roll past him, 1.0 to 1.8 s after one away from him. (Before, he was left reeling where he had swung. A roll goes four metres and more: after one straight back he was 6.3 m off, the blow fell a long way short, and at a tenth of the speed nobody could walk back.)
+- The heavy blow's text: "Hold {h} to wind up, then let go. Held longer, it lands harder." It did say hold; what it never said is that a longer hold gives the full blow. **Draft.** The text goes as he winds up, once the slowed tip has had its moment; if the blow misses, it is said again four seconds on as a plain hint.
+- Only the heavy blow itself ends him and the lesson (`ATK.hs`, `ATK.hc`). The cut out of a run counts as heavy too (`sa`), and one made on the way back to him used to kill him and pass the lesson with the move never done.
+- The duel is three metres farther up the yard (he walks to `wy(-1.5, 1.8)`, the raider backs off to `wy(-1.5, -2.8)`; the shot follows them up). A roll straight back from the first blade had left him in the mouth of the gate, with the camera in the passage beside a leaf.
+- `G.wantRoll` is cleared by `resetWorld`, as `G.wantHeavy` was.
+
+**The bible** ("Lessons", "Slowed tips"): the waystation's two moves have no banner and no objective; a fight may open on the wind-up a tip is for; a tip for a blow comes when the foe is in its reach.
+
+**`test/yard.mjs`, `ONLY=recall`** (new) plays the lesson by the keys: a roll back, left, right, forward, and one made late, after the first blow has been taken (`WAYS`); after a retry (`RETRY=1`); at half the frames (`HZ=30`). It says how long each tip took and fails if one did not come, if the blade found him after his roll, if the blow could not reach, or if a hint or a banner was left standing. `ONLY=sword` shoots on to the moment play is handed over. `test/beaten.mjs` looked for the old wording of the tip.
+
+**What it costs on a phone:** nothing is drawn that was not.
+
+**Checked:** lint and build; `recall` in all five ways on a wide screen, back and forward on an upright phone, two ways after a retry at half the frames; the walk out into the yard a still every 0.35 s on both screens; `test/beaten.mjs` (the lesson with tips on: the heavy blow's tip 0.89 s after the roll); the waystation and the muster played on both screens, no page errors; the movement check of the waystation. The `rules-reviewer`: a tip lost for good if he began a heavy blow before it came, the running cut passing for the heavy blow, and `beaten.mjs`: all three put right. A third reader, of the logic alone: the tip came after three seconds wherever the raider was, ten metres off if he had been run from (it waits now until the man is within 3.6 m and not swinging; the two older rules that brought it at 6 m and 4.5 m ask the same), and the raider could get a cut of his own in between the roll and the tip (his `cd` is held until the tip has come). The `shot-reviewer`: the camera in the gate after a roll back (the duel moved up the yard), and the hint in three narrow lines on a phone as he winds up (it goes then, now). **Not checked:** a real phone; how the half second before the first tip feels in the hand; the touch buttons are not in the test's pictures.
+
+## 28 Dec 2026 (fifty-first batch): nobody stunned after the roll
+
+**Asked.** After playing the fiftieth batch: "It looks good, but I don't like how after the roll the guy is stunned. Seems odd to me."
+
+**As it was.** Since 6 Dec the raider was left reeling, bent over, for three seconds once the roll was done, for the heavy blow to be tried on (`reel()` in the lesson of `chapters/waystation.js`: `stagger` and the clip `CL.stun`).
+
+**Now:**
+- Nobody is stunned. The raider comes on after the swing that missed, and the heavy blow's tip comes as before, the moment the captain is on his feet within its reach: as the man walks in at him (after a roll away or aside: 1.1 to 1.8 s after the roll), or while he is still getting his blade back from his miss (after a roll past him: 0.8 s). The slowed fight is the opening.
+- He holds his next cut for 2.4 s from the tip (`held`, kept every frame: the end of his recovery gives him a new `cd`), and does not cut into a blow being wound up. Then he fights on.
+- "In reach" now also wants a clear line between the two (`inReach`): across the well he was within 3.4 m, and the blow stopped at its stones.
+- The bible ("Slowed tips"): nobody is stunned to make room for a tip.
+
+**Found while shooting it: the well house, and where the duel stands.** Since the fiftieth batch the duel stood at `wy(-1.5, 1.8)`, and a roll to his left from there ended with the well house between him and the camera: its roof filled the picture and he could not be seen, on a wide screen at the very moment of the heavy blow's tip. (Locked on a man, the camera stands seven to nine metres behind him and a third of a radian to one side; the roof is as high as it is.)
+- The duel stands at `wy(-2.0, -1.0)` now, the raider at `wy(-2.0, -5.6)`: 2.8 m farther down the yard and half a metre west. A roll to the left leaves the camera 2.5 m clear of the well, by the stable's corner post; one to the right leaves the raider who waits by the stalls a metre off its line; one straight back stays out of the gate. The window is narrow: half a metre north, the roof is back; half a metre south, that raider's back is before the camera. The comment at the spot says so.
+- The walk out to it is 9.7 m, a second longer than it was (`stroll`'s limit is 6 s, was 4; the shot follows them down, 4.2 s).
+- **Not done: the camera itself.** In the fight that follows, the play camera can still end behind the well house (it does not see props: code rule 17). A way round it was built and measured (`test/well.mjs`, new: he is stood at 176 places round the well, locked on a raider and free with the camera turned each way; the well house is before him at 22 of them on a wide screen and 21 on a phone, and with the change at none), and then held back: the second review made it swing to and fro for good with a lock on a man across the well, the lock's pull and the push out from behind the well working against each other. It is the play camera, which is feel, and it was not asked for: it is offered to the owner as a batch of its own. The test stays, to measure it by.
+
+- **Not done either:** as the killing blow lands, the lock goes to the next raider and the camera starts for him; for that moment he can be at the edge of an upright phone's picture (the shot reviewer saw it after a roll to the right). That is the lock camera as it has been.
+
+**What it costs on a phone:** nothing is drawn that was not.
+
+**Checked:** lint and build; `test/yard.mjs`, `ONLY=recall`, all five ways on a wide screen and an upright phone, and two after a retry at half the frames (every tip came, the blade never found him after the roll, the blow landed, no text left standing); the stills of each (the raider stands upright when the tip comes; after a roll to either side both men are in the picture on both screens); the walk out a still every 0.35 s on both screens; `test/beaten.mjs` (the heavy blow's tip 0.89 s after the roll); the waystation and the muster played on both screens, no page errors, the last step reached; `test/paths.mjs`; the movement check of the waystation (the same twelve notes in its cutscenes as before, none in the walk out). The rules reviewer found nothing in the final form; the shot reviewer the one frame above. Seen only in headless stills; not on a real phone.
+
+## 28 Dec 2026 (fifty-second batch): the camera goes round the well house, and the duel back where it stood
+
+**Asked.** "Yes" to the offer that closed the fifty-first batch (the play camera going round the waystation's well house, as a batch of its own). And, while it was being built: "Also the run a few extra meters back looks a little silly with the hero running" (the walk out to the duel, which the fifty-first had made three metres longer to keep the well house out of the camera's way).
+
+**The duel stands where it stood in the fiftieth batch** (`chapters/waystation.js`: he at `wy(-1.5, 1.8)`, the raider at `wy(-1.5, -2.8)`, the shot and the walk's four seconds as they were). The extra metres were only ever for the camera, and the camera sees to itself now.
+
+**The camera** (`src/world/sight.js`, new; `updateCamera` in `camera.js`; `TALL` and `roomFor` in `level.js`; the well's obstacle in `world/waystation.js` has `tall: 3.3, see: 1.9`).
+- A tall thing is an obstacle with `tall` and `see`. Where one stands, `round` says each frame where the heading should go and how fast, and the camera eases to that and does nothing else to the heading. (The first try, taken out of the fifty-first batch, had two hands on it, the lock's pull and a push out from behind the well, and they went on against each other for good.) Where none stands (every place but the waystation) the camera does the sums it always did.
+- Only he counts: a heading is shut if the thing is between the camera and him (wider by 0.4 m on his line, to see him whole; over the roof only where the line comes over it more than half a metre clear). A first form also kept the thing from between the camera and the place it looks at: with the well between him and his man that is where the well is, and the camera went looking for a way round what was simply in front of him.
+- Locked on a man: if behind him is shut, the nearest clear heading to either side; of the two, the one nearer what the lock asks, but it stays on the camera's own side until the other is better by 0.6 rad (`STAY`), and a side with no room (within a metre of the yard's walls) counts as a radian farther off than it is (`SHUT`). Turned aside it looks only as far toward his man as keeps him well inside the picture (`half`; on a wide screen that is nearly always the usual 0.4, so both men stay in it).
+- Nobody locked: the slow drift behind him as he runs stops short of the thing; the camera asked behind him goes to the nearer clear side; a heading turned behind the thing by hand, or that the thing has come into as he walked, is pushed out the nearer way, to the edge (a soft wall, as in the halls).
+- With the thing before him the heading turns at no less than 3.5 rad/s (he can run round the well faster than an ease follows) and no more than 16.
+- The edge of the shut headings is looked for in steps of 0.025 rad, wants three clear in a row and is then found to a fifth of a thousandth: by coarser steps the heading came in jumps as the men moved, and a sliver of clear headings inside the shut ones once had the camera rest with the roof before him.
+- It is the heading itself that turns, so the stick and the picture stay one.
+
+**Counted.**
+- `node test/round.mjs` (new; no browser: `sight.js` knows nothing of three.js): both men standing at every place of a grid (46,029 pairs a screen, the camera started from four headings), nobody locked (24,048 tries a screen: left alone, asked behind him, drifting), men who move (his man going round him, he running round the well), and a hand that holds the heading turned into the well house (it rests within 0.0002 rad). Every try came to rest clear of the well house, none turned back on its way. Behind him the well house is in the way at 3,672 of the 46,029 places on a wide screen and 3,292 on a phone. Running round the well at full speed, the well house is before him for 0.6 s at most at a stretch.
+- `test/well.mjs` in the game, 176 places: the well house before him at 0 on a wide screen and 0 on a phone (22 and 21 in the build before). He is out of the picture at the same 15 and 9 places as before (the camera against the west wall).
+- The same script at 56 places before the gate: an open leaf takes the picture's side at 0 and 0 (5 and 6 before); he is out of the picture, the camera over him at the wall, at 6 and 1 (3 and 0 before: all with him two metres from the wall, where before the camera was in the passage with a leaf before it). And at seven with him in the mouth of the gate, locked on a man in the yard: the camera is behind him at all seven.
+- A frame costs 0.25 microseconds here when the well is not in the way and 15 when it is (measured in Node on this machine).
+
+**The gate** (`throughGate`, `gate` of the waystation in `SITES`, `level.js`). Not asked for, and not new: the reviewer of the stills found the phone's camera with an open gate leaf for the left half of its picture, in the lesson, after a late roll toward the gate. It was so in the builds before: the passage under the gate is ground to walk on, so the camera backs into it, and the leaves stand open along its walls, 2.9 m long and as tall as the camera is high. Since the lesson is fought before that gate, it is in this batch.
+- The gate is a wall to the camera, except as far as its line to what it looks at (him, or the place between him and his man) goes through the middle of the mouth: straight through, it stands as deep in the passage as it likes (he before the gate with his back to it: as before); 70 cm from a leaf's end, not at all; between the two, part of the way, so that the camera never jumps. It is pulled in along its line and lifted, as from any wall of the yard.
+- If he is in the gate himself it is as it was, and the rule comes on over the first 60 cm he is out of it.
+- Only the camera's place is moved; the heading is not, so this does not turn against `sight.js`.
+- A first form kept the camera to the middle of the passage and moved it sideways: a leaf a metre off still has half the picture when the line to him goes off to that side. Thrown out.
+
+**Seen and left.**
+- With his back right against the well and the west wall four metres off, the wide screen's camera goes round by the east and sees him from his left front, his man in the foreground. Both are plain to see; it is not the view from behind him.
+- On a phone, the camera in the corner between the well and the gate can have one of the dyed cloths that hang there at the edge of the picture (it is four metres up; the cloths were hung "where nobody walks under it with a camera"). The build before had one across the middle of the picture at the same moment.
+- When his man walks round him far enough, the camera crosses from one side of the well house to the other, over it, in about a third of a second.
+- Other things a camera can get behind (the lean-to's thatch, the awnings) are as they were: only the well house is marked.
+- With his back two metres from the north wall beside the gate, the camera is over him and he is cut off at the chest at the foot of the picture, on both screens: the wall, as at every wall of this yard. Before, a leaf was there.
+- In two runs of some forty of the lesson's late roll (a phone, three browsers at work at once), the raider was south of the well and he north of it, four metres apart, and the heavy blow's tip had not come in the six seconds the script waits standing still (it comes when the man is in reach with nothing between them: the fifty-first batch's rule, not touched here). It could not be made to happen again on purpose: stood at those two places, the raider was round the well and the tip up in about a second, nine times of nine. A man in `circle` goes straight for his distance and only sideways by chance (`enemy.js`), so he can be a while behind a well; a player walks round it. With the duel back where it was in the fiftieth batch, the well is nearer the fight than in the fifty-first. Left: it is the fight's own, and not to be changed blind.
+- A raider's kneeling prisoners can stand between the camera and the hero's legs (the late roll, wide): people, not places.
+
+**Reviewed** (a workflow of five on Sonnet: the rules, one told to break the heading with probes of its own, one to break how it sits in `updateCamera`, the stills, and a check of each finding).
+- No fault in the code. With no tall thing about, the camera's sums are the old ones, at `cam.behind`'s cut (no time gone by) too.
+- The one told to break the heading could not (other frame rates, hitches, a lock that jumps from man to man, two wells side by side, he inside the well, no room anywhere, headings of 400 rad), but for this: a hand that held the heading turned into the well was thrown clear in one frame, came in again, and was thrown clear again, a fortieth of a radian back and forth. The push now goes to the edge and not past it; `round.mjs` tries it.
+- The comment and this log said a side with no room is taken "only if both have none": it counts a radian against it, no more. Said so now.
+- The stills: the well house hides nobody any more on either screen. On a phone the gate leaf (above).
+- A second pass over the gate's rule (the rules, and the stills of twelve places before and after) found a fault in it: it went by the place the camera looks at, which is between the two men when he is locked on one, so with him in the mouth of the gate and his man in the yard the camera was put in front of him. It goes by him now, and `well.mjs` stands him there. The stills: no leaf in any of the twelve; at three of them he is cut off at the chest (below).
+
+**Checked.** `npm run format`, lint (0 errors), build. `node test/round.mjs`. `test/well.mjs` on both screens against the build of the fiftieth batch. `test/yard.mjs`: `recall` by every way on both screens, begun again at 30 Hz, `sword` (the walk out, at its old length) on both. `ONLY=lesson node test/beaten.mjs`, `node test/paths.mjs`, the movement check and the playtest from the waystation through the muster on both screens (no page errors, to the patrol). Seen in headless stills only: how the camera feels as it goes round, and at the gate, is the owner's to say on a desktop and a phone.
+
+## 28 Dec 2026 (fifty-third batch): the opening fight, so that it can be seen
+
+**Asked.** The owner had Fable audit the opening fight and passed it on: "If you'd like to take any of this into account, feel free." Its eight points, in its order: the sword trails hide the blows; a man struck turns solid white; the captain is small and often has his back to us; the roll does not read; the first 1.75 s are an empty court, and the first clear look is three fights in a clump behind his back; it is dark; on an upright phone the fight is a thin band; the sentries' arms are stiff.
+
+**Looked at first** (a still every 0.35 s of the build before, both screens). It was right about the first five and mostly about the seventh. All of this is in `lastStand` (`src/story/chapters/forecourt.js`); who fights whom, when, with which move and where they fall is as it was.
+
+**Taken:**
+- **Streaks.** In this scene a blade leaves a thin line that is gone in 0.06 s, from the last quarter of the blade (`Trail.film`, `fx.js`; about 290 points of it a second at any frame rate, `char.js`, or the arc has corners). Play has its own as before.
+- **The flash.** A man struck keeps his colours (`Char.flashK`, 0.015 here and 1 in play). The sparks, the blood and the glass blade breaking are at the place of the blow, and are as they were. The captain's shield flares half as much at the parry.
+- **It opens on the fight.** From high over the court with the red gate behind them: his in the middle, one of ours on either side of it on a wide screen (an upright phone has his and the one behind). Then down and in to the parry, with no cut: it is one take now from the first frame to where he is the player's. The doors are no longer the first thing seen; they come into view at the end, as he walks out toward them.
+- **Nearer, and from the side.** At the parry he is about 55 % of the picture's height on a wide screen and 38 % on a phone. For the shield bash, the rising cut and the roll the camera goes round by the west, so that he is seen from the side as he faces the gate; as he comes up out of the roll it swings back to have him and the sentry side by side; and it is with his run to the last of them.
+- The two from the road come round the wall beside the gate (they used to appear on the road, which nobody saw because of the cut).
+- The camera starts round to the doors 0.4 s sooner, so that it need not hurry.
+
+**Left:**
+- *It is dark.* With the gate and its sky behind nearly every blow, the red captain and the tan sentries are plain. No light was added (one more makes every shader again), and the sky was not touched.
+- *Stiff arms.* What it saw is the sentries' wind-up from play, the blade drawn back at arm's length, which is there to be read. It is play's.
+- The white burst as a sentry's glass blade breaks when he dies: play's too, and at the place it happens.
+
+**Reviewed.** `rules-reviewer`: nothing leaks into play; it found the streak cut off square at its end (too few points kept for its length; now it goes by time). `shot-reviewer`: the arcs of the two big blows still too large and the struck man still pale (both cut down further), the pair on the left out of the picture as it opens, the last sentry at the phone's edge (both put right). It also called the roll a lump at the one still of it; at a still every quarter second he goes down, under, and is up beside him, so it was left.
+
+**What it costs on a phone** (`test/weigh.mjs phone`, the forecourt, beside the build of the fiftieth batch, whose court is the same): 243 draw calls usual and 307 worst (240 and 305); triangles 510,000 and 620,000 (484,000 and 603,000), for he is nearer. Who changes his detail in view (`test/swaps.mjs phone`, `REAL=1`): three, all of them an eighth of the picture high, as before. A first start from farther off on a phone made it five, the captain one of them, so it starts nearer there.
+
+**Checked.** Format, lint (0 errors), build. `test/opening.mjs` on both screens (nobody stands longer than 0.42 s; all five down). The scene run on both shapes of screen at 60, 30 and 20 frames a second: it ends at the same time, they fall in the same places, he is never out of the picture, nobody nearer the camera than 3.6 m. A still every quarter second looked at, wide and phone. The prologue played on a phone and with the movement check: no page errors, no note in the forecourt. **Not checked:** a real phone, the sound, and how the take feels in motion.
+
+## 28 Dec 2026 (fifty-fourth batch): the end of the opening fight, and the camera
+
+The owner, of the fifty-third batch: "a great improvement. The only thing that really stands out is a couple of the quick camera movements towards the very end. One such camera movement, but not the only one, is the final camera movement before control gets handed back to the user. It shifts up very briefly and then shifts back down."
+
+**What was found**, by writing down where the camera stood at every frame of the last seven seconds (`lastStand` in `forecourt.js`):
+1. *The hand-over.* The camera came round looking up at the doors (2 degrees below level), and then had 0.9 s to tip down to where the play camera looks (17 below): 37 degrees a second, after everything had come to rest. This is the one he named.
+2. *The look up to the doors before it.* As the look left him for the doors the turn went from 53 degrees a second to 120, on a phone too.
+3. *His run to the last sentry.* The camera was off after him at nearly 9 metres a second from one frame to the next.
+4. *The start of the way round*, after the last man is down: at 6 metres a second (8 on a phone) in a fifth of a second.
+5. *The last blow* shook the camera 30 cm up and down, twice as much as those before it.
+
+**What was built.**
+- `homeward`: after the last blow the camera goes round behind him and down, all on one eased curve of 4.6 s, and ends exactly where the play camera stands (`updateCamera`: its height, distance, lens and what it looks at). `cam.behind` has nothing left to put right. The doors and their light come into the picture as it comes round; it no longer looks up at them for themselves.
+- It comes nearer on the way for the broken obelisk, and, if the fight ends where that is not enough, draws in before it comes to the corner (found by `rules-reviewer`: it could have hopped there on a phone).
+- `film` follows the fight on a spring (`drift`), so it gathers way and loses it, all through the scene.
+- The last blow's shake is no more than that of the blows before it (`G.shake` at most 0.11, there only). Its stop and its slowness are as they were, and so is all of play.
+- He looks down at the man 0.6 s longer before he walks, so as not to stand waiting for the camera at the end. Control comes 0.6 s later than it did, but nothing moves after it.
+
+**Measured, before and after** (desktop): the fastest turn 121 degrees a second, now 48; tipping up or down 37, now 8; the fastest start 8.8 m/s, now 5.3; after control is given the picture tipped 15 degrees, now nothing.
+On a phone 109 and 48, 35 and 9, 9.5 and 6.7.
+
+**Reviewed.** `rules-reviewer`: the obelisk's corner, and that the last move began by stopping dead what the look was still doing (both put right; the corner tried with the fight's end moved by up to 1.6 m: no hop). `shot-reviewer` (22 stills): no defect.
+
+**What it costs on a phone** (`test/weigh.mjs phone`, the forecourt): 238 draw calls usual and 316 worst (243 and 307 in the batch before); triangles 553,000 and 611,000 (510,000 and 620,000): the camera looks down the court toward the doors for longer. Who changes his detail in view (`test/swaps.mjs phone`, `REAL=1`): three, as before.
+
+**Checked.** Format, lint (0 errors), build. `test/opening.mjs` on both screens. The scene at 60, 30 and 20 frames a second: control comes, nobody stands, he is never out of the picture, nobody nearer the camera than 3.7 m. The prologue played on a phone and with the movement check: no page errors, no note in the forecourt. **Not checked:** a real phone, and how it feels in motion.
+
+(For whoever measures the camera: a script that calls `cam.behind(yaw, dur)` puts it at the play camera's place for a moment after the frame is drawn and before the next is worked out. Read right after `G.step`, that looks like a jump of one frame; it is never on the screen.)
+
+## 28 Dec 2026 (fifty-fifth batch): the Usurper hangs from his sword in the Door, and what it sounds like
+
+The owner: "When the usurper is kicked through the door, his sword just floats there a little bit until it shatters. It works but it kind of looks weird. We can just the movements if we need to, or do something like have the usurper grab onto the sides?" And of the break: "regarding the shattering noise, I still don't like it. Maybe a powerful vortex sounding noise to indicate he's getting pulled in? I give you full authority to find sound effects online and choose one."
+
+**What was wrong.** He was gone in one frame, and the sword stood in the doorway by itself for 1.6 s until the leaves met.
+
+**What happens now** (`src/story/chapters/door.js`, from the flight to the leaves shut; the poses `PZ.hang`, `PZ.haul`, `PZ.gone` in `anim.js`):
+- At the end of his flight he drives the point of his sword into the stone inside the doorway, on his sword hand's side (always the left of the picture), and is brought up short: sparks, grit, a short freeze.
+- He hangs from the hilt by one arm for 1.2 s, the light hauling at him, dark against it, the other hand reaching out. The close shot begins a third of a second after the point goes in. The captain is not drawn while it lasts (he can stand anywhere, the lens included).
+- The leaves are already coming. One meets the blade, the blade breaks where they cross, and he goes: a third of a second, the hilt with him. The leaves meet 0.7 s after the break.
+- From the kick to the shut Door it is 0.3 s longer than before (4.7 s from the middle of the floor; it was 4.4).
+- Then the wide shot starts a little lower than it did and drifts up, so nothing jumps.
+
+**How.** `hung` (a `d.every`) moves all of him each frame so that the point stays where it went in, whatever the pose does. `sway` is his weight: past the mark as it catches him, back, then hauled out level. `halo()` is a glow where his body goes into the light, or he is cut off there in a line. `brokenStone()` is the hole and the cracks where the blade meets the stone, which spread as he hangs: without them the point looked as if it stopped in the air (`shot-reviewer`). The place was measured with a ray down the blade; if the doorway or the pose is moved, measure it again.
+
+**Tried and dropped.** Hands on the sides of the doorway (the owner's thought): his legs would hang below the shot and the sword would have no part in it. Seven even cracks round the hole: a spider.
+
+**The sounds** (`docs/music.md`, "The Usurper goes into the Glass Door", has each source): `SFX.vortex()`, recorded wind made to go round, driven by the scene (`to(k, sec)`, `end(sec)`; `resetWorld` ends one left running); `bite`, `strain`, `sunder` (new), `slam`. The break gives twice, and has a fifth of the bright glass that the last one had. The bible has the vortex and the slam as an exception for this moment only.
+
+**On a phone.** The hole, the glow and the lying pieces of glass are drawn once under the black screen as the chapter begins (`drawOnce`): nothing new is loaded during the scene now, where one shader was before. The Door chapter weighs 79 draw calls usual and 278 worst, 155,000 and 528,000 triangles (weighed before the hole in the stone went in: two small shapes more). The five sound files are 610 KB in all, of which 150 KB replace 176.
+
+**Tests.** `test/kick.mjs` follows the new scene (the catch, he is still on the hilt when it breaks, he is taken, the leaves shut, the captain drawn again, the court) and no longer waits for a line that was cut long ago. `test/sfx.mjs` plays the new cues, in a small window: at full size the menu's drawing kept it from ever starting. The playtest's shots `00b14` to `00b16` follow the scene.
+
+**Reviewed.** `rules-reviewer`: a vortex outliving a scene cut short, one swelling after its end, shaders loading in view, the docs: all put right. `shot-reviewer` (21 stills): the point not seen to be in the stone, sparks above it, a hard edge at his waist in the wide shot: put right. It would have him hang lower with the arm straighter up; left, because it is the light behind him that pulls, not the ground.
+
+**Checked.** Format, lint (0 errors), build. `test/kick.mjs` from four places on the floor, wide and upright. The chapter played on both screens, no page errors. **Unheard:** the sounds are made by measurement, and the scene's were recorded from the game itself. **Not checked:** a real phone.
+
+## 28 Dec 2026, fifty-sixth batch: the sounds of the Usurper going into the Door, made again
+
+Owner, of the fifty-fifth batch (on `main`): the picture and the animation are "great", "especially with the sword sticking in"; "it's just the sounds at the moment that are the issue": "a little too cartoonish". He thought the flight back had been silent before, and it had. Asked for: silence there again, and "some sort of power sound effect when he's getting sucked in and trying to hold himself".
+
+**Built.** Sound only; no picture, timing or pose touched.
+- `door.js`: nothing plays from the kick's boom until the point goes in. There `SFX.bite` and `SFX.pull` start together, the pull at full force; it ducks as the blade breaks, is loudest as he is taken, and ends as the leaves meet.
+- `audio.js`: `SFX.pull` in place of `SFX.vortex`: one recording, and the scene moves only its volume (`stopPull` in `resetWorld`). `SFX.strain` is gone: the straining is in the pull. `sunder`, `bite` and `slam` are new recordings, each in a real church's echo, and always at the same pitch.
+- `vortex.mp3` and `strain1.wav` are gone, `pull.mp3` is new. What each is made of, and what was tried: `docs/music.md`.
+- `test/sfx.mjs` also decodes the long recordings (`LONG`), which it left out.
+
+**Checked.** Lint, build, `sfx.mjs` (65 of 65 decode), `kick.mjs` (two cases on each screen), the playtest of the chapter on both screens, the rules-reviewer (no bugs). The scene's own sound recorded from the game and measured. **Not heard:** the owner's ear decides. Found and left: a pause does not stop a sound already playing, here or anywhere in the game.
+
+**After it** (owner, of two pulls sent as clips: "swap with the deeper one from the third"): `pull.mp3` is the deeper one, with the volcano as its voice. Nothing else changed. On `main`.

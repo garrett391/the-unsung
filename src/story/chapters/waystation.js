@@ -16,7 +16,7 @@ import { CL } from '../../actors/anim.js';
 import { ready } from '../../actors/char.js';
 import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
-import { LOOKS } from '../../actors/data.js';
+import { LOOKS, ATK } from '../../actors/data.js';
 import { coilOn, woundOn } from '../../actors/snare.js';
 import {
   stage,
@@ -881,14 +881,19 @@ stage('waystation', {
       }
       ui.say('Raider', 'You should have stayed on your knees.', 2.6); // (draft; owner, 6 Dec 2026: the one he kicked says it as he gets up, not the second raider)
       {
-        const [fx, fz] = wy(-1.5, 0.2),
-          [hx, hz] = wy(-1.5, 4.8),
+        const [fx, fz] = wy(-1.5, -2.8),
+          [hx, hz] = wy(-1.5, 1.8),
           t0 = G.time;
+        // (Three metres farther up the yard than it was before the fiftieth batch: the duel begins with a roll, and one
+        // straight back from the blade left him in the mouth of the gate. For a day, 28 Dec 2026, it stood three metres
+        // farther up still, at -1.0, because a roll to his left from here put the well house between the camera and him;
+        // the owner: "the run a few extra meters back looks a little silly". The camera goes round the well house now
+        // (`sight.js`), and he walks no farther than he must.)
         await d.until(() => !['air', 'down', 'getup'].includes(k.state) || G.time - t0 > 3);
         cam.shot(wy3(2.9, 2.0, 9.4), wy3(-1.5, 1.1, 2.0));
-        cam.shot(wy3(2.3, 1.8, 8.4), wy3(-1.5, 1.15, 1.8), 3.2);
+        cam.shot(wy3(1.9, 1.8, 6.6), wy3(-1.5, 1.15, -0.6), 3.2);
         const off0 = march(d, k, fx, fz, 3.2).catch(() => {});
-        await stroll(d, hx, hz, 1.9, 4);
+        await stroll(d, hx, hz, 2.4, 4);
         await off0;
         k.vel.set(0, 0, 0);
         await turnTo(d, k, k.angleTo(P), 0.3);
@@ -923,13 +928,20 @@ stage('waystation', {
     for (const e of R) e.cd = rnd(1.4, 2.6); // from the west, looking across him to the stall: straight behind him is the gate's leaf, which filled a phone's screen (owner, Nov 2026)
     // It comes back to him (owner, Nov 2026: the sword in his hand is where the roll and the heavy blow
     // are taught, as things remembered). One raider comes for him while the others are still at the
-    // goods; each skill, the first time he uses it, returns with a flash and its name. Once, not on a retry.
+    // goods; each skill, the first time he uses it, returns with the gold flash and the ring. Once, not on a retry.
+    // (Owner, 28 Dec 2026: "the roll and heavy tutorial are still odd. I think it should be like the opening where it happens
+    // right away and once it's done the text goes away": the roll's tip as the duel begins, the heavy blow's after it.) So the
+    // duel opens on the raider's blow: he runs in the moment play is handed over and winds up as he comes in reach, and the
+    // roll's tip comes with it, about half a second in. No objective stands over it ("Remember how to..." did, alone, for some
+    // seconds before anything was asked), and no banner follows: the move's name heads its tip, as in the lessons with the boy,
+    // and goes with it when the move is done.
     if (!G.taughtWay) {
       const foe = R[0];
       for (const e of R) e.hold = e !== foe;
       foe.spare = true;
       foe.turns = true;
-      foe.cd = 2.6;
+      foe.cd = 9;
+      if (foe.state === 'circle') foe.set('chase');
       P.lock = foe;
       // (Owner, 6 Dec 2026: striking forever was awkward, he was shoved into a corner, and a held raider got cut down where he
       // stood.) The lesson's man turns every strike aside on his blade (`turns`): sparks, no wound, hardly a shove; so the roll
@@ -942,48 +954,39 @@ stage('waystation', {
             if (e.hp < e.maxHp)
               e.hold = false; /* (only one he cuts: at 2.8 m a roll carried him into one, owner, 6 Dec 2026) */
           }
-      }); // (locked on to him for the player, this once: owner, 5 Dec 2026, the lock kept finding a raider the other way) // (2.6 s: the objective gets a moment to itself before his first swing brings the roll's tip; owner, 30 Nov 2026) (he can't be cut down until both have come back, so each is the objective in its turn)
-      const back = async (name) => {
+      }); // (locked on to him for the player, this once: owner, 5 Dec 2026, the lock kept finding a raider the other way) (`cd` 9: his first swing is the script's, below, from where it reaches) (he can't be cut down until the roll has come back)
+      const back = () => {
         SFX.learn();
-        ui.objective('');
-        ui.banner(name, 2.2);
         ui.hint('');
         P.flashCol = [1, 0.8, 0.3];
         P.flash = 0.9;
-        G.slow = Math.max(G.slow, 0.5);
         shock(P.pos, 2, 0xffe2a0);
-        await d.wait(1.1);
-        P.flashCol = [1, 0.15, 0.1];
+        d.wait(1.1).then(
+          () => {
+            P.flashCol = [1, 0.15, 0.1];
+          },
+          () => {},
+        );
       };
-      // (Owner, 29 Nov 2026: the slowed tip came up the moment the sword was in his hand, before anyone had swung, so it read
-      // as being told to roll before the fight had started.) Each tip now waits for the moment it is about. The objective
-      // comes first and alone; the roll's tip comes as the raider winds up his first swing at him (the fight slows as the
-      // blade comes, and lifts when he rolls); the heavy blow's as the raider is left open after a swing (recovering, or
-      // parried). Either is a plain hint if its moment has not come in 12 s. Doing the thing untold passes too.
+      // (Owner, 29 Nov 2026: a slowed tip with nobody swinging read as being told to roll before the fight had started.) The
+      // roll's tip still comes on a wind-up, the fight slowed as the blade comes and let go when he rolls; it is the wind-up
+      // that comes at once now. A plain hint if he has kept clear of the man for six seconds. Doing the thing untold passes too.
       // (Owner, Nov 2026.) Only a roll counts: a step back used to pass for one. A step back gets a nudge instead.
-      const ROLL = 'Roll: hold a direction and press {d}',
+      const ROLL = '<span class="mv">THE ROLL</span>Hold a direction and press {d}',
         rolled = () => P.state === 'roll';
       G.wantRoll = true;
-      ui.objective('Remember how to get clear of a blade');
       let swung = false,
         rHint = false,
         stepped = false;
       const t0 = G.time;
       const rollWatch = d.every(() => {
+        if (!swung && (foe.state === 'chase' || foe.state === 'circle') && P.dist(foe) < 3.3)
+          foe.startMove(foe.type.moves[0]); // (from 3.3 m the cut reaches him; the raider's own choice, from farther off, fell short)
         if (!swung && foe.state === 'wind' && P.state !== 'roll') {
           swung = true;
           ui.tip(ROLL, rolled);
         } // the blade is coming
-        else if (
-          !swung &&
-          foe.state !== 'wind' &&
-          foe.state !== 'strike' &&
-          G.time - t0 > 6 &&
-          P.dist(foe) < 3.2 &&
-          foe.cd > 0.3
-        )
-          foe.cd = 0.3; // close and nothing coming yet: he swings now, so the tip's moment always comes
-        else if (!swung && !rHint && G.time - t0 > 12) {
+        else if (!swung && !rHint && G.time - t0 > 6) {
           rHint = true;
           ui.hint(ROLL);
         } // (he has kept away from the raider altogether)
@@ -997,71 +1000,108 @@ stage('waystation', {
       await d.until(rolled);
       rollWatch();
       G.wantRoll = false;
-      await back('THE ROLL'); // (owner, 6 Dec 2026: the gap before the heavy blow was odd; it now follows at once, below) (owner, 16 Dec 2026: no thoughts any more, here or anywhere; the name and the gold flash say it has come back to him)
-      const HEAVY = 'Hold {h} to wind up a heavy blow, then let go',
-        heaving = () => P.state === 'wind' || (P.state === 'atk' && P.at && P.at.heavy); // (the fight comes back to speed as he starts it, so it lands in the opening)
+      // The blade he went under does not find him, wherever the roll took him (rolled at the raider, he came up with his back
+      // to a man still turning after him), and no second cut is chained to it.
+      if (foe.state === 'wind' || foe.state === 'strike') {
+        foe.hitDone = true;
+        foe.mv = { ...foe.mv, chain: 0 };
+      }
+      back(); // (owner, 16 Dec 2026: no thoughts any more, here or anywhere; owner, 28 Dec 2026: nor its name on a banner: the gold flash says it has come back to him)
+      const HEAVY =
+          '<span class="mv">THE HEAVY BLOW</span>Hold {h} to wind up, then let go. Held longer, it lands harder.',
+        blow = () => P.state === 'atk' && (P.at === ATK.hs || P.at === ATK.hc),
+        heaving = () => P.state === 'wind' || blow(); // (the fight comes back to speed as he starts it, so it lands in the opening; the text stays, as a plain hint, until it has landed) (draft; owner, 28 Dec 2026: "we can add that small note for holding too")
       // (Owner, 30 Nov 2026: the tip often came up mid-combo, so in the slow motion he was still swinging strikes and holding
       // Heavy did nothing.) The tip waits until he has stopped striking for a moment, drops any strike still queued, and for
       // the length of the lesson (G.wantHeavy, player.js) Heavy pressed mid-combo is not turned into the bash and a Heavy
       // held as a strike ends starts the wind-up.
-      ui.objective('Remember how to end it in one blow');
-      let opened = false,
+      let held = 0,
+        opened = false,
         hHint = false,
-        struck = -9;
+        struck = -9,
+        gone = 0;
       const t1 = G.time;
       G.wantHeavy = true;
-      foe.spare = false; // (from here the heavy blow kills him)
-      // (Owner, 6 Dec 2026: after the roll the heavy blow should come at once.) The swing he rolled under has left the raider
-      // reeling: he is held off balance, and the heavy blow's tip comes right on the roll's name, while the opening is there.
-      // (Half a second for the roll's name first, so the two are not on top of each other.)
-      if (!foe.dead && P.dist(foe) < 7.5) {
-        foe.stagDur = 3.2;
-        foe.set('stagger');
-        foe.play(CL.stun, 0.12);
-        foe.cd = 3.5;
-        await d.wait(0.5);
-        if (!foe.dead) {
-          if (P.buf.a === 'l') P.buf.a = '';
-          opened = true;
-          ui.tip(HEAVY, heaving);
-        }
+      const mercy = d.every(() => {
+        foe.spare = !heaving();
+      }); // (from here the heavy blow kills him, and nothing else: the cut out of a run counts as heavy too, `sa`, and one made on the way back to him ended the lesson with the move never done)
+      const inReach = (r) => {
+        const ax = P.pos.x,
+          az = P.pos.z,
+          bx = foe.pos.x - ax,
+          bz = foe.pos.z - az,
+          l2 = bx * bx + bz * bz;
+        if (l2 > r * r) return false;
+        return !OBSTACLES.some((o) => {
+          const u = clamp(((o.x - ax) * bx + (o.z - az) * bz) / (l2 || 1), 0, 1);
+          return Math.hypot(ax + bx * u - o.x, az + bz * u - o.z) < o.r;
+        });
+      }; // (within `r` of him, and nothing standing between them: across the well he was "in reach", and the blow stopped at its stones)
+      const tell = () => {
+        opened = true;
+        if (P.buf.a === 'l') P.buf.a = '';
+        held = G.time + 2.4;
+        foe.cd = 2.4;
+        ui.tip(HEAVY, heaving);
+      }; // (`held`: he holds his next cut long enough for the tip to be read and a full blow wound up, and then fights on; kept in the watch below, for the end of his recovery gives him a new `cd`)
+      // (Owner, 6 Dec 2026: after the roll the heavy blow should come at once.) The raider comes straight on after the swing
+      // he rolled under, and the heavy blow's tip comes the moment the captain is on his feet within its reach of him: as the
+      // man comes in at him, or, after a roll past him, while he is still gathering himself from his miss. The slowed fight
+      // is the opening. (Owner, 28 Dec 2026: "I don't like how after the roll the guy is stunned. Seems odd to me": since
+      // 6 Dec he had been left reeling, bent over, for three seconds, for the blow to be tried on; nobody is stunned any more.)
+      // If the captain keeps away for three seconds the fight goes on, and the tip comes the first time the man is in reach
+      // and not swinging (3.6 m: it was 6, and 4.5).
+      await d.until(() => foe.dead || (foe.state !== 'wind' && foe.state !== 'strike') || G.time - t1 > 1.2);
+      if (!foe.dead) {
+        const press = d.every(() => {
+          foe.cd = 9;
+          if (foe.state === 'recover' && P.state !== 'roll' && P.dist(foe) > 3.4) {
+            foe.set('chase');
+            foe.stop(0.2);
+          }
+        }); // (held every frame: the end of his recovery gives him a new `cd`, and a cut of his own came between the roll and the tip)
+        await d.until(() => foe.dead || heaving() || (P.state === 'loco' && inReach(3.4)) || G.time - t1 > 3);
+        press();
+        if (!foe.dead && !heaving() && G.time - t1 <= 3) tell();
+        else foe.cd = 0.6; // (he has kept away, or is at it untold: the fight goes on, and the watch below tells him when the man is in reach)
       }
       const openWatch = d.every(() => {
         if (P.state === 'atk' || (P.buf.a === 'l' && G.time - P.buf.t < 0.3)) struck = G.time;
         const open =
           (foe.state === 'recover' || foe.state === 'parried') &&
           (P.state === 'loco' || P.state === 'parry' || G.time - t1 > 5) &&
-          P.dist(foe) < 4.5 &&
+          inReach(3.6) &&
           (G.time - struck > 0.35 || G.time - t1 > 5); // (after 5 s it comes mid-combo too: a player who never stops striking never got it; G.wantHeavy turns a held Heavy into the wind-up as the strike ends)
-        if (!opened && open && G.time - t1 > 2) {
-          opened = true;
-          if (P.buf.a === 'l') P.buf.a = '';
-          ui.tip(HEAVY, heaving);
-        } // (not on top of the roll's banner)
-        else if (!opened && G.time - t1 > 3 && P.dist(foe) < 6 && foe.state !== 'wind' && foe.state !== 'strike') {
-          opened = true;
-          foe.stagDur = 3.2;
-          foe.set('stagger');
-          foe.play(CL.stun, 0.12);
-          foe.cd = 3.5;
-          if (P.buf.a === 'l') P.buf.a = '';
-          ui.tip(HEAVY, heaving);
-        } // (owner, 8 Dec 2026: struck a dozen times and the tip never came: strikes turned on his blade never leave him open. Three seconds in, he is left reeling and the tip comes)
-        else if (!opened && !hHint && G.time - t1 > 12) {
+        if (opened || heaving()) {
+          // told already, or doing it untold
+        } else if (open && G.time - t1 > 2) tell();
+        else if (G.time - t1 > 3 && inReach(3.6) && foe.state !== 'wind' && foe.state !== 'strike')
+          tell(); // (owner, 8 Dec 2026: struck a dozen times and the tip never came: strikes turned on his blade never leave him open. Three seconds in, the tip comes whatever he is at, short of a swing)
+        else if (!hHint && G.time - t1 > 12) {
           hHint = true;
           ui.hint(HEAVY);
         }
+        // Once he is doing it the text goes (owner, 28 Dec 2026), as soon as the slowed tip has had its moment; if the blow
+        // did not land, it is said again four seconds on, plainly.
+        if (G.time < held) foe.cd = Math.max(foe.cd, held - G.time);
+        if (heaving()) foe.cd = Math.max(foe.cd, 0.5); // (and he does not cut into a blow being wound up, in the lesson)
+        if (!G.focus && heaving() && ui._hint) {
+          ui.hint('');
+          gone = G.time;
+        } else if ((opened || hHint) && !ui._hint && P.state === 'loco' && G.time - gone > 4) ui.hint(HEAVY);
       });
-      await d.until(() => foe.dead || (P.state === 'atk' && P.at && P.at.heavy && P.hitSet.size > 0));
+      await d.until(() => foe.dead || (blow() && P.hitSet.size > 0));
       openWatch();
+      mercy();
       G.wantHeavy = false;
-      await back('THE HEAVY BLOW');
+      back();
+      G.slow = Math.max(G.slow, 0.5);
       G.taughtWay = true;
       foe.spare = false;
       foe.turns = false;
       idle();
       for (const e of R) e.hold = false;
-      await d.wait(1.6); // (as above)
+      await d.wait(0.9); // (a breath, and the yard's objective comes when there is nothing else to read)
     }
     ui.objective('Drive the raiders out of the yard');
     await d.until(() => live() === 0);

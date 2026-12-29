@@ -2,15 +2,17 @@
 import * as T from 'three';
 import { G } from '../../core/game.js';
 import { SFX, stopMusic, playMusic, preloadMusic } from '../../core/audio.js';
-import { PI, rnd, lerp, clamp, wrap } from '../../core/util.js';
+import { PI, rnd, rng, lerp, clamp, wrap } from '../../core/util.js';
 import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { FORE } from '../../world/forecourt.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
 import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece } from '../../gfx/fx.js';
+import { TEX } from '../../gfx/materials.js';
 import { opts } from '../../core/input.js';
 import { CL } from '../../actors/anim.js';
 import { Extra } from '../../actors/extra.js';
+import { drawOnce } from '../../actors/char.js';
 import { LOOKS } from '../../actors/data.js';
 import { stage, turnTo, fx3 } from '../helpers.js';
 
@@ -25,6 +27,89 @@ const PALE = '#cfeee8'; // the Glass Door's light, as a wash over the screen (ui
 // backwards (the blood is drawn into the glass, the captain is unmarked, the court above stands whole at the same hour).
 const VAULT = -14.5,
   KICK_AT = 0.27; // VAULT: the captain can't back out of the vault (its wall is at the canyon mouth); KICK_AT: when the heel lands in CL.kick (anim.js)
+// A hole a point has made in dressed stone, on a wall that faces +x: a ragged dark star, a few uneven cracks running out of it, most of
+// them up and down the wall, and light in the deepest part, from the glass driven into it.
+function brokenStone() {
+  const r = rng(41),
+    dark = [],
+    lit = [],
+    tri = (out, x, ...p) => {
+      for (const [z, y] of p) out.push(x, y, z);
+    };
+  const N = 13,
+    ring = (k) =>
+      Array.from({ length: N }, (_, i) => {
+        const a = (i / N) * PI * 2,
+          d = k * (0.06 + 0.08 * r());
+        return [Math.cos(a) * d, Math.sin(a) * d];
+      });
+  const outer = ring(1),
+    inner = ring(0.5);
+  for (let i = 0; i < N; i++) {
+    tri(dark, 0, [0, 0], outer[(i + 1) % N], outer[i]);
+    tri(lit, 0.004, [0, 0], inner[(i + 1) % N], inner[i]);
+  }
+  const crack = (a, z, y, w, l, n) => {
+    let bend = r() < 0.5 ? 1 : -1;
+    for (let k = 0; k < n; k++) {
+      const d = a + bend * (0.25 + 0.45 * r()),
+        s = (l / n) * (0.6 + 0.8 * r()),
+        w1 = k === n - 1 ? 0 : w * 0.72,
+        z1 = z + Math.cos(d) * s,
+        y1 = y + Math.sin(d) * s,
+        nz = -Math.sin(d),
+        ny = Math.cos(d),
+        B = [z + nz * w, y + ny * w],
+        D = [z1 - nz * w1, y1 - ny * w1];
+      tri(dark, 0, [z - nz * w, y - ny * w], B, [z1 + nz * w1, y1 + ny * w1]);
+      tri(dark, 0, [z - nz * w, y - ny * w], [z1 + nz * w1, y1 + ny * w1], D);
+      if (k === 1 && n > 3) crack(d - bend * 0.9, z1, y1, w1 * 0.7, l * 0.35, 2); // (it forks)
+      z = z1;
+      y = y1;
+      w = w1;
+      bend = -bend;
+    }
+  };
+  for (const [a, l, n] of [
+    [1.25, 0.62, 6],
+    [2.7, 0.24, 3],
+    [3.75, 0.4, 5],
+    [4.9, 0.7, 6],
+    [5.35, 0.2, 3],
+    [0.2, 0.3, 4],
+  ])
+    crack(a, Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.01, l, n);
+  const g = new T.Group();
+  for (const [p, color] of [
+    [dark, 0x0a2026],
+    [lit, 0xbffff2],
+  ])
+    g.add(
+      new T.Mesh(
+        new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(p, 3)),
+        new T.MeshBasicMaterial({ color, side: T.DoubleSide }),
+      ),
+    );
+  return g;
+}
+
+// The light closed round him where he goes into it.
+function halo() {
+  const o = new T.Points(
+    new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([0, 0, 0], 3)),
+    new T.PointsMaterial({
+      size: 1.5,
+      map: TEX.glow,
+      blending: T.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  o.frustumCulled = false;
+  return o;
+}
+
 stage('door', {
   checkpoint: true,
   async run(d) {
@@ -37,6 +122,11 @@ stage('door', {
     G.freezeAI = true;
     G.maxAtk = 1;
     preloadMusic('blade', 'sealed');
+    {
+      // what the kick shows for the first time, drawn once now while the screen is black, or a phone stops for it there
+      const chip = glassPiece(new T.Vector3(), new T.Vector3());
+      drawOnce({ root: new T.Group().add(brokenStone(), halo(), chip) });
+    }
     const U = G.spawn('usurper', 0.3, -23.2, { spare: true });
     U.hp = U.maxHp * 0.75; // some of the fight is behind them
     // (Owner, Nov 2026.) He is not alone when the captain comes off the stair: the last of the many who tried is on her knees
@@ -553,7 +643,7 @@ stage('door', {
     U.yoff = 0;
     G.slow = 0.6;
     G.shake = 0.25;
-    const door = new T.Vector3(clamp(U.pos.x, -1.3, 1.3), 0, -28.05); // where he goes in (the doorway's opening is about ±1.9, less his breadth)
+    const door = new T.Vector3(0.1, 0, -27.85); // where he goes in: a little to his left of the middle, with room for his sword on his right
     const nx = 0,
       nz = 1; // the kick goes straight down the hall at the Door, wherever on the ward he is: beaten in a corner, he is kicked at the Door and its light draws him across into the doorway (aimed at the doorway itself, the run-up and the cameras went out through the walls)
     const back = clamp(U.pos.z + 26.3, 0, 0.4),
@@ -703,7 +793,8 @@ stage('door', {
           ]; // (l < 0 is his right, the leg he kicks with; well off the line, or his body hides the leg; last, from high up behind)
       low = best(look, ...cs);
       cam.shot(low, look);
-      cam.shot([lerp(low[0], look[0], 0.12), 0.62, lerp(low[2], look[2], 0.12)], look, 2.4);
+      const ends = portrait ? [lerp(U1[0], -0.35, 0.9), 1.35, look[2]] : look; // (upright, it turns with him to where he will hang)
+      cam.shot([lerp(low[0], look[0], 0.12), 0.62, lerp(low[2], look[2], 0.12)], ends, 2.4);
     }
     d.until(() => P.ct >= 1.4).then(
       () => {
@@ -743,100 +834,184 @@ stage('door', {
           { grav: 0, vz: -4, spread: 0.2, boost: 2 },
         );
     });
-    const at = new T.Vector3(door.x, 2.6, -27.6);
-    SFX.boom();
-    G.shake = 0.4;
-    G.level.flare = 1;
-    shock(new T.Vector3(door.x, 0, -26.4), 4.5, 0x9ff0e0);
-    FX.sparks.emit(at, 140, 8, 0x9ff0e0, 1.4, { grav: -1, spread: 1.2, boost: 2 });
     // His sword stays out (owner, 4 Dec 2026; docs/story.md, The books): the Door takes only what was his, and the sword never
-    // was. He goes into the light with it still raised, so it is left jutting out of the doorway, the hilt in the light and the
-    // blade out over the ward. The leaves shut on the blade and it breaks: the hilt goes in with him, and the pieces are thrown
-    // out and away up the hall, out into the world, where they will be found.
-    U.root.updateMatrixWorld(true);
-    const sw = U.rig.wTip.parent,
-      tipJ = U.rig.wTip;
-    FX.glass.attach(sw); // (the joint the whole sword hangs from, out of his hand and into the world)
-    U.gone = true;
-    G.boss = null;
-    U.setVisible(false);
-    U.yoff = 0;
-    pull.end(0.25);
-    playMusic('sealed', { loop: false, cross: 0, fade: 1.5 }); // it opens very quietly and builds through the sealing and the cards that follow
-    // It is shot from the ward, from the side of the hall the captain isn't on, and it lies across the doorway away from the
-    // camera, so it is seen side on (straight out at the camera it was a line lost in the light), the far leaf shutting on it.
-    const sideX = P.pos.x > 0 ? -1.9 : 1.9,
-      cam1 = best([0, 2.45, -27.5], [sideX * 0.8, 2.15, -24.9], [-sideX * 0.8, 2.15, -24.9]),
-      sd0 = cam1[0] > 0 ? -1 : 1;
-    const sp0 = sw.position.clone(),
-      sq0 = sw.quaternion.clone(),
-      ss0 = sw.scale.clone(),
-      bd = new T.Vector3(sd0 * 0.8, 0.35, 0.5).normalize(),
-      hiltAt = new T.Vector3(-sd0 * 0.25, 2.1, -28.05);
-    const hiltQ = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), bd),
-      cross = Math.abs(hiltAt.x + (bd.x * (-27.7 - hiltAt.z)) / bd.z); // (the hilt in the light; where the blade crosses the Door)
-    const bMat = U.rig.bladeMat,
+    // was. (It used to be left in the air across the doorway with nobody holding it: owner, 28 Dec 2026, "his sword just floats
+    // there".) At the last moment he drives its point into the stone on his right and hangs from it by one arm, the light hauling
+    // at him, till the leaves shut on the blade and it breaks. With nothing left to hold he is gone, the hilt with him; the pieces
+    // are thrown out and away up the hall, out into the world, where they will be found.
+    const tipJ = U.rig.wTip,
+      socket = new T.Vector3(-1.97, 2.95, -27.42), // (8 cm inside the doorway's edge, on the side of his sword hand, before the leaf that comes out there)
+      point = new T.Vector3(),
+      point0 = new T.Vector3(),
+      own = new Float32Array(PZ.hang.length),
+      bMat = U.rig.bladeMat,
       bCol0 = bMat.color.clone(),
-      bLit = new T.Color(0.55, 1.5, 1.35); // (and its glass lit from within, against the light behind it)
-    let heldT = 0;
-    const held = d.every((dt) => {
-      heldT += dt;
-      const e = Math.min(1, heldT / 0.5),
-        k = e * e * (3 - 2 * e);
-      sw.position.lerpVectors(sp0, hiltAt, k);
-      sw.quaternion.slerpQuaternions(sq0, hiltQ, k);
-      sw.scale.copy(ss0).multiplyScalar(1 + 0.3 * k);
-      sw.position.x += Math.sin(heldT * 53) * 0.006 * k;
-      sw.position.y += Math.sin(heldT * 41) * 0.006 * k;
-      bMat.color.lerpColors(bCol0, bLit, k);
-    }); // and it shivers there
-    const snap = () => {
-      held();
-      sw.updateMatrixWorld(true);
-      const tip = tipJ.getWorldPosition(new T.Vector3()),
-        hilt = sw.getWorldPosition(new T.Vector3()),
-        dir = tip.clone().sub(hilt).normalize();
-      const b = hilt.clone().addScaledVector(dir, (-27.7 - hilt.z) / Math.max(0.2, dir.z));
-      FX.glass.remove(sw); // where the blade crosses the Door; the rest is behind the shut leaves
-      breakGlass(b, dir, b.distanceTo(tip), {
+      bLit = new T.Color(1.1, 3, 2.7); // (its glass lit from within, against the light behind it; twice what it is seen as, for all of him is darkened)
+    // Where the point went in: a chipped hole in the side of the doorway and cracks running out of it, spreading as he is hauled at.
+    const hole = G.prop(brokenStone());
+    hole.position.set(-1.886, 2.906, -27.454); // (measured: where the blade meets the face of the stone)
+    hole.visible = false;
+    const round = G.prop(halo());
+    const h = { in: 0, t: -1, off: -1, dark: 0 }; // how far the thrust has gone; seconds since it struck; since the blade broke; how dark he is against the light
+    const sway = () => {
+      // carried on by his own weight as it catches him, then back, then hauled out level, a little more all the time
+      if (h.t < 0) return 0.6;
+      const pulled = clamp(h.t / 1.15, 0, 1);
+      return (
+        0.1 +
+        0.55 * pulled * pulled +
+        0.5 * Math.exp(-7 * h.t) * Math.cos(15 * h.t) +
+        0.035 * pulled * Math.sin(h.t * 49)
+      );
+    };
+    U.layer = (cur) => {
+      const s = sway(),
+        g = h.off < 0 ? 0 : Math.min(1, h.off / 0.2);
+      for (let i = 0; i < own.length; i++) {
+        const v = lerp(PZ.hang[i], PZ.haul[i], s);
+        own[i] = lerp(cur[i], lerp(v, PZ.gone[i], g), h.in);
+      }
+      return own;
+    };
+    U.root.updateMatrixWorld(true);
+    tipJ.getWorldPosition(point0);
+    const hung = d.every((dt) => {
+      if (h.t >= 0) h.t += dt;
+      if (h.t >= 0 && h.off < 0) {
+        hole.scale.setScalar(0.55 + 0.45 * Math.min(1, h.t / 1.1));
+        if (Math.random() < dt * 40) FX.grit.emit(hole.position, 1, 0.5, 0xaab4c4, 0.8, { vx: 0.5 });
+      }
+      if (h.off >= 0) {
+        h.off += dt;
+        U.pos.z -= (0.5 + h.off * 13) * dt;
+      } else {
+        // he hangs from the point: it is where it is, and all of him goes round it
+        U.root.updateMatrixWorld(true);
+        tipJ.getWorldPosition(point);
+        hold.lerpVectors(point0, socket, h.in).sub(point);
+        U.pos.x += hold.x;
+        U.pos.z += hold.z;
+        U.yoff += hold.y;
+        G.level.flare += (0.35 - G.level.flare) * Math.min(1, dt * 7); // (the light behind him not so bright that he is lost in it)
+      }
+      U.root.position.set(U.pos.x, U.pos.y + U.yoff, U.pos.z);
+      for (const m of U.rig.mats) m.color.setScalar(1 - 0.5 * h.dark);
+      bMat.color.lerpColors(bCol0, bLit, h.dark);
+      // the air of the ward going in past him
+      hold.set(rnd(-1.8, 1.8), rnd(0.3, 4.6), rnd(-27.2, -26.2));
+      FX.sparks.emit(hold, 1, 0.3, 0x9ff0e0, 0.5, { grav: 0, vz: -9, spread: 0.1, boost: 1.6 });
+      // and the light closed round him where he goes into it: without this he is cut off there in a line
+      U.rig.J.chest.getWorldPosition(hold);
+      U.rig.J.hips.getWorldPosition(point);
+      hold.lerp(point, clamp((-28.3 - hold.z) / Math.min(-0.05, point.z - hold.z), 0.15, 1));
+      round.position.set(hold.x, hold.y - 0.12, hold.z + 0.3);
+      round.material.color.setRGB(0.62, 1, 0.95).multiplyScalar((1.1 - 0.6 * h.dark) * h.in + 2.2 * Math.max(0, h.off));
+    });
+    pull.end(0.2);
+    turn(U, -0.25, 0.2).catch(() => {});
+    await slowly(0.17, (u) => {
+      h.in = u * u;
+    });
+    h.in = 1;
+    h.t = 0;
+    // the point goes in, and he is brought up short
+    SFX.bite();
+    const draw = SFX.pull(); // the Door's whole force on him, from here till the leaves meet (his flight is silent: owner, 28 Dec 2026)
+    G.hitstop = 0.07;
+    G.shake = 0.3;
+    hole.visible = true;
+    FX.sparks.emit(hole.position, 34, 4, 0xffe890, 0.4, { vx: 2, boost: 1.8 });
+    FX.grit.emit(hole.position, 26, 2.2, 0xaab4c4, 0.9, { vx: 1.2, up: 0.6 });
+    d.tween(0.3, (u) => {
+      h.dark = u;
+    }).catch(() => {});
+    const broken = () => {
+      // where the leaf meets the blade; what is behind it goes in with him
+      U.root.updateMatrixWorld(true);
+      tipJ.getWorldPosition(point);
+      const hilt = tipJ.parent.getWorldPosition(new T.Vector3()),
+        dir = point.clone().sub(hilt).normalize(),
+        b = hilt.clone().addScaledVector(dir, (-27.68 - hilt.z) / Math.max(0.1, dir.z));
+      for (const m of U.rig.blade) m.visible = false;
+      hole.children[1].visible = false; // (its light was the blade's)
+      h.off = 0;
+      breakGlass(b, dir, b.distanceTo(point), {
         n: 14,
         nAway: 6,
         scale: 1.6,
-        kick: new T.Vector3(0, 0.8, 3.0),
+        kick: new T.Vector3(0.6, 0.8, 3.0),
         away: new T.Vector3(0, 0.12, 1),
       });
       FX.sparks.emit(b, 30, 1.2, 0xffffff, 0.25, { grav: 0, boost: 3 }); // (a white flash where it goes)
       FX.sparks.emit(b, 60, 4.5, 0x9ff0e0, 0.7, { vz: 2, boost: 2.2 });
       FX.grit.emit(b, 40, 3, 0xc8fff2, 1.0, { vz: 1.5, up: 1 });
       SFX.sunder();
+      draw.to(0.35, 0.03); // (out of the way of the break, and then all of it as he goes)
+      d.wait(0.14).then(
+        () => draw.to(1.35, 0.15),
+        () => {},
+      );
       G.hitstop = Math.max(G.hitstop, 0.08);
       G.shake = Math.max(G.shake, 0.3);
-      G.level.flare = 1;
+      G.level.flare = 0.7;
     };
-    await d.wait(0.4);
+    const taken = () => {
+      hung();
+      U.layer = null;
+      U.gone = true;
+      G.boss = null;
+      U.setVisible(false);
+      round.visible = false;
+      U.yoff = 0;
+      G.level.flare = 1;
+      FX.sparks.emit(new T.Vector3(0.2, 2, -28.1), 60, 5, 0x9ff0e0, 0.8, { grav: 0, vz: -3, spread: 0.8, boost: 2 });
+      playMusic('sealed', { loop: false, cross: 0, fade: 1.5 }); // it opens very quietly and builds through the sealing and the cards that follow
+    };
+    // The leaves are coming already: seen from the floor behind the captain, then close, from the ward and from beyond the captain,
+    // who can be anywhere on it (he is not drawn while this shot lasts).
+    let broke = false,
+      in_ = false;
+    const shut = d.wait(0.12).then(() =>
+      d.tween(1.75, (u) => {
+        G.level.doorOpen(1 - u * u);
+        if (!broke) {
+          const e = G.level.doorU,
+            hilt = tipJ.parent.getWorldPosition(new T.Vector3());
+          tipJ.getWorldPosition(point);
+          const cross = Math.abs(
+            lerp(hilt.x, point.x, clamp((-27.68 - hilt.z) / Math.max(0.1, point.z - hilt.z), 0, 1)),
+          );
+          if (1.95 * e * e * (3 - 2 * e) < cross + 0.03) {
+            broke = true;
+            broken();
+          }
+        } else if (!in_ && h.off > 0.34) {
+          in_ = true;
+          taken();
+        }
+      }),
+    );
+    shut.catch(() => {});
+    await d.wait(0.34);
+    P.setVisible(false);
     {
-      const look = [sd0 * 0.45, 2.4, -27.5];
-      cam.shot(cam1, look);
-      cam.shot([cam1[0] * 0.92, 2.1, cam1[2] - 0.3], look, 1.8);
-    } // closer, on the blade in the doorway
-    await d.wait(0.35); // and it shuts on him: the leaves slide back together on the blade, and the seal is whole again
-    let broke = false;
-    await d.tween(1.0, (u) => {
-      G.level.doorOpen(1 - u * u);
-      const e = G.level.doorU,
-        w = 1.95 * e * e * (3 - 2 * e);
-      if (!broke && w < cross + 0.05) {
-        broke = true;
-        snap();
-      }
-    });
+      const c = portrait ? [0.4, 1.35, -24.2] : [1.0, 1.6, -24.95],
+        look = portrait ? [-0.6, 2.05, -27.8] : [-0.62, 2.16, -27.8];
+      cam.shot(c, look, 0, { lens: portrait ? 1.3 : 0.8 });
+      cam.shot([lerp(c[0], look[0], 0.07), c[1], lerp(c[2], look[2], 0.07)], look, 1.7);
+    }
+    await shut;
     G.level.doorOpen(0);
-    if (!broke) snap();
-    SFX.boom();
+    if (!broke) broken();
+    if (!in_) taken();
+    draw.end(0.07);
+    SFX.slam();
     G.shake = 0.3;
     G.level.flare = 1;
     FX.sparks.emit(SEAL, 50, 3, 0xbff5ea, 0.7, { boost: 2 });
     await d.wait(0.8); // (the pieces go by, up the hall)
+    P.setVisible(true);
+    cam.shot([low[0], 0.8, low[2]], [0, 2.75, -27.8]);
     cam.shot([low[0], 1.35, low[2] - 0.3], [0, 3.1, -27.8], 4); // up a little from the floor, over him, to the shut Door (a fixed spot here could be where he stands)
     // What the seal costs: everything of his goes in with him. It is not run backwards (owner, 30 Nov 2026: it must not read
     // as time rewinding): motes stream into the glass, the blood is drawn off the floor into it and the stains fade where

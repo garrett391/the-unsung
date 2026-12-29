@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G } from './core/game.js';
 import { PI, $ } from './core/util.js';
-import { initAudio, playMusic, stopMusic, muteAll, SFX } from './core/audio.js';
+import { initAudio, playMusic, stopMusic, muteAll, SFX, stopPull } from './core/audio.js';
 import {
   I,
   keys,
@@ -95,6 +95,7 @@ G.enlist = (o) => {
 }; // a soldier who fights beside him (actors/ally.js)
 // Put the world in a known state for the start of a stage.
 G.resetWorld = (o) => {
+  stopPull();
   for (const m of G.props) m.removeFromParent();
   G.props.length = 0;
   if (G.beadOut) {
@@ -118,7 +119,7 @@ G.resetWorld = (o) => {
   G.hitstop = G.slow = G.hurt = 0;
   G.focus = 0;
   G.quiet = !!o.quiet;
-  G.wantHeavy = false;
+  G.wantHeavy = G.wantRoll = false;
   clearBlood();
   clearBeams();
   clearGlass();

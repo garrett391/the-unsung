@@ -769,6 +769,56 @@ PZ.flung = P({
   elR: [-0.2],
   haR: [1.3],
 });
+// He hangs in the doorway by his sword, its point in the stone to his right (door.js holds the point where it is, and moves him
+// round it): `hang` as it catches him, `haul` as the light has him out level behind it. The sword arm of the two was worked out
+// for one line of the blade, so it stays where it is from one to the other. `gone`: with nothing left to hold.
+PZ.hang = P({
+  hips: [0.7, 0, -0.45],
+  spine: [-0.15, -0.15, -0.05],
+  chest: [-0.1, -0.15, 0],
+  neck: [-0.5, 0.25, 0.15],
+  thL: [0.3, 0, 0.14],
+  knL: [0.35],
+  anL: [0.7],
+  thR: [0, 0, -0.1],
+  knR: [0.8],
+  anR: [0.7],
+  shL: [-1.75, 0, 0.7],
+  elL: [-0.55],
+  haL: [-0.5],
+  shR: [-1.716, 0.267, -1.323],
+  elR: [-0.113],
+  haR: [1.761, 0.249, 0.584],
+});
+PZ.haul = P({
+  hips: [1.05, 0, -0.35],
+  spine: [-0.2, -0.15, -0.05],
+  chest: [-0.18, -0.12, 0],
+  neck: [-0.68, 0.22, 0.1],
+  thL: [0.35, 0, 0.2],
+  knL: [0.25],
+  anL: [0.8],
+  thR: [0.1, 0, -0.12],
+  knR: [0.55],
+  anR: [0.8],
+  shL: [-2.3, 0, 0.35],
+  elL: [-0.35],
+  haL: [-0.4],
+  shR: [-1.901, 0.344, -1.248],
+  elR: [-0.106],
+  haR: [1.739, 0.09, 0.577],
+});
+PZ.gone = P(
+  {
+    shR: [-2.3, 0.1, -0.55],
+    elR: [-0.25],
+    haR: [0.9, 0, 0.2],
+    shL: [-2.5, 0, 0.3],
+    elL: [-0.2],
+    neck: [-0.8, 0.1, 0.1],
+  },
+  PZ.haul,
+);
 export const EASE = { o: (u) => 1 - Math.pow(1 - u, 3), i: (u) => u * u, l: (u) => u };
 export function C(dur, ...keys) {
   return { dur, keys: keys.map((k) => ({ t: k[0], p: k[1], e: EASE[k[2]] || sstep })) };
