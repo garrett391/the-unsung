@@ -306,6 +306,45 @@ class Loose extends T.Object3D {
 }
 export const loose = (on, by, { prone = by, lap = 0 } = {}) => new Loose(on, by, prone, lap);
 
+// The front and the back of a long robe (owner, 29 Dec 2026, from an audit of how the clerk walks: his hem flew up behind him at every
+// step). Cloth hangs between his legs and does not go with either: before him it is pushed out by whichever leg is foremost, and behind
+// him by whichever is hindmost, thigh and shin each by itself. So each has two joints of its own, hung from his hips, that turn as those
+// legs do; with his legs side by side (he stands, kneels, sits) they turn as both. Only of those who do not fight (`gowned`, dress.js): the
+// Veiled run, and there both boots showed under it. `way`: 1 the front, -1 the back.
+const THIGH = 0.42,
+  SHIN = 0.38,
+  more = (d, e) => 0.5 + (0.5 * d) / Math.hypot(d, e); // (how much of the first of two, by how far it is before the other: no jump as they pass)
+class Panel extends T.Object3D {
+  constructor(J, way) {
+    super();
+    this.isBetween = true;
+    this.J = J;
+    this.way = way;
+    this.low = new T.Object3D();
+    this.low.isBetween = true;
+    this.position.set(0, J.thL.position.y, 0);
+    this.low.position.set(0, J.knL.position.y, 0);
+    this.add(this.low);
+    J.hips.add(this);
+  }
+  updateMatrix() {
+    const { thL, thR, knL, knR } = this.J,
+      a = -thL.rotation.x, // (how far forward each thigh is, and each shin)
+      b = -thR.rotation.x,
+      sa = a - knL.rotation.x,
+      sb = b - knR.rotation.x,
+      // (there is room in it: it is not pushed all the way out by his knee. Behind him his boot needs all of that)
+      room = (this.way > 0 ? 0.28 : 0.03) * (Math.hypot(a - b, 0.1) - 0.1),
+      up = lerp(b, a, more(this.way * (a - b), 0.08)) - this.way * room,
+      foot = THIGH * (Math.sin(a) - Math.sin(b)) + SHIN * (Math.sin(sa) - Math.sin(sb)),
+      down = lerp(sb, sa, more(this.way * foot, 0.05));
+    this.rotation.set(-up, (thL.rotation.y + thR.rotation.y) / 2, (thL.rotation.z + thR.rotation.z) / 2);
+    this.low.rotation.x = up - down;
+    super.updateMatrix();
+  }
+}
+export const panel = (J, way) => new Panel(J, way);
+
 // ==== small things about a surface
 // a soft pleat, sharp where two meet: 1 on its back, 0 in the crease, one to every unit of x
 export const pleat = (x) => Math.pow(Math.abs(Math.cos(PI * x)), 0.75);

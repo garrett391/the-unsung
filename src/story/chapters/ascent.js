@@ -153,7 +153,7 @@ stage('ascent', {
         [7.0, 11.2, 5],
         [7.4, -10.8, 6],
       ],
-      1.5,
+      1.25,
     ).catch(() => {}); // a clerk between the east wing and the gate
     person(new Extra(LOOKS.carter, ...fx(8.2, -5.4), 0.6), [
       ['Carter', 'Mind the sacks. ...Rough night? Looks like you slept in all that.'],

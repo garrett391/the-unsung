@@ -1234,6 +1234,7 @@ export const LOOKS = {
   }, // the waystation's stable keeper, taken hostage in the raid: bare-headed, young, no beard, slate blue (owner, 5 Dec 2026: he read as the drover, who has the head-cloth and beard)
   scribe: {
     ...PLAIN,
+    build: 'clerk',
     armor: 0x6a3a34,
     trim: 0x8a7a5c,
     under: 0x4a2a26,
@@ -1248,6 +1249,7 @@ export const LOOKS = {
   }, // the forecourt's clerk: not the muster's
   clerk: {
     ...PLAIN,
+    build: 'clerk',
     armor: 0x3a4466,
     trim: 0x8a7a5c,
     under: 0x2a3050,

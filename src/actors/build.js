@@ -130,6 +130,23 @@ const BUILD = {
     legs: 0,
     neck: -0.015,
   },
+  // a clerk, who has never carried more than his satchel: narrow in the shoulder, thin in the arm, and his head not so small on it
+  clerk: {
+    tall: 0.07,
+    skull: 1.04,
+    sh: -0.024,
+    chest: 0.965,
+    waist: 1,
+    hips: 1,
+    upper: 0.94,
+    fore: 1,
+    hand: 1,
+    thigh: 1.05,
+    calf: 1.05,
+    foot: [1.08, 1.02, 1.04],
+    legs: 0,
+    neck: -0.034,
+  },
   // Corin, at fourteen: all leg, and narrow in the shoulder yet
   boy: {
     tall: 0.08,

@@ -1910,3 +1910,24 @@ Owner, of the fifty-seventh batch: "I want you to audit the opening sequence. So
 **Reviewed.** `rules-reviewer`: nothing wrong; it asked whether the two of ours still fall where a retry has them (one did not: above). A second reader ran the fight's own code some hundreds of times without the game: no serious fault; the second pair could go round each other for nearly a second with no blow (our man has one there now), and the test did not count the captain if he stood where a walk had ended (it does). `shot-reviewer` (four sheets): the two come on at a run and nobody else stands; what else it named is the staging as the owner has it.
 
 **Checked.** Format, lint (0 errors), build; the forecourt to the waystation played on both screens, no page errors, and the forecourt again on a phone's after the last change; `opening.mjs` on both screens. **Not checked:** a real phone.
+
+## 29 Dec 2026, fifty-ninth batch: how people in long robes walk
+
+Owner: "I had fable audit the clerics walks. If you want you can make adjustment s", with the audit of the clerk in the restored court (look `scribe`): a soldier's stride in a gown, the robe split open behind with the boot in it, arms that do not swing, shoulders too wide for his head, sleeves that end short, and a lean with the head put forward. Nearly all of it was right, and all of it is built.
+
+**Measured first** (`test/walk.mjs`, new): the foot he stood on slid over 40% of the way at each step, for his legs went at a pace of their own. It is 2 or 3% now.
+
+**Built.** For whoever wears a long robe and does not fight (`gowned`, `dress.js`): the clerk of the court, the muster's clerk, the elder, the clan's women and child.
+- **The walk** (`gownPose`, `gownStep` in `anim.js`; `setLoco` in `char.js`): short steps (59 cm; it was 82), each foot put down where it is to stand and the knee worked out from that; upright, his head over him, his shoulders turning a little against his hips, his arms swinging close to him. The arm on the side of a satchel swings less.
+- **The robe** (`panel` in `form.js`, `bendsRobe` in `cloth.js`): its front and its back hang between his legs on joints of their own and go with whichever leg is foremost or hindmost, so the hem stays shut behind. The sides go with his legs, as before.
+- **Sleeves** to the wrist, a little wider toward the hand. A build `clerk` for the two clerks: narrower shoulders, a shorter neck, a head a little larger.
+- The clerk of the court goes his rounds at 1.25 (was 1.5), and crosses at the end of the Door at 1.25 (was 1.4), from a little nearer.
+- Their trousers are thinner (nobody sees them): the child's knees came through the robe as it sat by the fire. The elder's clasped hands, one of which was sunk in his robe, are now seen whole there.
+
+**Tried and dropped.** The same robe on the Veiled: they run, and it lifted the hem all round so that both boots showed. They are exactly as they were. Slack in the back of the robe as in the front: the hindmost boot came through it.
+
+**Seen and left.** The carter and the others in short coats still walk the old way, and slide as he did. The child by the fire holds its hands before its knees and not round them, as it did before.
+
+**Reviewed.** `rules-reviewer`: nothing wrong; it asked for a look at the elder and the child sitting, and there the knees were found. `shot-reviewer`: no boot, leg or hand through any robe and none of them split; the child's hands, and a corner of the clerk's hem that stands out a little from behind in some steps.
+
+**Checked.** Format, lint (0 errors), build; the Door to the court, the muster and the tents played with stills, no page errors, and the muster on a phone's screen (before the trousers were made thinner; after that the walks, the two sitting and `broken.mjs` again); the court at real timing; the Veiled beside the build before. Weighed on a phone's settings for the muster: 127 draw calls for 125 and no more triangles, which is the fight going otherwise. **Not checked:** a real phone.
