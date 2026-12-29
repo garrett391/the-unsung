@@ -10,7 +10,7 @@ import { FORE } from '../../world/forecourt.js';
 import { FX } from '../../gfx/fx.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
-import { stage, camTip, stroll, fx, fx3, hx, hx3 } from '../helpers.js';
+import { stage, camTip, stroll, turnTo, fx, fx3, hx, hx3 } from '../helpers.js';
 
 // Back up through the halls (owner, Nov 2026: "we walk back out the hallway and everything is
 // different"). The seal has taken the Usurper's years with it, so none of it happened: no dead,
@@ -197,14 +197,53 @@ stage('ascent', {
       }
     });
     cam.shot(fx3(3.4, 1.3, -6.6), fx3(0, 2.4, -13.4));
-    cam.shot(fx3(4.4, 1.5, -4.4), fx3(0, 2.2, -12.4), 7);
+    cam.shot(fx3(3.6, 1.5, -5.2), fx3(0.1, 1.75, -11.2), 5.5, { lens: 0.6 });
     ui.fade(0, 3); // on the doors: he comes out of the dark into the sun
     await d.wait(1.4);
-    await stroll(d, ...fx(0, -10.6), 1.4, 7);
-    await d.wait(1.2);
+    // (Owner, 29 Dec 2026: have him look about him as he comes out, puzzled.) His helm is shut, so his head and his feet say it: it goes to one
+    // side and the other as he walks, and he slows and stops. Near by: along the wall, and down, tipped to one side, to the bare stone where
+    // a knight lay dead as he went in (`forecourt.js`, 1.9, -8.6); then he turns right round to the dark he has come out of. As he turns back
+    // the camera is behind him, on the court, and goes from there to the play camera without a cut.
+    const head = (y, p, r, dur) => {
+      const [y0, p0, r0] = [P.lookY, P.lookP, P.lookR];
+      return d.tween(dur, (u) => {
+        const k = u * u * (3 - 2 * u);
+        P.lookY = y0 + (y - y0) * k;
+        P.lookP = p0 + (p - p0) * k;
+        P.lookR = r0 + (r - r0) * k;
+      });
+    };
+    const out = stroll(d, ...fx(0, -10.4), 1.4, 7);
+    out.catch(() => {}); // (left while his head turns: it is waited for below)
+    await d.wait(1.3);
+    await head(0.6, -0.1, 0, 0.8);
+    if (P.walk) P.walk.sp = 1.05;
+    await head(-0.55, -0.05, 0, 1.1);
+    await out;
+    cam.hold(fx3(-1.25, 1.5, -7.9), fx3(-0.15, 1.45, -10.4), { lens: 0.8 });
+    await d.wait(0.35);
+    await head(0.95, -0.08, 0, 0.9);
+    await d.wait(0.45);
+    await head(0.8, 0.62, -0.16, 0.45);
+    await d.wait(1.1);
+    P.stepRound = true;
+    head(0.8, 0, 0, 0.5).catch(() => {});
+    await turnTo(d, P, 2.2, 1.15);
+    P.stepRound = false;
+    await d.wait(0.9);
+    P.stepRound = true;
+    head(0, 0, 0, 0.7).catch(() => {});
+    const back = turnTo(d, P, 0, 1.2);
+    back.catch(() => {});
+    await d.wait(0.45);
+    cam.hold(fx3(1.1, 1.65, -13.3), fx3(-0.25, 1.5, -8), { lens: 0.9 });
+    await back;
+    P.stepRound = false;
+    await d.wait(0.3);
+    P.lookY = P.lookP = P.lookR = 0;
     G.cinematic = false;
     ui.cinematic(false);
-    cam.behind();
+    cam.behind(null, 1.2);
     P.controlEnabled = true;
     // (Owner, 30 Nov 2026.) The lock button with nobody to lock on to brings the camera round behind him (cam.recenter): said
     // once, here, in the restored court after the Usurper, where nothing is going to hurt him and he can try it and look about.

@@ -71,6 +71,7 @@ export class Player extends Char {
     this.flashCol = [1, 0.15, 0.1];
     this.lookY = 0;
     this.lookP = 0;
+    this.lookR = 0;
     this.gaze = null; // (where a script has turned his eyes, and how far it has shut them)
     this.lids = 0;
     this.gait = 1;
@@ -125,6 +126,7 @@ export class Player extends Char {
       const k = Math.min(1, dt * 6.5);
       this.lkY = (this.lkY || 0) + (this.lookY - (this.lkY || 0)) * k;
       this.lkP = (this.lkP || 0) + (this.lookP - (this.lkP || 0)) * k;
+      this.lkR = (this.lkR || 0) + (this.lookR - (this.lkR || 0)) * k;
     } // a script's head turn is eased (owner, 6 Dec 2026: his head snapped round)
     super.animate(dt, time);
     const J = this.jav;
@@ -229,6 +231,7 @@ export class Player extends Char {
       o[JI.neck * 3] += this.lkP * 0.8;
       o[JI.chest * 3] += this.lkP * 0.2;
     } // a script turns his head: lookY left/right, lookP up (negative) or down
+    if (Math.abs(this.lkR || 0) > 0.002) o[JI.neck * 3 + 2] += this.lkR; // and tips it to one side (lookR: over 0, toward his right shoulder)
     return o;
   }
   take(a, win) {

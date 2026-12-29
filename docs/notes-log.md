@@ -1985,3 +1985,18 @@ Owner: "I asked fable to audit the desert outside of the gates", with the audit:
 **Built last.** `kit.mesa` takes each outline from the waystation's one run of random numbers, so the land is built after every other place (`level.js`, after the tents): built sooner, it changed the outline of every mesa from the frontier on. Compared shape by shape with the build before, no other place differs.
 
 **Checked:** the eleven views and the opening fight in stills on both screens, by eye and by the shot reviewer (its notes built: the farm did not read as one, the far ridge had a ruled top, the smoke stood off the fire, the milestones too pale); the opening at uneven frame rates, nobody standing about; the bot through the forecourt, the halls and the Door, the walk out on a phone, and the waystation. `test/quit.mjs`: it no longer asks for a CONTINUE after the walk back up, which saves nothing. Leaving in the middle of the forecourt's fight now and then leaves one mesh too many in the scene, before this batch as after it (one time in three): not looked into. Not seen on a real phone.
+
+## 29 Dec 2026, sixty-third batch: he looks about him as he comes out
+
+Owner: "When the hero walks out into the restored courtyard can we have him looking around when he first walks out? To indicate puzzlement". Until now he walked out, stood a second and was the player's.
+
+**Built** (`ascent.js`, the second half; no words). His helm is shut, so his head and his feet have to say it.
+- **The doors:** the same shot of them, but it closes on him as he comes. His head goes to one side, he slows, it goes to the other, and he stops.
+- **Nearer:** he looks along the wall, then down, his head tipped to one side, at the bare stone where a knight lay dead as he went in; then he turns right round and stands looking at the dark he has come out of.
+- **As he turns back** the camera is behind him, on the whole court with its people, and it goes from there to the play camera without a cut (it used to cut).
+- He is the player's 12.5 s after the fade begins to lift, where it was 6.
+- `lookR` on the player (`player.js`): his head tipped to one side, eased as `lookY` and `lookP` are. Nothing else sets it.
+
+**Tried and changed:** the look back was first shot from behind him, with the camera on the doors' side: he seemed to turn and look at us, and the doors were never seen. The first shot stood too far off for his head to be seen turning. Both were the shot reviewer's.
+
+**Checked.** `test/restored.mjs` (new; real timing, a still every half second) on both screens, looked at one by one; `rules-reviewer` found nothing; from the Door to the road with the bot, on a phone and with the movement check, no page errors; `test/quit.mjs` from `ascent`. Nothing new to draw. Not seen on a real phone, nor in motion.

@@ -134,7 +134,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - **`Player`** (`G.player`, `P` in stages):
   - `walk = { x, z, sp }` walks him to a point;
   - `state = 'cine'` lets a script play clips on him; `controlEnabled`, `calm`;
-  - `lookY` / `lookP` (eased); `stepRound` (steps when a script turns him);
+  - `lookY` / `lookP` / `lookR` (eased; `lookR` tips his head to one side); `stepRound` (steps when a script turns him);
   - `noLayer` (draw a clip exactly as keyed); `wear(look)`; `fixed`.
 - **`Enemy`** (`G.spawn(kind, x, z, { rise, vault, lives, spare, look, scale })`):
   - fight state: `hold`, `mark` (fight an ally), `post`, `spare` (hp stops at 1), `freezeAI` (all), `puppet`;
@@ -269,6 +269,7 @@ Each of these has caused a real bug. The `rules-reviewer` agent checks them.
 - `test/cost.mjs` measures one moment on a phone's settings (time to draw, draw calls, triangles, memory, shaders loaded there), to compare with another build of the game (`DIST`). Run it when a figure or a place gets heavier.
 - `test/opening.mjs` (`W=390 H=780`) shoots the opening fight, then plays it twelve times at uneven frame rates (`TRIES`; `ONLY=tries` for that alone) and fails if anybody stands about. A scene in which several scripts run side by side is right only if it is right at uneven frames: give each the time it has to be done by, and don't have one ask now and then whether the other is.
 - `test/quit.mjs` (`FROM=<stage>,<stage>:card,end`, `W=390 H=780`) quits to the title from the middle of each chapter and lays the title, its picture and the state of the game beside a page just opened: it fails at any difference. Run it after a change to `resetWorld`, to what a stage puts in `G`, or to the menus.
+- `test/restored.mjs` (`W=390 H=780`) shoots him coming out into the restored court, at real timing.
 - `test/rotunda.mjs` (`AT=<x>,<z>,<degrees>`, `W=390 H=780`, `SHOOT=1`) says how far and how fast the camera turns as the second of the guard come out in the halls, from several places.
 - `test/knight.mjs` (`W=390 H=780`, `CLOSE=1`) shoots the dying knight of the halls at real timing.
 - `test/yard.mjs` (`ONLY=dead`, `hands`, `sword`, `retry`, `arrest` or `recall`) shoots the waystation's guard lying dead, the raider with the rope, the dead man's sword taken, that fight begun again and the arrest, at real timing. `recall` plays the lesson of the roll and the heavy blow by the keys (`WAYS=back,left,right,fore,late`, `RETRY=1`, `HZ=30`), says how long each tip took to come, and fails if one did not, if the blow could not reach, or if text was left standing.
