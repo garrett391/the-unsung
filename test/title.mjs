@@ -14,7 +14,8 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 't
 const server = http
   .createServer(async (q, s) => {
     try {
-      const f = join(dist, q.url === '/' ? 'index.html' : q.url.split('?')[0]);
+      const at = q.url.split('?')[0],
+        f = join(dist, at === '/' ? 'index.html' : at);
       s.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' });
       s.end(await readFile(f));
     } catch {
@@ -151,6 +152,64 @@ check(
 await page.click('#tchaps');
 await shot(page, 'done-chapters');
 check('done: the list, without the question', (await seen(page, 'tchap')) && !(await seen(page, 'tfrom')));
+// the prompt before the buttons (a browser driven by a test is shown it only at `?gate`): LOADING gives way to it, the buttons
+// stay away until a tap or a key, a tap where PLAY will be starts nothing, and quitting to the title does not ask again
+for (const [dev, vp, touch, words] of [
+  ['desk', { width: 960, height: 640 }, false, 'CLICK OR PRESS ANY KEY'],
+  ['phone', { width: 390, height: 780 }, true, 'TAP TO CONTINUE'],
+]) {
+  const gate = await (await browser.newContext({ viewport: vp, hasTouch: touch, isMobile: touch })).newPage();
+  gate.on('pageerror', (e) => fail.push(`gate ${dev}: ${e.message}`));
+  await gate.route('**/fonts.googleapis.com/**', (r) => r.abort());
+  await gate.goto(`${url}?gate`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await gate.waitForFunction(() => document.getElementById('title').classList.contains('wake'), null, {
+    timeout: 180000,
+  });
+  await gate.waitForTimeout(800);
+  await gate.screenshot({ path: join(shots, `title-gate-${dev}.png`) });
+  const state = () =>
+    gate.evaluate(() => ({
+      text: document.getElementById('tload').firstChild.textContent,
+      second: document.querySelector('#tload small')?.textContent,
+      loading: document.getElementById('title').classList.contains('loading'),
+      menu: getComputedStyle(document.getElementById('tmenu')).opacity,
+      running: G.running,
+    }));
+  let st = await state();
+  check(`gate ${dev}: the prompt reads "${words}" (${st.text})`, st.text === words);
+  check(`gate ${dev}: a second line about sound`, st.second === 'Best with sound');
+  check(`gate ${dev}: no buttons before the tap`, st.loading && st.menu === '0');
+  await gate.keyboard.press('Escape');
+  check(`gate ${dev}: Escape, which wakes no sound, leaves the prompt up`, (await state()).loading);
+  if (touch) {
+    // (on the second line itself, which lies over a button to come: the tap must not go on to that button)
+    const on = await gate.evaluate(() => {
+      const r = document.querySelector('#tload small').getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    await gate.touchscreen.tap(on[0], on[1]);
+  } else await gate.keyboard.press('Space');
+  await gate.waitForTimeout(1000);
+  st = await state();
+  check(`gate ${dev}: the buttons come at the tap or key, and nothing starts`, !st.loading && !st.running);
+  check(`gate ${dev}: the buttons are seen`, st.menu === '1');
+  await gate.screenshot({ path: join(shots, `title-gate-${dev}-after.png`) });
+  await gate.click('#tplay');
+  await gate.waitForFunction(() => G.running, null, { timeout: 30000 });
+  await gate.evaluate(() => G.toTitle());
+  await gate.waitForFunction(
+    () => !G.running && !document.getElementById('title').classList.contains('loading'),
+    null,
+    {
+      timeout: 60000,
+    },
+  );
+  check(
+    `gate ${dev}: back at the title, no prompt again`,
+    await gate.evaluate(() => !document.getElementById('title').classList.contains('wake')),
+  );
+  await gate.context().close();
+}
 await browser.close();
 server.close();
 console.log(fail.length ? `FAILED\n  ${fail.join('\n  ')}` : 'title: all checks passed');

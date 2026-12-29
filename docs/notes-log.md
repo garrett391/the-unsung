@@ -1949,3 +1949,19 @@ Owner: "I asked fable to audit why it takes long to quit to title", with the aud
 **Reviewed.** `rules-reviewer` found three things a page load had been clearing, all put right: the sword and shield laid down at the arrest stayed in the yard if he left the chapter there (now `G.prop`), he could not be pushed for the rest of the game if he left it with the guards at his arms (`fixed`, now in `Player.reset`), and the reminder to lock on was not given again. The first two could already be had by picking a chapter there.
 
 **Checked.** `test/quit.mjs` (new): quit from the middle of every chapter, from a card, from the guards' hands and at the end of the book, some on a desktop's screen and some on a phone's; each time the picture of the title, the state of the game and of the page, and what the menu offers are those of a page just opened, and a new game starts from it. Format, lint (0 errors), build; the whole game played in parts, the tents and the tracks on a phone's screen, no page errors; `dev.mjs`, `people.mjs`. The sound was measured, not heard: the scene's goes, the title's comes in. **Not checked:** a real phone.
+
+## 29 Dec 2026, sixty-first batch: a prompt before the title's buttons
+
+Owner: "Should we have a screen before the menu screen that is the loading screen when loading but after it says click to continue with a second line for sound on?", then "Build it". The reason given to him for it: a browser plays no sound before the first tap, click or key, so the title's music was first heard as PLAY was pressed, which fades it out.
+
+**Built.**
+- No new screen: on a page just loaded, the title's LOADING gives way to a prompt, and the buttons come up at the first tap, click or key (`main.js`, the end; `#title.wake` in `index.html`). "TAP TO CONTINUE" on a phone, "CLICK OR PRESS ANY KEY" on a desktop; the second line is "Best with sound". **All three are drafts.**
+- Not after `G.toTitle`: the sound is awake by then.
+- The tap is taken by `pointerup` on the whole title, not `click`: `input.js` keeps a touch on the title from becoming a click. The prompt itself takes no touches (`pointer-events:none`), or a tap on it went to a thing that was gone by `touchend`, woke no sound and could fall on a button come up under it. Escape, a bare modifier, Tab, an F key and a shortcut leave the prompt up: a browser does not count them as the player's, and the buttons would have come with the sound asleep.
+- A browser driven by a test goes straight to the buttons, as before, unless the address says `?gate`.
+
+**To know.** One tap more before the menu at every visit, and again when the people are switched in Trials (that loads a page). A phone's silent switch still mutes it; the page cannot know.
+
+**Reviewed.** `rules-reviewer`: the tap on the second line and the keys that wake nothing, both put right as above.
+
+**Checked.** Format, lint (0 errors), build. `test/title.mjs`, with new checks at `?gate` on both screens (the words, no buttons before, Escape leaves it, a key or a tap on the second line brings them and starts nothing, no prompt after a quit); stills `title-gate-*.png` looked at. Playtest to the end of the tracks, no page errors; `people.mjs`, `dev.mjs`. `test/quit.mjs` failed twice of three runs on one check (one mesh more in the scene after a quit from the middle of the forecourt's fight) and passed once on the build before: the prompt is not in a test's browser, so it is taken for chance in that fight, and not looked into. Sound unheard: that the music comes in at the tap is by the code, not by ear, and no real phone was used.

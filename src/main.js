@@ -831,10 +831,34 @@ function frame(now) {
   requestAnimationFrame(frame);
 } // G.manual: the playtest steps the game itself, and this loop only draws
 requestAnimationFrame(frame);
-// The title's buttons come up once the first frame is drawn and the title's typeface is in (or after 1.5 s without it).
-Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 1500))]).then(() =>
-  $('title').classList.remove('loading'),
-);
+// Once the first frame is drawn and the title's typeface is in (or after 1.5 s without it), LOADING gives way to a prompt, and
+// the title's buttons come up at the first tap, click or key: a browser plays no sound before one, so without it the title's
+// music was first heard as PLAY was pressed, which fades it out. Only on a page just loaded: G.toTitle comes back with the
+// sound awake. A browser driven by a test goes straight to the buttons, unless the address says `?gate`.
+const gated = !navigator.webdriver || new URLSearchParams(location.search).has('gate');
+Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 1500))]).then(() => {
+  const t = $('title'),
+    l = $('tload');
+  if (!gated) return t.classList.remove('loading');
+  // (`pointerup`, not `click`: on a phone a touch on the title is kept from becoming a click, in input.js; and for the same
+  // reason no click follows it to fall on a button that has just come up under the finger)
+  // A key the browser does not count as the player's own (Escape, a bare modifier, a shortcut) would bring the buttons up
+  // with the sound still asleep.
+  const idle = (e) =>
+    e.type === 'keydown' &&
+    (e.ctrlKey || e.metaKey || e.altKey || /^(Escape|Shift|Control|Alt|Meta|OS|CapsLock|Tab|F\d+)$/.test(e.key));
+  const go = (e) => {
+    if (idle(e)) return;
+    t.removeEventListener('pointerup', go);
+    window.removeEventListener('keydown', go);
+    l.textContent = 'LOADING';
+    t.classList.remove('wake', 'loading');
+  };
+  l.innerHTML = (coarse ? 'TAP TO CONTINUE' : 'CLICK OR PRESS ANY KEY') + '<small>Best with sound</small>';
+  t.classList.add('wake');
+  t.addEventListener('pointerup', go);
+  window.addEventListener('keydown', go);
+});
 
 // The testing aids' two buttons (DEV, above). SKIP is the playtest's way through a scene: waits, lines and cards go by at once
 // (G.auto) and the game is stepped without drawing as fast as the device allows, until he has had control for a moment, or SKIP

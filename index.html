@@ -150,6 +150,10 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
 #title.loading .tpanel{opacity:0;pointer-events:none;transition:none}
 #tload{display:none;margin-top:34px;font-size:13px;letter-spacing:.4em;text-indent:.4em;opacity:.6;animation:pulse 1.6s ease-in-out infinite}
 #title.loading #tload{display:block;position:absolute;top:calc(50% + 30px);left:0;right:0}
+/* Loaded: the prompt in LOADING's place, until the first tap, click or key (main.js; the whole title is the button). */
+#title.wake{cursor:pointer}
+#title.wake #tload{pointer-events:none;animation:wake 2.4s ease-in-out infinite;opacity:.95;letter-spacing:.3em;text-indent:.3em;padding:0 16px}
+#tload small{display:block;margin-top:14px;font-size:12px;letter-spacing:.12em;text-indent:.12em;font-style:italic;opacity:.75}
 #pause{display:none;background:rgba(5,6,12,.94);overflow-y:auto;justify-content:flex-start}
 #pause h2{font-size:15px;letter-spacing:.4em;text-indent:.4em;font-weight:500;color:#e9c15a;margin:auto 0 22px}#pause>:last-child{margin-bottom:auto}
 .btn{font:700 17px "Cormorant Garamond",Georgia,serif;letter-spacing:.3em;text-indent:.3em;color:#efe6d2;background:rgba(8,8,14,.5);border:1.5px solid rgba(217,178,74,.75);
@@ -200,6 +204,7 @@ html,body{height:100%;overflow:hidden;background:#070913;color:#efe6d2;font-fami
 #gpu h2{font-size:15px;letter-spacing:.4em;text-indent:.4em;font-weight:500;color:#e9c15a;margin-bottom:18px}
 #gpu p{max-width:min(100%,460px);font-size:18px;line-height:1.45;margin-bottom:22px}
 @keyframes pulse{50%{opacity:.3}}
+@keyframes wake{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){#dlg .more,#dlg .time,#chron .tap,#obj.new,#hint.new{animation:none}}
 @media (max-width:600px){#ring{width:40px;height:40px;margin:-20px 0 0 -20px}#bars{width:40vw}#tgt,#lk{left:auto;right:62px;transform:none;width:36vw}#tgt.boss{left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:132px;width:80vw}
   #tgt:not(.boss) span,#lk span{white-space:nowrap;font-size:12px;letter-spacing:.08em}} /* a long name stays on one line: wrapped, it pushed the bar down onto the objective */
