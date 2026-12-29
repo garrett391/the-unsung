@@ -1890,3 +1890,23 @@ Owner, of the fifty-sixth batch: "Looks good". Three notes.
 **Reviewed.** `rules-reviewer`: the shorter wait ended before he had turned to the Door, so the next shots were laid from the wrong side (it now waits till he is there and has turned); the guard were held back from him along the whole side wall and not only in a passage. `shot-reviewer`: his head out of the top of the shot, the Door out of the picture on a phone, the first look round late. All put right.
 
 **Checked.** Format, lint (0 errors), build; the halls and the Door played on both screens, no page errors; `rotunda.mjs` from nine places, `kick.mjs` from the corner (upright) and the middle, `sfx.mjs`; the end of the first round filmed from four places by the Door and one farther off. **Unheard**, and not on a real phone.
+
+## 29 Dec 2026, fifty-eighth batch: the two who run in at the gate no longer stand about
+
+Owner, of the fifty-seventh batch: "I want you to audit the opening sequence. Sometimes the two glass guard who run around the corner come early and they just stand there."
+
+**Found by playing it 56 times without pictures**, at several frame rates and at uneven ones. In ten of them the two reached their marks and stood there in full view, up to 0.9 s, and the captain stood too, up to 1.15 s, after his first kill. They were on time; he was late. He waits for the first soldier of ours to fall, and that pair (`bout`, in `lastStand`, `forecourt.js`) was asked only once a round (1.16 s) whether it was over: when the cue came a frame or two too late the man fought one more round. A test at an even sixty frames a second never saw it.
+
+**Built.**
+- `bout` is given the time its last blow is to land (`end1`, `end2`: `{ at }`) in place of a yes or no, and goes round that much longer between the blows, a little in each round, both men moving. The first is told as the scene opens; the second two or three rounds ahead, and again as the captain gets nearer, so the last of ours falls as he is on his way to him, every time.
+- Should the captain be late all the same, the two from the road go round him with their shields up and do not stand (tried with him held up by two and a half seconds).
+- Where the last of ours comes to lie (`clearOf`) was on the very edge of the way a blow may carry a man, and with the new rounds he came down three metres off it in half the runs, on the captain's way and not where a retry lays him (`FELL`). The way is a little wider (1.4 for 1.2); in thirty runs all seven lie where they did.
+- What everybody does, in what order and with which move, and the camera, are as they were in the good runs.
+
+**The rest of the opening, looked at on the way.** The two out of the great doors come on at a walk from the first moment and never stand, from five places of his. Nothing else in the fight stands for more than 0.45 s, but for the captain: in his guard as the picture comes up out of the black, and over the last man, which is meant.
+
+**Tests.** `test/opening.mjs` now plays the fight twelve more times at other rates and at uneven ones (`TRIES`, `ONLY=tries`), and fails if one of the others stands for longer than 0.6 s or the captain for longer than 0.95 in the middle of it. It fails the build before this one.
+
+**Reviewed.** `rules-reviewer`: nothing wrong; it asked whether the two of ours still fall where a retry has them (one did not: above). A second reader ran the fight's own code some hundreds of times without the game: no serious fault; the second pair could go round each other for nearly a second with no blow (our man has one there now), and the test did not count the captain if he stood where a walk had ended (it does). `shot-reviewer` (four sheets): the two come on at a run and nobody else stands; what else it named is the staging as the owner has it.
+
+**Checked.** Format, lint (0 errors), build; the forecourt to the waystation played on both screens, no page errors, and the forecourt again on a phone's after the last change; `opening.mjs` on both screens. **Not checked:** a real phone.
