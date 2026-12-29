@@ -214,6 +214,25 @@ export function muteAll(on) {
       /* ignore */
     }
 }
+// Whatever is still sounding ends here, the bed under the place too, and what is played from now on is heard as ever (back to the title,
+// main.js: a long rumble begun in a scene would go on over it). The music has a way out of its own and is not touched.
+export function hush(fade = 0.15) {
+  stopPull();
+  ambience(null, 0, fade);
+  if (!AC || !master) return;
+  const old = master.gain,
+    t = AC.currentTime;
+  try {
+    old.cancelScheduledValues(t);
+    old.setValueAtTime(old.value, t);
+    old.linearRampToValueAtTime(0, t + fade);
+    master = AC.createGain();
+    master.gain.value = 0.45;
+    master.connect(AC.destination);
+  } catch (_) {
+    /* ignore */
+  }
+}
 export function stopMusic(fade = 2.5) {
   want = null;
   fadeOut(fade);

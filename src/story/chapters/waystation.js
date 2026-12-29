@@ -1459,8 +1459,7 @@ stage('waystation', {
       flat(P.rig.J.shield, -0.5, 0.04, 0.2, 0.5);
       g.position.set(P.pos.x + Math.sin(P.face) * 0.55, 0.02, P.pos.z + Math.cos(P.face) * 0.55);
       g.rotation.y = P.face + 1.2;
-      G.scene.add(g);
-      laid = g;
+      laid = G.prop(g);
       P.wear('labourer');
       SFX.top();
       P.play(

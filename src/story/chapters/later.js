@@ -367,6 +367,6 @@ later('dawn', {
       TAP,
     );
     if (G.finish) G.finish(); // the game is done: the title offers a new game and the chapters, not the last boss again
-    location.reload();
+    G.toTitle();
   },
 });

@@ -65,6 +65,7 @@ export class Player extends Char {
     this.noLayer = false;
     this.loose = true; // (his trunk gives at a run: anim.js, loosen)
     this.stepRound = false;
+    this.fixed = false; // (held by the guards, and the chapter left there)
     this.cineTrail = false;
     this.trail.film = false;
     this.flashCol = [1, 0.15, 0.1];

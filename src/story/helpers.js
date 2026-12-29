@@ -968,7 +968,9 @@ export const ME = 'Yard hand';
     ui.hint(NUDGE);
   };
   G.on((k, e) => {
-    if (k === 'flanked') nudge();
+    if (k === 'title')
+      chap = -1; // (he has gone back to the title: a game begun from it is told again)
+    else if (k === 'flanked') nudge();
     else if (k === 'struck' && e.result === 'hit' && G.player && !G.player.lock) {
       const t = G.time;
       hits = hits.filter((h) => t - h < 15);
