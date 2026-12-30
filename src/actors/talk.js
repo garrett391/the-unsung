@@ -35,7 +35,7 @@ const GESTURE = {
   // the open hand held out, palm up: here it is; well?
   offer: { sh: [-0.42, -0.34, -0.1], el: [-1.12], ha: [0.08, -1.2, 0], beat: 0.16 },
   // the forearm up and the hand on edge: he counts it out
-  tell: { sh: [-0.3, -0.12, -0.1], el: [-1.38], ha: [0.05, -0.3, 0], beat: 0.34 },
+  tell: { sh: [-0.34, -0.3, -0.13], el: [-1.38], ha: [0.05, -0.3, 0], beat: 0.34 },
   // out to the side and away: over there, all that
   away: { sh: [-0.62, -0.62, -0.34], el: [-0.62], ha: [-0.05, -0.5, 0], beat: 0.1 },
   // to his own chest
@@ -144,6 +144,14 @@ const handsOf = (c) => {
   const { J, armed, wTip } = c.rig;
   return [armed.L && J.shield.visible ? 0 : 1, armed.R && wTip.parent.visible ? 0 : 1];
 };
+// Somebody stands within reach before him: a hand held out would go into the man.
+const crowded = (c) => {
+  for (const list of [[G.player], G.extras, G.allies || [], G.enemies])
+    for (const e of list)
+      if (e && e !== c && e.root.visible && c.dist(e) < 1.25 && Math.abs(wrap(c.angleTo(e) - c.face)) < 1.2)
+        return true;
+  return false;
+};
 const pulse = (t, at) => {
   const u = (t - at) / 0.46;
   return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * Math.pow(u, 0.7));
@@ -153,12 +161,13 @@ const pulse = (t, at) => {
 export function talkOver(c, p) {
   const l = lineNow();
   if (!l && !c.tk) return p;
-  if ((c.dead && !c.speaks) || c.still || c.noLayer || !c.root.visible) {
+  const mine = l && l.by === c;
+  // (`noLayer`: a clip drawn exactly as it is keyed. His head alone moves in it, and only for words of his own)
+  if ((c.dead && !c.speaks) || c.still || (c.noLayer && !mine) || !c.root.visible) {
     c.tk = null;
     return p;
   }
-  const mine = l && l.by === c,
-    up = mine && l === G.line;
+  const up = mine && l === G.line;
   if (!c.tk) {
     if (!mine && !(G.cinematic || G.talking)) return p;
     c.tk = {
@@ -236,7 +245,7 @@ export function talkOver(c, p) {
   s.side = damp(s.side, up ? s.way : 0, 2.6, dt);
 
   const free = handsOf(c);
-  if (does && s.does !== does && s.arm < 0.12) {
+  if (does && s.does !== does && s.arm < 0.12 && !crowded(c)) {
     s.does = does;
     s.hand = free[1] && (!free[0] || (c.seed * 3.7) % 1 < 0.7) ? 1 : 0;
   }
@@ -252,13 +261,16 @@ export function talkOver(c, p) {
   const o = s.o;
   o.set(p);
   if (s.heed > 0.002) {
-    const k = sstep(s.heed);
-    add(o, 'neck', s.x * 0.8 * k, s.y * 0.72 * k);
-    add(o, 'chest', s.x * 0.2 * k, s.y * 0.28 * k);
+    // (his shoulders go with his head, but not when a scene has him at something: a blade held out at one man would swing to another)
+    const k = sstep(s.heed),
+      sh = c.layer ? 0 : 0.28;
+    add(o, 'neck', s.x * 0.8 * k, s.y * (1 - sh) * k);
+    if (sh) add(o, 'chest', s.x * 0.2 * k, s.y * sh * k);
   }
   const k = s.k,
-    busy = c.clip ? 0.6 : 1; // (sitting, or on his knees: a clip has him)
-  add(o, 'neck', (0.17 * s.nod - 0.03) * k, 0.05 * s.side * k, s.tilt * k * 1.4);
+    busy = c.clip ? 0.35 : 1; // (sitting, or on his knees: a clip has him, and as a rule somebody close by)
+  add(o, 'neck', ((c.clip ? 0.1 : 0.17) * s.nod - 0.03) * k, 0.05 * s.side * k, s.tilt * k * 1.4);
+  if (c.noLayer) return o;
   add(o, 'chest', 0.05 * s.nod * k * busy, 0.05 * s.side * k * busy);
   add(o, 'spine', (0.05 + 0.03 * s.nod) * k * busy, 0.04 * s.side * k * busy, -0.022 * s.side * k * busy);
   if (c.speaks) {
