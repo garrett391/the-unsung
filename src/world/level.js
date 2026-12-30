@@ -2328,6 +2328,7 @@ export function buildLevel() {
         sun.position.x - site.at[0],
         sun.position.y,
         sun.position.z - site.at[1],
+        G.camera?.position,
       );
     if (site.indoor && W.after) {
       for (const m of W.vault.veined) m.emissiveIntensity = 0;

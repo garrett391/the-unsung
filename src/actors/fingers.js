@@ -261,6 +261,23 @@ export const GRIP = {
     at: [-0.098, -0.098, 0.024],
     turn: [0, PI / 2, PI / 2],
   },
+  // open, about to close on it: what he holds is where `hold` has it, so that his hand comes down to a thing and shuts, and the thing never moves
+  reach: {
+    fingers: [
+      [34, 14, 8, 7],
+      [38, 15, 8, 3],
+      [46, 26, 14, -1],
+      [54, 34, 18, -5],
+    ],
+    thumb: [
+      [-0.42, -0.72, 0.55],
+      [-0.6, -0.74, 0.3],
+      [-0.78, -0.6, 0.12],
+    ],
+    roll: 45,
+    at: [-0.098, -0.098, 0.024],
+    turn: [0, PI / 2, PI / 2],
+  },
   // his first finger out, the others shut, the thumb laid over them: he points
   point: {
     fingers: [

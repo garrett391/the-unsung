@@ -142,7 +142,10 @@ for (const which of ONLY) {
   if (which === 'find') {
     await start('waystation', { seenWay: true, taughtWay: true });
     await must('the shard in the dirt', steps(400, 'G.beadOut'));
-    await must('him on his knee', steps(60, `P.state === 'cine' && P.noLayer === false`));
+    await must(
+      'him on his knee',
+      steps(60, `P.state === 'loco'`).then(() => steps(60, `P.state === 'cine'`)),
+    );
   } else if (which === 'muster') {
     await start('muster');
     await must('it out at the muster', steps(20, 'G.beadOut'));

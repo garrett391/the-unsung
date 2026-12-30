@@ -1210,7 +1210,7 @@ stage('waystation', {
     G.cinematic = true;
     ui.cinematic(true);
     G.freezeAI = true;
-    // ---- The bead. The cord broke as the leader fell, and it lies in the dirt by him, faintly lit. Only the yard hand sees
+    // ---- The bead. The cord broke as the leader fell, and it stands in the dirt by him, faintly lit. Only the yard hand sees
     // it. He goes to it, kneels, and takes it; in his hand it goes dark. He looks about him: nobody saw. No words.
     if (!chief.gone) await findShard(d, chief, worn);
     // ---- The column (owner, 5 Dec 2026: it was choppy, and the talk jumped to conclusions). In his order, and held, not cut
