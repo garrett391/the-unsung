@@ -5,8 +5,10 @@ import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { plank, pole, work } from './craft.js';
 import { hungColours, pennant } from './banner.js';
+import { buildWayland } from './wayland.js';
+import { MESA, mesaMat } from './mesa.js';
 import { cart, casement, chest, gateLeaf, houseDoor, sack as sackOf } from './joinery.js';
-import { bale, bolt, bucket, cask, cobble, jar as clayJar, trough, wellHouse } from './wares.js';
+import { bale, bolt, bucket, cask, jar as clayJar, trough, wellHouse } from './wares.js';
 import {
   basket as plaited,
   bench as seat,
@@ -217,39 +219,6 @@ export function buildWaystation(scene, ox, oz) {
   };
   {
     flat(new T.PlaneGeometry(XW * 2 + 1.4, 25.4), toon(0xf2e2c8, { map: rep(earth, 7, 8) }), 0, 0.012, 0);
-    // the road: a ribbon along ROAD, narrowing a little as it goes (it used to stop dead a few metres out)
-    {
-      const cv = new T.CatmullRomCurve3(ROAD.map(([x, z]) => V(x, 0, z))),
-        n = 90,
-        pts = cv.getSpacedPoints(n),
-        L = cv.getLength(),
-        pos = [],
-        uv = [],
-        nor = [],
-        idx = [];
-      for (let i = 0; i <= n; i++) {
-        const p = pts[i],
-          a = pts[Math.max(0, i - 1)],
-          b = pts[Math.min(n, i + 1)],
-          dx = b.x - a.x,
-          dz = b.z - a.z,
-          l = Math.hypot(dx, dz),
-          w = (7 - 1.6 * Math.min(1, (i / n) * 2)) / 2;
-        pos.push(p.x - (dz / l) * w, 0, p.z + (dx / l) * w, p.x + (dz / l) * w, 0, p.z - (dx / l) * w);
-        uv.push(0, ((i / n) * L) / 2.5, 2.8, ((i / n) * L) / 2.5);
-        nor.push(0, 1, 0, 0, 1, 0);
-        if (i < n) {
-          const k = i * 2;
-          idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
-        }
-      }
-      const rg = new T.BufferGeometry();
-      rg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      rg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      rg.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-      rg.setIndex(idx);
-      add(rg, toon(0xe2d0b0, { map: rep(TEX.sand, 1, 1) }), 0, 0.011, 0).castShadow = false;
-    }
     // stone where people stand: flags before the house, under the gate and fanning a little way in, and round the well
     flat(new T.PlaneGeometry(22.4, 3.6), toon(0xffffff, { map: rep(TEX.flags, 6, 1) }), 0, 0.02, -10.3);
     flat(new T.PlaneGeometry(6.4, 5.6), toon(0xd9cdb8, { map: rep(TEX.flags, 2, 2) }), 0, 0.02, 12.2);
@@ -557,12 +526,6 @@ export function buildWaystation(scene, ox, oz) {
     }
     drift(XW, -11.9, 1.3, 1.1, 0.3, 0);
     drift(-XW + 0.1, 9.0, 0.9, 1.7, 0.4, 0);
-    drift(-5.2, 14.3, 2.6, 1.3, 0.55, 0.2);
-    drift(6.4, 14.4, 3.0, 1.4, 0.6, -0.1);
-    drift(-13.1, 6, 1.4, 5, 0.7, 0);
-    drift(13.2, -2, 1.5, 6, 0.8, 0);
-    drift(-9, 13.6, 4, 1.4, 0.7, 0);
-    drift(10, 13.7, 3.4, 1.3, 0.6, 0);
     const m = add(mergeGeometries(parts), mSand, 0, 0, 0);
     m.castShadow = false;
   }
@@ -883,21 +846,7 @@ export function buildWaystation(scene, ox, oz) {
         z = 10.4 + C(-0.4, 0.3);
       bench.at(x, 0, z, C(0, 3), () => sherd(bench, s * 1.5, { seed: k, tint: CLAY[k % 2] }));
     }
-    // way-marks along the road outside: cairns of three stones
-    for (const [x, z] of [
-      [4.4, 23],
-      [-4.5, 30],
-      [4.6, 36],
-      [-1.6, 47],
-      [12.5, 58],
-      [13, 73],
-      [36, 79.5],
-    ])
-      for (let k = 0; k < 3; k++) {
-        const s = 0.4 - k * 0.11,
-          at = [x + C(-0.05, 0.05), [0.24, 0.62, 0.9][k], z + C(-0.05, 0.05)];
-        cobble(bench, k + Math.round(z), s, { at, ry: C(0, 3), tint: 0xc4a884, size: [s * 1.1, s * 0.72, s * 1.1] });
-      }
+    for (let i = 0; i < 63; i++) wq(); // (the draws the cairns on the road took, which are wayland.js's now)
     // the ground: every way people go is worn into it
     const ruts = decals(DECAL.ruts, 0x46321e, 0.85),
       dirt = decals(DECAL.soft, 0x5e4630, 0.4),
@@ -965,14 +914,7 @@ export function buildWaystation(scene, ox, oz) {
     lay(
       ruts,
       [
-        [57, 90],
-        [35, 84],
-        [19, 74],
-        [9, 62],
-        [3, 50],
-        [0.3, 38],
-        [-0.2, 30],
-        [0.2, 21],
+        [0, 14.4], // (outside, the road has its own: wayland.js)
         [0, 12.4],
         [0.5, 8.6],
         [2.6, 5.0],
@@ -992,7 +934,7 @@ export function buildWaystation(scene, ox, oz) {
       const a = C(0, 6.3);
       dirt.at(-6 + Math.sin(a) * 3.1, 5.4 + Math.cos(a) * 3.1, C(1.8, 3), C(1.8, 3), C(0, 6.3));
     }
-    for (let i = 0; i < 8; i++) dirt.at(C(-2.6, 2.6), C(14, 38), C(2.6, 4.4), C(3, 5), C(0, 6.3));
+    for (let i = 0; i < 40; i++) wq(); // (what lay on the road)
     for (let i = 0; i < 44; i++) {
       const k = (wq() * 4) | 0,
         o = C(0.3, 1.5),
@@ -1008,7 +950,7 @@ export function buildWaystation(scene, ox, oz) {
       if (k === 0 && Math.abs(x) < 3.4) continue;
       pale.at(x, z, s, s * C(0.45, 0.8), k === 1 || k === 2 ? PI / 2 : 0);
     } // sand drifted to the wall feet
-    for (let i = 0; i < 7; i++) pale.at(C(-2.8, 2.8), C(9.6, 15.5), C(2.4, 4), C(1.6, 2.6), C(0, 6.3), 0.032); // and blown in through the gate over the stone
+    for (let i = 0; i < 35; i++) wq(); // (what had blown in through the gate: wayland.js)
     for (let i = 0; i < 9; i++) {
       const s = C(1.6, 3.2);
       crack.at(C(-4, 9), C(-7, 8), s, s, C(0, 6.3), 0.031);
@@ -1104,131 +1046,68 @@ export function buildWaystation(scene, ox, oz) {
   {
     const mq = rng(733),
       C = (a, b) => a + mq() * (b - a);
-    const strata = canvasTex(256, (c, n) => {
-      speck(c, n, [198, 140, 94], 14, mq);
-      for (let y = 0; y < n;) {
-        const h = 5 + mq() * 24;
-        c.fillStyle = [
-          'rgba(150,84,52,.55)',
-          'rgba(228,184,132,.5)',
-          'rgba(122,72,50,.45)',
-          'rgba(214,150,96,.4)',
-          'rgba(240,210,164,.4)',
-        ][(mq() * 5) | 0];
-        c.fillRect(0, y, n, h);
-        c.fillStyle = 'rgba(62,36,26,.3)';
-        c.fillRect(0, y + h - 1.5, n, 1.5);
-        y += h;
-      } // beds of different rock, a shadow under each
-      for (let k = 0; k < 30; k++) {
-        let x = mq() * n,
-          y = mq() * n;
-        c.strokeStyle = `rgba(66,38,28,${0.2 + mq() * 0.25})`;
-        c.lineWidth = 0.8 + mq() * 1.6;
-        c.beginPath();
-        c.moveTo(x, y);
-        for (let m = 0; m < 5; m++) {
-          x += (mq() - 0.5) * 7;
-          y += 8 + mq() * 22;
-          c.lineTo(x, y);
-        }
-        c.stroke();
-      } // joints down the face
-      for (let k = 0; k < 14; k++) {
-        const x = mq() * n,
-          w = 8 + mq() * 26,
-          gr = c.createLinearGradient(x, 0, x + w, 0);
-        gr.addColorStop(0, 'rgba(50,28,22,0)');
-        gr.addColorStop(0.5, 'rgba(50,28,22,.16)');
-        gr.addColorStop(1, 'rgba(50,28,22,0)');
-        c.fillStyle = gr;
-        c.fillRect(x, 0, w, n);
-      }
-    });
-    const mMesa = toon(0xffffff, { map: strata, vertexColors: true });
-    const PROF = [
-      [0, 1.55, 0],
-      [0.1, 1.4, 0],
-      [0.22, 1.22, 0],
-      [0.31, 1.08, 0.5],
-      [0.35, 1.01, 1],
-      [0.58, 1.0, 1],
-      [0.61, 0.95, 1],
-      [0.92, 0.93, 1],
-      [0.97, 0.87, 1],
-      [1, 0.8, 1],
-    ]; // [height, radius, 1 on the cliff / 0 on the scree]
+    for (let i = 0; i < 66012; i++) mq(); // (the draws the old painting of their rock took: keep every outline as it was, in every place)
+    let made = 0;
+    // `o.seed`: one that takes no numbers from this run, so that those after it keep theirs
     const mesa = (x, z, r, h, o = {}) => {
-      const N = 44,
-        ph = [C(0, 6), C(0, 6), C(0, 6), C(0, 6)],
-        sx = o.sx || 1,
-        tilt = o.tilt || 0,
-        ta = o.ta || 0,
-        pos = [],
-        col = [],
-        uv = [],
-        idx = [],
-        rows = PROF.length,
-        ur = Math.max(2, Math.round((r * sx) / 6));
-      const out = (a, k) =>
-        1 +
-        0.2 * Math.sin(2 * a + ph[0]) +
-        0.12 * Math.sin(3 * a + ph[1]) +
-        0.06 * Math.sin(5 * a + ph[2]) +
-        k * (0.035 * Math.sin(13 * a + ph[3]) + 0.02 * Math.sin(23 * a + ph[0])); // an uneven outline, and buttresses on the cliff
-      PROF.forEach(([t, rf, k], j) => {
-        for (let i = 0; i <= N; i++) {
-          const a = (i / N) * PI * 2,
-            R = r * rf * out(a, k),
-            y = t * h * (1 + (t > 0.3 ? tilt * Math.cos(a - ta) * rf : 0)) - 3;
-          pos.push(Math.sin(a) * R * sx, y, Math.cos(a) * R);
-          uv.push((i / N) * ur, y / 13);
-          const s = 1 - k;
-          col.push(1 + s * 0.08, 1 - s * 0.04, 1 - s * 0.2); // the scree is paler and sandier
-          if (j < rows - 1 && i < N) {
-            const p = j * (N + 1) + i;
-            idx.push(p, p + 1, p + N + 1, p + 1, p + N + 2, p + N + 1);
-          }
-        }
-      });
-      const top = pos.length / 3,
-        last = (rows - 1) * (N + 1);
-      pos.push(0, h - 3, 0);
-      uv.push(0.5, 0.5);
-      col.push(1.1, 1.02, 0.86);
-      for (let i = 0; i < N; i++) idx.push(top, last + i, last + i + 1);
-      const geo = new T.BufferGeometry();
-      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      const nr = geo.attributes.normal;
-      for (let j = 0; j < rows; j++) {
-        const p = j * (N + 1),
-          q2 = p + N,
-          nx = nr.getX(p) + nr.getX(q2),
-          ny = nr.getY(p) + nr.getY(q2),
-          nz = nr.getZ(p) + nr.getZ(q2),
-          l = Math.hypot(nx, ny, nz) || 1;
-        nr.setXYZ(p, nx / l, ny / l, nz / l);
-        nr.setXYZ(q2, nx / l, ny / l, nz / l);
-      } // close the seam
-      const m = add(geo, mMesa, x, 0, z, o.ry);
+      const own = o.seed && rng(o.seed),
+        ph = [0, 0, 0, 0].map(() => (own ? own() * 6 : C(0, 6))),
+        m = add(MESA.of(r, h, { seed: ++made, ...o, ph }), mesaMat(), x, 0, z, o.ry);
       m.castShadow = m.receiveShadow = false;
       return m;
     };
     mesaFn = mesa;
-    mesa(44, 56, 11, 17, { sx: 1.2, ry: 0.4 }); // the one the road goes behind
-    mesa(-17, 60, 6.5, 21, { sx: 0.85, ry: 1.1 }); // a butte close on the west of the road: it stands in the gate's arch from inside the yard
-    mesa(-36, 70, 9, 24, { sx: 0.9 });
-    mesa(-52, 60, 6, 15); // two buttes to the north-west
-    mesa(-40, 112, 16, 20, { sx: 1.6, ry: 0.2, tilt: 0.28, ta: PI }); // a cuesta, far up the road's old line
-    mesa(84, 44, 13, 21, { sx: 1.3, ry: -0.5 });
-    mesa(-74, 8, 14, 16, { sx: 1.4, ry: 1.4, tilt: 0.25, ta: 1.2 });
-    mesa(62, -48, 13, 19, { sx: 1.3 });
-    mesa(-48, -64, 16, 22, { sx: 1.5, ry: 0.6 });
-    mesa(10, -84, 13, 15, { sx: 1.8, tilt: 0.2, ta: 0.5 });
+    // [x, z, how wide, how high, the rest of it]. `far`: seen only through the haze, or over the house
+    const far = true;
+    for (const list of [
+      [
+        // the one the road goes behind. (`falls`: on the side that is seen against the sky)
+        [44, 56, 11, 17, { sx: 1.2, ry: 0.4, falls: [[-1.3, 0.55, 0.2]] }],
+        // a butte close on the west of the road: it stands in the gate's arch from inside the yard
+        [-17, 60, 6.5, 21, { sx: 0.85, ry: 1.1, falls: [[0.19, 0.6, 0.22]] }],
+        [
+          -36,
+          70,
+          9,
+          24,
+          {
+            sx: 0.9,
+            falls: [
+              [1.1, 0.8, 0.2],
+              [-1.9, 0.5, 0.1],
+            ],
+          },
+        ],
+        // two buttes to the north-west
+        [-52, 60, 6, 15, { far }],
+        // a cuesta, far up the road's old line
+        [-40, 112, 16, 20, { sx: 1.6, ry: 0.2, tilt: 0.28, ta: PI, far }],
+        [84, 44, 13, 21, { sx: 1.3, ry: -0.5, far }],
+      ],
+      [
+        [-74, 8, 14, 16, { sx: 1.4, ry: 1.4, tilt: 0.25, ta: 1.2, far }],
+        [62, -48, 13, 19, { sx: 1.3, far }],
+        [-48, -64, 16, 22, { sx: 1.5, ry: 0.6, far }],
+        [10, -84, 13, 15, { sx: 1.8, tilt: 0.2, ta: 0.5, far }],
+      ],
+      [
+        // a low ridge across the arch, before the far ones (several run together, or its top is one ruled line)
+        [-20, 92, 6, 7, { sx: 1.7, ry: 0.3, seed: 31, far }],
+        [-8, 88, 4.4, 9.4, { sx: 1.3, ry: -0.2, seed: 32, tilt: 0.2, ta: 4.6, far }],
+        [3, 93, 6, 6.6, { sx: 1.6, ry: 0.2, seed: 33, far }],
+        [15, 96, 3.6, 10, { sx: 1.1, ry: 0.9, seed: 34, far }],
+      ],
+    ]) {
+      // (all of a list is one thing to draw)
+      const shapes = list.map((l) => {
+        const m = mesa(...l);
+        m.removeFromParent();
+        m.updateMatrix();
+        return m.geometry.applyMatrix4(m.matrix);
+      });
+      const m = add(mergeGeometries(shapes), mesaMat(), 0, 0, 0);
+      m.castShadow = m.receiveShadow = false;
+    }
   }
 
   // What the guard column sets up for the muster: a bout ring, the clerk's table, and its colours.
@@ -1258,6 +1137,9 @@ export function buildWaystation(scene, ox, oz) {
     own.done(muster);
   }
   muster.visible = false;
+  const outside = new T.Group();
+  g.add(outside);
+  buildWayland(outside, bench, ROAD);
   bench.done(g);
   const into = (grp, fn) => {
     dest = grp;

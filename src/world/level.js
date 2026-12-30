@@ -5,6 +5,7 @@ import { toon, TEX, canvasTex, speck, shieldTex } from '../gfx/materials.js';
 import { DECAL, ON_GROUND, decals } from '../gfx/decals.js';
 import { FX, setGround, setSand } from '../gfx/fx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MESA } from './mesa.js';
 import { buildWaystation, roadOff, lineOff } from './waystation.js';
 import { buildHalls, HALLS, GALLERY, ROTUNDA, DESCENT, PASS_E, PASS_W } from './halls.js';
 import { buildFore, FORE, FCOURT, FGATE, FDOOR, FROAD } from './forecourt.js';
@@ -377,7 +378,8 @@ export function clampCamera(p, look, fresh) {
   if (GATE) throughGate(p, look); // (pulled in from beyond the wall, it may have come to rest in the gate)
 }
 
-// Skies. A site has a pair, and `setDawn(u)` runs from the first to the second: the ruins from night
+// Skies. (`high`: how far up its highest colour is reached, as a sine: without it, a quarter of the way, which by day was a dark band along the
+// top of the picture.) A site has a pair, and `setDawn(u)` runs from the first to the second: the ruins from night
 // to dawn; the waystation from a hot late afternoon to dusk, or a clear morning for the muster.
 const NIGHT = {
   zen: 0x04060f,
@@ -426,6 +428,7 @@ const DAY = {
   moon: 0,
   fire: 0.3,
   fogF: 105,
+  high: 0.58,
 };
 const DUSK = {
   zen: 0x27386e,
@@ -442,6 +445,7 @@ const DUSK = {
   moon: 0,
   fire: 0.6,
   fogF: 95,
+  high: 0.58,
 };
 const MORN = {
   zen: 0x4f86c8,
@@ -458,6 +462,7 @@ const MORN = {
   moon: 0,
   fire: 0.3,
   fogF: 105,
+  high: 0.58,
 };
 // The waystation's raid begins late in the afternoon and ends at dusk. The sun stands low beyond the gate (north, a
 // shade west): the gatehouse and the north wall are dark against it, their shadow lies down half the yard, and the
@@ -478,6 +483,7 @@ const LATE = {
   moon: 0,
   fire: 0.3,
   fogF: 100,
+  high: 0.58,
 };
 // The forecourt on the day the realm fell: a sky full of smoke, the sun red in the west, so its light rakes
 // across the front of the building and the west wall's shadow lies along that side of the court. Fires and the doorway do the rest.
@@ -1894,7 +1900,14 @@ export function buildLevel() {
       x = Math.sin(a) * d,
       z = Math.cos(a) * d;
     if (Math.hypot(x - WAY.x, z - WAY.z) > rb + 64) {
-      const m = add(new T.CylinderGeometry(rt, rb, h, 7), mFar, x, h / 2 - 3, z, ry);
+      const m = add(
+        MESA.of((rt + rb) / 2, h, { seed: 90 + i, ph: [i, i * 1.7, i * 2.3, 0], far: true }),
+        mFar,
+        x,
+        0,
+        z,
+        ry,
+      );
       m.castShadow = false;
       farW.push(m); // (the forecourt has mesas of its own: gateland.js)
       if (Math.hypot(x - FRONT.x, z - FRONT.z) < rb + 400) farF.push(m);
@@ -1905,7 +1918,7 @@ export function buildLevel() {
   } // none on top of the waystation; those that would loom over the forecourt are hidden while the game is there
 
   // sky, stars, moon
-  const sg = new T.SphereGeometry(700, 24, 14);
+  const sg = new T.SphereGeometry(700, 24, 28);
   sg.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(sg.attributes.position.count * 3), 3));
   // The sky, its stars and moon hang in one group that goes wherever the camera is (W.skyAt, every frame), as a sky
   // should. It used to stand at the world's origin; from the frontier, 300 m off, the camera's far plane (900 m) cut a
@@ -2041,13 +2054,16 @@ export function buildLevel() {
     cZ.copy(mixC(SA.zen, SB.zen, u));
     cH.copy(mixC(SA.hor, SB.hor, u));
     const mx = (k) => lerp(SA[k], SB[k], u),
-      warm = mx('warm');
+      warm = mx('warm'),
+      high = lerp(SA.high || 0.4545, SB.high || 0.4545, u),
+      soft = lerp(SA.high ? 0.6 : 0, SB.high ? 0.6 : 0, u); // (and it comes on slowly, from the haze)
     const p = sg.attributes.position,
       c = sg.attributes.color,
       t = new T.Color();
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i) / 700;
-      t.copy(cH).lerp(cZ, clamp(y * 2.2, 0, 1));
+      const k = clamp(y / high, 0, 1);
+      t.copy(cH).lerp(cZ, lerp(k, k * k * (3 - 2 * k), soft));
       if (y < 0) t.multiplyScalar(0.6);
       c.setXYZ(i, t.r, t.g, t.b);
     }
@@ -2113,7 +2129,7 @@ export function buildLevel() {
     // Under a roof (the halls): no ground or sky to light. The one strong light is the Door's, coming up
     // the stair at the far end and down the whole length of the halls, low, so columns and the dead throw long shadows toward him.
     const ind = !!site.indoor;
-    ground.visible = !ind && !site.open && !door && site !== SITES.fore; // (the forecourt's is gateland.js's)
+    ground.visible = !ind && !site.open && !door && site !== SITES.fore && site !== SITES.way; // (theirs are gateland.js's and wayland.js's)
     scene.fog.near = ind ? 9 : (!W.after && site.fogNear) || 26; // (fogNear: the forecourt's smoke; gone afterwards)
     if (ind) {
       sun.color.setHex(0xbfe6e0);

@@ -1,10 +1,10 @@
 import * as T from 'three';
 import { PI, clamp, lerp, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
-import { ON_GROUND } from '../gfx/decals.js';
 import { FORE, FROAD } from './forecourt.js';
 import { lineOff } from './waystation.js';
 import { openSheet, rockSet } from './front.js';
+import { ACROSS, landscape, rippled } from './land.js';
 import { block as hewn, cut, noise, pole, skin, sm, work } from './craft.js';
 import { cart } from './joinery.js';
 import { flame } from './flame.js';
@@ -51,46 +51,8 @@ const LOW = new T.Color(0xc4ada4),
     return c.lerp(TROD, 0.65 * (1 - sm(2.4, 5.2 + blot * 2, o)));
   };
 
-// Sand with the wind's ripples in it, five metres of it to a side: long crests that wander, join and die out, lit on one side
-const rippled = () =>
-  canvasTex(256, (g, n) => {
-    const r = rng(431),
-      W = 2 * PI,
-      id = g.createImageData(n, n),
-      d = id.data;
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        const u = i / n,
-          v = j / n,
-          a =
-            0.75 * Math.sin(W * (2 * u + v) + 1) +
-            0.5 * Math.sin(W * (3 * u - 2 * v) + 2) +
-            0.3 * Math.sin(W * (5 * u + 3 * v)),
-          s = Math.sin(W * 17 * v + a * 2.6),
-          c = Math.cos(W * 17 * v + a * 2.6),
-          m = clamp(0.62 + 0.5 * Math.sin(W * (u - v) + 4) + 0.3 * Math.sin(W * (2 * u + 3 * v)), 0.12, 1), // (where there are any)
-          k = 1 + m * (0.085 * c - 0.05 * Math.max(0, -s) ** 3) + (r() - 0.5) * 0.05,
-          p = (j * n + i) * 4;
-        d[p] = 206 * k;
-        d[p + 1] = 182 * k;
-        d[p + 2] = 148 * k * (1 - 0.03 * m * c);
-        d[p + 3] = 255;
-      }
-    g.putImageData(id, 0, 0);
-    for (let i = 0; i < 90; i++) {
-      const x = r() * n,
-        y = r() * n,
-        s = 0.5 + r() * 1.1;
-      g.fillStyle = 'rgba(112,86,62,.4)';
-      g.fillRect(x, y, s * 1.6, s);
-      g.fillStyle = 'rgba(250,232,198,.4)';
-      g.fillRect(x, y - 0.7, s * 1.2, 0.7);
-    }
-  });
-
 // The road's painting: 7.2 m across and 14.4 along. A causeway of pale stone, laid well and long ago, two ruts worn down it, stones gone from
 // its edges, and the sand come in over both sides of it
-const ACROSS = 7.2;
 const causeway = () => {
   const c = document.createElement('canvas'),
     w = (c.width = 512),
@@ -210,48 +172,14 @@ export function buildGateland(kit) {
   const q = rng(4177),
     Q = (a, b) => a + q() * (b - a),
     V = (x, y, z) => new T.Vector3(x, y, z),
-    UP = V(0, 1, 0),
     C = new T.Color();
-  const tinted = (x, z, k = 1) => tint(x, z, C).multiplyScalar(k);
 
   // ---- the ground, and what is heaped up of it. (It has its own, in place of the sheet the camp and the waystation share.)
   const hl = openSheet(g, land, (x, z, sl, c) => tint(x, z, c), { n: 126, c: [4, 40] }),
     mSand = g.userData.sand;
   mSand.map = rippled();
-  mSand.map.repeat.set(7 / 5, 7 / 5);
+  const L = landscape(hl, tint, q);
   {
-    const pos = [],
-      uv = [],
-      col = [],
-      idx = [];
-    // a sheet of sand over the points `at(u, v)`: [x, how far above the ground, z]; its rim goes under
-    const heap = (nu, nv, at) => {
-      const s = pos.length / 3;
-      for (let j = 0; j <= nv; j++)
-        for (let i = 0; i <= nu; i++) {
-          const [x, y, z] = at(i / nu, j / nv);
-          pos.push(x, hl(x, z) + y, z);
-          uv.push(x / 7, z / 7);
-          tinted(x, z);
-          col.push(C.r, C.g, C.b);
-          if (i < nu && j < nv) {
-            const k = s + j * (nu + 1) + i;
-            idx.push(k, k + nu + 1, k + 1, k + 1, k + nu + 1, k + nu + 2);
-          }
-        }
-    };
-    const mound = (x, z, a, b, h, ry = 0) => {
-      const c = Math.cos(ry),
-        s = Math.sin(ry),
-        p = Q(0, 6);
-      heap(9, 4, (u, v) => {
-        const t = -u * 2 * PI,
-          e = v * (1 + 0.14 * Math.sin(3 * t + p) + 0.1 * Math.sin(5 * t + 2 * p)),
-          lx = Math.cos(t) * e * a,
-          lz = Math.sin(t) * e * b;
-        return [x + lx * c + lz * s, h * (1 - v * v) ** 1.4 - 0.05 * v ** 4, z - lx * s + lz * c];
-      });
-    };
     // over the edges of the road: longer than they are wide, and lying the way the wind goes, a little across it
     for (const [x, z, a, b, h] of [
       [-2.7, 22.4, 1.0, 2.0, 0.12],
@@ -264,126 +192,26 @@ export function buildGateland(kit) {
       [8.6, 51.4, 1.7, 2.6, 0.2],
       [8.2, 57.6, 1.6, 2.8, 0.22],
     ])
-      mound(x, z, a, b, h, Q(-0.15, 0.35));
-    g.userData.mound = mound;
+      L.mound(x, z, a, b, h, Q(-0.15, 0.35));
     // banked against the foot of the walls, either side of the gate
     for (const s of [-1, 1])
-      heap(18, 5, (u, v) => {
+      L.heap(18, 5, (u, v) => {
         const x = s * lerp(s > 0 ? 4.4 : 13.6, s > 0 ? 13.6 : 4.4, u),
           k = 0.55 + 0.25 * Math.sin(x * 0.9) + 0.2 * Math.sin(x * 2.1 + 1),
           far = 0.9 + 1.5 * k;
         return [x, (1 - v) ** 1.7 * 0.62 * k * sm(4.3, 5.8, Math.abs(x)) - 0.05 * v ** 4, 15.4 + v * far];
       });
-    g.userData.heaped = () => {
-      const geo = new T.BufferGeometry();
-      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      const m = new T.Mesh(geo, mSand);
-      m.receiveShadow = true;
-      g.add(m);
-    };
   }
 
   // ---- the road: a ribbon along FROAD that starts where the court's paving ends. Its outer edges are clear, so that it has none
-  let mRoad;
-  {
-    const cv = new T.CatmullRomCurve3(FROAD.map(([x, z]) => V(x, 0, z))),
-      n = 120,
-      L = cv.getLength(),
-      pts = cv.getSpacedPoints(n),
-      ACR = [-3.6, -2.9, 0, 2.9, 3.6],
-      pos = [],
-      nor = [],
-      uv = [],
-      col = [],
-      idx = [];
-    for (let i = 0; i <= n; i++) {
-      const p = pts[i],
-        a = pts[Math.max(0, i - 1)],
-        c = pts[Math.min(n, i + 1)],
-        l = Math.hypot(c.x - a.x, c.z - a.z),
-        rx = (c.z - a.z) / l,
-        rz = -(c.x - a.x) / l;
-      ACR.forEach((s, k) => {
-        const x = p.x + rx * s,
-          z = p.z + rz * s;
-        pos.push(x, 0.012, z);
-        nor.push(0, 1, 0);
-        uv.push(0.5 + s / ACROSS, ((i / n) * L) / (ACROSS * 2));
-        tinted(x, z, 1.1);
-        col.push(Math.min(C.r, 1), Math.min(C.g, 1), Math.min(C.b, 1), k % 4 ? 1 : 0);
-        if (i < n && k < 4) {
-          const j = i * 5 + k;
-          idx.push(j, j + 5, j + 1, j + 1, j + 5, j + 6);
-        }
-      });
-    }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('color', new T.Float32BufferAttribute(col, 4));
-    geo.setIndex(idx);
-    mRoad = toon(0xffffff, {
-      map: causeway(),
-      vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -4,
-    });
-    mRoad.gradientMap = mSand.gradientMap;
-    const m = new T.Mesh(geo, mRoad);
-    m.receiveShadow = true;
-    m.renderOrder = ON_GROUND.worn;
-    g.add(m);
-  }
+  const mRoad = L.road(g, FROAD, causeway(), mSand);
 
   // ---- Joshua trees and dry scrub. Two shapes near the gate (bark, leaves), which cast, and two farther off, plainer, which do not.
-  const bins = () => ({ pos: [], nor: [], uv: [], col: [], idx: [] }),
+  const { bins, into, tilt, blade, ROOT, TIP, UP } = L,
     NEAR = { bark: bins(), leaf: bins() },
     FAR = { bark: bins(), leaf: bins() },
     CROP = bins(), // (the farm's field, and what the war left of it)
     STUBBLE = bins();
-  const into = (b, p, n, u, v, c) => {
-    b.pos.push(p.x, p.y, p.z);
-    b.nor.push(n.x, n.y, n.z);
-    b.uv.push(u, v);
-    b.col.push(c.r, c.g, c.b);
-  };
-  const tilt = (dir, az, ang) => {
-    const u = V(dir.z, 0, -dir.x);
-    if (u.lengthSq() < 1e-4) u.set(1, 0, 0);
-    u.normalize();
-    const v = V(0, 0, 0).crossVectors(dir, u);
-    return dir
-      .clone()
-      .multiplyScalar(Math.cos(ang))
-      .addScaledVector(u, Math.cos(az) * Math.sin(ang))
-      .addScaledVector(v, Math.sin(az) * Math.sin(ang));
-  }; // `ang` off `dir`, round it by `az`
-  // one blade: three narrow faces with no bottom. It takes the light as the ball of them does (`n`), dark at its root
-  const ROOT = new T.Color(),
-    TIP = new T.Color();
-  const blade = (b, p, dir, len, w, n) => {
-    const s = b.pos.length / 3,
-      side = tilt(dir, q() * 6.3, PI / 2),
-      over = V(0, 0, 0).crossVectors(dir, side);
-    for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * 2 * PI,
-        o = side
-          .clone()
-          .multiplyScalar(Math.cos(a) * w)
-          .addScaledVector(over, Math.sin(a) * w * 0.55);
-      into(b, p.clone().add(o), n, 0, 0, ROOT);
-    }
-    into(b, p.clone().addScaledVector(dir, len), n, 0, 0, TIP);
-    b.idx.push(s, s + 1, s + 3, s + 1, s + 2, s + 3, s + 2, s, s + 3);
-  };
   const BARK = new T.Color(0x9a8672),
     SHAG = new T.Color(0xb39a6e),
     GREY = new T.Color(0xa79c90),
@@ -485,7 +313,7 @@ export function buildGateland(kit) {
       forks,
       true,
     );
-    if (!o.bare) g.userData.mound(x, z, 0.5 + h * 0.16, 0.45 + h * 0.12, 0.1 + h * 0.025, a);
+    if (!o.bare) L.mound(x, z, 0.5 + h * 0.16, 0.45 + h * 0.12, 0.1 + h * 0.025, a);
   };
   // in families, the old one and what has come up round it, with open sand between them
   const near = { to: NEAR };
@@ -522,16 +350,7 @@ export function buildGateland(kit) {
   const HAY = [0xcdb47c, 0x7e6a48],
     GREEN = [0x9aa05c, 0x59603a],
     BURNT = [0x4a3a30, 0x1c1512];
-  const tuft = (x, z, s, [tip, root], to = FAR.leaf) => {
-    const y = hl(x, z) - 0.03,
-      n = 5 + ((q() * 4) | 0);
-    for (let k = 0; k < n; k++) {
-      const d = tilt(UP, k * 2.4 + x, Q(0.12, 0.85));
-      TIP.set(tip).multiplyScalar(Q(0.8, 1.05));
-      ROOT.set(root);
-      blade(to, V(x + Q(-0.12, 0.12) * s, y, z + Q(-0.12, 0.12) * s), d, Q(0.4, 0.75) * s, 0.028 * s, d);
-    }
-  };
+  const tuft = (x, z, s, how, to = FAR.leaf) => L.tuft(to, x, z, s, how);
   const clear = (x, z, r) => lineOff(FROAD, x, z) > r && walls(x, z) > 1.4;
   for (let i = 0; i < 26; i++) {
     const cx = Q(-34, 42),
@@ -584,16 +403,7 @@ export function buildGateland(kit) {
       [CROP, mLeaf, false, whole],
       [STUBBLE, mLeaf, false, war],
     ]) {
-      const geo = new T.BufferGeometry();
-      geo.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));
-      geo.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));
-      geo.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));
-      geo.setAttribute('color', new T.Float32BufferAttribute(b.col, 3));
-      geo.setIndex(b.idx);
-      const m = new T.Mesh(geo, mat);
-      m.castShadow = cast;
-      m.receiveShadow = true;
-      to.add(m);
+      L.grown(b, mat, to, cast);
     }
   }
 
@@ -791,8 +601,8 @@ export function buildGateland(kit) {
     W.at(fx + 7.4, hl(fx + 7.4, fz - 1.4), fz - 1.4, 1.2, () => cart(W, { seed: 7 }));
     dry(W, field, { seed: 3 });
     milestone(W, 3.5, 23.4, -PI / 2 + 0.6);
-    g.userData.mound(3.5, 23.4, 0.62, 0.5, 0.16); // (sand at their feet)
-    g.userData.mound(7.9, 47.8, 0.62, 0.5, 0.16);
+    L.mound(3.5, 23.4, 0.62, 0.5, 0.16); // (sand at their feet)
+    L.mound(7.9, 47.8, 0.62, 0.5, 0.16);
     milestone(W, 7.9, 47.8, -PI / 2 + 0.2);
     W.done(whole, { cast: false });
     // a light in the window
@@ -991,7 +801,7 @@ export function buildGateland(kit) {
     war.add(f);
     B.done(war);
   }
-  g.userData.heaped();
+  L.heaped(g, mSand);
 
   // which of the two it is: the sand's colour goes with the light it lies in
   const look = (after) => {

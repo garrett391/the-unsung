@@ -1,6 +1,8 @@
 // The stone and the cloth of the court, the halls and the vault, a thing to a picture, for judging them (28 Dec 2026):
 //   npm run build && node test/court.mjs      (writes test/shots/court-*.png)
 //   ONLY=road is the land outside the forecourt's gate; ONLY=road-after of the evening alone
+//   ONLY=way is the land outside the waystation's gate, at its three hours (way-late, way-dusk, way-morn); a name with `air` is from where nobody stands
+//   ONLY=mesa is the skyline of every other open place (mesa-front, mesa-dusk, mesa-wash, mesa-hollow, mesa-tents), and the beacon's rock from near by
 //   DIST=<dir> another build; TAG=was names the pictures; ONLY=obelisk,rose some of them; W=390 H=780 a phone's screen; PR=2 twice as fine
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -97,6 +99,43 @@ const LIST = [
       ['over', [-16, 22, 12], [8, 0, 48]],
     ].map(([n, from, to]) => [`road-${p}-${n}`, p, from, to]),
   ),
+  // the land outside the waystation's gate: from the yard as he sees it, in the shots of the chapters that look out, and from outside
+  ...['late', 'dusk', 'morn'].flatMap((p) =>
+    [
+      ['house', [0.4, 2.7, -7.5], [0, 1.8, 6]],
+      ['mid', [0.3, 2.7, 1.0], [0.2, 1.7, 14]],
+      ['near', [-0.6, 2.6, 6.2], [0.3, 1.7, 16]],
+      ['mouth', [0.4, 2.2, 10.6], [0.8, 1.7, 30]],
+      ['arrest', [1.5, 1.55, 5.4], [0.0, 1.5, 12.4]],
+      ['west', [6.5, 2.7, -6.0], [-6, 3.4, 9]],
+      ['east', [-6.5, 2.7, -6.0], [7, 3.4, 9]],
+      ['airroad', [0.2, 1.8, 17.0], [1.4, 1.9, 40]],
+      ['airfoot', [0.9, 1.5, 19.0], [-0.6, 0, 26]],
+      ['airback', [4.0, 2.6, 36], [0, 3, 12]],
+      ['airover', [-20, 24, 0], [6, 0, 44]],
+    ].map(([n, from, to]) => [`way-${p}-${n}`, 'way-' + p, from, to]),
+  ),
+  // the mesas of the other open places, all round (heights are above the ground there)
+  ...[
+    ['front', [2, -30]],
+    ['front', [-8.5, 29.5]],
+    ['dusk', [3.6, -16.4]],
+    ['wash', [0.5, -55]],
+    ['wash', [0, 20]],
+    ['hollow', [0, 0]],
+    ['tents', [0, -6]],
+  ].flatMap(([p, [x, z]], i) =>
+    ['n', 'e', 's', 'w'].map((n, k) => [
+      `mesa-${p}-${i}${n}`,
+      p,
+      [x, 2.4, z],
+      [x + [0, 20, 0, -20][k], 5.2, z + [20, 0, -20, 0][k]],
+    ]),
+  ),
+  ['mesa-front-rock1', 'front', [14, 2.2, 42], [28, 6, 53]],
+  ['mesa-front-rock2', 'front', [19.5, 1.8, 45.5], [26, 3.4, 51]],
+  ['mesa-front-rock3', 'front', [18, 2.2, 58], [28, 6, 53]],
+  ['mesa-dusk-rock', 'dusk', [6, 2.2, 32], [28, 6, 53]],
 ].filter((l) => !only || only.some((o) => l[0].startsWith(o)));
 const PLACE = {
   war: { site: 'fore' },
@@ -104,12 +143,28 @@ const PLACE = {
   halls: { site: 'halls' },
   'halls-after': { site: 'halls', after: true },
   vault: { gate: 'door' },
+  front: { site: 'front', sky: 'morning' },
+  dusk: { site: 'front', sky: 'dusk' },
+  wash: { site: 'wash', sky: 'day' },
+  hollow: { site: 'hollow' },
+  tents: { site: 'tents' },
+  'way-late': { site: 'way', sky: 'late' },
+  'way-dusk': { site: 'way', sky: 'dusk' },
+  'way-morn': { site: 'way', sky: 'morning' },
 };
 let was = '';
 for (const [n, place, from, to] of LIST) {
   await page.evaluate(
     async ([o, fresh, from, to]) => {
-      const at = o.site === 'halls' ? [-110, 0] : o.site ? [-150, 60] : [0, 0];
+      const at = {
+        halls: [-110, 0],
+        way: [0, 120],
+        fore: [-150, 60],
+        front: [260, -160],
+        wash: [-330, -120],
+        hollow: [300, 200],
+        tents: [-60, 330],
+      }[o.site] || [0, 0];
       if (fresh) {
         for (const id of ['title', 'hud', 'chron']) document.getElementById(id).style.display = 'none';
         document.getElementById('fade').style.opacity = 0;
@@ -121,7 +176,8 @@ for (const [n, place, from, to] of LIST) {
         G.player.controlEnabled = false;
         G.freezeAI = true;
       }
-      G.cam.shot([from[0] + at[0], from[1], from[2] + at[1]], [to[0] + at[0], to[1], to[2] + at[1]]);
+      const y = G.level.height(from[0] + at[0], from[2] + at[1]);
+      G.cam.shot([from[0] + at[0], from[1] + y, from[2] + at[1]], [to[0] + at[0], to[1] + y, to[2] + at[1]]);
       for (let k = 0; k < 8; k++) G.step(1 / 60, true);
       G.step(1 / 60);
     },

@@ -403,6 +403,8 @@ function rockKit() {
     ROCKS: [rockGeo(1), rockGeo(2), rockGeo(3, true), rockGeo(4, true)],
     STONE: chipped(rockGeo(6, false, 1)),
     PEBBLE: chipped(rockGeo(9, false, 0)),
+    // (the second and the third of ROCKS with a third of the faces, for where nobody comes near)
+    FAR: [rockGeo(2, false, 2), rockGeo(3, true, 2)],
   };
   return ROCKKIT;
 }
@@ -412,7 +414,7 @@ function rockKit() {
 // takes its random numbers, so the rocks after it stay where they were; o.shade false keeps it from
 // casting a shadow: the sand casts none, so under a low sun a rock high on a dune throws a dark blob through the dune onto the ground below); rock.done() draws them all.
 export function rockSet(g, hl, q, block) {
-  const { mRock, ROCKS, STONE, PEBBLE } = rockKit(),
+  const { mRock, ROCKS, STONE, PEBBLE, FAR } = rockKit(),
     rockAt = ROCKS.map(() => []),
     flatAt = ROCKS.map(() => []),
     Q = (a, b) => a + q() * (b - a);
@@ -477,6 +479,15 @@ export function rockSet(g, hl, q, block) {
       mRock,
     );
     m.castShadow = m.receiveShadow = true;
+    return m;
+  };
+  // rocks nobody comes near, all in one mesh and with no shadow of their own: a matrix for each, and `flat` for a slab
+  rock.afar = (list) => {
+    const m = new T.Mesh(
+      mergeGeometries(list.map(([mat, flat]) => FAR[flat ? 1 : 0].clone().applyMatrix4(mat))),
+      mRock,
+    );
+    m.receiveShadow = true;
     return m;
   };
   return rock;
@@ -626,7 +637,7 @@ export function buildFront(scene, kit) {
   // ---- mesas and buttes on the skyline (the waystation's), and the butte the beacon stands on
   const TOP = 7.2; // how high the beacon's rock stands
   kit.into(g, () => {
-    kit.mesa(BEACON[0], BEACON[1], 6.6, TOP + 3 /* its foot is sunk 3 m */, { sx: 1.15, ry: 0.7 });
+    kit.mesa(BEACON[0], BEACON[1], 6.6, TOP + 3 /* its foot is sunk 3 m */, { sx: 1.15, ry: 0.7, falls: [] });
     kit.mesa(-58, 30, 12, 19, { sx: 1.3, ry: 0.5 });
     kit.mesa(-44, -34, 9, 15, { sx: 0.9, ry: 1.2 });
     kit.mesa(64, 62, 14, 23, { sx: 1.4, ry: -0.3, tilt: 0.22, ta: 2 });
