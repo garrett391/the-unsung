@@ -2134,3 +2134,11 @@ Owner: "The close up of him grabbing the shard looks good, can we do a similar t
 **Tried and dropped:** a close shot of his hand leaving the hilt, with the shield laid down in a second shot from low (the owner wants it from afar).
 
 **Checked.** Stills of it on both screens, from the side and from above, and a video. The bot from the waystation through the muster on a phone: no page errors. `quit.mjs` with the soldiers at his arms: all right. Left for another chapter, or begun again, at three moments of it: nothing left on him. `rules-reviewer`: nothing. `shot-reviewer`: the blade's point went into the ground as he let go of it (it settles level now, looked at again by me); the box with his line covers what lies there on a wide screen, and an upright phone sees the two soldiers' blades and not the men: both as they were before, and left. The shield lay at first where the soldier who takes that arm trod on it; it is turned the other way. After the blade was put level only stills and a video were taken again. No phone at hand; nothing more is drawn than before but his two hands. `test/yard.mjs`'s `arrest` goes on longer, since the scene does.
+
+## 30 Dec 2026, seventy-second batch: sword and shield at once
+
+The owner, of the seventy-first: "This is good as is you can push it. But it takes a little long, can he drop both at once?"
+
+**Built** (`laysDown` in `waystation.js`). The shield slips off his arm into his hand while he goes down on his knee, and both hands come to the ground together (`OVER`, `LAID`: one pose for both arms, in place of two for each), let go together, and he is up. From the cut to his line it is a little under 3 seconds, where it was between 5 and 6. The two things lie where they lay, the shield a few centimetres nearer him. The camera comes in as before, in 4.5 seconds.
+
+**Checked.** Stills on both screens and from the side, and a video. The soldier who takes his left arm stands clear of the shield. The bot from the waystation through the muster on a phone: no page errors. `quit.mjs` with the soldiers at his arms: all right. Left at three moments of it for another chapter, or begun again: nothing left on him. `rules-reviewer`: nothing. No `shot-reviewer`: the shot is the one it saw for the seventy-first. No phone at hand, and the sound unheard (one knock now, not two).

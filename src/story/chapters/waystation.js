@@ -194,67 +194,52 @@ const sheathe = (c, hilt) => {
   hilt.position.set(0, 0, 0.08);
   c.rig.scabbard.add(hilt);
 };
-// "Put it down.", and he does (owner, 30 Dec 2026: he only crouched, and his sword was on the ground; and no close shot of it): down on one
-// knee, the blade laid flat in the dirt and his fingers off it; then the shield, by its strap, on its face; and up with nothing in his hands,
-// all of it in one shot. As they are keyed (`noLayer`), on the knee he takes the shard on (KNEE). TO: on his way down. SWORD_UP, SWORD: the
-// sword a hand's length over the ground, and on it, 60 cm before him, its blade out across him to his left. LID_UP, LID: the same of the
-// shield, by his left foot, its point toward him (the soldier who takes that arm trod on it when it lay the other way).
+// "Put it down.", and he does (owner, 30 Dec 2026: he only crouched, and his sword was on the ground; no close shot of it; and both at once,
+// one after the other took too long): down on one knee, his shield slipping off his arm into his hand on the way, the blade laid flat in the
+// dirt and the shield on its face in one movement; his fingers off both, and up with nothing in his hands. As they are keyed (`noLayer`), on
+// the knee he takes the shard on (KNEE). TO: on his way down. OVER, LAID: both of them a hand's length over the ground, and on it: the sword
+// 57 cm before him, its blade out across him to his left; the shield by his left foot, its point toward him (the soldier who takes that arm
+// trod on it when it lay the other way).
 const DOWNWARD = pose({ hips: [0.401], neck: [-0.35], thL: [-1.892, -0.12, -0.02], thR: [-0.069, 0, -0.1] }, KNEE),
-  SWORD_UP = pose(
-    {
-      spine: [0.327, 0.283, 0],
-      chest: [0.412, 0.129, 0],
-      shL: [-0.7, 0, 0.25],
-      elL: [-1],
-      shR: [-1.224, -0.983, -0.108],
-      elR: [-0.309],
-      haR: [-0.98, 1.964, -0.489],
-    },
-    DOWNWARD,
-  ),
-  SWORD = pose(
-    {
-      spine: [0.695, 0.334, 0],
-      chest: [0.412, 0.21, 0],
-      shR: [-1.661, -0.786, -0.355],
-      elR: [-0.371],
-      haR: [-0.985, 1.737, -0.445],
-    },
-    SWORD_UP,
-  ),
   TO = pose(
     {
       hips: [0.2],
       spine: [0.3, 0.1, 0],
       chest: [0.2],
       neck: [-0.1],
+      shL: [-0.7, 0.2, 0.25],
+      elL: [-0.9],
       shR: [-0.5, -0.35, -0.2],
       elR: [-0.5],
       haR: [0.2, 0.8, -0.2],
     },
-    SWORD_UP,
+    DOWNWARD,
   ),
-  LID_UP = pose(
+  OVER = pose(
     {
-      spine: [0.294, -0.066, 0],
-      chest: [0.412, 0.044, 0],
-      shL: [-1.651, 1.378, 0.567],
-      elL: [-0.596],
-      haL: [0.306, -1.174, 1.48],
-      shR: [-0.35, 0, -0.25],
-      elR: [-0.9],
+      spine: [0.3, 0.033, 0],
+      chest: [0.511, 0.209, 0],
+      shL: [-1.82, 1.628, 0.522],
+      elL: [-0.15],
+      haL: [0.135, -1.507, 1.662],
+      shR: [-1.193, -0.799, 0.038],
+      elR: [-0.215],
+      haR: [-1.129, 1.977, -0.393],
     },
     DOWNWARD,
   ),
-  LID = pose(
+  LAID = pose(
     {
-      spine: [0.575, -0.107, 0],
-      chest: [0.412, -0.097, 0],
-      shL: [-2.018, 0.796, 0.942],
-      elL: [0.024],
-      haL: [0.017, -0.639, 1.154],
+      spine: [0.7, 0.141, 0],
+      chest: [0.555, 0.17, 0],
+      shL: [-1.505, 1.037, -0.141],
+      elL: [-0.15],
+      haL: [0.187, -0.814, 1.374],
+      shR: [-1.587, -0.805, -0.023],
+      elR: [-0.317],
+      haR: [-0.58, 1.824, -0.92],
     },
-    LID_UP,
+    DOWNWARD,
   );
 // He is seen from before him, and some way off, from here to the end of it. What it returns is what lies there.
 async function laysDown(d) {
@@ -291,30 +276,13 @@ async function laysDown(d) {
   });
   // square in front of him, between the two soldiers at his shoulders (from off to one side, one of their helms filled the frame)
   cam.shot(from(1.7, 3.85), from(0.9, 0));
-  cam.shot(from(1.65, 3.45), from(1.0, 0), 5.5);
-  await d.wait(0.3);
+  cam.shot(from(1.65, 3.45), from(1.0, 0), 4.5);
+  await d.wait(0.15);
   P.state = 'cine';
   P.noLayer = true;
-  P.play(C(1.5, [0, TO], [0.3, TO], [1.0, SWORD_UP], [1.5, SWORD, 'o']), 0.5);
-  await d.wait(1.52);
-  SFX.top();
+  P.play(C(1.25, [0, TO], [0.25, TO], [0.85, OVER], [1.25, LAID, 'o']), 0.4);
   await d.wait(0.2);
-  G.scene.attach(sword);
-  G.prop(sword);
-  // (off his fingers, on to its pommel; and level, or its point went into the ground)
-  const y0 = sword.position.y,
-    was = sword.quaternion.clone(),
-    way = new T.Vector3(0, 0, 1).applyQuaternion(was),
-    flat = new T.Quaternion().setFromUnitVectors(way, way.clone().setY(-0.008).normalize()).multiply(was);
-  await d.tween(0.35, (u) => {
-    r.hold(GRIP.haft, GRIP.leave, eased(u));
-    const k = Math.min(1, u * 3);
-    sword.position.y = lerp(y0, 0.025, k);
-    sword.quaternion.slerpQuaternions(was, flat, k);
-  });
   // The shield slips down his arm, out of the strap, into his hand, which has it by the lower of the two loops behind it.
-  P.play(C(1.35, [0, SWORD], [0.75, LID_UP], [1.35, LID, 'o']), 0.001);
-  await d.wait(0.15);
   rig.unshield();
   lid.visible = true;
   const held = new T.Matrix4().makeRotationZ(PI).setPosition(-0.085, -0.065, 0),
@@ -331,11 +299,18 @@ async function laysDown(d) {
   l.thing.add(lid);
   held.decompose(lid.position, lid.quaternion, lid.scale);
   lid.scale.setScalar(1 / l.size);
-  await d.wait(0.72);
+  await d.wait(0.58);
   SFX.top();
-  // it lies on its boss, and goes over on to its point as he lets go
-  const rock = G.prop(new T.Group());
+  // Both are on the ground, and he lets go of both. The sword goes off his fingers on to its pommel (and level, or its point went into the
+  // ground); the shield lies on its boss, and goes over on to its point.
   P.root.updateMatrixWorld(true);
+  G.scene.attach(sword);
+  G.prop(sword);
+  const y0 = sword.position.y,
+    was = sword.quaternion.clone(),
+    way = new T.Vector3(0, 0, 1).applyQuaternion(was),
+    flat = new T.Quaternion().setFromUnitVectors(way, way.clone().setY(-0.008).normalize()).multiply(was),
+    rock = G.prop(new T.Group());
   rock.position.copy(lid.localToWorld(new T.Vector3(0.086, 0, 0.02)));
   lid.getWorldQuaternion(rock.quaternion);
   rock.updateMatrixWorld(true);
@@ -346,14 +321,19 @@ async function laysDown(d) {
     const k = u < 0.55 ? (u / 0.55) ** 2 : 1 - 0.16 * Math.sin(((u - 0.55) / 0.45) * PI);
     rock.quaternion.copy(q0).multiply(q.setFromAxisAngle(UP, 0.115 * k));
   }).catch(() => {});
-  await d.tween(0.35, (u) => l.hold(GRIP.haft, GRIP.leave, eased(u)));
-  P.stop(0.9);
+  await d.tween(0.32, (u) => {
+    for (const h of [r, l]) h.hold(GRIP.haft, GRIP.leave, eased(u));
+    const k = Math.min(1, u * 3);
+    sword.position.y = lerp(y0, 0.025, k);
+    sword.quaternion.slerpQuaternions(was, flat, k);
+  });
+  P.stop(0.75);
   P.noLayer = false;
   P.state = 'loco';
   await d.tween(0.6, (u) => {
     for (const h of [r, l]) h.hold(GRIP.leave, GRIP.haft, 0.45 * eased(u)); // (and hang as hands do)
   });
-  await d.wait(0.9);
+  await d.wait(0.45);
   return [sword, rock];
 }
 const RKICK_AT = 0.3,
