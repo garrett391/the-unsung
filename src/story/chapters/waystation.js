@@ -9,7 +9,8 @@ import { OBSTACLES } from '../../world/level.js';
 import { work } from '../../world/craft.js';
 import { straw } from '../../world/fittings.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
-import { JI, bakeGear } from '../../actors/rig.js';
+import { JI, bakeGear, jointedHand } from '../../actors/rig.js';
+import { GRIP } from '../../actors/fingers.js';
 import { deal } from '../../actors/join.js';
 import { FX, shock, blood } from '../../gfx/fx.js';
 import { CL } from '../../actors/anim.js';
@@ -26,6 +27,7 @@ import {
   wy3,
   makeBead,
   handOf,
+  KNEE,
   findShard,
   chores,
   unchore,
@@ -192,6 +194,168 @@ const sheathe = (c, hilt) => {
   hilt.position.set(0, 0, 0.08);
   c.rig.scabbard.add(hilt);
 };
+// "Put it down.", and he does (owner, 30 Dec 2026: he only crouched, and his sword was on the ground; and no close shot of it): down on one
+// knee, the blade laid flat in the dirt and his fingers off it; then the shield, by its strap, on its face; and up with nothing in his hands,
+// all of it in one shot. As they are keyed (`noLayer`), on the knee he takes the shard on (KNEE). TO: on his way down. SWORD_UP, SWORD: the
+// sword a hand's length over the ground, and on it, 60 cm before him, its blade out across him to his left. LID_UP, LID: the same of the
+// shield, by his left foot, its point toward him (the soldier who takes that arm trod on it when it lay the other way).
+const DOWNWARD = pose({ hips: [0.401], neck: [-0.35], thL: [-1.892, -0.12, -0.02], thR: [-0.069, 0, -0.1] }, KNEE),
+  SWORD_UP = pose(
+    {
+      spine: [0.327, 0.283, 0],
+      chest: [0.412, 0.129, 0],
+      shL: [-0.7, 0, 0.25],
+      elL: [-1],
+      shR: [-1.224, -0.983, -0.108],
+      elR: [-0.309],
+      haR: [-0.98, 1.964, -0.489],
+    },
+    DOWNWARD,
+  ),
+  SWORD = pose(
+    {
+      spine: [0.695, 0.334, 0],
+      chest: [0.412, 0.21, 0],
+      shR: [-1.661, -0.786, -0.355],
+      elR: [-0.371],
+      haR: [-0.985, 1.737, -0.445],
+    },
+    SWORD_UP,
+  ),
+  TO = pose(
+    {
+      hips: [0.2],
+      spine: [0.3, 0.1, 0],
+      chest: [0.2],
+      neck: [-0.1],
+      shR: [-0.5, -0.35, -0.2],
+      elR: [-0.5],
+      haR: [0.2, 0.8, -0.2],
+    },
+    SWORD_UP,
+  ),
+  LID_UP = pose(
+    {
+      spine: [0.294, -0.066, 0],
+      chest: [0.412, 0.044, 0],
+      shL: [-1.651, 1.378, 0.567],
+      elL: [-0.596],
+      haL: [0.306, -1.174, 1.48],
+      shR: [-0.35, 0, -0.25],
+      elR: [-0.9],
+    },
+    DOWNWARD,
+  ),
+  LID = pose(
+    {
+      spine: [0.575, -0.107, 0],
+      chest: [0.412, -0.097, 0],
+      shL: [-2.018, 0.796, 0.942],
+      elL: [0.024],
+      haL: [0.017, -0.639, 1.154],
+    },
+    LID_UP,
+  );
+// He is seen from before him, and some way off, from here to the end of it. What it returns is what lies there.
+async function laysDown(d) {
+  const P = G.player,
+    rig = P.rig,
+    { x, z } = P.pos,
+    a = P.face,
+    from = (y, f) => [x + Math.sin(a) * f, y, z + Math.cos(a) * f],
+    eased = (u) => u * u * (3 - 2 * u),
+    m = new T.Matrix4(),
+    p = new T.Vector3(),
+    q = new T.Quaternion(),
+    s = new T.Vector3();
+  // At this cut he has hands whose fingers move, the hilt in one of them; and a shield that can leave his arm is there, out of sight.
+  const own = rig.wTip.parent,
+    sword = new T.Group(),
+    lid = G.prop(bakeGear(LOOKS.drifter, 'shield')),
+    [r, l] = ['R', 'L'].map((side) => jointedHand(rig, LOOKS.drifter, side));
+  for (const c of own.children)
+    if (c.isMesh) {
+      const o = c.clone();
+      o.material = c.material.clone();
+      sword.add(o);
+    }
+  own.visible = lid.visible = false;
+  sword.scale.setScalar(1 / r.size);
+  r.thing.add(sword);
+  r.hold(GRIP.haft);
+  l.hold(GRIP.haft);
+  G.prop(new T.Group()).addEventListener('removed', () => {
+    r.away();
+    l.away();
+    P.look = ''; // (he is dressed anew wherever he is next)
+  });
+  // square in front of him, between the two soldiers at his shoulders (from off to one side, one of their helms filled the frame)
+  cam.shot(from(1.7, 3.85), from(0.9, 0));
+  cam.shot(from(1.65, 3.45), from(1.0, 0), 5.5);
+  await d.wait(0.3);
+  P.state = 'cine';
+  P.noLayer = true;
+  P.play(C(1.5, [0, TO], [0.3, TO], [1.0, SWORD_UP], [1.5, SWORD, 'o']), 0.5);
+  await d.wait(1.52);
+  SFX.top();
+  await d.wait(0.2);
+  G.scene.attach(sword);
+  G.prop(sword);
+  // (off his fingers, on to its pommel; and level, or its point went into the ground)
+  const y0 = sword.position.y,
+    was = sword.quaternion.clone(),
+    way = new T.Vector3(0, 0, 1).applyQuaternion(was),
+    flat = new T.Quaternion().setFromUnitVectors(way, way.clone().setY(-0.008).normalize()).multiply(was);
+  await d.tween(0.35, (u) => {
+    r.hold(GRIP.haft, GRIP.leave, eased(u));
+    const k = Math.min(1, u * 3);
+    sword.position.y = lerp(y0, 0.025, k);
+    sword.quaternion.slerpQuaternions(was, flat, k);
+  });
+  // The shield slips down his arm, out of the strap, into his hand, which has it by the lower of the two loops behind it.
+  P.play(C(1.35, [0, SWORD], [0.75, LID_UP], [1.35, LID, 'o']), 0.001);
+  await d.wait(0.15);
+  rig.unshield();
+  lid.visible = true;
+  const held = new T.Matrix4().makeRotationZ(PI).setPosition(-0.085, -0.065, 0),
+    p1 = new T.Vector3(),
+    q1 = new T.Quaternion();
+  await d.tween(0.5, (u) => {
+    const k = eased(u);
+    P.root.updateMatrixWorld(true);
+    rig.J.shield.matrixWorld.decompose(p, q, s);
+    m.multiplyMatrices(l.thing.matrixWorld, held).decompose(p1, q1, s);
+    lid.position.lerpVectors(p, p1, k);
+    lid.quaternion.slerpQuaternions(q, q1, k);
+  });
+  l.thing.add(lid);
+  held.decompose(lid.position, lid.quaternion, lid.scale);
+  lid.scale.setScalar(1 / l.size);
+  await d.wait(0.72);
+  SFX.top();
+  // it lies on its boss, and goes over on to its point as he lets go
+  const rock = G.prop(new T.Group());
+  P.root.updateMatrixWorld(true);
+  rock.position.copy(lid.localToWorld(new T.Vector3(0.086, 0, 0.02)));
+  lid.getWorldQuaternion(rock.quaternion);
+  rock.updateMatrixWorld(true);
+  rock.attach(lid);
+  const q0 = rock.quaternion.clone(),
+    UP = new T.Vector3(0, 1, 0);
+  d.tween(0.55, (u) => {
+    const k = u < 0.55 ? (u / 0.55) ** 2 : 1 - 0.16 * Math.sin(((u - 0.55) / 0.45) * PI);
+    rock.quaternion.copy(q0).multiply(q.setFromAxisAngle(UP, 0.115 * k));
+  }).catch(() => {});
+  await d.tween(0.35, (u) => l.hold(GRIP.haft, GRIP.leave, eased(u)));
+  P.stop(0.9);
+  P.noLayer = false;
+  P.state = 'loco';
+  await d.tween(0.6, (u) => {
+    for (const h of [r, l]) h.hold(GRIP.leave, GRIP.haft, 0.45 * eased(u)); // (and hang as hands do)
+  });
+  await d.wait(0.9);
+  return [sword, rock];
+}
 const RKICK_AT = 0.3,
   RKICK = C(1.25, [0.13, PZ.d1, 'o'], [0.23, PZ.kc, 'o'], [RKICK_AT, PZ.ks, 'o'], [0.75, PZ.ks2], [1.25, PZ.kf]);
 
@@ -1429,76 +1593,8 @@ stage('waystation', {
     }
     await d.wait(0.2); // let them reach him
     await pass(d, 'Lieutenant', 'Put it down.');
-    {
-      const fx = Math.sin(P.face),
-        fz = Math.cos(P.face); // square in front of him, between the two soldiers at his shoulders (from off to one side, one of their helms filled the frame)
-      cam.shot([P.pos.x + fx * 3.75, 1.7, P.pos.z + fz * 3.75], [P.pos.x, 0.95, P.pos.z]);
-      cam.shot([P.pos.x + fx * 3.45, 1.65, P.pos.z + fz * 3.45], [P.pos.x, 1.0, P.pos.z], 4);
-    }
-    await d.wait(0.3);
-    // (audit) and he does: down on a bend, the dead guard's sword and shield laid on the ground at his feet, and up again with empty hands
-    let laid = null;
-    {
-      P.state = 'cine';
-      P.play(
-        C(0.1, [
-          0,
-          pose({
-            spine: [0.75],
-            chest: [0.25],
-            neck: [0.2],
-            shR: [-0.8, 0, 0.1],
-            elR: [-0.25],
-            thR: [-0.5],
-            thL: [-0.5],
-            knR: [0.7],
-            knL: [0.7],
-          }),
-        ]),
-        0.5,
-      );
-      await d.wait(0.65);
-      // (Owner, 6 Dec 2026: what lay on the ground was not what he had carried.) The sword and shield laid down are copies of the ones in his hands, made before he is re-dressed.
-      const g = new T.Group(),
-        flat = (src, x, y, z, ry) => {
-          const h = new T.Group(),
-            inner = new T.Group();
-          for (const ch of src.children)
-            if (ch.isMesh) {
-              const c = ch.clone();
-              c.traverse((q) => {
-                if (q.isMesh) {
-                  q.material = q.material.clone();
-                  q.castShadow = true;
-                }
-              });
-              inner.add(c);
-            }
-          inner.rotation.z = PI / 2;
-          h.add(inner);
-          h.position.set(x, y, z);
-          h.rotation.y = ry;
-          g.add(h);
-        }; // (on its flat: the blade's edge and the shield's face are along x in their joints)
-      flat(P.rig.wTip.parent, 0, 0.02, 0, 0);
-      flat(P.rig.J.shield, -0.5, 0.04, 0.2, 0.5);
-      g.position.set(P.pos.x + Math.sin(P.face) * 0.55, 0.02, P.pos.z + Math.cos(P.face) * 0.55);
-      g.rotation.y = P.face + 1.2;
-      laid = G.prop(g);
-      P.wear('labourer');
-      SFX.top();
-      P.play(
-        C(0.1, [
-          0,
-          pose({ spine: [0.75], chest: [0.25], neck: [0.2], thR: [-0.5], thL: [-0.5], knR: [0.7], knL: [0.7] }),
-        ]),
-        0.05,
-      );
-      await d.wait(0.5);
-      P.stop(0.6);
-      await d.wait(0.9);
-      P.state = 'loco';
-    }
+    // (audit) and he does
+    const laid = await laysDown(d);
     await d.talk([['Yard hand', 'There is no army I ran from.']]); // (true, and he can't say why: his war never happened)
     // No answer. The lieutenant looks at him a long moment, and the two soldiers take him by the arms: that is "hold him".
     // (The order to find out what he is was given here and again at the muster; it is said once, there.)
@@ -1560,7 +1656,7 @@ stage('waystation', {
     ui.fade(1, 1.6);
     await d.wait(1.8);
     P.fixed = false;
-    if (laid) G.scene.remove(laid);
+    for (const o of laid) o.removeFromParent();
     if (dropped) G.scene.remove(dropped);
   },
 });

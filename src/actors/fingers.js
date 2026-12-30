@@ -278,6 +278,40 @@ export const GRIP = {
     at: [-0.098, -0.098, 0.024],
     turn: [0, PI / 2, PI / 2],
   },
+  // round the hilt of a sword, its blade out on the thumb's side: the one he is about to lay down
+  haft: {
+    fingers: [
+      [48, 78, 40, 3],
+      [50, 80, 42, 0],
+      [54, 78, 40, -1],
+      [56, 74, 30, -3],
+    ],
+    thumb: [
+      [-0.62, -0.72, 0.3],
+      [-0.62, -0.75, -0.1],
+      [-0.35, -0.85, -0.3],
+    ],
+    roll: 60,
+    at: [-0.036, -0.078, 0],
+    turn: [0, 0, 0],
+  },
+  // ...and let go of: the hilt is where `haft` has it, and his fingers are off it
+  leave: {
+    fingers: [
+      [6, 13, 9, 8],
+      [8, 15, 9, 3],
+      [12, 18, 11, -2],
+      [16, 21, 13, -7],
+    ],
+    thumb: [
+      [-0.3, -0.72, 0.62],
+      [-0.4, -0.78, 0.45],
+      [-0.5, -0.78, 0.3],
+    ],
+    roll: 35,
+    at: [-0.036, -0.078, 0],
+    turn: [0, 0, 0],
+  },
   // his first finger out, the others shut, the thumb laid over them: he points
   point: {
     fingers: [

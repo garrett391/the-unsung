@@ -160,16 +160,16 @@ if (ONLY.includes('arrest')) {
   const near = `X.filter((e) => e !== X[0] && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 2.2 && e.watch === P).length > 1`;
   await must('the soldiers at his sides', steps(40, near));
   const his = `X.filter((e) => e !== X[0] && e.rig.scabbard && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 2.2)[0]`; // (one of the two: his scabbard, from in front)
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 24; i++) {
     const n = String(i).padStart(2, '0');
     await shot(`arrest-${n}`);
-    if (i % 3 === 0 || i > 14) {
+    if (i % 3 === 0 || i > 18) {
       await beside(`arrest-front-${n}`, 'P', [0.5, 1.9, 2.9], [0, 1.0, 0]);
       await beside(`arrest-above-${n}`, 'P', [0, 4.2, 0.9], [0, 1.0, 0.1]);
-      if (i > 11) await beside(`arrest-hip-${n}`, his, [0.25, 1.15, 1.25], [0.15, 0.95, 0]);
+      if (i > 14) await beside(`arrest-hip-${n}`, his, [0.25, 1.15, 1.25], [0.15, 0.95, 0]);
     }
     if (await page.evaluate(() => G.stageName && G.stageName !== 'waystation')) break;
-    await steps(i < 11 ? 0.9 : 0.3);
+    await steps(i < 15 ? 0.9 : 0.3);
   }
 }
 if (ONLY.includes('recall')) {

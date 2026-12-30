@@ -224,7 +224,7 @@ G.bead = { inHand, putAway, held: C(1, [0, BHOLD]), make: makeBead, find: (...a)
 // away from him, so that its thick end is held out to a hand that comes down on it: the way he holds it is the way it stands. DOWN: on one
 // knee, his open hand to the ground, 66 cm before him (worked out for the hand to be there, in that turn). OVER: the same, a hand's breadth
 // above it. LOOK: up again on that knee, and it before his face. All as they are keyed (`noLayer`).
-const KNEE = pose({
+export const KNEE = pose({
     pos: [0, -0.403, 0.029],
     knL: [1.92],
     anL: [-0.44],
