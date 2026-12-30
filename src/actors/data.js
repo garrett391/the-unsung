@@ -692,6 +692,7 @@ const HAND = { ...PLAIN, build: 'man', scarf: 0x4c4136, sash: 0x222a3e, wraps: 0
 // crest set across his helm (the line's crests, where they have them, run front to back), a crimson sash over the tabard,
 // brass where the others have steel, and a grey beard.
 const SERGEANT = {
+  voice: 'Sergeant',
   ...SOLDIER,
   trim: 0xb08d45,
   rank: 0x8e1f2a,
@@ -1022,6 +1023,7 @@ export const LOOKS = {
   soldier: SOLDIER,
   officer: {
     ...SOLDIER,
+    voice: 'Lieutenant',
     trim: 0xc9a24a,
     plume: 0xe9e2d0,
     cape: 0x7a2026,
@@ -1059,6 +1061,7 @@ export const LOOKS = {
   wayguardBare: { ...WAYGUARD, weapon: 'none', shield: undefined },
   boy: {
     ...WAYGUARD,
+    voice: 'Corin',
     build: 'boy',
     weapon: 'none',
     shield: undefined,
@@ -1073,6 +1076,8 @@ export const LOOKS = {
   // the waystation's own gate guard, in boiled leather and an iron hat; and after his sword is taken
   drover: {
     ...PLAIN,
+    voice: 'Drover',
+    fists: true, // (he points, with a hand whose fingers move)
     build: 'man',
     armor: 0x8f5f40,
     under: 0xb7a888,
@@ -1142,6 +1147,7 @@ export const LOOKS = {
   // Corin a season after the beacon (the excursions): the same jack, hat and neckcloth, and now a short sword and a buckler
   lad: {
     ...WAYGUARD,
+    voice: 'Corin',
     build: 'boy',
     armor: 0x2a3560,
     under: 0x26305a,
@@ -1158,6 +1164,7 @@ export const LOOKS = {
   // stage gives two more their own faces), and a child, drawn small. None of them is seen again.
   elder: {
     ...PLAIN,
+    voice: 'Elder',
     armor: 0x2e2824,
     trim: 0x6a5a40,
     under: 0x3a322a,
@@ -1206,6 +1213,7 @@ export const LOOKS = {
   },
   carter: {
     ...PLAIN,
+    voice: 'Carter',
     build: 'man',
     armor: 0x6f7446,
     under: 0xa89878,
@@ -1220,6 +1228,7 @@ export const LOOKS = {
   }, // the restored forecourt's carter: not the drover (he recurs)
   keeper: {
     ...PLAIN,
+    voice: 'Keeper',
     build: 'man',
     armor: 0x4f6a78,
     under: 0xa8a08a,
@@ -1234,6 +1243,7 @@ export const LOOKS = {
   }, // the waystation's stable keeper, taken hostage in the raid: bare-headed, young, no beard, slate blue (owner, 5 Dec 2026: he read as the drover, who has the head-cloth and beard)
   scribe: {
     ...PLAIN,
+    voice: 'Clerk',
     build: 'clerk',
     armor: 0x6a3a34,
     trim: 0x8a7a5c,
@@ -1249,6 +1259,7 @@ export const LOOKS = {
   }, // the forecourt's clerk: not the muster's
   clerk: {
     ...PLAIN,
+    voice: 'Clerk',
     build: 'clerk',
     armor: 0x3a4466,
     trim: 0x8a7a5c,

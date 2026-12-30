@@ -78,6 +78,7 @@ These are never broken without the owner saying so.
 - Nothing waits for a tap except the story cards.
 - Keep exchanges in missions short, as passing lines where nothing depends on them being read: testers skip tapped back-and-forth and do read the cards.
 - Lines should sound spoken, with contractions and plain words.
+- A line that everybody stands and listens to is about twelve words; one that needs more is two, with something done between them (owner, 30 Dec 2026: cut to "fit the more realistic look"). Passing lines that people say at their work may be longer.
 - The hero answers his own people, briefly. He has no small talk and never tells stories about himself.
 
 **Scenes.**
@@ -178,6 +179,7 @@ Dialogue scenes, glances and cards stay full-frame.
 
 **Motion.**
 - Nobody stands like a statue. Bystanders breathe, and people go about chores.
+- Who speaks moves with his words, and in a scene the others look at him (owner, 30 Dec 2026: "Everyone is standing pretty still"). **Nobody's lips move** (owner, the same day): faces are left as they are.
 - Heads lead turns, and turns are stepped round, never swivelled on still legs. Scripted head turns are eased.
 - People walk with real steps and never slide. They go round each other and round props.
 

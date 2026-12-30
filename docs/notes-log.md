@@ -2050,3 +2050,23 @@ Owner, of the video: "I like it! ... can we keep that windy noise playing the wh
 **On the way:** `headTo` was first written with a `P` that `helpers.js` does not have, and since `about()` is let run by itself with its failures swallowed, nothing said so: he only stood there. A `.catch(() => {})` hides a script's mistakes as well as its being left: look at the pictures.
 
 **Checked.** `test/sealing.mjs` from four places, both screens, in stills; `rules-reviewer` (nothing to put right; if a phone throws the sound away and makes it anew in the middle of this, the wind does not come back: left). `shot-reviewer`, of the first go: the second look too small to see, the cape blown away from the Door, him at the phone's edge from two places: all put right, and looked at again by eye. The loop measured: no step at its seam, one level. `test/restored.mjs` for `headTo` in the court. From the Door to the road with the bot on a phone, and quitting in the middle and from the fight: no page errors, and the court as it was. A video of 19 s made, looked at frame by frame. The sound unheard.
+
+## 30 Dec 2026, sixty-eighth batch: people move as they talk
+
+Owner, with an audit by Fable of "the floppy wrists / hands of the drover in the way station scene", "the body movements during dialogue. Everyone is standing pretty still", and "if we should cut some dialogue to fit the more realistic look". He added: "I don't know if I agree with the moving lips though". So **nobody's lips move**; the rest of the audit was taken.
+
+**What was wrong.** Whoever spoke moved no more than those who listened. There was a gesture for talking, but it never once played: the label on the box was compared with a name written in other letters ("DROVER", "Drover"). The drover's hands met before his belt because his arms were turned inward, and they flapped because the trembling was in his elbows.
+
+**Built.**
+- **`src/actors/talk.js`**, laid over whatever pose somebody has, for everybody and with nothing for a stage to do. Each sentence is a beat: his weight goes to the other foot, his head comes over, he nods on the first word of any weight, and a free hand has one of five gestures, by what the words say. A hand with a sword in it only comes up a little; one with a shield in it, or in a guard, stays. In a scene the others turn their heads to him, each in his own time.
+- **Who is speaking** is found by the label: a `voice` in his look or on him, his title, or his kind; `ui.say(..., by)` names him where two have one label (the gate's watch in the restored court, the soldiers of the camp).
+- **The drover:** elbows in, forearms up, palms up and apart, and it is his hands that go up and down as he pleads, from the shoulder. He points with a finger, a jointed hand put on him for it (`finger`, `GRIP.point`). His arm sinks at "and...", and his hand goes to his chest.
+
+**The lines, all drafts** (what was, what is):
+- Drover: "Raiders, sir! They cut the guard down and roped the others, to take them. Then he took up the guard's sword, and... I don't know what I saw." Now two: "Raiders, sir! They cut the guard down and roped the others." / "Then he took up the guard's sword, and... I don't know what I saw."
+- Lieutenant: "Two stations were opened from the inside this month. And here's the yard hand: the last man standing, with a sword in his hand." Now two: "Two stations were opened from the inside this month." / "And here's a yard hand, the last man standing."
+- Lieutenant: "Then no yard hand fights like that. You're a soldier, and you've run from somewhere." Now "No yard hand fights like that. You're a soldier, and you ran."
+- Sergeant, the muster: "With your leave, sir: blunt steel, and leave the gate open. A man who runs once runs again." Now "Blunt steel, sir, and leave the gate open. A man who runs once runs again."
+- The corporal under the beacon: "They broke the stair the first night. We can't get up to light it, and they won't let us leave." / "Dark, the company takes this rock for lost. Lit, they know we're still holding it, and they come." Now "They broke the stair the first night. We can't get up to light it." / "Dark, the company thinks we're lost. Lit, they come."
+- Sergeant, the caravan: "Hale, Brann, Wren, the boy. Find the caravan and come back. Don't chase anything into the deep desert. ...And get them home." Now "Hale, Brann, Wren, the boy. Find the caravan. ...And get them home."
+- Elder: "North. Two days, to where the sand has gone to glass. We walk them to the ridge, and we come home another way." Now "North. Two days, to where the sand has gone to glass."

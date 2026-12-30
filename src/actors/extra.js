@@ -12,11 +12,18 @@ const add = (o, j, x, y = 0, z = 0) => {
   o[i + 1] += y;
   o[i + 2] += z;
 };
+// (`k` of the way from how he has it to this)
+const lay = (o, j, x, y, z, k) => {
+  const i = JI[j] * 3;
+  o[i] += (x - o[i]) * k;
+  o[i + 1] += (y - o[i + 1]) * k;
+  o[i + 2] += (z - o[i + 2]) * k;
+};
 // Slow wandering, the same for nobody: two sines at odd rates, so it never quite repeats.
 const wob = (t, s, k) =>
   0.6 * Math.sin(t * (0.21 + 0.07 * k) + s * (1.7 + k)) + 0.4 * Math.sin(t * (0.53 + 0.11 * k) + s * (3.1 + 2 * k));
 // The living layer (see `live` above), added over whatever pose he holds.
-function alive(o, { k = 1, seed = 0 }, talk) {
+function alive(o, { k = 1, seed = 0 }) {
   const t = G.time,
     br = Math.sin(t * (1.55 + 0.1 * Math.sin(seed)) + seed * 5); // breathing, about every four seconds
   add(o, 'chest', -0.03 * br * k);
@@ -31,15 +38,6 @@ function alive(o, { k = 1, seed = 0 }, talk) {
   add(o, 'elL', 0.1 * wob(t, seed, 5) * k);
   add(o, 'shR', 0.07 * wob(t, seed, 6) * k);
   add(o, 'elR', 0.1 * wob(t, seed, 7) * k);
-  if (talk > 0.01) {
-    // talking: the near hand comes up off the knee and moves with what he says, and the head nods
-    const g = 0.65 + 0.35 * Math.sin(t * 2.4 + seed);
-    add(o, 'shR', -0.22 * talk * g);
-    add(o, 'elR', -0.55 * talk * g);
-    add(o, 'haR', 0.25 * talk);
-    add(o, 'neck', 0.07 * talk * Math.sin(t * 3.3 + seed));
-    add(o, 'spine', -0.06 * talk);
-  }
 }
 
 // Chores (owner, 6 Dec 2026: at the waystation's opening the yard's people stood about; they should look busy). `work = { kind, t0 }`
@@ -184,16 +182,15 @@ function chore(o, kind, s, k, hy) {
 //   lie()               dead on the ground (and no longer in anyone's way)
 //   lookP, lookY        tip the head up (negative) or down, turn it left or right
 //   lids (0 to 1)       his eyes held shut, for one who sleeps or dies in view (eased; lie() shuts them, and he blinks by himself)
-//   voice               the label his lines go under when he has no name over his head (he gestures as he speaks)
-//   plead, point, pant  (0 to 1) gestures laid over whatever he is doing, walking included: arms out wide and low, hands open,
+//   voice               the label his lines go under when he has no name over his head (he moves as he speaks: talk.js)
+//   plead, point, pant  (0 to 1) gestures laid over whatever he is doing, walking included: forearms up and apart, palms up,
 //                       begging; the right arm thrown out straight ahead at shoulder height (turn him with watch to aim it, and
 //                       his head back with lookY); short fast breaths, shoulders heaving. Tween them: they are applied as set.
 //   sneak (0 to 1)      crouched: bent over on bent knees, standing or walking (keep his speed down: about 1.5)
 //   work = { kind, t0 } a chore laid over standing or walking (see chore() above; chores() in story/helpers.js runs a round of them)
 //   idle                every Extra not lying dead breathes and shifts a little by default (owner, 6 Dec 2026: NPCs stood like
 //                       statues as scenes opened); set idle = null for one who must stay stock-still, or live to override it
-//   live = { k, seed }  someone sitting or standing about while a scene plays: he breathes, shifts a little now and then,
-//                       and while his name is the one on the dialogue box (G.speaker) he lifts a hand and nods as he talks
+//   live = { k, seed }  someone sitting or standing about while a scene plays: he breathes, and shifts a little now and then
 // Turning on the spot, the head goes first and the feet take steps (owner, Nov 2026: a half turn with still legs looked odd).
 export class Extra extends Char {
   constructor(look, x, z, face, o = {}) {
@@ -212,7 +209,6 @@ export class Extra extends Char {
     this.stepK = 0;
     this.out = null;
     this.live = null;
-    this.talkK = 0;
     this.work = null;
     this.wCur = null;
     this.wPrev = null;
@@ -354,10 +350,6 @@ export class Extra extends Char {
     this.wPrevK = damp(this.wPrevK, 0, 6, dt);
     if (this.wPrevK < 0.01 || this.dead) this.wPrev = null;
     if (this.dead) this.wK = 0;
-    if (this.live) {
-      const nm = this.voice || this.type.name;
-      this.talkK = damp(this.talkK, nm && G.speaker === nm ? 1 : 0, 3, dt);
-    } // (voice: the speaker label of someone with no nameplate)
   }
   layer(c) {
     const y = this.lookY + this.headY,
@@ -394,31 +386,32 @@ export class Extra extends Char {
       o[c.length - 2] -= 0.24 * k;
     }
     if (pl) {
-      // begging: arms out low and wide, hands open, hunched toward whoever he begs, head pushed forward
-      add(o, 'spine', 0.16 * pl);
-      add(o, 'chest', 0.06 * pl);
-      add(o, 'neck', -0.12 * pl);
-      add(o, 'shL', -0.55 * pl, 0, -0.5 * pl);
-      add(o, 'elL', -0.55 * pl);
-      add(o, 'haL', 0.35 * pl);
-      add(o, 'shR', -0.55 * pl, 0, 0.5 * pl);
-      add(o, 'elR', -0.55 * pl);
-      add(o, 'haR', 0.35 * pl); // (open and wide, not up before the face: that read as fists)
-      const sh = 0.05 * pl * Math.sin(G.time * 23);
-      add(o, 'elL', sh);
-      add(o, 'elR', -sh);
-    } // (and they shake)
+      // begging: his elbows at his sides, his forearms up before him and apart, the palms of his hands turned up and out to whoever he begs;
+      // hunched toward him, his head pushed forward. (Until 30 Dec 2026 his arms were turned in, and not out: his two hands met
+      // before his belt and hung there from the wrists.)
+      add(o, 'spine', 0.18 * pl);
+      add(o, 'chest', 0.08 * pl);
+      add(o, 'neck', -0.16 * pl);
+      // (and he trembles: from the shoulders, quick and small, never twice the same. It was in his elbows, and flapped his hands)
+      const t = G.time,
+        sh = pl * (0.011 * Math.sin(t * 41) + 0.009 * Math.sin(t * 57.3 + 1));
+      for (const [S, m] of [
+        ['L', -1],
+        ['R', 1],
+      ]) {
+        // (his hands go up and down as he pleads, each a little after the other)
+        const beg = 0.11 * Math.sin(t * 3.3 + 0.7 * m) + 0.07 * Math.sin(t * 5.7 + m);
+        lay(o, 'sh' + S, -0.48 + sh * m - 0.35 * beg, -0.3 * m, -0.16 * m, pl);
+        lay(o, 'el' + S, -1.45 + beg, 0, 0, pl);
+        lay(o, 'ha' + S, -0.12, -1.05 * m, 0, pl);
+      }
+      add(o, 'chest', 0, 0.5 * sh);
+    }
     if (pt) {
       // the arm thrown out straight at whoever he faces, the body leaning after it
-      const i = JI.shR * 3,
-        e = JI.elR * 3;
-      o[i] += (-1.5 - o[i]) * pt;
-      o[i + 1] += (0 - o[i + 1]) * pt;
-      o[i + 2] += (0.08 - o[i + 2]) * pt;
-      o[e] += (-0.08 - o[e]) * pt;
-      o[e + 1] *= 1 - pt;
-      o[e + 2] *= 1 - pt;
-      add(o, 'haR', 0.1 * pt);
+      lay(o, 'shR', -1.42, 0, 0.08, pt);
+      lay(o, 'elR', -0.14, 0, 0, pt);
+      lay(o, 'haR', -0.03, -0.35, 0, pt);
       add(o, 'spine', 0.08 * pt, 0.12 * pt);
       add(o, 'chest', 0, 0.1 * pt);
     }
@@ -436,7 +429,7 @@ export class Extra extends Char {
     o[JI.chest * 3] += p * 0.2;
     if (wp) chore(o, wp.kind, G.time - wp.t0, this.wPrevK, c.length - 2);
     if (wc) chore(o, this.wCur.kind, G.time - this.wCur.t0, this.wK, c.length - 2);
-    if (id) alive(o, id, this.live ? this.talkK : 0);
+    if (id) alive(o, id);
     return o;
   }
 }

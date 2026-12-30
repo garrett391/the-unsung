@@ -7,6 +7,7 @@ import { TEX } from '../gfx/materials.js';
 import { drip } from '../gfx/fx.js';
 import { SFX } from '../core/audio.js';
 import { nextFace } from './data.js';
+import { talkOver } from './talk.js';
 let toneN = 0;
 
 const tmpA = new T.Vector3(),
@@ -128,6 +129,7 @@ export class Char {
     this.trail = null;
     this.trailOn = false;
     this.dead = false;
+    this.voice = look?.voice; // the label his lines go under, if it is not his name (talk.js)
     this.open = false;
     this.state = 'loco';
     this.shadow = blob();
@@ -281,7 +283,7 @@ export class Char {
   }
   apply(time) {
     const J = this.rig.J;
-    let c = this.layer ? this.layer(this.cur) : this.cur;
+    let c = talkOver(this, this.layer ? this.layer(this.cur) : this.cur);
     if (this.pinK > 0.004) {
       // held on a line (actors/snare.js): the upper arms clamped to his sides under the loop, the forearms across him, leaning back against it; a heave twists him
       const o = this._pin || (this._pin = new Float32Array(PL)),

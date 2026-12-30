@@ -525,8 +525,10 @@ export const ui = {
   // A bystander's line, said as he comes near: the dialogue box, but it stops nothing, asks for no click and goes by itself.
   // It looks different from a line that waits for a tap (owner, Nov 2026: in play it wasn't clear which was which): no prompt, lighter, and a bar that runs down to show it goes by itself.
   // Timed on G.clock, as the director's waits are (it was a real-time setTimeout: at a low frame rate, or paused, the line went before the scene moved on).
-  say(who, text, dur = 4.5) {
+  // `by`: who says it, where two in the place have the one name (else actors/talk.js finds him by it).
+  say(who, text, dur = 4.5, by = null) {
     ui.showLine(who, text, dur);
+    if (by && G.line) G.line.by = by;
     ui._sayEnd = G.clock + dur;
     ui._sayDur = dur;
   },
@@ -610,7 +612,7 @@ export const ui = {
     /* a passing line's bar is run down by frame(), on the same clock as the line */ $('hint').style.visibility =
       'hidden';
     $('dwho').textContent = who || '';
-    G.speaker = (who || '').toUpperCase();
+    G.line = who && text ? { who: who.toUpperCase(), text, at: G.clock } : null; // (who moves with it, and how: actors/talk.js)
     const el = $('dtxt');
     // The whole line is laid out from the start, the part not yet typed kept invisible, so the box has its final height (and every
     // word its final place) from the first frame (owner, 6 Dec 2026: typing into an empty box pushed the gold bar down as it went).
@@ -639,7 +641,7 @@ export const ui = {
     ui.lineDone = true;
   },
   hideDialogue() {
-    G.speaker = '';
+    G.line = null;
     ui._sayEnd = 0;
     $('dlg').style.display = 'none';
     $('hint').style.visibility = 'visible';

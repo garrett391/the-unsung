@@ -91,6 +91,7 @@ stage('muster', {
     // himself, who is harder and has a shield rush that a raised shield does not stop. Until his turn the sergeant
     // is an Extra at the ring's edge (an Enemy standing by could be locked on to and struck).
     const T1 = G.spawn('trooper', ...wy(1.5, 0.9), { spare: true, look: LF(1, TYPES.trooper.look) });
+    T1.voice = 'Soldier';
     T1.face = PI; // (owner, 15 Dec 2026: he took the line's next face, and was sometimes a woman the sergeant then called "lad": now always the same young man)
     // (Owner, 8 Dec 2026: the first bout was a little too easy.) This one soldier is quicker and keener than the line's usual
     // (round three's two are left as they were: three at once is hard enough): more health, he closes in and gives less time
@@ -213,7 +214,7 @@ stage('muster', {
     await pass(
       d,
       'Sergeant',
-      'With your leave, sir: blunt steel, and leave the gate open. A man who runs once runs again.',
+      'Blunt steel, sir, and leave the gate open. A man who runs once runs again.',
       on(sgt, off),
     ); // (owner, 6 Dec 2026: the muster's talk goes by on its own; only the verdict waits for a tap)
     on(off, sgt)();
@@ -424,6 +425,7 @@ stage('muster', {
     G.freezeAI = true;
     const kneelDown = (e) => {
       e.dead = true;
+      e.speaks = true; // (talk.js: he has things to say from down there)
       e.solid = e.fixed = true;
       /* still in the way: he could be walked through */ e.hold = true;
       e.stagDur = 1e9;

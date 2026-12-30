@@ -14,6 +14,7 @@ export const G = {
   renderer: null,
   player: null,
   corin: null,
+  line: null, // what is being said: { who, text, at } (hud.js; actors/talk.js moves whoever says it)
   enemies: [],
   extras: [],
   allies: [],

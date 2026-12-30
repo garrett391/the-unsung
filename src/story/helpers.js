@@ -151,6 +151,14 @@ export function inHand(c, k = 0, { side = 'L', grip = 'hold', b = makeBead() } =
 }
 // The hand it is held in, by the name of his look: for `ready`, where the screen is black (its making is some hundredths of a second on a phone).
 export const handOf = (look) => ({ ...LOOKS[look], only: 'hand' });
+// His right hand with its first finger out, for one who points at somebody (`point`, extra.js; his look has `fists`), in place of his own until
+// what it returns is called.
+export const finger = (c, look) => {
+  const h = jointedHand(c.rig, LOOKS[look], 'R');
+  h.hold(GRIP.point);
+  G.prop(new T.Group()).addEventListener('removed', h.away); // (the stage left while he points: a retry, or the title)
+  return h.away;
+};
 // His eyes on something, however his head is turned: in his head, with his lids after them. `what()` gives a place, or null for straight ahead.
 // Runs until what it returns is called, and is the stage's own.
 export const eyesOn = (d, c, what) => {
@@ -810,7 +818,7 @@ export const BOY = LOOKS.boy,
   BOY_SCALE = 0.84; // (in every chapter: until 24 Dec 2026 he was 0.8 up to the lesson and 0.86 from the caravan on, some weeks later)
 // The corporal, Corin's brother (owner, 15 Dec 2026: his face changed every scene: with none of his own he took the line's next one):
 // the boy's skin and hair, and a short beard, the same at the beacon and the picket.
-export const BRO = { skin: BOY.skin, hair: BOY.hair, beard: 1, locks: 1, face: FACE.brother };
+export const BRO = { voice: 'Corporal', skin: BOY.skin, hair: BOY.hair, beard: 1, locks: 1, face: FACE.brother };
 export const OFF = { ...LINE, shield: undefined, weapon: 'none' }; // one of the line off duty, arms laid by
 // Sitting on a log by the fire. The hips are put at the same height whatever the figure's scale (the logs are 0.43 m high).
 // Each sits his own way (owner, 22 Nov 2026: all of them square on the log with their arms bent read as dolls):
@@ -1158,7 +1166,8 @@ export function camp(d, mode, said = {}) {
         const dur = 1.6 + text.length * 0.05;
         d.wait(t).then(
           () => {
-            if (!G.talking && campHush.gen === gen) ui.say(who, text, dur);
+            if (!G.talking && campHush.gen === gen)
+              ui.say(who, text, dur, who.toUpperCase() === e.voice?.toUpperCase() ? e : null);
           },
           () => {},
         );

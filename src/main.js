@@ -24,6 +24,7 @@ import { updateMissiles, clearMissiles, throwJavelin, javelinMesh } from './acto
 import { cord, updateSnares, clearSnares } from './actors/snare.js';
 import { cam, updateCamera } from './world/camera.js';
 import { drawOnce } from './actors/char.js';
+import { unsaid } from './actors/talk.js';
 import { kept } from './actors/head.js';
 import { Player } from './actors/player.js';
 import { Enemy } from './actors/enemy.js';
@@ -143,6 +144,8 @@ G.resetWorld = (o) => {
   ui.hint('');
   ui.thought('');
   ui.hideDialogue();
+  unsaid();
+  player.tk = null;
   ui.cinematic(false);
   ui.letterbox(false);
   level.marker(null);

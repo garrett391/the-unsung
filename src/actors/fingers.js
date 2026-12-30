@@ -261,6 +261,23 @@ export const GRIP = {
     at: [-0.098, -0.098, 0.024],
     turn: [0, PI / 2, PI / 2],
   },
+  // his first finger out, the others shut, the thumb laid over them: he points
+  point: {
+    fingers: [
+      [6, 7, 4, 0],
+      [66, 84, 44, 0],
+      [74, 90, 48, 0],
+      [78, 88, 46, 0],
+    ],
+    thumb: [
+      [-0.6, -0.74, 0.28],
+      [-0.55, -0.82, -0.15],
+      [-0.25, -0.85, -0.45],
+    ],
+    roll: 60,
+    at: [-0.03, -0.07, 0.016],
+    turn: [PI / 2, 0.12, 0],
+  },
   // shut on it (`small`: it is as wide as his fist then and no wider: at its own length it stood out on both sides of his hand)
   shut: {
     small: 0.72,

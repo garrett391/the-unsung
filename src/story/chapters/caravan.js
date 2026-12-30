@@ -696,7 +696,7 @@ stage('caravan', {
       await passes(d, [
         [
           'Sergeant',
-          "Hale, Brann, Wren, the boy. Find the caravan and come back. Don't chase anything into the deep desert. ...And get them home.",
+          'Hale, Brann, Wren, the boy. Find the caravan. ...And get them home.',
           () => {
             // on the sergeant, over the corporal's other shoulder: the opening's side had Hale's helm in the lens, and from in front of him the sergeant was in profile, looking off at him (draft: the order he dies repeating, planted as an ordinary one)
             cam.shot(
@@ -1138,7 +1138,6 @@ stage('caravan', {
     drover.place(...wa(...SIT), sitF);
     lieOn(drover, 0);
     drover.play(C(0.1, [0, SITS]), 0.01);
-    drover.voice = 'Drover';
     P.place(...wa(...H), 0);
     P.face = P.angleTo(drover);
     P.state = 'loco';
@@ -1706,6 +1705,8 @@ stage('caravan', {
               e.fixK = es(u);
             })
             .catch(() => {});
+      lead.voice = 'Raider';
+      knows.voice = 'Second raider';
       for (const e of [lead, knows]) {
         turnTo(d, e, e.angleTo(P), 0.4).catch(() => {});
         eyes(e, 0.4);

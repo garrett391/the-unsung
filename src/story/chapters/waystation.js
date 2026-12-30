@@ -32,6 +32,7 @@ import {
   stroll,
   closeOn,
   pass,
+  finger,
   inYard,
   turnTo,
   march,
@@ -217,7 +218,13 @@ stage('waystation', {
     G.maxAtk = 1;
     preloadMusic('granite');
     // (everybody who comes in later, in view: the raiders, the two of them once the sword is his, the column)
-    ready(...['raider', 'runner', 'chief'].map((k) => lookOf(k)), LOOKS.drifter, handOf('drifter'), LOOKS.wayguardBare);
+    ready(
+      ...['raider', 'runner', 'chief'].map((k) => lookOf(k)),
+      LOOKS.drifter,
+      handOf('drifter'),
+      handOf('drover'),
+      LOOKS.wayguardBare,
+    );
     ready(LOOKS.officer, LF(3, LOOKS.soldier), LF(7, LOOKS.soldier));
     const guard = new Extra(LOOKS.wayguard, ...wy(1.7, 9.4), PI),
       drover = new Extra(LOOKS.drover, ...wy(6.3, 2.4), 1.2);
@@ -537,6 +544,8 @@ stage('waystation', {
       // (Owner, Nov 2026: it went straight from the kill to "leave that one"; then, that the walk up took too long.) The one who
       // killed the guard does not look round: he is already walking at the yard hand, at a stride, while the others
       // run in behind him, so he is nearly there when the camera comes back. The yard hand does not back away.
+      R[0].voice = 'Raider';
+      R[1].voice = 'Second raider';
       const k = R[0],
         dx = k.pos.x - P.pos.x,
         dz = k.pos.z - P.pos.z,
@@ -1286,32 +1295,52 @@ stage('waystation', {
     }
     drover.unbound = false;
     drover.pant = 1;
+    let own = null; // (gives him back the hand he has, for the one he points with)
     const aim = () => wrap(drover.angleTo(off) - drover.angleTo(P)); // how far his head turns back to the officer while he points
+    // the arm comes down, and he stands there heaving
+    let down = false;
+    const lower = () => {
+      if (down) return;
+      down = true;
+      const p0 = drover.point || 0,
+        b0 = drover.plead || 0,
+        y0 = drover.lookY || 0;
+      d.tween(0.6, (u) => {
+        const e = 1 - u * u * (3 - 2 * u);
+        drover.point = p0 * e;
+        drover.plead = b0 * e;
+        drover.lookY = y0 * e;
+        if (u > 0.45) own?.();
+      }).catch(() => {});
+    };
+    // (Owner, 30 Dec 2026: two lines of it, where it was one of 28 words. The arm goes out on the second.)
     await d.talk([
+      ['Drover', 'Raiders, sir! They cut the guard down and roped the others.'],
       [
         'Drover',
-        "Raiders, sir! They cut the guard down and roped the others, to take them. Then he took up the guard's sword, and... I don't know what I saw.",
+        "Then he took up the guard's sword, and... I don't know what I saw.",
         () => {
-          d.wait(1.3)
+          d.wait(0.15)
             .then(() => {
+              if (down) return null; // (the line skipped before he had begun)
               drover.watch = P;
+              own = finger(drover, 'drover');
               return d.tween(0.35, (u) => {
+                if (down) return;
                 const e = u * u * (3 - 2 * u);
                 drover.plead = 1 - e;
                 drover.point = e;
                 drover.lookY = aim() * 0.75 * e;
               });
             })
+            .then(() => d.wait(1.5))
+            .then(lower) // (at "and...": he has no more to tell)
             .catch(() => {});
         },
       ],
     ]);
     drover.watch = off;
-    d.tween(0.6, (u) => {
-      drover.point = Math.max(0, drover.point - u);
-      drover.plead = Math.min(drover.plead, 1 - u);
-      drover.lookY *= 1 - u;
-    }).catch(() => {}); // the arm comes down; he stands there heaving
+    lower();
     // 4. The challenge, on the lieutenant: one shot for everything he says until somebody else speaks.
     const onOfficer = (dur) => {
       cam.shot(wy3(1.5, 1.55, 5.4), [off.pos.x, 1.5, off.pos.z]);
@@ -1319,10 +1348,8 @@ stage('waystation', {
     };
     onOfficer(7);
     await d.talk([
-      [
-        'Lieutenant',
-        "Two stations were opened from the inside this month. And here's the yard hand: the last man standing, with a sword in his hand.",
-      ],
+      ['Lieutenant', 'Two stations were opened from the inside this month.'],
+      ['Lieutenant', "And here's a yard hand, the last man standing."],
     ]);
     // 5. The two still roped by the tower: a two-shot of them from in front, on their knees, the soldier standing over them.
     {
@@ -1388,9 +1415,7 @@ stage('waystation', {
     })().catch(() => {
       s1.sneak = 0;
     });
-    await d.talk([
-      ['Lieutenant', "Then no yard hand fights like that. You're a soldier, and you've run from somewhere."],
-    ]); // (draft: the charge the muster answers)
+    await d.talk([['Lieutenant', "No yard hand fights like that. You're a soldier, and you ran."]]); // (draft: the charge the muster answers)
     await freed;
     s1.go(P.pos.x - 1.55, P.pos.z + 0.8, 2.0);
     s2.go(P.pos.x + 1.55, P.pos.z + 0.8, 2.0); // (a blade's length off: at 1.3 and 0.9 a point was in his leg)

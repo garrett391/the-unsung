@@ -245,18 +245,10 @@ stage('beacon', {
       cam.shot(c3(1.55, 1.3, 0.6), [bx, L.front.top + 9, bz], 7, { lens: 0.85 });
       turnHead(corp, null, 0.8, -0.35);
     }
-    await pass(
-      d,
-      'Corporal',
-      "They broke the stair the first night. We can't get up to light it, and they won't let us leave.",
-    );
+    await pass(d, 'Corporal', "They broke the stair the first night. We can't get up to light it.");
     CORP();
     turnHead(corp, P, 0.6, 0);
-    await pass(
-      d,
-      'Corporal',
-      "Dark, the company takes this rock for lost. Lit, they know we're still holding it, and they come.",
-    );
+    await pass(d, 'Corporal', "Dark, the company thinks we're lost. Lit, they come.");
     WREN();
     turnHead(boy, wren, 0.5, -0.1);
     await pass(d, 'Wren', 'I can climb it.');

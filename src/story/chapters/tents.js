@@ -132,7 +132,6 @@ stage('tents', {
         brann = stand(SQ('brann'), 2.7, -39.4, 0.1, SC('brann'), 'BRANN', 4.1),
         hale = stand(SQ('hale'), 1.6, -38.6, 0.25, SC('hale'), 'HALE', 1.3),
         wren = stand(WREN, ...WR, Math.atan2(HALT[0] - WR[0], HALT[1] - WR[1]), SC('wren'), 'WREN', 3.4);
-      sgt.voice = 'SERGEANT'; // (he gestures as he speaks)
       wren.rig.wTip.parent.visible = false; // (her sword put up, as at the caravan: the piece is in that hand)
       const piece = makeBead({ dull: 1 }); // (dull: it doesn't shine as the corporal's shard does)
       piece.scale.setScalar(3.0);
@@ -484,7 +483,7 @@ stage('tents', {
     playMusic('granite', { cross: 0.2, fade: 0.4 });
     SFX.amb('wind', 0.12, 2);
     SFX.tele();
-    ui.say(alarm === sent ? 'Tallyman' : 'Raider', 'Up! UP! The Watch!', 1.3);
+    ui.say(alarm === sent ? 'Tallyman' : 'Raider', 'Up! UP! The Watch!', 1.3, alarm);
     await d.wait(1.1);
     // and the fire: they are getting up from it, the one who walked running in
     cam.hold(te3(fx + 3.4, 1.35, fz - 5.4), te3(fx - 0.2, 0.9, fz - 0.2), { lens: tall ? 1.0 : 0.82 });
@@ -784,7 +783,6 @@ stage('tents', {
       scale: 0.96,
     });
     elder.unbound = true;
-    elder.voice = 'Elder';
     elder.go(...te(...ELD), 0.9, Math.atan2(fx - ELD[0], fz - ELD[1]));
     child.watch = null;
     child.place(elder.pos.x - 0.9, elder.pos.z + 0.5, elder.face);
@@ -834,10 +832,7 @@ stage('tents', {
     await d.talk([['Sergeant', 'The twelve off the salt caravan. Where?']]);
     onElder();
     await d.talk([
-      [
-        'Elder',
-        'North. Two days, to where the sand has gone to glass. We walk them to the ridge, and we come home another way.',
-      ],
+      ['Elder', 'North. Two days, to where the sand has gone to glass.'],
       ['Elder', 'A clan that brings too few is walked north itself.'],
     ]);
     onThem();

@@ -166,6 +166,11 @@ let thoughts = 0;
 // CINE=<seconds>: a still every that many seconds of game time while a cutscene runs, as cine-<n>-<stage> (to check framing, e.g. on a phone)
 const CINE = +process.env.CINE || 0;
 let cines = 0;
+// TALK=<seconds> (node test/talk.mjs): a still that often while a line is up, as talk-<stage>-<line>-<n>, with who says it and how far his
+// head and hands go in it.
+const TALK = +process.env.TALK || 0;
+if (TALK) await page.evaluate((s) => (window.talkEvery = s), TALK);
+if (TALK) await page.addScriptTag({ path: join(root, 'test/talk-probe.js') });
 const play = async (sec, o = {}) => {
   for (;;) {
     const r = await play0(sec, o);
@@ -173,6 +178,12 @@ const play = async (sec, o = {}) => {
       sec -= r.t;
       await page.evaluate(() => G.step(1 / 60));
       await shot(`cine-${String(++cines).padStart(3, '0')}-${r.stage}`);
+      continue;
+    }
+    if (r.talk) {
+      sec -= r.t;
+      await page.evaluate(() => G.step(1 / 600));
+      await shot(`${process.env.TAG ? process.env.TAG + '-' : ''}talk-${r.stage}-${r.talk}`);
       continue;
     }
     if (!r.thought) return r;
@@ -207,6 +218,10 @@ const play0 = (sec, o = {}) =>
             stage: G.STAGES[G.stage].name,
             text: document.getElementById('thought').textContent,
           };
+        if (window.talkProbe) {
+          const talk = window.talkProbe.look();
+          if (talk) return { talk, t: i / 60, stage: G.STAGES[G.stage].name };
+        }
         if (o.bot && p.controlEnabled) {
           let foes = G.targets().filter(
             (e) => !e.dead && e.root.visible && (!o.home || Math.hypot(e.pos.x - o.home[0], e.pos.z - o.home[1]) < 8),
@@ -275,6 +290,7 @@ const play0 = (sec, o = {}) =>
 const finish = async () => {
   if (MOVES) await movesReport(await page.evaluate(() => window.moveProbe.report()));
   if (WEIGH) await weighReport(await page.evaluate(() => window.weighProbe.report()));
+  if (TALK) for (const l of await page.evaluate(() => window.talkProbe.report())) console.log(l);
   if (SWAPS) await swapsReport(await page.evaluate(() => window.swapProbe.report()));
   console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors');
   await browser.close();

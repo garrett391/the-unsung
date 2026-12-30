@@ -90,13 +90,14 @@ stage('ascent', {
     const folk = [],
       person = (e, lines) => {
         folk.push({ e, lines, home: e.face });
+        e.voice = lines?.find(([who]) => who !== HIM)[0];
         return e;
       };
     let left = false;
     const speak = async (f) => {
       for (const [who, text] of f.lines) {
         if (left) return;
-        ui.say(who, text, lineT(text));
+        ui.say(who, text, lineT(text), who === HIM ? P : f.e);
         const t0 = G.time,
           len = lineT(text) + 0.5,
           gone = () => P.dist(f.e) > 4.6;
