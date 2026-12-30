@@ -9,10 +9,13 @@ import { FORE } from '../../world/forecourt.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
 import { FX, shock, clearBlood, blood, beam, breakGlass, glassPiece } from '../../gfx/fx.js';
 import { TEX } from '../../gfx/materials.js';
+import { taking, takes } from '../../gfx/taken.js';
+import { draught } from '../../gfx/draught.js';
 import { opts } from '../../core/input.js';
 import { CL } from '../../actors/anim.js';
 import { Extra } from '../../actors/extra.js';
 import { drawOnce } from '../../actors/char.js';
+import { buildHumanoid } from '../../actors/rig.js';
 import { LOOKS } from '../../actors/data.js';
 import { stage, turnTo, fx3 } from '../helpers.js';
 
@@ -26,6 +29,7 @@ const PALE = '#cfeee8'; // the Glass Door's light, as a wash over the screen (ui
 // he gets up), and the seal takes the years he took in with him: whatever was his doing is taken out of the world, not run
 // backwards (the blood is drawn into the glass, the captain is unmarked, the court above stands whole at the same hour).
 const VAULT = -14.5,
+  DOOR = new T.Vector3(0, 0, -27.7), // the glass, shut
   KICK_AT = 0.27; // VAULT: the captain can't back out of the vault (its wall is at the canyon mouth); KICK_AT: when the heel lands in CL.kick (anim.js)
 // A hole a point has made in dressed stone, on a wall that faces +x: a ragged dark star, a few uneven cracks running out of it, most of
 // them up and down the wall, and light in the deepest part, from the glass driven into it.
@@ -126,6 +130,13 @@ stage('door', {
       // what the kick shows for the first time, drawn once now while the screen is black, or a phone stops for it there
       const chip = glassPiece(new T.Vector3(), new T.Vector3());
       drawOnce({ root: new T.Group().add(brokenStone(), halo(), chip) });
+      // and the last of the knights as the seal takes her, and the air it draws
+      const gone = buildHumanoid({ ...LOOKS.knight, weapon: undefined });
+      takes(gone.root);
+      drawOnce(gone);
+      const some = draught().mesh;
+      drawOnce({ root: new T.Group().add(some.clone()) });
+      some.removeFromParent();
     }
     const U = G.spawn('usurper', 0.3, -23.2, { spare: true });
     U.hp = U.maxHp * 0.75; // some of the fight is behind them
@@ -1031,89 +1042,164 @@ stage('door', {
     FX.sparks.emit(SEAL, 50, 3, 0xbff5ea, 0.7, { boost: 2 });
     await d.wait(0.8); // (the pieces go by, up the hall)
     P.setVisible(true);
-    cam.shot([low[0], 0.8, low[2]], [0, 2.75, -27.8]);
-    cam.shot([low[0], 1.35, low[2] - 0.3], [0, 3.1, -27.8], 4); // up a little from the floor, over him, to the shut Door (a fixed spot here could be where he stands)
     // What the seal costs: everything of his goes in with him. It is not run backwards (owner, 30 Nov 2026: it must not read
-    // as time rewinding): motes stream into the glass, the blood is drawn off the floor into it and the stains fade where
-    // they lie, and the captain's wounds, which were his doing, go too, so he is left clean and unhurt.
-    let rt = 0;
-    const hp0 = P.hp,
-      spots = FX.stains.spots(),
-      from = new T.Vector3();
-    FX.stains.take(1.6);
+    // as time rewinding): the blood is drawn out along the floor and into the glass, the one he cut down as the captain came in goes
+    // to light where she lies, from the far end of her, and the captain's wounds, which were his doing, go too, so he is left clean and
+    // unhurt. (Owner, 30 Dec 2026: "should we show things getting sucked in?" All of it was done before as well, below the picture:
+    // the camera looked up at the Door. Now it looks down the floor at it, past her and past him.) The Door is shut: only light, blood
+    // and dust go into it, and nothing that is solid.
+    const air = draught(),
+      hp0 = P.hp,
+      from = new T.Vector3(),
+      to = new T.Vector3(),
+      far0 = Math.hypot(last.pos.x, last.pos.z - DOOR.z),
+      asWas = takes(last.root);
+    last.lie(C(0.1, [0, PZ.back])); // (out of the picture: as she fell, her sword stood up off the floor)
+    let rt = 0,
+      force = 1; // (how strongly it draws: it lets go all at once)
+    taking.door.copy(DOOR);
+    taking.top = 99;
+    taking.front = far0 + 3;
+    if (opts.blood) {
+      // what she bled dried long ago, and there is always some of it to go
+      FX.stains.add(last.pos.x + 0.25, last.pos.z - 0.3, 0.5, 60, 0, null, 12);
+      FX.stains.add(last.pos.x - 0.35, last.pos.z + 0.45, 0.36, 60, 0, null, 12);
+      FX.stains.add(last.pos.x + 0.9, last.pos.z - 1.5, 0.3, 60, 0, null, 12);
+    }
+    const spots = FX.stains.spots();
+    const pull2 = SFX.pull(0.42, 0.5); // the Door's force again, half as loud as it was on him
+    d.wait(0.35).then(
+      () => FX.stains.take(2.3, DOOR),
+      () => {},
+    );
     const rev = d.every((dt) => {
       rt += dt;
+      air.step(dt);
       P.hp = lerp(hp0, 100, Math.min(1, rt / 1.6));
       P.wet = Math.max(0, P.wet - dt);
-      FX.sparks.emit(new T.Vector3(rnd(-2.6, 2.6), rnd(0.2, 4), rnd(-25, -17)), 2, 0.4, 0x9ff0e0, 0.9, {
-        grav: 0,
-        vz: -7,
-        spread: 0.1,
-      });
-      if (opts.blood && rt < 1.5 && spots.length)
-        for (let i = 0; i < 3; i++) {
+      P.draft = force * Math.min(1, rt * 3);
+      if (force < 1) return;
+      G.level.flare = Math.max(G.level.flare, 0.4 + 0.2 * Math.sin(rt * 9));
+      taking.front = far0 + 3 - 4.6 * clamp((rt - 0.75) / 1.8, 0, 1);
+      for (let i = 0; i < 2; i++) {
+        // the air of the hall, low along the floor and up its walls
+        if (Math.random() > dt * 50) continue;
+        const down = Math.random() < 0.6;
+        from.set(rnd(-2.2, 2.2), down ? rnd(0.05, 0.4) : rnd(0.4, 3.4), rnd(-23, Math.min(-19, cam.pos.z - 1.8)));
+        to.set(from.x * 0.6, down ? rnd(0.3, 1.2) : rnd(1.2, 3.4), DOOR.z);
+        air.add(from, to, { color: down && i ? 0xb8a88c : 0x9ff0e0, k: 0.55, w: 0.03, len: 1.9, sp: 1.5, acc: 15 });
+        FX.sparks.emit(from, 1, 0.3, 0x9ff0e0, 1.1, { grav: 0, vz: -7, spread: 0.2, boost: 1.4 });
+        if (down) FX.dust.emit(from, 1, 0.2, 0x6f7a86, 1, { grav: 0, vz: -5, spread: 0.2 });
+      }
+      if (opts.blood && rt > 0.3 && rt < 2 && spots.length)
+        for (let i = 0; i < 2; i++) {
           const s = spots[(Math.random() * spots.length) | 0];
           from.set(s.x + rnd(-0.15, 0.15), 0.08, s.z + rnd(-0.15, 0.15));
           FX.blood.emit(from, 1, 0.15, 0x5e0a0e, 1.0, { grav: -0.8, vz: -6.5, spread: 0.05 });
-          FX.sparks.emit(from, 1, 0.2, 0x9ff0e0, 1.1, { grav: -0.6, vz: -6.5, spread: 0.05 });
         } // off the floor and away into the glass, not back up into the wounds
+      if (rt > 1.1 && rt < 2.5)
+        for (let i = 0; i < 3; i++) {
+          // and she with it, off the edge of what is left of her
+          const z = DOOR.z + taking.front - 0.8; // (the edge is ragged, and most of it nearer)
+          from.set(last.pos.x + rnd(-0.5, 0.5), rnd(0.05, 0.35), clamp(z, last.pos.z - 1, last.pos.z + 1));
+          FX.sparks.emit(from, 1, 0.5, 0x9ff0e0, 1.1, { grav: -0.8, vz: -6, spread: 0.1, boost: 2.2 });
+          if (i === 0) air.add(from, to.set(rnd(-0.8, 0.8), rnd(0.5, 1.6), DOOR.z), { k: 0.9, w: 0.045, sp: 2 });
+        }
     });
-    await d.wait(1.7);
+    {
+      // Down the hall at the Door, past her on the floor and him on his feet, who can be anywhere: from where neither is before the other and
+      // both are in the picture, the nearest such place (an upright phone sees half as far to the sides).
+      const wide = portrait ? 0.46 : 0.85,
+        yaw = (x, z, a, b) => Math.atan2(a - x, z - b);
+      let at = null,
+        least = 1e9;
+      for (let back = portrait ? 4 : 3.2; back < 8.5; back += 0.4)
+        for (let x = -1.9; x < 1.95; x += 0.2) {
+          const z = Math.max(last.pos.z + 0.5, P.pos.z) + back;
+          if (z > -12.6) continue;
+          const him = yaw(x, z, P.pos.x, P.pos.z),
+            her = yaw(x, z, last.pos.x + (last.pos.x < P.pos.x ? -0.5 : 0.5), last.pos.z), // (the side of her away from him)
+            to = yaw(x, z, 0, DOOR.z),
+            lo = Math.min(him, her, to),
+            hi = Math.max(him, her, to),
+            bad =
+              Math.max(0, hi - lo - wide) * 60 +
+              Math.max(0, 0.2 - Math.abs(him - her)) * 40 +
+              back +
+              Math.abs(hi + lo - 2 * to);
+          if (bad < least) {
+            least = bad;
+            at = [x, z, (hi + lo) / 2];
+          }
+        }
+      const [x, z, a] = at,
+        away = z + 25.6,
+        on = portrait ? 0.25 : 0.7, // (how far it goes in: on an upright phone he is soon at the edge)
+        look = [x + Math.tan(a) * away, portrait ? 0.95 : 0.8, -25.6];
+      cam.shot([x, portrait ? 1.9 : 1.25, z], look);
+      cam.shot([x + Math.tan(a) * on, portrait ? 1.8 : 1.05, z - on], look, 3.2);
+    }
+    await d.wait(2.75);
+    // it lets go: the air is still, his cape falls, and there is nothing on the floor
     clearBlood();
-    FX.sparks.emit(new T.Vector3(last.pos.x, 0.4, last.pos.z), 70, 1.2, 0x9ff0e0, 1.5, {
-      grav: -1.2,
-      vz: -3,
-      spread: 0.7,
-      boost: 1.8,
-    });
-    last.setVisible(false); // and the one he cut down as the captain came in goes with the rest: motes, into the glass
-    await d.wait(0.5);
+    last.setVisible(false);
+    asWas();
+    pull2.end(0.25);
+    d.tween(0.5, (u) => {
+      force = 1 - u;
+    }).catch(() => {});
+    await d.wait(0.95);
     rev();
+    P.draft = 0;
     P.hp = 100;
     P.wet = 0;
     // (Director's audit, Dec 2026, item 1: the twist used to be explained before it was shown.) He no longer says what the seal
-    // takes. One line from behind the glass that explains nothing, and then a hard cut, no wash, to the court above: whole, at the
-    // same evening hour, people about their day. Nothing lifts off it and nothing is said: the player is to walk up into it knowing
-    // no more than he does. What the seal does is said once, much later, by the voice in the sergeant (the tracks north).
-    // Against the quiet, a few bright things come out of the doors and away over the walls: the pieces of his sword, off across
-    // the land (owner, 4 Dec 2026). Nobody says so; they are what the end of the tracks north finds.
-    {
-      const free = Math.hypot(P.pos.x - 0.3, P.pos.z + 22.2) > 1.6,
-        sd = side(P.pos.x, 0.9);
-      cam.shot(free ? [0.3, 1.5, -22.2] : [hall(P.pos.x + 0.9 * sd), 1.55, P.pos.z + 1.3], [0, 2.9, -27.8], 9);
-    } // (over his shoulder, if he stands where the camera would)
-    // (Owner, 5 Dec 2026.) Nothing is said from behind the glass ("...You'll see." alone only confused), and nobody is seen behind
-    // it: the shape with the lit eyes is kept for the end of the tracks north, so the monster isn't shown the moment he is shut in.
-    // And the hard cut to a clean court is gone, because it showed no magic: as before the audit, the court is first seen as the
-    // war left it, the war lifts off it in motes that go in at the doors, the smoke drains from the same evening sky, and under a
-    // wash of the glass's light it stands whole. A few bright pieces of his sword come out of the doors and away over the walls.
-    await d.wait(2.4);
-    ui.fade(1, 1.4, PALE);
-    await d.wait(1.5);
+    // takes, and nothing is said here at all: the player is to walk up into it knowing no more than he does. What the seal does is said
+    // once, much later, by the voice in the sergeant (the tracks north).
+    // (Owner, 5 Dec 2026.) Nobody is seen behind the glass: the shape with the lit eyes is kept for the end of the tracks north, so the
+    // monster isn't shown the moment he is shut in. And the court is first seen as the war left it, with the war going out of it.
+    // (Owner, 30 Dec 2026.) That is seen now: the seal's edge comes in over the court from its far end to the doors, and what the war left
+    // goes to light as it passes, or flies (world/taking.js). Then nothing moves; the pieces of the sword come out, the one thing that
+    // leaves (owner, 4 Dec 2026: off across the land; they are what the end of the tracks north finds); the court is seen bare; and a flash of
+    // the glass's light has it whole. The washes were three seconds and more of nothing to see: they are flashes.
+    ui.fade(1, 0.3, PALE);
+    await d.wait(0.36);
     G.resetWorld({ site: 'fore', sky: ['ember', 'evening'], player: [FORE.x, FORE.z - 15.6, 0], corin: null });
     P.setVisible(false);
     P.controlEnabled = false;
     G.cinematic = true;
     ui.cinematic(true);
     ui.letterbox(true);
+    const war = G.level.court,
+      streaks = draught();
+    war.begin();
     cam.shot(fx3(2.2, 5.4, 12.2), fx3(-0.4, 4.6, -13));
     cam.shot(fx3(1.2, 4.6, 7.4), fx3(-0.2, 4.2, -13), 13);
-    ui.fade(0, 1.6, PALE);
-    const mote = new T.Vector3(),
-      lift = d.every((dt) => {
-        for (let i = 0; i < 7; i++)
-          if (Math.random() < dt * 60)
-            FX.sparks.emit(
-              mote.set(FORE.x + rnd(-10, 10), rnd(0.1, 1.4), FORE.z + rnd(-12, 13)),
-              1,
-              0.4,
-              0x9ff0e0,
-              1.9,
-              { grav: -1.6, vz: -5.5, spread: 0.1, boost: 2.6 },
-            );
-      });
-    await d.wait(1.8);
-    shock(new T.Vector3(FORE.x, 0, FORE.z - 11.5), 5, 0x9ff0e0);
+    ui.fade(0, 0.7, PALE);
+    await d.wait(0.75);
+    const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u))),
+      wind = SFX.pull(0.4, 1.2);
+    let edge = war.far,
+      drawn = 0;
+    const lift = d.every((dt) => {
+      streaks.step(dt);
+      if (drawn >= 1) return war.fly(dt);
+      drawn = Math.min(1, drawn + dt / 3.9);
+      edge = lerp(war.far, -2, 0.55 * drawn + 0.45 * drawn * drawn); // (quicker as there is less of it)
+      war.to(edge, dt);
+      war.shed(edge, dt, streaks);
+    });
+    await d.until(() => drawn >= 1);
+    // it is all in, and it stops
+    wind.end(0.12);
+    SFX.amb(null, 0, 0.6);
+    FX.sparks.emit(new T.Vector3(FORE.x, 1.6, FORE.z - 13.6), 60, 4, 0x9ff0e0, 0.6, {
+      grav: 0,
+      spread: 0.7,
+      boost: 2.2,
+    });
+    d.tween(0.5, (u) => war.dim(1 - u)).catch(() => {});
+    await d.wait(0.75);
     [
       [-0.9, 0.45, 0.3],
       [0.85, 0.5, 0.25],
@@ -1121,31 +1207,30 @@ stage('door', {
       [0.45, 0.4, 0.8],
       [0.1, 0.7, 0.6],
     ].forEach(([x, y, z], i) =>
-      d.wait(0.15 + i * 0.22).then(
-        () =>
-          glassPiece(new T.Vector3(FORE.x + rnd(-0.8, 0.8), rnd(2.5, 4), FORE.z - 12.2), new T.Vector3(0, 2, 2), {
-            away: new T.Vector3(x, y, z),
-            hang: 0,
-            size: 0.15,
-            speed: 22,
-            life: 2.6,
-          }),
+      d.wait(i * 0.16).then(
+        () => {
+          const p = new T.Vector3(FORE.x + rnd(-0.6, 0.6), rnd(1.4, 2.8), FORE.z - 13),
+            away = new T.Vector3(x, y, z);
+          streaks.behind(glassPiece(p, new T.Vector3(0, 2, 2), { away, hang: 0, size: 0.3, speed: 22, life: 2.6 }), {
+            k: 2,
+            w: 0.2,
+            len: 5,
+          });
+        },
         () => {},
       ),
     );
-    const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u)));
-    await d.wait(2.9);
-    ui.fade(1, 0.5, PALE);
-    await d.wait(0.55);
-    G.level.setAfter(true);
+    await d.wait(2);
+    ui.fade(1, 0.16, PALE);
+    await d.wait(0.2);
     lift();
-    SFX.amb(null, 0, 1.5);
+    G.level.setAfter(true);
     // somebody crossing before the doors, and one of the watch standing easy by them. Extras walk straight lines and don't
     // avoid obstacles, so the clerk's line runs between the cypress tubs (x ±3.5, z -9) and the braziers by the doors
     // (x ±2.9, z -12.3), along the runner's foot (owner, 1 Dec 2026: he used to walk through the tubs); the soldier stands clear of it.
     new Extra(LOOKS.scribe, FORE.x + 5.6, FORE.z - 10.7, -PI / 2).go(FORE.x - 6.6, FORE.z - 10.7, 1.25);
     new Extra(LOOKS.line, FORE.x - 1.9, FORE.z - 12.1, 0.5);
-    ui.fade(0, 1.6, PALE); // (after them: they are made, and drawn once, while the screen is still pale)
+    ui.fade(0, 0.8, PALE); // (after them: they are made, and drawn once, while the screen is still pale)
     await sky;
     await d.wait(3.2);
     ui.fade(1, 1.8);

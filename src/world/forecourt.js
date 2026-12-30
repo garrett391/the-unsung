@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { PI, rng } from '../core/util.js';
+import { PI, clamp, rng } from '../core/util.js';
 import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
 import { DECAL, ON_GROUND, decals } from '../gfx/decals.js';
 import { PZ } from '../actors/anim.js';
@@ -23,6 +23,7 @@ import {
   voussoirs,
 } from './masonry.js';
 import { runner } from './runner.js';
+import { takingOf } from './taking.js';
 import { bench, bowl, brazier, canopy, jug, post, rack, rod, spear, spikes, stool, trestle, tub } from './fittings.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -392,6 +393,7 @@ export function buildFore(scene, kit) {
       );
     W.done(scene);
   }
+  let pane = null; // (the light coming up in the doorway: taking.js puts it out)
   {
     const t = canvasTex(64, (g, n) => {
       const gr = g.createLinearGradient(0, 0, 0, n);
@@ -406,6 +408,7 @@ export function buildFore(scene, kit) {
     }); // the first treads of the stair down, their edges dark against the light
     const m = new T.Mesh(new T.PlaneGeometry(DW * 2, DS + DW), new T.MeshBasicMaterial({ map: t }));
     m.position.set(X(0), (DS + DW) / 2, Z(ZF - 3.3));
+    pane = m.material;
     war.add(m);
     const d = new T.Mesh(new T.PlaneGeometry(DW * 2, DS + DW), mDark);
     d.position.copy(m.position);
@@ -1377,6 +1380,7 @@ export function buildFore(scene, kit) {
     }
 
   // ---- the air: smoke standing over the place beyond the walls, the sun low and red in it, sparks going up off the fires
+  const smoke = [];
   only(war, () => {
     const mSmoke = new T.SpriteMaterial({
       map: TEX.glow,
@@ -1398,6 +1402,7 @@ export function buildFore(scene, kit) {
         p.position.set(X(x + k * 5 * s), 9 + k * 13 * s, Z(z + k * 2));
         p.scale.set((18 + k * 12) * s, (20 + k * 10) * s, 1);
         scene.add(p);
+        smoke.push(p);
       }
     {
       const p = new T.Sprite(
@@ -1452,6 +1457,7 @@ export function buildFore(scene, kit) {
   );
   embers.frustumCulled = false;
   war.add(embers);
+  const air = { pull: 0 }; // how far the embers have been drawn in at the doors (taking.js)
   const update = (t) => {
     for (let i = 0; i < NE; i++) {
       const ph = eb[i * 4 + 3],
@@ -1459,6 +1465,13 @@ export function buildFore(scene, kit) {
       ep[i * 3] = X(eb[i * 4] + Math.sin(t * 0.5 + ph) * 0.6 + y * 0.25);
       ep[i * 3 + 1] = 0.3 + y;
       ep[i * 3 + 2] = Z(eb[i * 4 + 2] + Math.cos(t * 0.4 + ph * 2) * 0.6);
+      if (air.pull) {
+        const u = clamp(air.pull * 1.7 - (ph / 6.3) * 0.7, 0, 1) ** 2;
+        ep[i * 3] += (X((ph % 1) - 0.5) - ep[i * 3]) * u;
+        ep[i * 3 + 1] += (1.6 + (ph % 1) - ep[i * 3 + 1]) * u;
+        ep[i * 3 + 2] += (Z(ZF - 1.5) - ep[i * 3 + 2]) * u;
+        if (u > 0.98) ep[i * 3 + 1] = -99;
+      }
     }
     eg.attributes.position.needsUpdate = true;
     lights.forEach((l, i) => {
@@ -1468,5 +1481,6 @@ export function buildFore(scene, kit) {
   };
   update(0);
   scene.add(war, whole);
-  return { obs, obsWhole, war, whole, update };
+  const taking = takingOf(war, { X, Z, ZF, lights, doorL, pane, smoke, air });
+  return { obs, obsWhole, war, whole, update, taking };
 }

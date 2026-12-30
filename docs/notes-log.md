@@ -2016,3 +2016,23 @@ Owner, having played the shorter one: "Let's cut where he does a 180 back and fo
 **Changed** (`ascent.js`). He no longer turns round to the dark he has come out of. He looks down at the bare stone, and as his head comes up the camera is behind him, on the court; from there it goes to the play camera as before. That shot stands a little nearer to straight behind him, so that an upright phone has the whole gate in it. He is the player's about 7.4 s after the fade begins to lift (9.3 before; 6 before he looked about at all).
 
 **Checked.** `test/restored.mjs` on both screens, in stills; both reviewers (the gate half out of the phone's picture: put right); from the Door to the road with the bot on a phone, and `test/quit.mjs` from `ascent`, both before that last move of the camera. Not seen in motion.
+
+## 30 Dec 2026, sixty-sixth batch: the seal is seen taking everything in
+
+Owner, of the scene just after the Usurper is shut in: "rather than a few pulses, should we should things getting sucked in?". He had Fable audit it; asked what Claude thought, he was told yes, with a version of its own, and said "Yes. Send a brief video when dorm." What Claude did not take from the audit: bodies and wreckage dragged across the floor, and anything solid going into the shut glass.
+
+**What was wrong.** The blood did go into the Door and the dead knight did go to light, but below the picture: the camera looked up at the Door. In the court the war was gone behind a pale wash, and three rings of light stood for it.
+
+**Built** (the end of `door.js`; no words, and none added).
+- **The vault:** the camera looks down the floor at the Door, past the knight he cut down and past the captain, and finds its own place for that, since the fight can end anywhere (neither may be before the other, both must be in the picture, and a phone sees half as far to the sides). The blood is drawn out along the floor and into the glass; she goes to light from the far end of her; the captain's cape is drawn toward the Door, and falls when it lets go.
+- **The court:** a flash, not a wash. The edge of the seal comes in from the far end to the doors in four seconds. What lies there goes to light as it passes; fires are drawn out toward the doors and are out as it reaches them; embers, smoke, rags and splinters fly in. Then the light down in the doorway goes out and nothing moves.
+- **The pieces of the sword** come out after that, the one thing that leaves, thicker than they were. The court is seen bare; a flash; the court whole, and from there as before. About as long as it was.
+- The sound of the pull is the one he approved, under half as loud, and stops dead with the light.
+
+**How.** `gfx/taken.js` (a dissolve added to a copy of whatever material a thing has), `gfx/draught.js` (the streaks), `world/taking.js` (the court's side of it), `FX.stains.take(sec, to)`, `draft` on a figure, `uDraw` in `flame.js`. All of it is lent and given back: `setSite` and `setAfter` end it, wherever he leaves from.
+
+**What it costs** (`390x780`, graphics HIGH, this machine, against the build before): 5 to 11 more things to draw, no more triangles, the frame about 7% dearer in the court while the edge comes in, which is within what two readings of one build differ by; in the vault about a quarter dearer for the three seconds (the camera sees more of the hall). No shader is made in view. The first go at it was a third dearer in the court: the shader now does nothing for what is already gone.
+
+**The small gold mark** at the top of the phone's picture in this scene is the gilded diamond cut in the keystone over the Door, half behind the letterbox. It is part of the building.
+
+**Checked.** `test/sealing.mjs` (new): from four places the fight can end, both screens, in stills; the court whole at 12 s and everything lent put back; quitting to the title in the middle of it, and the court as it was after. `rules-reviewer` (the rags were dissolved a metre after they left the ground, and never reached the doors: put right). `shot-reviewer` (the captain or the knight at the phone's edge: put right; the streaks behind the sword's pieces ran apart from them: put right; not taken: large things dragged to the doors, and the sky held red until the flash). The kick from two places, `test/quit.mjs` from the Door, and the bot from the Door to the road on a phone, before the last small moves of the camera; the whole game with the bot on a desktop was still running as this was written. Not seen on a real phone, and the sound unheard in place.

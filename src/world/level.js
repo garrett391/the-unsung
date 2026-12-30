@@ -1823,6 +1823,7 @@ export function buildLevel() {
     fore = buildFore(scene, W.kit),
     foreG = new T.Group();
   SITES.fore.obs = fore.obs;
+  W.court = fore.taking; // (the war going out of it: taking.js)
   for (const m of scene.children.slice(fn0)) foreG.add(m);
   scene.add(foreG);
   for (const g of [foreG, fore.war, fore.whole]) settle(g, { cell: 40 });
@@ -2196,6 +2197,7 @@ export function buildLevel() {
     wash.still(false);
     wash.sweep();
     /* before: the caravan's camp the night it was taken (wash.js) */ W.after = !!o.after;
+    fore.taking.end();
     warG.visible = fore.war.visible = !W.after;
     gateland.look(W.after);
     fore.whole.visible = W.after; // after: the halls as they are once the Usurper is sealed and his years never happened
@@ -2218,6 +2220,7 @@ export function buildLevel() {
   // The forecourt changes from the war's to the whole one in front of the camera (the seal running the years back: the `door` stage).
   W.setAfter = (v) => {
     W.after = !!v;
+    fore.taking.end();
     warG.visible = fore.war.visible = !W.after;
     fore.whole.visible = W.after;
     gateland.look(W.after);

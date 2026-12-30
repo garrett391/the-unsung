@@ -416,12 +416,14 @@ class Stains {
     for (const s of this.sets) for (const d of s.d) if (d.age <= d.life) o.push(d);
     return o;
   }
-  take(sec) {
+  // `to` ({ x, z }): each is drawn out into a smear and slides there as it goes, the farthest first.
+  take(sec, to = null) {
     for (const s of this.sets)
       for (const d of s.d)
         if (d.age <= d.life) {
           d.take = sec;
           d.takeT = 0;
+          d.to = to;
         }
   }
   update(dt) {
@@ -454,6 +456,21 @@ class Stains {
         if (d.take) {
           d.takeT += dt;
           k2 = 1 - d.takeT / d.take;
+          if (d.to) {
+            const dx = d.to.x - d.x,
+              dz = d.to.z - d.z,
+              far = Math.hypot(dx, dz),
+              u = Math.max(0, Math.min(1, (d.takeT / d.take) * 1.5 - 0.5 * (1 - Math.min(1, far / 9)))),
+              e = u * u,
+              long = Math.min(1, u * 1.6),
+              was = d.r + Math.PI * Math.round((Math.atan2(dx, dz) - d.r) / Math.PI); // (a pool lies as well one way round as the other)
+            tmpM
+              .makeRotationY(lerp(d.r, d.r + Math.atan2(dx, dz) - was, long))
+              .scale(tmpS.set(d.sx * f * (1 - 0.72 * long), 1, d.sz * f + Math.min(far * 0.3, 1.5) * long));
+            tmpM.setPosition(d.x + dx * e, d.y + s.y + k * 0.0002, d.z + dz * e);
+            s.mesh.setMatrixAt(k, tmpM);
+            k2 = Math.min(1, k2 * 3) * (1 - e * e);
+          }
           if (k2 <= 0) {
             d.age = L + 1;
             d.take = 0;

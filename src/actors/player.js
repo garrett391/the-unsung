@@ -72,6 +72,7 @@ export class Player extends Char {
     this.lookY = 0;
     this.lookP = 0;
     this.lookR = 0;
+    this.draft = 0;
     this.gaze = null; // (where a script has turned his eyes, and how far it has shut them)
     this.lids = 0;
     this.gait = 1;

@@ -5,6 +5,7 @@ import { PI, rng } from '../core/util.js';
 // its embers, its tongues and the glow round it are one shape in one material that every fire shares, and the shader moves it.
 //   embers   lumps of burnt wood heaped low, black on top and lit from inside in their cracks (`coals`: how far out they lie; none on a torch)
 //   tongues  sheets that turn to face whoever looks, each with its own light, torn upward by a painted noise
+//   (`uDraw`: which way, and how far, all of them are drawn out by a wind; nothing, but as the seal takes the court: taking.js)
 //   glow     a sheet of light round it, added to what is behind (alpha 0 where the colours are already multiplied by it: see `blending`)
 // The mesh's place is the foot of the fire, and its scale is the size of it (`userData.w`, `h`: W.update in level.js sets them, and the beacon
 // grows by them). Nothing here casts light: that is a PointLight set beside it.
@@ -66,6 +67,7 @@ const noise = () => {
 // `part`: x is what it is (0 an ember, 1 a tongue, 2 the glow), y its own number, z how fast it burns. An ember's place is its place; a sheet's
 // is the middle of its foot, and `card` says where on the sheet a point is (x from -1 to 1, y from 0 to 1) and how wide and high the sheet is
 const VERT = /* glsl */ `
+uniform vec3 uDraw;
 attribute vec3 part;
 attribute vec4 card;
 varying vec3 vPart;
@@ -89,7 +91,7 @@ void main() {
   if ( part.x < 1.5 ) {
     // (it leans back a little from one who looks down on it, or it would be a line)
     vec3 up = normalize( vec3( 0.0, 1.0, 0.0 ) + 0.55 * clamp( to.y / length( to ), 0.0, 1.0 ) * normalize( vec3( - to.x, 0.0, - to.z ) ) );
-    w.xyz += side * card.x * card.z * sw + up * card.y * card.w * sh;
+    w.xyz += side * card.x * card.z * sw + up * card.y * card.w * sh + uDraw * card.y * card.y * card.w * sh;
     vec4 f = viewMatrix * w;
     gl_Position = projectionMatrix * f;
     // (as deep as something a hand nearer: what it burns against does not cut its edge off straight)
@@ -158,7 +160,7 @@ void main() {
 let mat;
 export const flameMat = () =>
   (mat ||= new T.ShaderMaterial({
-    uniforms: { uN: { value: noise() }, uT: { value: 0 }, uGlow: { value: 0.45 } },
+    uniforms: { uN: { value: noise() }, uT: { value: 0 }, uGlow: { value: 0.45 }, uDraw: { value: new T.Vector3() } },
     vertexShader: VERT,
     fragmentShader: FRAG,
     transparent: true,
