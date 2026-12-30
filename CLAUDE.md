@@ -73,7 +73,7 @@ What a stage script has:
 
 **`G.resetWorld(o)`** builds a stage's world. Its options:
 - `site`, `sky` (a name or `[a, b]` for `setDawn`), `player: [x, z, face]`, `look`;
-- `after`, `before`, `gate`, `quiet`, `amb`;
+- `after`, `before`, `gate`, `quiet`, `amb`, `pull` (the wind of the seal is not stopped);
 - `corin`, `corinLook`, `corinScale`.
 
 It clears enemies, allies, extras, props, blood, beams, glass, the letterbox and the HUD.
@@ -176,7 +176,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - **A fire** is one thing to draw (`flame.js`): `kit.fire(x, y, z, size, { coals, rate })`, x, y, z its foot; `coals` is how far out its embers lie (none on a torch). All fires share one material and the shader moves them; its size is `userData.w` / `h`, read each frame. Its light is a `PointLight` set beside it, as before. Stones and sticks round it are `hearth`.
 - **The shard** (`shard.js`; `makeBead()` in `helpers.js`, `{ dull: 1 }` for Wren's dead piece): one thing to draw, with `.lit(k)`. It has no children any more. Lit, it lights whoever is near it (`SHARDLIGHT` in `figure.js`: figures only, told afresh each frame; it is not a light of the scene, for one of those more makes every shader again, in view).
 - `rock.stones(list)` (`front.js`) draws those under 13 cm as pebbles of 20 triangles, and gives back `{ set(i, m) }` to move one.
-- **The seal taking things in** (30 Dec 2026; the end of `door.js`). `takes(root, of)` (`src/gfx/taken.js`) has everything under `root` go to light where it is farther from `taking.door` than `taking.front`, and returns what gives the materials back; call it under a covered screen (it makes shaders). `draught()` (`src/gfx/draught.js`): streaks drawn to a place, one lot for the game; `.behind(piece, o)` one behind a `glassPiece`. `G.level.court` (`src/world/taking.js`): the court's war taken in by its doors (`begin`, `to`, `shed`, `fly`, `dim`, `end`; `setSite` and `setAfter` end it). `FX.stains.take(sec, to)` draws the blood out along the ground; `draft` on a figure (0 to 1) is the wind in his cape; `uDraw` (`flame.js`) bends every fire. `node test/sealing.mjs` shoots it, and with `VIDEO` films it.
+- **The seal taking things in** (30 Dec 2026; the end of `door.js`). `takes(root, of)` (`src/gfx/taken.js`) has everything under `root` go to light where it is farther from `taking.door` than `taking.front`, and returns what gives the materials back; call it under a covered screen (it makes shaders). `draught()` (`src/gfx/draught.js`): streaks drawn to a place, one lot for the game; `.behind(piece, o)` one behind a `glassPiece`. `G.level.court` (`src/world/taking.js`): the court's war taken in by its doors (`begin`, `to`, `shed`, `fly`, `dim`, `end`; `setSite` and `setAfter` end it). `FX.stains.take(sec, to)` draws the blood out along the ground; `draft` on a figure (0 to 1) is the wind in his cape, `draftTo` the way it goes; `uDraw` (`flame.js`) bends every fire. `node test/sealing.mjs` shoots it, and with `VIDEO` films it.
 - The Glass Door (`W.theDoor`): `doorOpen(u)`, `sealBreak(t)` and `shade(u, eyes)` on the level, as before; they set `doorU`, `sealT` and `shadeK`, which the playtest waits for. The Usurper's shade is in the shader of its glass.
 
 **Stage helpers** (`src/story/helpers.js`; a chapter imports the ones it uses).
@@ -190,7 +190,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - Moving people:
   - `march(d, e, x, z, sp)` (walk an enemy);
   - `stroll` / `strollPath` (walk the hero; use the path for corners);
-  - `runTo(d, c, x, z, sp)`, `turnTo(d, c, to, dur)`;
+  - `runTo(d, c, x, z, sp)`, `turnTo(d, c, to, dur)`, `headTo(d, y, p, r, dur)` (the hero's head);
   - `chores(d, e, steps)` / `unchore(e)`.
 - Lessons: `teach(d, name, objective, hint, done)` and `learned(d, name)` (the flourish), `drillWith(...)` (a puppet partner).
 - Props:
@@ -219,7 +219,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - Music: `playMusic(name, { cross, fade, over })`, `stopMusic`, `musicVol(vol, dur, eased)`.
 - Beds: `SFX.amb(bed, vol, fade)`.
 - Recorded takes are counted in `TAKES`.
-- A sound a scene drives: `const draw = SFX.pull()`, `draw.to(k, sec)` (volume only), `draw.end(sec)` (the Door's force on the Usurper as he hangs; recordings, 28 Dec 2026).
+- A sound a scene drives: `const draw = SFX.pull()`, `draw.to(k, sec)` (volume only), `draw.end(sec)` (the Door's force on the Usurper as he hangs; recordings, 28 Dec 2026). `SFX.pull(vol, rise, true)` goes on in a loop with no seam till it is ended, or till a `resetWorld` without `pull: true`.
 
 **Effects** (`src/gfx/fx.js`): `blood`, `poof`, `beam`, `breakGlass`, `FX.glass`, `FX.stains` (`add`, and `wipe(x, z, r)` before something flat is laid down: a stain is drawn over it), `FX.grit.clear()` (thrown sand, at a cut to a close shot: a grain is up to 10 cm across), `setSand([lit, deep])` (the colour of the sand a place throws up; `setSite` sets it). A blade's `Trail` is hidden while nothing of it is in the air, and is let go with its figure (`dispose`); `trail.film = true` makes it a thin line for a staged fight and `flashK` (on a `Char`, 1 in play) says how much of a hit's flash is seen: take both off again before play (`Player.reset` does it for him); `spareTrail()` is the one `G.warm` draws under a black screen.
 

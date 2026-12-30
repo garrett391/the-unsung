@@ -10,7 +10,7 @@ import { FORE } from '../../world/forecourt.js';
 import { FX } from '../../gfx/fx.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
-import { stage, camTip, stroll, fx, fx3, hx, hx3 } from '../helpers.js';
+import { stage, headTo, camTip, stroll, fx, fx3, hx, hx3 } from '../helpers.js';
 
 // Back up through the halls (owner, Nov 2026: "we walk back out the hallway and everything is
 // different"). The seal has taken the Usurper's years with it, so none of it happened: no dead,
@@ -203,29 +203,20 @@ stage('ascent', {
     // side and the other as he walks, and he slows and stops. Near by: along the wall, and down, tipped to one side, to the bare stone where
     // a knight lay dead as he went in (`forecourt.js`, 1.9, -8.6). As his head comes up the camera is behind him, on the court, and goes from
     // there to the play camera without a cut. (He turned right round to the dark he had come out of, and back: cut, owner, 30 Dec 2026.)
-    const head = (y, p, r, dur) => {
-      const [y0, p0, r0] = [P.lookY, P.lookP, P.lookR];
-      return d.tween(dur, (u) => {
-        const k = u * u * (3 - 2 * u);
-        P.lookY = y0 + (y - y0) * k;
-        P.lookP = p0 + (p - p0) * k;
-        P.lookR = r0 + (r - r0) * k;
-      });
-    };
     const out = stroll(d, ...fx(0, -10.4), 1.4, 7);
     out.catch(() => {}); // (left while his head turns: it is waited for below)
     await d.wait(1.1);
-    await head(0.6, -0.1, 0, 0.7);
+    await headTo(d, 0.6, -0.1, 0, 0.7);
     if (P.walk) P.walk.sp = 1.05;
-    await head(-0.55, -0.05, 0, 0.95);
+    await headTo(d, -0.55, -0.05, 0, 0.95);
     await out;
     cam.hold(fx3(-1.25, 1.5, -7.9), fx3(-0.15, 1.45, -10.4), { lens: 0.8 });
     await d.wait(0.15);
-    await head(0.95, -0.08, 0, 0.75);
+    await headTo(d, 0.95, -0.08, 0, 0.75);
     await d.wait(0.25);
-    await head(0.8, 0.62, -0.16, 0.45);
+    await headTo(d, 0.8, 0.62, -0.16, 0.45);
     await d.wait(0.8);
-    const up = head(0, 0, 0, 0.75);
+    const up = headTo(d, 0, 0, 0, 0.75);
     up.catch(() => {});
     await d.wait(0.2);
     cam.hold(fx3(0.7, 1.65, -13.3), fx3(0.1, 1.5, -8), { lens: 0.9 });

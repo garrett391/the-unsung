@@ -17,7 +17,7 @@ import { Extra } from '../../actors/extra.js';
 import { drawOnce } from '../../actors/char.js';
 import { buildHumanoid } from '../../actors/rig.js';
 import { LOOKS } from '../../actors/data.js';
-import { stage, turnTo, fx3 } from '../helpers.js';
+import { stage, turnTo, headTo, fx3 } from '../helpers.js';
 
 // Prologue: the climax nobody saw. The Glass Door dressing turns the end of the Narrows into
 // the vault. It opens on the end of the fight with a few cards of footing (owner's note: don't
@@ -1037,6 +1037,7 @@ stage('door', {
     if (!in_) taken();
     draw.end(0.07);
     SFX.slam();
+    const wind = SFX.pull(0.42, 1.3, true); // the Door's force again, half as loud as it was on him: from here till the court is clear, unbroken
     G.shake = 0.3;
     G.level.flare = 1;
     FX.sparks.emit(SEAL, 50, 3, 0xbff5ea, 0.7, { boost: 2 });
@@ -1055,8 +1056,7 @@ stage('door', {
       far0 = Math.hypot(last.pos.x, last.pos.z - DOOR.z),
       asWas = takes(last.root);
     last.lie(C(0.1, [0, PZ.back])); // (out of the picture: as she fell, her sword stood up off the floor)
-    let rt = 0,
-      force = 1; // (how strongly it draws: it lets go all at once)
+    let rt = 0;
     taking.door.copy(DOOR);
     taking.top = 99;
     taking.front = far0 + 3;
@@ -1067,7 +1067,6 @@ stage('door', {
       FX.stains.add(last.pos.x + 0.9, last.pos.z - 1.5, 0.3, 60, 0, null, 12);
     }
     const spots = FX.stains.spots();
-    const pull2 = SFX.pull(0.42, 0.5); // the Door's force again, half as loud as it was on him
     d.wait(0.35).then(
       () => FX.stains.take(2.3, DOOR),
       () => {},
@@ -1077,8 +1076,8 @@ stage('door', {
       air.step(dt);
       P.hp = lerp(hp0, 100, Math.min(1, rt / 1.6));
       P.wet = Math.max(0, P.wet - dt);
-      P.draft = force * Math.min(1, rt * 3);
-      if (force < 1) return;
+      P.draft = Math.min(1, rt * 3);
+      P.draftTo = Math.atan2(DOOR.x - P.pos.x, DOOR.z - P.pos.z);
       G.level.flare = Math.max(G.level.flare, 0.4 + 0.2 * Math.sin(rt * 9));
       taking.front = far0 + 3 - 4.6 * clamp((rt - 0.75) / 1.8, 0, 1);
       for (let i = 0; i < 2; i++) {
@@ -1117,14 +1116,14 @@ stage('door', {
         for (let x = -1.9; x < 1.95; x += 0.2) {
           const z = Math.max(last.pos.z + 0.5, P.pos.z) + back;
           if (z > -12.6) continue;
-          const him = yaw(x, z, P.pos.x, P.pos.z),
+          const him = yaw(x, z, P.pos.x + (last.pos.x < P.pos.x ? 0.45 : -0.45), P.pos.z), // (his far side, with room for him to turn)
             her = yaw(x, z, last.pos.x + (last.pos.x < P.pos.x ? -0.5 : 0.5), last.pos.z), // (the side of her away from him)
             to = yaw(x, z, 0, DOOR.z),
             lo = Math.min(him, her, to),
             hi = Math.max(him, her, to),
             bad =
               Math.max(0, hi - lo - wide) * 60 +
-              Math.max(0, 0.2 - Math.abs(him - her)) * 40 +
+              Math.max(0, 0.26 - Math.abs(him - her)) * 40 +
               back +
               Math.abs(hi + lo - 2 * to);
           if (bad < least) {
@@ -1137,22 +1136,45 @@ stage('door', {
         on = portrait ? 0.25 : 0.7, // (how far it goes in: on an upright phone he is soon at the edge)
         look = [x + Math.tan(a) * away, portrait ? 0.95 : 0.8, -25.6];
       cam.shot([x, portrait ? 1.9 : 1.25, z], look);
-      cam.shot([x + Math.tan(a) * on, portrait ? 1.8 : 1.05, z - on], look, 3.2);
+      cam.shot([x + Math.tan(a) * on, portrait ? 1.8 : 1.05, z - on], look, 4.8);
     }
+    // (Owner, 30 Dec 2026: "can we have the hero looking around like he doesn't know what's going on rather than just standing there".) He
+    // turns to her as she goes, stepping; his head goes after the light, down the floor and up the Door; then to the wall on his other
+    // side and up it; then down, tipped, to the bare stone where she lay.
+    const turned = wrap(P.angleTo(last) - P.face),
+      half = clamp(turned * 0.6, -1.2, 1.2), // (how much of it his feet do; his head has the rest)
+      sd = Math.sign(turned) || 1,
+      f0 = P.face,
+      swing = (by, sec) => {
+        // his feet go round with him
+        P.stepRound = true;
+        return turnTo(d, P, f0 + by, sec).then(() => {
+          P.stepRound = false;
+        });
+      },
+      about = async () => {
+        const toHer = clamp(turned - half, -0.9, 0.9);
+        await d.wait(0.1);
+        headTo(d, toHer * 0.6 + half * 0.4, 0.35, 0, 0.4).catch(() => {});
+        await swing(half, 0.7);
+        await headTo(d, toHer, 0.62, 0, 0.3);
+        await d.wait(0.5);
+        const there = clamp(wrap(Math.atan2(-P.pos.x, DOOR.z - P.pos.z) - P.face), -0.9, 0.9);
+        await headTo(d, there, -0.15, 0, 0.6);
+        headTo(d, -0.8 * sd, -0.45, 0, 0.6).catch(() => {});
+        await swing(-0.95 * sd, 0.75);
+        await d.wait(0.35);
+        headTo(d, 0.75 * sd, 0.6, 0.14 * sd, 0.65).catch(() => {});
+        await swing(0.3 * sd, 0.75);
+      };
+    about().catch(() => {});
     await d.wait(2.75);
-    // it lets go: the air is still, his cape falls, and there is nothing on the floor
-    clearBlood();
+    clearBlood(); // there is nothing on the floor any more; the air goes on drawing, and so does the wind, into the court
     last.setVisible(false);
     asWas();
-    pull2.end(0.25);
-    d.tween(0.5, (u) => {
-      force = 1 - u;
-    }).catch(() => {});
-    await d.wait(0.95);
-    rev();
-    P.draft = 0;
     P.hp = 100;
     P.wet = 0;
+    await d.wait(1.85);
     // (Director's audit, Dec 2026, item 1: the twist used to be explained before it was shown.) He no longer says what the seal
     // takes, and nothing is said here at all: the player is to walk up into it knowing no more than he does. What the seal does is said
     // once, much later, by the voice in the sergeant (the tracks north).
@@ -1164,7 +1186,14 @@ stage('door', {
     // the glass's light has it whole. The washes were three seconds and more of nothing to see: they are flashes.
     ui.fade(1, 0.3, PALE);
     await d.wait(0.36);
-    G.resetWorld({ site: 'fore', sky: ['ember', 'evening'], player: [FORE.x, FORE.z - 15.6, 0], corin: null });
+    rev();
+    G.resetWorld({
+      site: 'fore',
+      sky: ['ember', 'evening'],
+      player: [FORE.x, FORE.z - 15.6, 0],
+      corin: null,
+      pull: true,
+    });
     P.setVisible(false);
     P.controlEnabled = false;
     G.cinematic = true;
@@ -1177,8 +1206,7 @@ stage('door', {
     cam.shot(fx3(1.2, 4.6, 7.4), fx3(-0.2, 4.2, -13), 13);
     ui.fade(0, 0.7, PALE);
     await d.wait(0.75);
-    const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u))),
-      wind = SFX.pull(0.4, 1.2);
+    const sky = d.tween(7, (u) => G.level.setDawn(u * u * (3 - 2 * u)));
     let edge = war.far,
       drawn = 0;
     const lift = d.every((dt) => {

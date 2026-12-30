@@ -347,11 +347,13 @@ function long(name, vol, o = {}) {
 // The pull of the open Glass Door on the Usurper as he hangs there (docs/music.md): one recording that opens at full force and
 // has its own rise in it. The scene moves only how loud it is (owner, 28 Dec 2026: one whose pitch and top moved with the scene
 // was "a little too cartoonish"): `to(k, sec)`, `end(sec)`. resetWorld ends one that its scene never got to (`stopPull`).
+// `on` (owner, 30 Dec 2026: "keep that windy noise playing the whole way through until the courtyard is cleaned up"): it goes on for as
+// long as it is wanted, in a loop with no seam, and comes up from next to nothing.
 let pulling = null;
 export const stopPull = () => pulling?.end(0.2);
 // It comes up over `rise` seconds from half of that (owner, 29 Dec 2026: from his silent flight to all of it at once was "a
 // little jarring", and all of it was too loud).
-function pull(vol, rise) {
+function pull(vol, rise, on) {
   stopPull();
   const none = { to() {}, end() {} };
   if (!AC || !longs.pull) return none;
@@ -359,8 +361,9 @@ function pull(vol, rise) {
     const s = AC.createBufferSource(),
       g = AC.createGain();
     let over = false;
-    s.buffer = longs.pull;
-    g.gain.value = vol * 0.5;
+    s.buffer = on ? (longs.pullOn ??= looped(longs.pull, 1)) : longs.pull;
+    s.loop = !!on;
+    g.gain.value = vol * (on ? 0.08 : 0.5);
     s.connect(g);
     g.connect(master);
     s.start();
@@ -613,7 +616,7 @@ export const SFX = {
   slam: () => {
     if (!take('slam', 1, 1, 0)) SFX.boom();
   }, // the leaves of the Glass Door meeting
-  pull: (vol = 0.86, rise = 0.5) => pull(vol, rise),
+  pull: (vol = 0.86, rise = 0.5, on = false) => pull(vol, rise, on),
   // A life spent off a Veiled (Enemy.spend): the same recorded break, quieter and higher, so it is not taken for his blade going.
   chip: () => {
     if (!take('shatter', 0.3, 1.45)) {

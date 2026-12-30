@@ -38,6 +38,7 @@ const W = +process.env.W || 960,
 const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => {
+  if (e.message === 'abort') return; // (a chapter left in the middle)
   errors.push(e.message);
   console.log(e.stack || e.message);
 });

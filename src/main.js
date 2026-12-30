@@ -96,7 +96,7 @@ G.enlist = (o) => {
 }; // a soldier who fights beside him (actors/ally.js)
 // Put the world in a known state for the start of a stage.
 G.resetWorld = (o) => {
-  stopPull();
+  if (!o.pull) stopPull(); // (pull: the wind of the seal goes on from one place into the next)
   for (const m of G.props) m.removeFromParent();
   G.props.length = 0;
   if (G.beadOut) {

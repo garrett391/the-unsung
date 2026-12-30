@@ -317,7 +317,8 @@ export class Char {
         long = cp.length > 3,
         pitch = c[0] + c[3] + c[6];
       const lie = long ? clamp((pitch - 0.9) / 0.5, 0, 1) : 0,
-        blow = this.draft || 0, // (a wind in it: it beats, outward only, or it goes in at his back)
+        blow = this.draft || 0, // (a wind in it, toward `draftTo`: it beats, outward only, or it goes in at his back; and it is drawn to that side)
+        aside = blow ? Math.sin(wrap((this.draftTo || 0) - this.face)) : 0,
         up = 1 - lie; // face down on the floor: a long cape settles along the back and legs, and stops stirring
       cp[0].rotation.x = clamp(
         0.1 * up + s * 0.6 - lean * 0.6 + Math.sin(time * 3.1) * 0.04 * (1 + s * 2) * up,
@@ -332,9 +333,11 @@ export class Char {
           s * 0.22 +
           Math.sin(time * 3.1 - 1.1 * k) * 0.08 * (1 + s * 2) * up -
           (k > 2 ? droop + lie * 0.12 : 0);
-      if (blow)
-        for (let k = 0; k < cp.length; k++)
-          cp[k].rotation.x += blow * (0.03 + (0.03 + 0.09 * k) * (0.5 + 0.5 * Math.sin(time * 17 - 1.5 * k)));
+      for (let k = 0; k < cp.length; k++) {
+        const beat = 0.5 + 0.5 * Math.sin(time * 17 - 1.5 * k);
+        if (blow) cp[k].rotation.x += blow * (0.03 + (0.03 + 0.11 * k) * beat) * (1 - 0.7 * Math.abs(aside));
+        cp[k].rotation.z = blow * aside * (0.12 + 0.07 * beat);
+      }
       if (long) {
         // and it is kept off the floor: a length that would dip under it is bent back to trail along it (higher when he is down, over his own legs)
         const ch = cp[0].parent,

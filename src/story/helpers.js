@@ -603,6 +603,17 @@ export const turnTo = (d, c, to, dur) => {
     c.face = wrap(f0 + df * u * u * (3 - 2 * u));
   });
 };
+// The player's head, eased: to a side, up (under 0) or down, and tipped (`lookY`, `lookP`, `lookR`, player.js).
+export const headTo = (d, y, p, r, dur) => {
+  const P = G.player,
+    [y0, p0, r0] = [P.lookY, P.lookP, P.lookR];
+  return d.tween(dur, (u) => {
+    const k = u * u * (3 - 2 * u);
+    P.lookY = y0 + (y - y0) * k;
+    P.lookP = p0 + (p - p0) * k;
+    P.lookR = r0 + (r - r0) * k;
+  });
+};
 // Walk a foe to a point under a script. G.freezeAI holds its own mind still meanwhile (and
 // brakes it a little every frame, which the speed here allows for).
 export function march(d, e, x, z, sp = 4.2) {
