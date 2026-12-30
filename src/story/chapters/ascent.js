@@ -10,7 +10,7 @@ import { FORE } from '../../world/forecourt.js';
 import { FX } from '../../gfx/fx.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
-import { stage, camTip, stroll, turnTo, fx, fx3, hx, hx3 } from '../helpers.js';
+import { stage, camTip, stroll, fx, fx3, hx, hx3 } from '../helpers.js';
 
 // Back up through the halls (owner, Nov 2026: "we walk back out the hallway and everything is
 // different"). The seal has taken the Usurper's years with it, so none of it happened: no dead,
@@ -201,8 +201,8 @@ stage('ascent', {
     ui.fade(0, 2.2); // on the doors: he comes out of the dark into the sun, walking as the picture comes up (owner, 29 Dec 2026: he stood there a second)
     // (Owner, 29 Dec 2026: have him look about him as he comes out, puzzled.) His helm is shut, so his head and his feet say it: it goes to one
     // side and the other as he walks, and he slows and stops. Near by: along the wall, and down, tipped to one side, to the bare stone where
-    // a knight lay dead as he went in (`forecourt.js`, 1.9, -8.6); then he turns right round to the dark he has come out of. As he turns back
-    // the camera is behind him, on the court, and goes from there to the play camera without a cut.
+    // a knight lay dead as he went in (`forecourt.js`, 1.9, -8.6). As his head comes up the camera is behind him, on the court, and goes from
+    // there to the play camera without a cut. (He turned right round to the dark he had come out of, and back: cut, owner, 30 Dec 2026.)
     const head = (y, p, r, dur) => {
       const [y0, p0, r0] = [P.lookY, P.lookP, P.lookR];
       return d.tween(dur, (u) => {
@@ -225,20 +225,12 @@ stage('ascent', {
     await d.wait(0.25);
     await head(0.8, 0.62, -0.16, 0.45);
     await d.wait(0.8);
-    P.stepRound = true;
-    head(0.8, 0, 0, 0.5).catch(() => {});
-    await turnTo(d, P, 2.2, 1.05);
-    P.stepRound = false;
-    await d.wait(0.6);
-    P.stepRound = true;
-    head(0, 0, 0, 0.7).catch(() => {});
-    const back = turnTo(d, P, 0, 1.1);
-    back.catch(() => {});
-    await d.wait(0.4);
-    cam.hold(fx3(1.1, 1.65, -13.3), fx3(-0.25, 1.5, -8), { lens: 0.9 });
-    await back;
-    P.stepRound = false;
-    await d.wait(0.1);
+    const up = head(0, 0, 0, 0.75);
+    up.catch(() => {});
+    await d.wait(0.2);
+    cam.hold(fx3(0.7, 1.65, -13.3), fx3(0.1, 1.5, -8), { lens: 0.9 });
+    await up;
+    await d.wait(0.15);
     P.lookY = P.lookP = P.lookR = 0;
     G.cinematic = false;
     ui.cinematic(false);

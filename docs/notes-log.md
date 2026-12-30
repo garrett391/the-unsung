@@ -2008,3 +2008,11 @@ Owner, having played it: "I agree it's slightly too long. Also it's starts he's 
 **Changed** (`ascent.js`, times only; the shots are the same). He walks from the moment the picture begins to come up, which it does in 2.2 s and not 3. The looks and the turns are a little quicker, and what he waits between them is about half. He is the player's 9.3 s after the fade begins to lift, where it was 12.5.
 
 **Checked.** `test/restored.mjs` on both screens, in stills; both reviewers (nothing to put right); from the Door to the road with the bot on a phone; `test/quit.mjs` from `ascent`. Not seen in motion.
+
+## 30 Dec 2026, sixty-fifth batch: the turn to the doorway is cut
+
+Owner, having played the shorter one: "Let's cut where he does a 180 back and forth".
+
+**Changed** (`ascent.js`). He no longer turns round to the dark he has come out of. He looks down at the bare stone, and as his head comes up the camera is behind him, on the court; from there it goes to the play camera as before. That shot stands a little nearer to straight behind him, so that an upright phone has the whole gate in it. He is the player's about 7.4 s after the fade begins to lift (9.3 before; 6 before he looked about at all).
+
+**Checked.** `test/restored.mjs` on both screens, in stills; both reviewers (the gate half out of the phone's picture: put right); from the Door to the road with the bot on a phone, and `test/quit.mjs` from `ascent`, both before that last move of the camera. Not seen in motion.
