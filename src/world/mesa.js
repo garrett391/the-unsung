@@ -27,8 +27,8 @@ const painting = () => {
     long = noise(45, 6, 220),
     stain = noise(47, 46, 4),
     drip = noise(49, 120, 7),
-    lump = noise(53, 74, 44),
-    lump2 = noise(55, 150, 90);
+    lump = noise(53, 150, 90),
+    lump2 = noise(55, 260, 150);
   // the beds, from the lowest up: how thick, what colour, how hard
   const ROCK = [
       [200, 146, 102],
@@ -61,7 +61,7 @@ const painting = () => {
         const s = lump(u, v * 4) * 0.6 + lump2(u, v * 4) * 0.5,
           under = lump(u, v * 4 + 0.012) * 0.6 + lump2(u, v * 4 + 0.012) * 0.5;
         c = ROCK[4];
-        k = 0.97 + 0.17 * clamp(s - under, -0.35, 0.35) + 0.04 * s + 0.05 * grain(u, v);
+        k = 0.97 + 0.12 * clamp(s - under, -0.35, 0.35) + 0.04 * s + 0.05 * grain(u, v);
       } else {
         const y = ((j - foot) / (h - foot)) * BEDS + 0.22 * sway(u, v),
           n = beds.findIndex((b) => y < b[1]),
@@ -216,8 +216,14 @@ export const MESA = {
     };
     for (const [t, k] of FAN) {
       const s = ring((a, i) => {
-        const l = lerp(1.1, 0.9, t) * (1 + 0.07 * rough(a / (2 * PI), t + 0.5));
-        return [...scree(a, t, k, step[i]), 0.012 + 0.22 * t, [l * 1.02, l * 0.98, l * 0.88], wide * 2];
+        const l = lerp(1.1, 0.9, t) * (1 + 0.07 * rough(a / (2 * PI), t + 0.5)),
+          dust = 1 - sm(0.02, 0.4, t); // (toward its rim it is half sand: lighter, and yellower)
+        return [
+          ...scree(a, t, k, step[i]),
+          0.012 + 0.22 * t,
+          [l * (1.02 + 0.12 * dust), l * (0.98 + 0.2 * dust), l * (0.88 + 0.2 * dust)],
+          wide * 2,
+        ];
       });
       if (was >= 0) join(was, s);
       was = s;

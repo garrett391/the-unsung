@@ -1069,7 +1069,7 @@ export function buildWaystation(scene, ox, oz) {
           -36,
           70,
           9,
-          24,
+          17,
           {
             sx: 0.9,
             falls: [

@@ -1901,7 +1901,12 @@ export function buildLevel() {
       z = Math.cos(a) * d;
     if (Math.hypot(x - WAY.x, z - WAY.z) > rb + 64) {
       const m = add(
-        MESA.of((rt + rb) / 2, h, { seed: 90 + i, ph: [i, i * 1.7, i * 2.3, 0], far: true }),
+        // (one close behind the waystation's own is kept under them: over their tops it was a pale slab in the sky)
+        MESA.of((rt + rb) / 2, Math.hypot(x - WAY.x, z - WAY.z) < 130 ? Math.min(h, 17) : h, {
+          seed: 90 + i,
+          ph: [i, i * 1.7, i * 2.3, 0],
+          far: true,
+        }),
         mFar,
         x,
         0,
