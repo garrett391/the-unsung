@@ -35,6 +35,7 @@ import { trimFigures } from './actors/join.js';
 import { CL, PZ, C } from './actors/anim.js';
 import { ui } from './ui/hud.js';
 import { peopleSwitch } from './ui/people.js';
+import { keepViewport } from './ui/viewport.js';
 import { Director } from './story/director.js';
 import { STAGES, LATER } from './story/mission.js';
 import { makeBead } from './story/helpers.js';
@@ -42,6 +43,7 @@ import { makeBead } from './story/helpers.js';
 let last = 0; // the time of the last frame (set again whenever a long pause should not count as one)
 const canvas = $('c');
 initRenderer(canvas);
+keepViewport();
 initFx();
 const level = buildLevel();
 const player = (G.player = new Player());
