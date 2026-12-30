@@ -1019,13 +1019,19 @@ export function buildWaystation(scene, ox, oz) {
   );
   glow.scale.setScalar(330);
   g.add(glow);
-  // t: time; u: how far the day has gone (level.setDawn); sx, sy, sz: where the sun stands from the yard
-  const update = (t, u, sx, sy, sz) => {
+  // t: time; u: how far the day has gone (level.setDawn); sx, sy, sz: where the sun stands from the yard; eye: the camera
+  const update = (t, u, sx, sy, sz, eye) => {
     for (let i = 0; i < NM; i++) {
       const ph = mb[i * 4 + 3];
       mp[i * 3] = mb[i * 4] + Math.sin(t * 0.11 + ph) * 0.6;
       mp[i * 3 + 1] = mb[i * 4 + 1] + Math.sin(t * 0.08 + ph * 1.7) * 0.4;
       mp[i * 3 + 2] = mb[i * 4 + 2] + Math.cos(t * 0.1 + ph * 2.3) * 0.6;
+      // (one within arm's length of the camera is as large as a hand: it is left under the ground)
+      if (
+        eye &&
+        Math.hypot(mp[i * 3] + g.position.x - eye.x, mp[i * 3 + 1] - eye.y, mp[i * 3 + 2] + g.position.z - eye.z) < 0.8
+      )
+        mp[i * 3 + 1] = -9;
     }
     moteG.attributes.position.needsUpdate = true;
     const k = u * u,

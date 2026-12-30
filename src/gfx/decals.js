@@ -6,7 +6,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // What lies on the ground and can be seen through is drawn in this order, and all of it before anything in the air. (Owner, 27 Dec 2026: the
 // blood round the dead of the court flickered. It was drawn after the embers, so each of them that passed before a pool was cut off at the
 // pool's edge; and what shared one number with it was sorted anew as the camera turned.)
-export const ON_GROUND = { glass: -1.1, worn: -1, grime: -0.95, light: -0.9, pool: -0.85, smear: -0.8, stain: -0.7 };
+export const ON_GROUND = {
+  glass: -1.1,
+  worn: -1,
+  grime: -0.95,
+  light: -0.9,
+  pool: -0.85,
+  smear: -0.8,
+  shade: -0.75,
+  stain: -0.7,
+};
 
 // Painted patches laid on the ground out of doors (the camp, the waystation): drifted sand, ash,
 // damp, cracks, footprints, wheel ruts, scattered straw. Each texture is white on clear, so one

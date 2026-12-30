@@ -2095,6 +2095,24 @@ Owner, with an audit by Fable of "the world outside the way station gates": stil
 
 **What it costs a phone** (`cost.mjs`, 3 s and 12 s into a chapter): the waystation 96 to 106 draw calls and 194,000 to 224,000 triangles, 112 to 121 and 252,000 to 281,000; the muster 105 to 110 and 252,000 to 273,000, 133 to 139 and 318,000 to 338,000; the beacon, the caravan, the tents and the forecourt within 6 calls. 8 MB more in memory for the whole game. No shader is loaded in view that was not before. The time to draw was the same, on this machine; no phone was at hand.
 
+## 30 Dec 2026, seventieth batch: he picks the shard up with his fingers
+
+Owner: "Is there any way we can have the hero actually pick up the glass shard versus just crouching and it pops into his hand?" (the waystation, after the fight). His fist stopped 40 cm over the ground and the shard went from the dirt into it in one frame.
+
+**Built** (`findShard` in `helpers.js`):
+- The shard stands in the dirt on its point, leaning away from him, its thick end up: the way it stands is the way `GRIP.hold` has it, so nothing turns in his fingers. (It used to lie propped with its point up. Seen from far off it is turned about its own length: flat to the camera its thick end was a stub.)
+- He goes down on one knee (a pose of its own; he was on both), his left hand already open (`openHand`, `GRIP.reach` in `fingers.js`), reaching.
+- A close shot, low, from beside it: the hand comes down, thumb and fingers close on the glass, a moment, and it is drawn up out of the dirt and out of the top of the picture. At the cut he is put into the pose of the taking for an instant (`DOWN`) and the shard into the hand he has there, then left where that is: so it is where his fingers come to, whatever is changed in the pose.
+- From the side again, close: his hand comes up and over with it, to his eyes and not his chest; it goes dark, his hand shuts on it, and his head comes up and round, so that his face is seen as he looks whether anybody saw (it had stayed bowed, and the look was lost). As he stands the camera draws back, or his head went out of the picture; and his own hand comes back as his arm goes down, where that had been seen.
+- A patch of dark lies where the shard stands (`shadeOf`, `ON_GROUND.shade`). The scene is about two seconds longer. No new sound.
+- The dust that drifts in the yard is not drawn within 0.8 m of the camera (`waystation.js`, `eye`): in the close shot one grain of it was as large as his hand.
+
+**How the pose was found:** a search over the joints of his arm for the hand to be at a place, turned a way, with the legs set by where the knee and the foot should be. The shield is turned a little on his arm there, or it went through his own boot.
+
+**Left as it is:** the caravan, where he draws it from his belt and it grows inside his shut fist; the muster and the beacon, where the shot opens with it in his hand.
+
+**Checked.** `test/holds.mjs` (all four times he has the shard out) and stills of the beat every seventh of a second, on both screens. The bot from the waystation to the muster, desktop and phone: no page errors. The chapter left at five moments of the beat: no shard, no second hand, nothing left set. `quit.mjs` (waystation, muster): all right. `rules-reviewer`: nothing. `shot-reviewer`: the hand too low, the light's going out too small to see, the look about him not seen, the shard hanging over the ground: all put right after it, and looked at again by me. No phone at hand; nothing more is drawn than before but the one patch of dark.
+
 ## 30 Dec 2026: an iPhone turned on its side, opened from the Home Screen
 
 - **Owner:** played from a shortcut on an iPhone's Home Screen and turned sideways, no button works: "almost as if the tapping and the button positions are off".

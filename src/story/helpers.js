@@ -22,6 +22,8 @@ import { Extra } from '../actors/extra.js';
 import { brokenJavelin } from '../actors/missile.js';
 import { JI, jointedHand } from '../actors/rig.js';
 import { GRIP } from '../actors/fingers.js';
+import { shadeOf } from '../actors/wraps.js';
+import { ON_GROUND } from '../gfx/decals.js';
 import { LOOKS, TYPES, SQUAD, FACES, FACE } from '../actors/data.js';
 
 // The campaign, as a list of stages: the prologue (the forecourt, the halls, the Glass Door, the walk back up, the road,
@@ -129,9 +131,13 @@ export function makeBead(o) {
 export const BHOLD = pose({ shL: [-0.55, 0, -0.3], elL: [-1.75], haL: [0.2, 1.35, 0], neck: [0.42], chest: [0.1] });
 export const SHARD = 1.4; // (how large it is in his fingers: some 12 cm)
 // The shard put in his hand: `side` 'L' or 'R', `grip` as it begins (`GRIP` in fingers.js), `b` a shard there is already. `b.grip(a, to, u)`
-// goes from one grip to another. Whoever takes the shard out again (`removeFromParent`) has his own hand back.
-export function inHand(c, k = 0, { side = 'L', grip = 'hold', b = makeBead() } = {}) {
-  const h = jointedHand(c.rig, LOOKS[c.look], side);
+// goes from one grip to another. Whoever takes the shard out again (`removeFromParent`) has his own hand back. `h`: the hand, if he has it
+// already (`openHand`).
+export function inHand(
+  c,
+  k = 0,
+  { side = 'L', grip = 'hold', b = makeBead(), h = jointedHand(c.rig, LOOKS[c.look], side) } = {},
+) {
   b.removeFromParent();
   b.lit(k);
   b.position.set(0, 0, 0);
@@ -148,6 +154,13 @@ export function inHand(c, k = 0, { side = 'L', grip = 'hold', b = makeBead() } =
   b.addEventListener('removed', back);
   G.beadOut = b;
   return b;
+}
+// That hand with nothing in it yet, open: he reaches for something.
+export function openHand(c, side = 'L') {
+  const h = jointedHand(c.rig, LOOKS[c.look], side);
+  h.hold(GRIP.reach);
+  G.prop(new T.Group()).addEventListener('removed', h.away); // (the stage left while he reaches: a retry, or the title)
+  return h;
 }
 // The hand it is held in, by the name of his look: for `ready`, where the screen is black (its making is some hundredths of a second on a phone).
 export const handOf = (look) => ({ ...LOOKS[look], only: 'hand' });
@@ -207,6 +220,57 @@ G.bead = { inHand, putAway, held: C(1, [0, BHOLD]), make: makeBead, find: (...a)
 // in his hand). The cord broke as the leader fell, and it lies in the dirt by him. The yard is quiet and he is winded where the
 // fight ended, bent over his knees; something in the dirt some way off is pulsing with light. He looks up at it, goes to it,
 // kneels and takes it, and in his hand it goes dark. He looks about him: nobody saw. No words.
+// He takes it with his fingers (owner, 30 Dec 2026: he only crouched, and it popped into his hand). It stands in the dirt on its point, leaning
+// away from him, so that its thick end is held out to a hand that comes down on it: the way he holds it is the way it stands. DOWN: on one
+// knee, his open hand to the ground, 66 cm before him (worked out for the hand to be there, in that turn). OVER: the same, a hand's breadth
+// above it. LOOK: up again on that knee, and it before his face. All as they are keyed (`noLayer`).
+const KNEE = pose({
+    pos: [0, -0.403, 0.029],
+    knL: [1.92],
+    anL: [-0.44],
+    knR: [1.275],
+    anR: [0.5],
+  }),
+  DOWN = pose(
+    {
+      hips: [0.401],
+      spine: [0.6, -0.32, 0],
+      chest: [0.412, -0.15, 0],
+      neck: [0.05, 0.2, 0],
+      thL: [-1.892, -0.12, -0.02],
+      thR: [-0.069, 0, -0.1],
+      shL: [-1.321, 0.221, 0.237],
+      elL: [-0.793],
+      haL: [-0.4, -1.412, 0.093],
+      shield: [0, -0.4, 0], // (clear of his own knee and boot)
+      shR: [-0.6, 0, -0.4],
+      elR: [-0.7],
+      haR: [0.6, -0.5, 0],
+    },
+    KNEE,
+  ),
+  OVER = pose({ shL: [-1.221, 0.259, 0.249], elL: [-1.332], haL: [-0.188, -1.379, -0.12] }, DOWN),
+  LOOK = pose(
+    {
+      hips: [0.1],
+      spine: [0.3],
+      chest: [0.1],
+      neck: [0.3, 0.22, 0],
+      thL: [-1.591, -0.12, -0.02],
+      thR: [0.232, 0, -0.1],
+      shL: [-0.85, 0, -0.4],
+      elL: [-1.72],
+      haL: [0.1, 1.35, 0],
+      shR: [0.1, 0, -0.3],
+      elR: [-0.55],
+      haR: [0.55, -0.4, 0],
+    },
+    KNEE,
+  ),
+  AHEAD = 0.665, // (where the shard is under DOWN: so far before him, and to his left)
+  ASIDE = 0.016;
+// how it stands there, [to his left, up, ahead]
+const STUCK = [-0.295, -0.863, -0.409];
 const WIND = (k) =>
   pose({
     hips: [0.12 + 0.04 * k],
@@ -244,9 +308,8 @@ export async function findShard(d, chief, worn) {
   }
   const [bx, bz] = wy(-0.6, 4.2); // the shard: fallen from his throat as he went down, the body lying off to the south-west of it
   const B = makeBead().lit(0.3);
-  B.position.set(bx, 0.04, bz);
-  B.rotation.set(-0.75, 0.9, 0.5);
-  B.scale.setScalar(1.9); // (propped, one edge in the dirt and the face tipped up to a low camera: lying flat it was seen edge-on)
+  B.position.set(bx, 0.085, bz);
+  B.scale.setScalar(1.9); // (larger than in his hand: it is seen from far off)
   G.scene.add(B);
   G.beadOut = B;
   let lo = 0.12,
@@ -276,6 +339,11 @@ export async function findShard(d, chief, worn) {
       }
     at = at || [bx, bz - 6];
     P.place(at[0], at[1], Math.atan2(bx - at[0], bz - at[1]) + 1.2);
+    const f = P.face - 1.2,
+      [l, u, a] = STUCK,
+      y = new T.Vector3(Math.cos(f) * l + Math.sin(f) * a, u, Math.cos(f) * a - Math.sin(f) * l).normalize(),
+      z = new T.Vector3(Math.sin(f - 0.95), 0, Math.cos(f - 0.95)).cross(y).cross(y).normalize(); // (as he will find it, coming from there, but turned about its own length: with its flat face to the camera it was a stub)
+    B.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z), y, z));
   }
   const toB = () => Math.atan2(bx - P.pos.x, bz - P.pos.z);
   const segOff = (x, z, px, pz, qx, qz) => {
@@ -356,20 +424,17 @@ export async function findShard(d, chief, worn) {
     at = at || [bx - ux * 1.4, bz - uz * 1.4];
     cam.hold([at[0], 0.42, at[1]], [bx + ux * 2.4, 0.8, bz + uz * 2.4], { lens: 0.72 });
   }
-  const [sx, sz] = free(bx + ux * 0.62, bz + uz * 0.62, 0.15)
-    ? [bx + ux * 0.62, bz + uz * 0.62]
-    : [bx + ux * 0.9, bz + uz * 0.9]; // where he kneels: by it, on his own side
+  // where he kneels: by it, on his own side, where his hand comes down on it
+  const [sx, sz] = [bx + ux * AHEAD + uz * ASIDE, bz + uz * AHEAD - ux * ASIDE],
+    to = Math.atan2(-ux, -uz);
   await stroll(d, sx, sz, 1.4, 9);
   if (Math.hypot(P.pos.x - sx, P.pos.z - sz) > 0.8) P.place(sx, sz, P.face);
-  await turnTo(d, P, toB(), 0.3);
-  hi = 0.9;
-  // 4. He kneels and takes it, from the side.
+  await turnTo(d, P, to, 0.3);
+  // 4. He goes down on one knee by it, his open hand toward it: from the side.
+  const at = (l, y, a) => [sx + Math.cos(to) * l + Math.sin(to) * a, y, sz - Math.sin(to) * l + Math.cos(to) * a]; // (a place by him: to his left, up, ahead)
+  let side;
   {
-    const f = P.face,
-      fx = Math.sin(f),
-      fz = Math.cos(f),
-      rx = -Math.cos(f),
-      rz = Math.sin(f); // (from his sword side: the shard is taken in the shield hand, which the shield hides from the other)
+    // (from his sword side: the shard is taken in the shield hand, which the shield hides from the other)
     const cands = [
       [1.4, 2.4],
       [0.8, 2.7],
@@ -381,60 +446,74 @@ export async function findShard(d, chief, worn) {
       [2.8, 0.2],
       [2.6, -0.8],
     ]
-      .map(([a, b]) => [P.pos.x + fx * a + rx * b, P.pos.z + fz * a + rz * b])
-      .filter(([x, z]) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3));
-    const clr = ([x, z]) => segOff(chief.pos.x, chief.pos.z, x, z, P.pos.x, P.pos.z);
-    const [x, z] = cands.find((c) => clr(c) > 1.0) ||
-      cands.sort((p, q) => clr(q) - clr(p))[0] || [P.pos.x + fx * 1.4 + rx * 2.4, P.pos.z + fz * 1.4 + rz * 2.4]; // (the sword side first; else whichever looks least across the body)
-    cam.shot([x, 1.1, z], [P.pos.x + fx * 0.35, 0.55, P.pos.z + fz * 0.35], 0, { lens: 0.8 });
+      .map(([a, b]) => at(-b, 1.1, a))
+      .filter(([x, , z]) => inYard(x, z) && OBSTACLES.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.3));
+    const clr = ([x, , z]) => segOff(chief.pos.x, chief.pos.z, x, z, P.pos.x, P.pos.z);
+    side = cands.find((c) => clr(c) > 1.0) || cands.sort((p, q) => clr(q) - clr(p))[0] || at(-2.4, 1.1, 1.4); // (the sword side first; else whichever looks least across the body)
+    cam.shot(side, at(0, 0.55, 0.35), 0, { lens: 0.8 });
   }
+  const h = openHand(P),
+    tall = innerWidth < innerHeight;
   P.state = 'cine';
-  P.play(
-    C(0.1, [
-      0,
-      pose(
-        {
-          spine: [0.34],
-          chest: [0.12],
-          neck: [0.3],
-          shL: [-0.85, 0, -0.1],
-          elL: [-0.45],
-          shR: [0.25, 0, -0.2],
-          elR: [-0.5],
-        },
-        PZ.kneelBy,
-      ),
-    ]),
-    0.7,
-  );
-  await d.wait(1.0);
+  P.noLayer = true;
+  P.play(C(1.1, [0, pose({ neck: [0.5] }, LOOK)], [0.35, pose({ neck: [0.5] }, LOOK)], [1.1, OVER]), 0.6);
+  await d.wait(0.95);
+  // 5. Close, from beside it and low: his hand comes down to it, his fingers close on it, and it is drawn up out of the dirt. At the cut he is
+  // put into DOWN for an instant, and the shard into the hand he has there: so it is where his fingers will be, to the millimetre.
+  P.place(sx, sz, to);
+  P.stW = 0;
+  P.play(C(0.1, [0, DOWN]), 0.001);
+  P.animate(1 / 60, G.time);
+  h.thing.add(B);
+  B.position.set(0, 0, 0);
+  B.rotation.set(0, 0, 0);
+  B.scale.setScalar(SHARD);
+  P.root.updateMatrixWorld(true);
+  G.scene.attach(B);
+  lo = 0.1;
+  hi = 0.4;
+  const [cx, cz] = [B.position.x, B.position.z],
+    by = (l, y, a) => [cx + Math.cos(to) * l + Math.sin(to) * a, y, cz - Math.sin(to) * l + Math.cos(to) * a];
+  const dark = G.prop(shadeOf(0.1, 0.075)); // (where it stands in the dirt: with nothing under it, it hung there)
+  dark.rotation.x = -PI / 2;
+  dark.position.set(...by(-0.02, 0.012, -0.03));
+  dark.renderOrder = ON_GROUND.shade;
+  cam.shot(by(-0.4, 0.24, 0.32), by(0, 0.09, 0), 0, { lens: tall ? 0.72 : 0.66 });
+  cam.shot(by(-0.38, 0.23, 0.3), by(0, 0.1, 0), 2.2, { lens: tall ? 0.69 : 0.63, ease: 'out' });
+  P.play(C(0.48, [0, OVER], [0.48, DOWN, 'o']), 0.001); // (he is there a little before his fingers close, however slow the frames)
+  await d.wait(0.6);
+  await d.tween(0.35, (u) => h.hold(GRIP.reach, GRIP.hold, u * u * (3 - 2 * u)));
+  await d.wait(0.2);
   pulse();
-  B.lit(hi);
-  inHand(P, hi, { b: B }); // it is in his hand
-  P.play(
-    C(0.1, [
-      0,
-      pose(
-        { neck: [0.45], shL: [-0.5, 0, -0.3], elL: [-1.55], haL: [0.2, 1.35, 0], shR: [0.25, 0, -0.2], elR: [-0.5] },
-        PZ.kneelBy,
-      ),
-    ]),
-    0.7,
-  );
-  await d.wait(0.5);
+  const k = B.k;
+  inHand(P, k, { b: B, h }); // it is in his hand
+  P.play(C(1.3, [0, DOWN], [1.3, LOOK]), 0.001);
+  await d.wait(0.45);
+  // 6. From the side again, close: he has it before his eyes, and it goes dark. He shuts his hand on it, and his head comes up and round.
+  dark.removeFromParent();
+  {
+    const near = (k) => side.map((v, i) => v + (at(0.03, 1.1, 0.35)[i] - v) * k);
+    cam.shot(near(0.24), at(0.04, 0.96, tall ? 0.42 : 0.35), 0, { lens: tall ? 0.68 : 0.54 });
+    cam.shot(near(0.34), at(0.04, 1.02, tall ? 0.42 : 0.35), 4.5, { lens: tall ? 0.68 : 0.54, ease: 'out' });
+  }
+  await d.wait(1.25);
   await glow(d, B, 0, 0.8);
   await d.wait(0.9); // and dark
   await d.tween(0.4, (u) => B.grip('hold', 'shut', u * u * (3 - 2 * u))); // (his hand shuts on it before he looks about him)
-  P.lookY = 0.75;
-  await d.wait(0.9);
-  P.lookY = -0.6;
-  await d.wait(0.9);
-  P.lookY = 0;
-  B.removeFromParent();
+  P.lookP = -0.5;
+  P.lookY = 0.55;
+  await d.wait(0.95);
+  P.lookY = -1.05;
+  await d.wait(1.0);
+  P.lookY = P.lookP = 0;
   G.beadOut = null; // nobody saw
+  cam.shot(side, at(0, 1.05, 0.2), 1.1, { lens: tall ? 0.85 : 0.95 }); // (back from him as he stands, or his head goes out of the top of it)
   P.stop(0.7);
+  P.noLayer = false;
   P.state = 'loco';
-  await d.wait(0.9);
+  await d.wait(0.35);
+  B.removeFromParent(); // (his own hand back, shut on the grip of his shield, as his arm goes down: while it was still before him that was seen)
+  await d.wait(0.55);
 }
 // An insert (direction pass, 2.3): cut to a detail and hold it. While it holds, `o.during` may move figures who are out of the
 // shot, which is what a dip to black used to be for. `o` also takes the camera's lens and hand.
