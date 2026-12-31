@@ -2142,3 +2142,18 @@ The owner, of the seventy-first: "This is good as is you can push it. But it tak
 **Built** (`laysDown` in `waystation.js`). The shield slips off his arm into his hand while he goes down on his knee, and both hands come to the ground together (`OVER`, `LAID`: one pose for both arms, in place of two for each), let go together, and he is up. From the cut to his line it is a little under 3 seconds, where it was between 5 and 6. The two things lie where they lay, the shield a few centimetres nearer him. The camera comes in as before, in 4.5 seconds.
 
 **Checked.** Stills on both screens and from the side, and a video. The soldier who takes his left arm stands clear of the shield. The bot from the waystation through the muster on a phone: no page errors. `quit.mjs` with the soldiers at his arms: all right. Left at three moments of it for another chapter, or begun again: nothing left on him. `rules-reviewer`: nothing. No `shot-reviewer`: the shot is the one it saw for the seventy-first. No phone at hand, and the sound unheard (one knock now, not two).
+
+## 31 Dec 2026, seventy-third batch: the drover's arms shake less
+
+Owner: "The drivers arms are shaking a little too much during his dialogue" (the drover at the waystation, telling the lieutenant what happened).
+
+**What it was.** Three things lay on his arms at once (`Extra.layer`, `src/actors/extra.js`): a tremble at the shoulders, six to nine times a second; his hands going up and down as he begs; and his panting, which swung both arms and, as he pointed, the whole length of the one held out.
+
+**What was built,** all in `plead` and `pant`:
+- The tremble is gone.
+- His hands go up and down more slowly, about once in three seconds.
+- While he begs or points, his chest heaves and his arms stay where he holds them. Whoever pants with his arms down (the muster, the caravan, the dying knight) moves as before.
+
+His poses, his lines and the shot are the same.
+
+**Checked.** His hands measured frame by frame through both lines, in the build before and in this one: as he begs they go at 11 cm a second where it was 23, and the quick part of it is 1.6 mm where it was 4.6; as he points, 16 where it was 28, and what is left is one slow dip on a word. Filmed close from a camera of the test's own, one build beside the other. The waystation to the muster at phone size: no page errors. Lint, no errors. `rules-reviewer`: nothing. No `shot-reviewer` (no pose or shot changed). Not seen on a real phone.

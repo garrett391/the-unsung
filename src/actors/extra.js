@@ -392,20 +392,18 @@ export class Extra extends Char {
       add(o, 'spine', 0.18 * pl);
       add(o, 'chest', 0.08 * pl);
       add(o, 'neck', -0.16 * pl);
-      // (and he trembles: from the shoulders, quick and small, never twice the same. It was in his elbows, and flapped his hands)
-      const t = G.time,
-        sh = pl * (0.011 * Math.sin(t * 41) + 0.009 * Math.sin(t * 57.3 + 1));
+      // (He trembled too, six to nine times a second. Owner, 31 Dec 2026: his arms shook too much. What is left is slow.)
+      const t = G.time;
       for (const [S, m] of [
         ['L', -1],
         ['R', 1],
       ]) {
         // (his hands go up and down as he pleads, each a little after the other)
-        const beg = 0.11 * Math.sin(t * 3.3 + 0.7 * m) + 0.07 * Math.sin(t * 5.7 + m);
-        lay(o, 'sh' + S, -0.48 + sh * m - 0.35 * beg, -0.3 * m, -0.16 * m, pl);
+        const beg = 0.1 * Math.sin(t * 2.1 + 0.5 * m) + 0.04 * Math.sin(t * 3.4 + m);
+        lay(o, 'sh' + S, -0.48 - 0.35 * beg, -0.3 * m, -0.16 * m, pl);
         lay(o, 'el' + S, -1.45 + beg, 0, 0, pl);
         lay(o, 'ha' + S, -0.12, -1.05 * m, 0, pl);
       }
-      add(o, 'chest', 0, 0.5 * sh);
     }
     if (pt) {
       // the arm thrown out straight at whoever he faces, the body leaning after it
@@ -416,11 +414,14 @@ export class Extra extends Char {
       add(o, 'chest', 0, 0.1 * pt);
     }
     if (pa) {
-      const b = Math.sin(G.time * 9);
+      // (arms held out before him, begging or pointing, stay where he holds them: his chest heaves under them)
+      const b = Math.sin(G.time * 9),
+        out = Math.max(pl, pt),
+        up = 0.05 * (1 - out);
       add(o, 'chest', -0.06 * pa * b);
       add(o, 'spine', 0.05 * pa + 0.02 * pa * b);
-      add(o, 'shL', 0, 0, 0.05 * pa * b);
-      add(o, 'shR', 0, 0, -0.05 * pa * b);
+      add(o, 'shL', 0.035 * out * pa * b, 0, up * pa * b);
+      add(o, 'shR', 0.035 * out * pa * b, 0, -up * pa * b);
       add(o, 'neck', 0.03 * pa * b);
     }
     o[JI.neck * 3 + 1] += y * 0.7;
