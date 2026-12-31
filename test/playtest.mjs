@@ -625,7 +625,7 @@ if (at('waystation')) {
   });
   await play(1.2);
   await shot('0o2-challenge');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('you ran')" });
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('deserted')" });
   await play(1.2);
   await shot('0o2b-charge'); // and behind him the two by the tower are cut loose
   await play(30, {

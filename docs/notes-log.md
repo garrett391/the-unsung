@@ -2172,10 +2172,12 @@ Owner, having read the waystation's lines: "yard hand" should be said once, so t
 
 **Built** (the column, at the end of `waystation.js`).
 - The drover's second line is the owner's. His arm stays out a little longer (1.9 seconds, was 1.5), since the line is longer.
-- The lieutenant: "Raiders hit two stations this month. Nobody stopped them." (draft) / "No yard hand fights like that. You're a soldier, and you ran." (as it was). "And here's a yard hand, the last man standing." is gone: the drover has just said it.
+- The lieutenant: "Raiders hit two stations this month. Nobody stopped them." (a draft, gone again: below) / "No yard hand fights like that. You're a soldier, and you ran." (as it was). "And here's a yard hand, the last man standing." is gone: the drover has just said it.
 - The carter's and the keeper's lines are gone, and their shot. They answered the charge that he had let the raiders in, and nobody makes it now.
 - The lieutenant's two lines are one shot. Behind him, from its start, the soldier cuts the two loose and they get up: on a wide screen it is seen (it used to begin under his last line). An upright phone sees only the edge of it.
 
 From the drover to "Put it down." it is four lines to tap through, where it was seven.
+
+**His own words for the lieutenant,** the same day, having read these: "Raiders hit two stations this month and nobody could stop them." / "And I'm supposed to believe a yard hand did all this? You must be a soldier who's deserted his post." They are in, in place of both. The yard hand's answer ("There is no army I ran from.") and the muster are as they were.
 
 **Checked.** Stills of it on both screens. The bot from the waystation through the muster at phone size (`playtest.mjs`, its marks changed for the new lines): no page errors. Lint, no errors. `rules-reviewer`: nothing in the code; `story.md` put right. `shot-reviewer`: nothing to mend; it asked whether the near soldier stands in the yard hand's blade and the other in the keeper: their marks are the old ones (looked at from above in the seventy-first batch; 1.3 m from the keeper), and are left.

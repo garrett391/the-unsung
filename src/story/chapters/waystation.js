@@ -1360,7 +1360,7 @@ stage('waystation', {
     // ---- The column (owner, 5 Dec 2026: it was choppy, and the talk jumped to conclusions). In his order, and held, not cut
     // line by line: they come in at the gate and stop at what they see, a man standing among the dead with a bloody blade;
     // "Hold"; what happened here; the drover, the one of them not tied, comes out from behind the cart and tells it; the
-    // lieutenant has two stations raided this month and nobody who stopped it; no yard hand fights like that, so he is a deserter.
+    // lieutenant has two stations raided this month and nobody who could stop them; a yard hand can't have done all this, so he is a deserter.
     // (Owner, 31 Dec 2026: the stations are raided, not "opened from the inside": this one's gate stood open. That charge gone, the carter
     // and the keeper had nothing to answer, and their two lines and their shot went with it.)
     const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI),
@@ -1522,9 +1522,12 @@ stage('waystation', {
       s1.sneak = 0;
     });
     await d.talk([
-      ['Lieutenant', 'Raiders hit two stations this month. Nobody stopped them.'],
-      ['Lieutenant', "No yard hand fights like that. You're a soldier, and you ran."],
-    ]); // (drafts; the second is the charge the muster answers)
+      ['Lieutenant', 'Raiders hit two stations this month and nobody could stop them.'],
+      [
+        'Lieutenant',
+        "And I'm supposed to believe a yard hand did all this? You must be a soldier who's deserted his post.",
+      ],
+    ]); // (the owner's, 31 Dec 2026; the second is the charge the muster answers)
     await freed;
     s1.go(P.pos.x - 1.55, P.pos.z + 0.8, 2.0);
     s2.go(P.pos.x + 1.55, P.pos.z + 0.8, 2.0); // (a blade's length off: at 1.3 and 0.9 a point was in his leg)

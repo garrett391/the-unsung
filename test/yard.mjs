@@ -156,7 +156,7 @@ if (ONLY.includes('retry')) {
 }
 if (ONLY.includes('arrest')) {
   await start({ seenWay: true, taughtWay: true });
-  await must('the soldiers closing in', steps(400, says('you ran.')));
+  await must('the soldiers closing in', steps(400, says('his post.')));
   const near = `X.filter((e) => e !== X[0] && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 2.2 && e.watch === P).length > 1`;
   await must('the soldiers at his sides', steps(40, near));
   const his = `X.filter((e) => e !== X[0] && e.rig.scabbard && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 2.2)[0]`; // (one of the two: his scabbard, from in front)
