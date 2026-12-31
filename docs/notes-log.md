@@ -2165,3 +2165,17 @@ Owner, having read the cards and the muster's lines: "Let's cut 'The Door came t
 **Built** (`road.js`). Both are gone from the card "The years"; it goes from "perhaps there had been nothing to remember" straight to the caravans coming in late. Nothing else is changed. No text now says that he has lost the sword: that the waystation teaches it again (the gold flash as a move comes back) is left to the picture. `docs/story.md` says the same.
 
 **Checked.** Lint and the build; the page played and looked at on both screens.
+
+## 31 Dec 2026, seventy-fifth batch: the arrest in fewer lines
+
+Owner, having read the waystation's lines: "yard hand" should be said once, so that the player knows who he is ("Then the yard hand took up the guard's sword, and... I don't know what I saw."); "Two stations were opened from the inside this month" does not fit a station whose gate stood open ("Maybe we could say raider instead?"); and could the carter's and the keeper's lines be cut, to get on to the arrest?
+
+**Built** (the column, at the end of `waystation.js`).
+- The drover's second line is the owner's. His arm stays out a little longer (1.9 seconds, was 1.5), since the line is longer.
+- The lieutenant: "Raiders hit two stations this month. Nobody stopped them." (draft) / "No yard hand fights like that. You're a soldier, and you ran." (as it was). "And here's a yard hand, the last man standing." is gone: the drover has just said it.
+- The carter's and the keeper's lines are gone, and their shot. They answered the charge that he had let the raiders in, and nobody makes it now.
+- The lieutenant's two lines are one shot. Behind him, from its start, the soldier cuts the two loose and they get up: on a wide screen it is seen (it used to begin under his last line). An upright phone sees only the edge of it.
+
+From the drover to "Put it down." it is four lines to tap through, where it was seven.
+
+**Checked.** Stills of it on both screens. The bot from the waystation through the muster at phone size (`playtest.mjs`, its marks changed for the new lines): no page errors. Lint, no errors. `rules-reviewer`: nothing in the code; `story.md` put right. `shot-reviewer`: nothing to mend; it asked whether the near soldier stands in the yard hand's blade and the other in the keeper: their marks are the old ones (looked at from above in the seventy-first batch; 1.3 m from the keeper), and are left.

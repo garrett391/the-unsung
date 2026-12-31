@@ -619,15 +619,15 @@ if (at('waystation')) {
   });
   await play(2.4);
   await shot('0o1-drover'); // he has come round the cart at a run, and points at the yard hand // he has come out from behind the cart
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('inside')" });
-  await play(1.2);
-  await shot('0o2-challenge');
   await play(30, {
     tap: true,
-    until: "G.talking&&document.getElementById('dtxt').textContent.includes('roped with us')",
+    until: "G.talking&&document.getElementById('dtxt').textContent.includes('two stations')",
   });
   await play(1.2);
-  await shot('0o2b-roped'); // the two still roped by the tower
+  await shot('0o2-challenge');
+  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('you ran')" });
+  await play(1.2);
+  await shot('0o2b-charge'); // and behind him the two by the tower are cut loose
   await play(30, {
     tap: true,
     until: 'G.extras.some(e=>e.watch===G.player&&Math.hypot(e.pos.x-G.player.pos.x,e.pos.z-G.player.pos.z)<1.8)',
