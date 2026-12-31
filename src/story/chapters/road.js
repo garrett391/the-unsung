@@ -15,7 +15,7 @@ stage('road', {
     G.player.controlEnabled = false;
     playMusic('well', { cross: 3, fade: 3 }); // (owner, Nov 2026) the yard's theme comes in with the road cards and runs on into the waystation
     // (Owner, Nov 2026: tell it better.) Two pages: what he found, then the years. Things that happened, not a summary of
-    // them: the armour he sells explains the yard hand's clothes, and the caravans that stop coming are the war beginning. (Owner, Nov 2026) He comes to doubt it ever happened, and his hands forget the sword: what the waystation's lessons bring back. Drafts.
+    // them: the armour he sells explains the yard hand's clothes, and the caravans that stop coming are the war beginning. (Owner, Nov 2026) He comes to doubt it ever happened. (Owner, 31 Dec 2026: the Door in his dreams and his hands forgetting the sword are cut.) Drafts.
     await d.chronicle(
       'The road',
       [
@@ -30,8 +30,7 @@ stage('road', {
       [
         "He mended walls. He dug wells. He loaded other men's carts, and moved on before anyone thought to ask his name.",
         'The realm had its peace, and never knew what it had been spared.',
-        'In time even he began to doubt it. Nobody else remembered the war; perhaps there had been nothing to remember. The Door came to him only in dreams, and less often.',
-        'His hands forgot the weight of a sword. He let them.',
+        'In time even he began to doubt it. Nobody else remembered the war; perhaps there had been nothing to remember.',
         'Then, out past the last wells, the caravans began to come in late. Some did not come in at all.',
         '<em>A waystation on the caravan road.</em>',
       ],

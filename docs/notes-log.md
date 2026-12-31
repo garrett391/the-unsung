@@ -2157,3 +2157,11 @@ Owner: "The drivers arms are shaking a little too much during his dialogue" (the
 His poses, his lines and the shot are the same.
 
 **Checked.** His hands measured frame by frame through both lines, in the build before and in this one: as he begs they go at 11 cm a second where it was 23, and the quick part of it is 1.6 mm where it was 4.6; as he points, 16 where it was 28, and what is left is one slow dip on a word. Filmed close from a camera of the test's own, one build beside the other. The waystation to the muster at phone size: no page errors. Lint, no errors. `rules-reviewer`: nothing. No `shot-reviewer` (no pose or shot changed). Not seen on a real phone.
+
+## 31 Dec 2026, seventy-fourth batch: two lines off the cards of the years
+
+Owner, having read the cards and the muster's lines: "Let's cut 'The Door came to him only in dreams, and less often.' and 'His hands forgot the weight of a sword. He let them.'"
+
+**Built** (`road.js`). Both are gone from the card "The years"; it goes from "perhaps there had been nothing to remember" straight to the caravans coming in late. Nothing else is changed. No text now says that he has lost the sword: that the waystation teaches it again (the gold flash as a move comes back) is left to the picture. `docs/story.md` says the same.
+
+**Checked.** Lint and the build; the page played and looked at on both screens.
