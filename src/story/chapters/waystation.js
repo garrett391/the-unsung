@@ -127,6 +127,32 @@ const TIE_A = pose(
     { shL: [-1.05, 0, -0.3], elL: [-0.75], haL: [-0.4], shR: [-1.2, 0, 0.18], elR: [-0.3], haR: [0.45] },
     TIE,
   );
+// The one he kicked, getting up (owner, 1 Jan 2027): sitting up off his back on one hand, onto a knee, and to his feet with his eyes on him.
+const SAT = pose({
+    hips: [-0.6, 0, 0],
+    pos: [0, -0.76, -0.1],
+    spine: [0.3],
+    chest: [0.12],
+    neck: [0.2],
+    thL: [-1.65, 0, 0.16],
+    knL: [1.55],
+    anL: [0.5],
+    thR: [-1.05, 0, -0.18],
+    knR: [0.25],
+    anR: [0.3],
+    shL: [0.9, 0, 0.4],
+    elL: [-0.1],
+    shR: [0.1, 0, -0.55],
+    elR: [-0.5],
+    haR: [1],
+  }),
+  // (on both feet, his sword down before him: in the guard he fights in, his other hand lies along the blade)
+  UPRIGHT = pose(
+    { spine: [0.1], neck: [-0.06, 0.1, 0], shR: [-0.3, 0, -0.25], elR: [-0.55], shL: [0.1, 0, 0.3], elL: [-0.45] },
+    PZ.rise3,
+  ),
+  ONKNEE = pose({ spine: [0.3], neck: [-0.42], shR: [-0.2, 0, -0.35], elR: [-0.6] }, PZ.d1);
+const GETUP = C(2.6, [0, SAT], [0.3, SAT], [0.9, ONKNEE], [1.2, ONKNEE], [1.95, UPRIGHT], [2.6, UPRIGHT]);
 const TIE_Y = pose({ spine: [0.42], shL: [-0.75, 0, -0.5], elL: [-1.25], shR: [-0.75, 0, 0.5], elR: [-1.25] }, TIE);
 const TYING = C(
   2.4,
@@ -1030,41 +1056,39 @@ stage('waystation', {
       }); // and something he had put down years ago is in his hand again
       cam.shot([P.pos.x - 1.5, 0.6, P.pos.z + 1.9], [P.pos.x, 0.9, P.pos.z]);
       cam.shot([P.pos.x - 1.8, 1.1, P.pos.z + 2.3], [P.pos.x, 1.45, P.pos.z], 2.4);
-      if (k.state === 'down') k.st = Math.max(k.st, 0.4); // the one he kicked is getting up
       await d.wait(0.5);
       P.stop(0.6);
       P.state = 'loco';
       P.calm = false; // he stands, and the guard comes up as it always did
-      ui.say('Raider', 'You should have stayed on your knees.', 2.6); // (draft; owner, 6 Dec 2026: the one he kicked says it as he gets up, not the second raider)
-      await d.wait(0.9);
+      await d.wait(0.75);
       // (Owner, 6 Dec 2026: the lesson was fought by the well and the gate tower, with a held raider standing in it.) The fight
-      // is taken out into the open yard before it is handed over: the one he kicked is up and has found himself room, the
-      // yard hand walks out from under the gate at him, and the other two are across the yard at the goods, told to stay there.
+      // is taken out into the open yard before it is handed over: the one he kicked gets up there, the yard hand stands
+      // ready for him, and the other two are across the yard at the goods, told to stay there.
       caught.forEach((c, i) => roped(c, c.knelt ? null : LINE[i]));
       if (!R[2].dead) {
         R[2].place(...wy(loot[1][0], loot[1][1]), loot[1][2]);
       }
       {
+        // (Owner, 1 Jan 2027: no walk out to it at all. The cut has both of them on their marks: the man he kicked getting up
+        // off the ground, and saying it, in a picture of his own; then play, with the yard hand standing ready before him.)
         const [fx, fz] = wy(-1.5, -2.8),
-          [hx, hz] = wy(-1.5, 1.8),
-          t0 = G.time;
+          [hx, hz] = wy(-1.5, 1.8);
         // (Three metres farther up the yard than it was before the fiftieth batch: the duel begins with a roll, and one
-        // straight back from the blade left him in the mouth of the gate. For a day, 28 Dec 2026, it stood three metres
-        // farther up still, at -1.0, because a roll to his left from here put the well house between the camera and him;
-        // the owner: "the run a few extra meters back looks a little silly". The camera goes round the well house now
-        // (`sight.js`), and he walks no farther than he must.)
-        await d.until(() => !['air', 'down', 'getup'].includes(k.state) || G.time - t0 > 3);
-        // (Owner, 1 Jan 2027: the same here as on the way to the line. The cut takes most of it: the man is out there already,
-        // turned to him, and the yard hand comes the last three metres.)
-        const [sx, sz] = wy(-1.0, 4.9);
+        // straight back from the blade left him in the mouth of the gate.)
         k.place(fx, fz, Math.atan2(hx - fx, hz - fz));
         k.vel.set(0, 0, 0);
-        P.place(sx, sz, Math.atan2(hx - sx, hz - sz));
-        P.vel.set(Math.sin(P.face) * 2.4, 0, Math.cos(P.face) * 2.4);
-        cam.shot(wy3(2.5, 1.9, 8.3), wy3(-1.5, 1.1, 0.9));
-        cam.shot(wy3(1.9, 1.8, 6.6), wy3(-1.5, 1.15, -0.6), 1.8);
-        await stroll(d, hx, hz, 2.4, 4);
-        await d.wait(0.2);
+        k.yoff = 0;
+        k.set('circle');
+        k.play(GETUP, 0.45); // (from flat on his back, as he was left)
+        P.place(hx, hz, Math.atan2(fx - hx, fz - hz));
+        P.vel.set(0, 0, 0);
+        cam.shot(wy3(-2.55, 0.85, -0.35), wy3(-1.45, 0.72, -2.8));
+        cam.shot(wy3(-2.45, 1.15, -0.55), wy3(-1.45, 1.25, -2.8), 2.4);
+        await d.wait(0.4);
+        ui.say('Raider', 'You should have stayed on your knees.', 2.4); // (draft; owner, 6 Dec 2026: the one he kicked says it as he gets up, not the second raider)
+        await d.wait(2.1);
+        ui.hideDialogue();
+        k.stop(0.2);
       }
       camYaw = undefined; // behind him, down the yard at the man (he is out in the open now, the gate well behind the camera)
     } else {

@@ -974,7 +974,8 @@ export function buildFore(scene, kit) {
       W.at(X(x), 0, Z(z), z * 2, () => jar(W, (h + 0.1) / 0.72, { seed: x, tint: 0x9c6648 }));
       block(x, z, 0.3);
     } // oil jars
-    // a hand cart by the east wall, half unloaded: sacks on it and beside it
+    // a hand cart by the east wall, half unloaded: three sacks down by the wall already. The ones still on it are the chapter's
+    // (`SACKS` in story/chapters/ascent.js): the carter carries them over to the awning, one after another.
     {
       const x = 9.3,
         z = -3.2;
@@ -982,16 +983,13 @@ export function buildFore(scene, kit) {
         cart(W, { w: 1.3, l: 2.2, y: 0.72, r: 0.55, side: 0.36, seed: 24, shafts: [0.45, 0.08, 2.6] }),
       );
       for (const [sx, sy, sz, ry] of [
-        [-0.1, 0.74, -0.5, 0.3],
-        [0.1, 0.74, 0.4, 1.4],
-        [0, 1.1, -0.1, 0.8],
-        [-0.9, 0.01, -1.5, 0.5],
-        [-0.5, 0.01, -2.1, 2.0],
-        [-0.8, 0.36, -1.8, 1.2],
+        [1.0, 0.01, -1.9, 0.2],
+        [0.95, 0.01, -2.6, -0.15],
+        [1.0, 0.36, -2.25, 0.1],
       ])
         W.at(X(x + sx), sy, Z(z + sz), ry, () => sack(W, 0.34, { seed: sx * 9 + sz, tint: 0xbaa47c }));
       block(x, z, 1.25);
-      block(x - 0.7, z - 1.8, 0.6);
+      block(x + 1.0, z - 2.25, 0.7);
     }
     // the watch's post, west of the gate: spears racked against the wall, a table and a stool
     {

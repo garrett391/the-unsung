@@ -169,7 +169,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - `wear(look, scale)`; `layer`; `guard`.
 - **`Extra`** (`src/actors/extra.js`, a scripted bystander):
   - moving: `go`, `watch`, `lie`, `lookY` / `lookP` (raw: tween them), `unbound`;
-  - life: `idle` / `live` (breathing), `work` (chores: `crank`, `lift`, `carry`, `toss`, `reach`, `doze`, `press`, `shake`);
+  - life: `idle` / `live` (breathing), `work` (chores: `crank`, `lift`, `carry`, `load`, `take`, `put`, `toss`, `reach`, `doze`, `press`, `shake`);
   - gestures: `sneak`, `plead`, `point`, `pant`.
 
 **Things made by hand** (24 Dec 2026; `src/world/craft.js`, `joinery.js`, `wares.js`, `fittings.js`, `flame.js`, `glassdoor.js`, `sandglass.js`, `veins.js`; `src/gfx/shard.js`).

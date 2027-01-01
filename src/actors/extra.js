@@ -42,7 +42,7 @@ function alive(o, { k = 1, seed = 0 }) {
 
 // Chores (owner, 6 Dec 2026: at the waystation's opening the yard's people stood about; they should look busy). `work = { kind, t0 }`
 // lays one over standing or walking; a change of kind crossfades. Kinds: crank (a windlass handle at shoulder height, the other
-// hand on the post), lift (bend and gather an armful up off the ground, once), carry (an armful held against the chest), toss
+// hand on the post), lift (bend and gather an armful up off the ground, once), carry (an armful held against the chest), load (a heavy thing across both forearms), take and put (off a cart's bed into his arms, as `load` has it; down again, `deep` how far), toss
 // (heave it forward and let go, once), reach (lean over a table and set things straight, over and over), press (kneeling, both hands on a wound: see below), shake (kneeling, shoving at someone who has stopped, fading out), doze (on his feet: the head
 // sinks, and jerks up), haul (a rope over his right shoulder, both hands on it, leaning into the pull, walking or standing).
 const bump = (s, a, b, c, e) =>
@@ -56,7 +56,19 @@ const bump = (s, a, b, c, e) =>
             ? Math.cos((((s - c) / (e - c)) * PI) / 2)
             : 0,
   PI = Math.PI;
-function chore(o, kind, s, k, hy) {
+// Both arms at a weight: `g` of the way to having it lie across them, palms up, over what they do besides (`sh`, `el`). Their own swing
+// as he walks is taken out (his hands went up and down through what he carried).
+const bears = (o, sh, el, g, k) => {
+  for (const [S, m] of [
+    ['L', 1],
+    ['R', -1],
+  ]) {
+    lay(o, 'sh' + S, sh - 0.04 * g, 0, 0.05 * m * g, k);
+    lay(o, 'el' + S, el - 1.32 * g, 0, 0, k);
+    lay(o, 'ha' + S, 0, 1.35 * m * g, 0, k);
+  }
+};
+function chore(o, kind, s, k, hy, deep = 1) {
   if (kind === 'crank') {
     const a = s * 4.4,
       c = Math.cos(a),
@@ -109,6 +121,40 @@ function chore(o, kind, s, k, hy) {
     add(o, 'elR', -1.0 * k);
     /* forearms under it, at the belly */ add(o, 'spine', -0.1 * k);
     add(o, 'neck', 0.12 * k);
+  } else if (kind === 'load') {
+    // something heavy, lying across both his forearms before his chest: his back goes against the weight
+    add(o, 'spine', -0.2 * k);
+    add(o, 'neck', 0.16 * k);
+    bears(o, 0, 0, 1, k);
+  } else if (kind === 'take') {
+    // something heavy off a cart's bed, at his waist: he leans over it, pulls it to him, and has it in his arms, as in `load`
+    const u = bump(s, 0, 0.5, 0.95, 1.5),
+      g = bump(s, 0.95, 1.5, 9, 10);
+    add(o, 'spine', (0.62 * u - 0.2 * g) * k);
+    add(o, 'chest', 0.12 * u * k);
+    add(o, 'neck', (0.16 * g - 0.05 * u) * k);
+    for (const S of ['L', 'R']) {
+      add(o, 'th' + S, -0.36 * u * k);
+      add(o, 'kn' + S, 0.66 * u * k);
+      add(o, 'an' + S, 0.16 * u * k);
+    }
+    o[hy] -= 0.08 * u * k;
+    bears(o, -1.4 * u, -0.25 * u, g, k);
+  } else if (kind === 'put') {
+    // and down off his arms: to the ground, or (`deep` under 1) onto what is there already; his back bends and his knees, his arms let go, and he comes up
+    const u = bump(s, 0, 0.7, 0.95, 1.7) * deep,
+      g = 1 - bump(s, 0.5, 0.95, 99, 99);
+    add(o, 'spine', (0.72 * u - 0.2 * g) * k);
+    add(o, 'chest', 0.2 * u * k);
+    add(o, 'neck', (-0.2 * u + 0.16 * g) * k);
+    add(o, 'thL', -0.6 * u * k);
+    add(o, 'knL', 1.0 * u * k);
+    add(o, 'anL', 0.2 * u * k);
+    add(o, 'thR', -0.6 * u * k);
+    add(o, 'knR', 1.0 * u * k);
+    add(o, 'anR', 0.2 * u * k);
+    o[hy] -= 0.22 * u * k;
+    bears(o, -0.7 * u, -0.25 * u, g, k);
   } else if (kind === 'toss') {
     const c = Math.max(0, 1 - s / 0.3),
       h = bump(s, 0, 0.3, 0.4, 0.9); // the elbows straighten as it goes up and out, then the arms drop
@@ -428,8 +474,8 @@ export class Extra extends Char {
     o[JI.chest * 3 + 1] += y * 0.3;
     o[JI.neck * 3] += p * 0.8;
     o[JI.chest * 3] += p * 0.2;
-    if (wp) chore(o, wp.kind, G.time - wp.t0, this.wPrevK, c.length - 2);
-    if (wc) chore(o, this.wCur.kind, G.time - this.wCur.t0, this.wK, c.length - 2);
+    if (wp) chore(o, wp.kind, G.time - wp.t0, this.wPrevK, c.length - 2, wp.deep);
+    if (wc) chore(o, this.wCur.kind, G.time - this.wCur.t0, this.wK, c.length - 2, this.wCur.deep);
     if (id) alive(o, id);
     return o;
   }

@@ -10,7 +10,139 @@ import { FORE } from '../../world/forecourt.js';
 import { FX } from '../../gfx/fx.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS } from '../../actors/data.js';
+import { OBSTACLES } from '../../world/level.js';
+import { work } from '../../world/craft.js';
+import { sack } from '../../world/joinery.js';
 import { stage, headTo, camTip, stroll, fx, fx3, hx, hx3 } from '../helpers.js';
+
+// The carter in the restored court (owner, 1 Jan 2027: "can we have the guy by the sacks doing something rather than standing
+// there"). He unloads his cart: a sack off its tail, over to the awning by the wall, down on the pile, and back for the next.
+// SACKS: where each lies on the cart, and where it goes (x, height, z in the court, and how it is turned), in the order he takes them.
+const TAIL = [9.3, -4.85],
+  CART = [9.3, -3.2],
+  SACKS = [
+    [-0.03, 1.07, -0.34, 3.26, 8.96, 0.01, 3.2, 1.65],
+    [0.04, 1.07, 0.3, 3.04, 8.98, 0.01, 4.15, 1.5],
+    [0.05, 0.765, -0.68, 3.2, 8.95, 0.01, 5.1, 1.62],
+    [-0.04, 0.765, -0.04, 3.06, 8.97, 0.32, 3.68, 1.52],
+    [0.02, 0.765, 0.6, 3.24, 8.96, 0.32, 4.62, 1.63],
+  ],
+  HELD = new T.Vector3(0, -0.09, 0.31),
+  ROUND = new T.Quaternion(0, 1, 0, 0); // (in his arms its neck is to his right, clear of the cart as he goes by it)
+async function unload(d, e) {
+  const P = G.player,
+    load = SACKS.map(([x, y, z, r], i) => {
+      const g = new T.Group(),
+        W = work();
+      sack(W, 0.31, { seed: 3 + i * 5, tint: 0xbaa47c });
+      W.done(g);
+      g.position.set(...fx3(CART[0] + x, y, CART[1] + z));
+      g.rotation.y = r;
+      return G.prop(g);
+    });
+  e.works = true;
+  e.unbound = true; // (at the cart's tail and at the pile he stands nearer than what is laid round them lets anybody)
+  // (What is waited for goes on past the end of a stage: he stops for good once the court has been left.)
+  const here = () => {
+    if (!G.extras.includes(e)) throw new Error('left');
+  };
+  // He goes along `way`, waits while he is spoken to or somebody stands where he is going, and ends facing `face`.
+  const go = async (way, face) => {
+    for (const [i, [x, z]] of way.entries()) {
+      const [wx, wz] = fx(x, z),
+        end = i === way.length - 1;
+      while (Math.hypot(e.pos.x - wx, e.pos.z - wz) > (end ? 0.2 : 0.5) || e.stopped) {
+        await d.until(() => !e.stopped && Math.hypot(P.pos.x - wx, P.pos.z - wz) > 0.9);
+        e.go(wx, wz, e.work ? 1.15 : 1.35);
+        await d.until(
+          () =>
+            e.stopped ||
+            e.fixed ||
+            Math.hypot(P.pos.x - wx, P.pos.z - wz) < 0.8 ||
+            Math.hypot(e.pos.x - wx, e.pos.z - wz) < (end ? 0.15 : 0.5),
+        );
+        if (!e.stopped) e.to = null;
+        if (e.fixed && Math.hypot(e.pos.x - wx, e.pos.z - wz) > (end ? 0.2 : 0.5)) await d.wait(0.1); // (somebody in his way)
+      }
+    }
+    // (Spoken to as he turns, he looks at whoever it is, and turns back after.)
+    do {
+      await d.until(() => !e.stopped);
+      e.faceTo = face;
+      await d.until(() => e.stopped || e.faceTo == null);
+    } while (e.stopped);
+    here();
+  };
+  const at = new T.Vector3(),
+    q = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0);
+  for (const [i, [, , , , x, y, z, r]] of SACKS.entries()) {
+    const g = load[i];
+    await go(i ? [[7.75, 3.1], [7.75, -4.5], TAIL] : [TAIL], 0);
+    // off the cart: pulled to its tail, then up over the board and into his arms
+    e.busy = true;
+    e.work = { kind: 'take', t0: G.time };
+    await d.wait(0.5);
+    const from = g.position.clone(),
+      turn = g.quaternion.clone(),
+      lip = from.clone();
+    lip.z = Math.min(from.z, fx(0, CART[1] - 0.66)[1]);
+    await d.tween(0.15 + (from.z - lip.z) * 0.35, (u) => g.position.lerpVectors(from, lip, u));
+    await d.tween(0.6, (u) => {
+      const s = u * u * (3 - 2 * u);
+      e.rig.breast.localToWorld(at.copy(HELD));
+      e.rig.breast.getWorldQuaternion(q);
+      g.position.lerpVectors(lip, at, s);
+      g.position.y += 0.16 * Math.sin(Math.PI * u);
+      g.quaternion.slerpQuaternions(turn, q.multiply(ROUND), s);
+    });
+    e.rig.breast.add(g);
+    g.position.copy(HELD);
+    g.quaternion.copy(ROUND);
+    await d.wait(0.25);
+    e.work = { kind: 'load', t0: G.time };
+    e.busy = false;
+    await go(
+      [
+        [7.75, -4.5],
+        [7.75, 3.1],
+        [8.3, z],
+      ],
+      PI / 2,
+    );
+    // and down on the pile
+    e.busy = true;
+    e.work = { kind: 'put', t0: G.time, deep: y > 0.1 ? 0.7 : 1 };
+    await d.wait(0.35);
+    here();
+    G.scene.attach(g);
+    from.copy(g.position);
+    turn.copy(g.quaternion);
+    const to = new T.Vector3(...fx3(x, y, z)),
+      lie = new T.Quaternion().setFromAxisAngle(up, r);
+    if (turn.dot(lie) < 0) lie.set(-lie.x, -lie.y, -lie.z, -lie.w);
+    await d.tween(0.5, (u) => {
+      const s = u * u * (3 - 2 * u);
+      g.position.lerpVectors(from, to, s);
+      g.quaternion.slerpQuaternions(turn, lie, s);
+    });
+    here();
+    if (y < 0.1) OBSTACLES.push({ x: to.x, z: to.z, r: 0.45 });
+    await d.wait(0.8);
+    e.work = null;
+    e.busy = false;
+  }
+  // The cart is empty: he sees to the pile.
+  for (;;) {
+    await go([[8.3, 3.4 + rnd(0, 1.5)]], PI / 2);
+    e.busy = true;
+    e.work = { kind: 'reach', t0: G.time };
+    await d.wait(3.4);
+    e.work = null;
+    e.busy = false;
+    await d.wait(rnd(2, 4));
+  }
+}
 
 // Back up through the halls (owner, Nov 2026: "we walk back out the hallway and everything is
 // different"). The seal has taken the Usurper's years with it, so none of it happened: no dead,
@@ -108,6 +240,7 @@ stage('ascent', {
           return;
         }
       }
+      f.over = true;
     }; // (owner, 5 Dec 2026: walk away mid-talk and it stops, so the next person can be heard at once) // a clear beat between speakers, so a new line reads as a new card
     for (const sd of [-1, 1])
       person(
@@ -145,20 +278,24 @@ stage('ascent', {
       1.3,
     ).catch(() => {}); // a sentry pacing the west wall
     walk(
-      person(new Extra(LOOKS.scribe, ...fx(7.4, -10.8), 0), [
-        ['Clerk', 'You look a bit lost, friend.'],
-        [HIM, 'The door down there. The glass one.'],
-        ['Clerk', "That old thing? It's been shut as long as anyone remembers. Nobody even knows what it's for."],
+      person(new Extra(LOOKS.scribe, ...fx(6.25, -10.8), 0), [
+        // (Owner, 1 Jan 2027: "improve the dialogue". He asks the one thing he would want to know, and the answer undoes the war.)
+        ['Clerk', 'You look lost, friend.'],
+        [HIM, 'The glass door, down below. Is it still shut?'],
+        ['Clerk', "Still? It's never been open."],
       ]),
       [
-        [7.0, 11.2, 5],
-        [7.4, -10.8, 6],
+        [7.45, 11.2, 5],
+        [6.25, -10.8, 6],
       ],
       1.25,
     ).catch(() => {}); // a clerk between the east wing and the gate
-    person(new Extra(LOOKS.carter, ...fx(8.2, -5.4), 0.6), [
-      ['Carter', 'Mind the sacks. ...Rough night? Looks like you slept in all that.'],
-    ]); // unloading the cart under the east wall
+    unload(
+      d,
+      person(new Extra(LOOKS.carter, ...fx(...TAIL), 0), [
+        ['Carter', 'Mind the sacks. ...Rough night? Looks like you slept in all that.'],
+      ]),
+    ).catch(() => {}); // unloading the cart under the east wall
     {
       const off = { ...LOOKS.line, shield: undefined, weapon: 'none' }; // two of the watch off duty, talking
       person(new Extra(off, ...fx(-7.4, -1.3), 0), [
@@ -174,7 +311,8 @@ stage('ascent', {
       for (const f of folk) {
         const e = f.e,
           dist = P.dist(e); // (one speaks at a time: the next waits until the one before has finished)
-        if (dist < 2.7 && !e.stopped) {
+        const on = e.works && f.over; // (he has said what he had to say, and gets on with it, whoever is standing there)
+        if (dist < 2.7 && !e.stopped && !e.busy && !on) {
           e.stopped = true;
           e.faceTo = null;
           e.watch = P;
@@ -188,11 +326,11 @@ stage('ascent', {
           e.resume = e.to;
           e.to = null;
         } // whatever errand it was on waits
-        if (e.stopped && dist > 3.8) {
+        if (e.stopped && (dist > 3.8 || on)) {
           e.stopped = false;
           e.watch = null;
           if (e.resume) e.to = e.resume;
-          else e.faceTo = f.home;
+          else if (!e.works) e.faceTo = f.home;
           e.resume = null;
         }
       }
