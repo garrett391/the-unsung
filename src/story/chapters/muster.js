@@ -321,14 +321,30 @@ stage('muster', {
     };
     await pass(d, 'Lieutenant', 'I have asked every captain on this road. Not one of them is missing a man.', onBoth);
     await pass(d, 'Lieutenant', 'So what are you?');
-    // He says nothing.
+    // He says nothing: his face alone, a little from the side. He holds the lieutenant's eye, and then looks down. (The two who hold him are left
+    // out of it: with one at each edge of the picture it was a shot of three, and he stared out of the middle of it. Owner, 1 Jan 2027.)
     {
-      const e = from(HELD, 1.75, -0.12),
-        e2 = from(HELD, 1.6, -0.11);
-      cam.shot(wy3(e[0], 1.56, e[1]), wy3(HELD[0], 1.52, HELD[1]), 0, { lens: 0.55 });
-      cam.shot(wy3(e2[0], 1.56, e2[1]), wy3(HELD[0], 1.53, HELD[1]), 3, { lens: 0.55 });
+      const e = from(HELD, 1.8, 0.75), // (so far round that the broom by the door is behind his head)
+        e2 = from(HELD, 1.69, 0.705),
+        at = from(HELD, 0, upright ? -0.06 : -0.16), // (room before him, on the side he looks to)
+        face = (y) => wy3(at[0], y, at[1]),
+        lens = upright ? 0.34 : 0.36,
+        his = new T.Vector3(...wy3(LT[0], 1.68, LT[1])),
+        down = from(HELD, 0.9, -0.3),
+        low = new T.Vector3(...wy3(down[0], 0.55, down[1]));
+      let to = his;
+      const done = eyesOn(d, P, () => to);
+      for (const g of guards) g.setVisible(false);
+      cam.shot(wy3(e[0], 1.56, e[1]), face(upright ? 1.6 : 1.56), 0, { lens, hand: 0.002 });
+      cam.shot(wy3(e2[0], 1.56, e2[1]), face(upright ? 1.6 : 1.56), 3, { lens });
+      await d.wait(1.0);
+      to = low;
+      P.lookP = 0.16;
+      await d.wait(1.0);
+      done();
+      P.lookP = 0;
+      for (const g of guards) g.setVisible(true);
     }
-    await d.wait(1.7);
     // The test, made plain (review, 6 Dec 2026): the gate stands open behind the ring through every round, so "he never once
     // looked for the gate" at the end pays off something the player has seen. The lieutenant's answer is a nod.
     sgt.watch = off;
