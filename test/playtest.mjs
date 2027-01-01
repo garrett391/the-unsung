@@ -653,9 +653,9 @@ if (at('muster')) {
   await play(30, { tap: true, until: "(G.ui._full||'').includes('Let me ask him')" });
   await play(1.0);
   await shot('0p2-sergeant-asks'); // each line on whoever says it
-  await play(30, { tap: true, until: 'G.extras.some(e=>e.lookP>0.2)' });
-  await play(0.2);
-  await shot('0p3-lieutenant'); // his answer is a nod
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Ask him, then')" });
+  await play(0.8);
+  await shot('0p3-lieutenant'); // and the lieutenant says yes
   await play(30, { tap: true, until: '!G.talking&&G.enemies[0]&&G.enemies[0].vel.length()>0.5' });
   await play(1.6);
   await shot('0p3b-walks-in'); // the soldier comes into the ring, from above

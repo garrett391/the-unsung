@@ -461,6 +461,10 @@ export class Enemy extends Char {
     if (this.state === 'down') return 'hit';
     if (this.state === 'flee') return 'hit'; // one who has broken keeps running, cut or not
     if (this.firm && this.state !== 'parried' && !a.crit) return 'hit'; // a lesson's foe (`firm`): strikes cut him but don't stop him, so his swing still comes (the waystation, owner, 6 Dec 2026)
+    // `drives`: a swing he has begun comes, whatever light strikes land on him meanwhile; a heavy blow, the bash or a rising cut (poise 3) still
+    // stops it. (The muster's first bout, owner, 1 Jan 2027: striking without a pause beat him in three seconds, and no swing of his ever came.)
+    if (this.type.drives && (this.state === 'wind' || this.state === 'strike') && !a.crit && (a.poise || 1) < 3)
+      return 'hit';
     if (this.state === 'tow') this.poise = 0; // (any blow that lands on a man holding a line breaks his hold)
     this.poise -= a.poise || 1;
     // A boss that was just staggered can't be chained into another one.
@@ -918,7 +922,7 @@ export class Enemy extends Char {
           this.open = false;
           this.set('circle');
           this.stop(0.2);
-          this.cd = rnd(0.5, 1.4);
+          this.cd = rnd(0.5, 1.4) * (t.drives || 1); // (drives: how much of the usual wait he takes, back on his feet)
         }
         break;
       case 'parried':

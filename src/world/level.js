@@ -53,6 +53,11 @@ const SITES = {
     sky: ['late', 'dusk'],
     shadow: 30,
     gate: { x: WAY.x, z: WAY.z + 11.15, half: 2.92 },
+    // (the house's, over its door, and the stall's: `canopy` in waystation.js says where)
+    shades: [
+      { x0: WAY.x - 3.5, x1: WAY.x + 3.5, z0: WAY.z - 12.1, z1: WAY.z - 8.2, y: 2.3 },
+      { x0: WAY.x + 7.7, x1: WAY.x + 11.3, z0: WAY.z + 1.0, z1: WAY.z + 6.6, y: 2.3 },
+    ],
   },
   halls: {
     at: [HALLS.x, HALLS.z - 29],
@@ -354,6 +359,17 @@ function hallCam(p, look, fresh) {
   p.y = look.y + (p.y - look.y) * clamp(br / want, 0.45, 1);
   return true; // nearer, it comes down with the distance, so it keeps its angle on him and doesn't end up overhead
 }
+// An awning the play camera could be in, or over (`shades` of a site: world places from x0, z0 to x1, z1, and `y`, how high it may stand there):
+// it stays under the cloth, and comes down to it over the last metre and a half. (1 Jan 2027: the muster's first bout began, on an upright
+// phone, with the house's awning over the whole picture.)
+let SHADES = null;
+function underShade(p) {
+  for (const s of SHADES) {
+    const off = Math.hypot(Math.max(s.x0 - p.x, p.x - s.x1, 0), Math.max(s.z0 - p.z, p.z - s.z1, 0));
+    p.y = Math.min(p.y, s.y + off * 1.3);
+  }
+}
+
 export function clampCamera(p, look, fresh) {
   if (G.level && G.level.doorMode && p.z > -11.7) p.z = -11.7; // the vault's far wall stands inside the Narrows' walkable strip
   if (G.level && G.level.ground) {
@@ -363,6 +379,7 @@ export function clampCamera(p, look, fresh) {
   } // open country: nothing to keep it inside, only the ground to stay above
   if (INDOOR && hallCam(p, look, fresh)) return;
   if (GATE) throughGate(p, look);
+  if (SHADES) underShade(p);
   if (inAny(p.x, p.z, 0.35)) return;
   for (let k = 1; k <= 12; k++) {
     const u = 1 - k / 12,
@@ -376,6 +393,7 @@ export function clampCamera(p, look, fresh) {
     }
   }
   if (GATE) throughGate(p, look); // (pulled in from beyond the wall, it may have come to rest in the gate)
+  if (SHADES) underShade(p);
 }
 
 // Skies. (`high`: how far up its highest colour is reached, as a sine: without it, a quarter of the way, which by day was a dark band along the
@@ -2230,6 +2248,7 @@ export function buildLevel() {
     OBSTACLES.push(...(name === 'fore' && W.after ? fore.obsWhole : site.obs), ...(o.muster ? way.obsMuster : [])); // (the forecourt afterwards has no barricade or rubble to walk round)
     retall();
     GATE = site.gate || null;
+    SHADES = site.shades || null;
     const sk = Array.isArray(o.sky) ? o.sky : [o.sky || site.sky[0], o.sky || site.sky[1]];
     SA = SKIES[sk[0]];
     SB = SKIES[sk[1]]; // (o.sky may be a pair, for setDawn to run between)

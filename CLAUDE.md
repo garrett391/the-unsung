@@ -149,7 +149,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - **`Enemy`** (`G.spawn(kind, x, z, { rise, vault, lives, spare, look, scale })`):
   - fight state: `hold`, `mark` (fight an ally), `post`, `spare` (hp stops at 1), `freezeAI` (all), `puppet`;
   - getting up: `lives`, `stay`, `upClip`;
-  - defence: `ward`, `turns`, `firm`, `dmgK`;
+  - defence: `ward`, `turns`, `firm`, `dmgK`; `drives` in his type (light strikes don't stop a swing he has begun);
   - script hooks: `haul`, `standFace`, `keep`, `title`, `litK`;
   - `flee()`; `startMove(i)`; `layer` (a pose laid over everything);
   - `duel` (the squad leaves this one to the hero).
@@ -218,6 +218,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - `clampCamera` does **not** see props.
 - **The play camera goes round a tall thing** (28 Dec 2026; `src/world/sight.js`): an obstacle with `tall` (how high it shuts off the view) and `see` (how wide) is listed in `TALL` (`level.js`), and where one stands `round` says each frame where the heading goes and how fast; nothing else in `updateCamera` may pull or push `cam.yaw` there (two things turning it went on against each other for good; the player's hand and `cam.behind` still set it). Only the waystation's well house is one. Marking another: `Object.assign(obs[obs.length - 1], { tall, see })` after its `block`, then put its numbers in place of `WELL` and the yard's bounds in `test/round.mjs` and `test/well.mjs` (both know only the well) and run them.
 - **A gate the play camera can back into** (`gate` of a site in `SITES`, `throughGate` in `level.js`; only the waystation's): it is a wall to the camera except as far as its line to what it looks at goes through the middle of the mouth (or the camera stood in the passage with an open leaf for half its picture), and not at all while he is in the gate himself. It moves only the camera's place, never the heading.
+- **An awning the play camera could be in** is listed in `shades` of its site (`SITES`, `underShade` in `level.js`): the camera stays under it. Only the waystation's two are. Look at a new one on an upright phone, where the camera stands a metre farther back.
 - From half a metre up, a loose stone fills the foot of the picture, and through a long lens one far off is as big as a fist. The wash's are listed in `L.wash.loose` (`stoneIn` in `caravan.js` asks); `L.wash.sweep((x, z) => ...)` leaves out those where it holds (world places), `L.wash.sweep()` puts them all back. `rock.stones(list)` (`front.js`) makes loose stones of a place's own rock.
 
 **UI** (`src/ui/hud.js`, `ui`).

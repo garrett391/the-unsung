@@ -6,7 +6,7 @@ import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { WAY } from '../../world/level.js';
 import * as T from 'three';
-import { CL, C, P as pose } from '../../actors/anim.js';
+import { CL, C, P as pose, eClip } from '../../actors/anim.js';
 import { ready as readied } from '../../actors/char.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS, TYPES } from '../../actors/data.js';
@@ -135,23 +135,26 @@ stage('muster', {
     const T1 = G.spawn('trooper', ...wy(1.5, 0.9), { spare: true, look: LF(1, TYPES.trooper.look) });
     T1.voice = 'Soldier';
     T1.face = PI; // (owner, 15 Dec 2026: he took the line's next face, and was sometimes a woman the sergeant then called "lad": now always the same young man)
-    // (Owner, 8 Dec 2026: the first bout was a little too easy.) This one soldier is quicker and keener than the line's usual
-    // (round three's two are left as they were: three at once is hard enough): more health, he closes in and gives less time
-    // between attacks, his cut winds up quicker and runs on into the thrust more often.
+    // (Owner, 8 Dec 2026: the first bout was a little too easy; and 1 Jan 2027: a little faster or harder, or both.) This one soldier is
+    // quicker and keener than the line's usual (round three's two are left as they were: three at once is hard enough): more health, surer on
+    // his feet, he closes in and gives less time between attacks, his cut winds up quicker and runs on into the thrust more often. And
+    // light strikes don't stop a swing he has begun (`drives`, enemy.js): without that, striking without a pause beat him in three seconds
+    // with no blow of his ever landing, whatever his other numbers. He stays well under the sergeant.
     {
       const t = T1.type,
-        [m0, m1] = t.moves;
+        [m0, m1] = t.moves,
+        move = (m, o) => ({ ...m, ...o, clip: eClip(m.style, o.wind, o.rec) }); // (the clip with it, or his sword comes after his blow)
       T1.type = {
         ...t,
-        speed: 3.7,
+        speed: 4,
+        poise: 3,
         close: 0.3,
-        press: 0.65,
-        moves: [
-          { ...m0, wind: 0.5, rec: 0.6, chain: 0.5 },
-          { ...m1, wind: 0.42 },
-        ],
+        press: 0.5,
+        drives: 0.35,
+        moves: [move(m0, { wind: 0.46, rec: 0.6, chain: 0.55, dmg: 13 }), move(m1, { wind: 0.4, rec: 0.85, dmg: 13 })],
       };
-      T1.hp = T1.maxHp = 125;
+      T1.poise = 3;
+      T1.hp = T1.maxHp = 160;
     }
     const sgt = new Extra(TYPES.sergeant.look, ...wy(...BY_LT), TO_LT + PI, { scale: TYPES.sergeant.scale });
     sgt.watch = P;
@@ -346,23 +349,31 @@ stage('muster', {
       for (const g of guards) g.setVisible(true);
     }
     // The test, made plain (review, 6 Dec 2026): the gate stands open behind the ring through every round, so "he never once
-    // looked for the gate" at the end pays off something the player has seen. The lieutenant's answer is a nod.
+    // looked for the gate" at the end pays off something the player has seen. The lieutenant says yes to it (owner, 1 Jan 2027: a nod was lost, with the sergeant behind him).
     sgt.watch = off;
     sgt.face = sgt.angleTo(off); // (behind the cut)
     await pass(d, 'Sergeant', 'Let me ask him, sir. Blunt steel, and leave the gate open.', onBoth);
     sgt.watch = P;
     await pass(d, 'Sergeant', 'A man who runs once runs again.');
-    await d.tween(0.35, (u) => {
-      off.lookP = 0.3 * Math.sin((u * PI) / 2);
-    });
-    await d.wait(0.12);
-    await d.tween(0.45, (u) => {
-      off.lookP = 0.3 * Math.cos((u * PI) / 2);
-    });
-    await d.wait(0.25);
+    // (his head goes round to the sergeant for it, and back to the man he means)
+    const toSgt = (from, to, sec) =>
+      d.tween(sec, (u) => {
+        off.lookY = from + (to - from) * u * u * (3 - 2 * u);
+      });
+    sgt.watch = off;
+    await Promise.all([
+      pass(d, 'Lieutenant', 'Ask him, then.'),
+      (async () => {
+        await toSgt(0, 0.8, 0.4);
+        await d.wait(0.6);
+        await toSgt(0.8, 0, 0.5);
+        sgt.watch = P;
+      })(),
+    ]);
     // (Owner, 6 Dec 2026: it cut from "Do it." straight to the soldier's line, already standing in the ring.) One high shot of the
     // yard: the soldier comes out of the company and walks into the ring from one side as the yard hand is walked to it from the
     // other; they stop a few paces apart; then his line, close.
+    off.watch = P; // (through every round: he went on looking at the place the yard hand had been questioned in. Owner, 1 Jan 2027)
     sgt.go(...wy(...RINGSIDE), 1.5); // (to the ring's edge, a few steps from the lieutenant)
     T1.place(...wy(6.5, 2.5), -2.2);
     P.wear('drifter'); // (behind the cut: his arms given back to him, blunted)
