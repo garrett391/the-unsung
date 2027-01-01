@@ -845,9 +845,20 @@ stage('waystation', {
       // He is walked up the yard to the gate tower, where the other two kneel with their hands tied. From inside the gate,
       // the line in the foreground and the yard hand coming up the yard at them, the one with the rope behind him.
       {
-        const [ex, ez] = wy(...ME_AT);
-        cam.shot(wy3(-3.0, 1.4, 4.3), wy3(-3.4, 0.9, 9.3));
-        cam.shot(wy3(-3.05, 1.35, 4.7), wy3(-3.3, 0.9, 9.3), 6); // the two on their knees against the gate tower, facing us; he is brought up the yard into the frame and put on his knees beside them
+        // (Owner, 1 Jan 2027: "It's unnecessary watching him walk all the way over". It was seven seconds, and he was out of the
+        // picture for the first four. The cut takes the yard with it: he comes into the frame as it opens, the man at his heels.)
+        const [ex, ez] = wy(...ME_AT),
+          [ox, oz] = innerWidth < innerHeight ? wy(-1.6, 6.75) : wy(-1.12, 5.45), // (an upright phone sees less to that side)
+          wa1 = Math.atan2(ex - ox, ez - oz);
+        for (const [c, back] of [
+          [P, 0],
+          [k, 1.75],
+        ]) {
+          c.place(ox - Math.sin(wa1) * back, oz - Math.cos(wa1) * back, wa1);
+          c.vel.set(Math.sin(wa1) * 1.9, 0, Math.cos(wa1) * 1.9);
+        }
+        cam.shot(wy3(-3.0, 1.4, 4.4), wy3(-3.4, 0.9, 9.3));
+        cam.shot(wy3(-3.05, 1.35, 4.7), wy3(-3.3, 0.9, 9.3), 2.6); // the two on their knees against the gate tower, facing us; he is brought up the yard into the frame and put on his knees beside them
         const herd = d.every(() => {
           if (P.walk && !k.dead) {
             const l2 = Math.hypot(P.pos.x - k.pos.x, P.pos.z - k.pos.z),
@@ -1024,15 +1035,15 @@ stage('waystation', {
       P.stop(0.6);
       P.state = 'loco';
       P.calm = false; // he stands, and the guard comes up as it always did
+      ui.say('Raider', 'You should have stayed on your knees.', 2.6); // (draft; owner, 6 Dec 2026: the one he kicked says it as he gets up, not the second raider)
       await d.wait(0.9);
       // (Owner, 6 Dec 2026: the lesson was fought by the well and the gate tower, with a held raider standing in it.) The fight
-      // is taken out into the open yard before it is handed over: the one he kicked gets up and backs off to find room, the
+      // is taken out into the open yard before it is handed over: the one he kicked is up and has found himself room, the
       // yard hand walks out from under the gate at him, and the other two are across the yard at the goods, told to stay there.
       caught.forEach((c, i) => roped(c, c.knelt ? null : LINE[i]));
       if (!R[2].dead) {
         R[2].place(...wy(loot[1][0], loot[1][1]), loot[1][2]);
       }
-      ui.say('Raider', 'You should have stayed on your knees.', 2.6); // (draft; owner, 6 Dec 2026: the one he kicked says it as he gets up, not the second raider)
       {
         const [fx, fz] = wy(-1.5, -2.8),
           [hx, hz] = wy(-1.5, 1.8),
@@ -1043,13 +1054,17 @@ stage('waystation', {
         // the owner: "the run a few extra meters back looks a little silly". The camera goes round the well house now
         // (`sight.js`), and he walks no farther than he must.)
         await d.until(() => !['air', 'down', 'getup'].includes(k.state) || G.time - t0 > 3);
-        cam.shot(wy3(2.9, 2.0, 9.4), wy3(-1.5, 1.1, 2.0));
-        cam.shot(wy3(1.9, 1.8, 6.6), wy3(-1.5, 1.15, -0.6), 3.2);
-        const off0 = march(d, k, fx, fz, 3.2).catch(() => {});
-        await stroll(d, hx, hz, 2.4, 4);
-        await off0;
+        // (Owner, 1 Jan 2027: the same here as on the way to the line. The cut takes most of it: the man is out there already,
+        // turned to him, and the yard hand comes the last three metres.)
+        const [sx, sz] = wy(-1.0, 4.9);
+        k.place(fx, fz, Math.atan2(hx - fx, hz - fz));
         k.vel.set(0, 0, 0);
-        await turnTo(d, k, k.angleTo(P), 0.3);
+        P.place(sx, sz, Math.atan2(hx - sx, hz - sz));
+        P.vel.set(Math.sin(P.face) * 2.4, 0, Math.cos(P.face) * 2.4);
+        cam.shot(wy3(2.5, 1.9, 8.3), wy3(-1.5, 1.1, 0.9));
+        cam.shot(wy3(1.9, 1.8, 6.6), wy3(-1.5, 1.15, -0.6), 1.8);
+        await stroll(d, hx, hz, 2.4, 4);
+        await d.wait(0.2);
       }
       camYaw = undefined; // behind him, down the yard at the man (he is out in the open now, the gate well behind the camera)
     } else {
@@ -1363,9 +1378,11 @@ stage('waystation', {
     // lieutenant has two stations raided this month and nobody who could stop them; a yard hand can't have done all this, so he is a deserter.
     // (Owner, 31 Dec 2026: the stations are raided, not "opened from the inside": this one's gate stood open. That charge gone, the carter
     // and the keeper had nothing to answer, and their two lines and their shot went with it.)
-    const off = new Extra(LOOKS.officer, ...wy(0.2, 19), PI),
-      s1 = new Extra(LF(3, LOOKS.soldier), ...wy(-1.3, 21), PI),
-      s2 = new Extra(LF(7, LOOKS.soldier), ...wy(1.2, 21.6), PI); // (the two who take his arms here walk him out at the muster: the same faces, LF(3) and LF(7))
+    // (Owner, 1 Jan 2027: "have the soldiers walk up a second or two earlier": they came from five metres farther out on the road,
+    // and he stood in the middle of the yard some four seconds till they stopped. They are at the gate as the shot opens, the officer in its mouth.)
+    const off = new Extra(LOOKS.officer, ...wy(-0.15, 13.8), PI),
+      s1 = new Extra(LF(3, LOOKS.soldier), ...wy(-1.95, 15.8), PI),
+      s2 = new Extra(LF(7, LOOKS.soldier), ...wy(1.7, 16.2), PI); // (the two who take his arms here walk him out at the muster: the same faces, LF(3) and LF(7))
     P.wet = 1; // the blade is red
     for (const c of caught) c.watch = null; // still on their knees, roped, by the tower
     drover.place(...wy(7.3, -4.6), -0.9);
@@ -1376,7 +1393,7 @@ stage('waystation', {
     drover.setVisible(true); // down behind the cart's load, where he hid
     // 1. Wide, from the back of the yard: the dead, the yard hand walking out into the middle of it, and the column coming in at the arch.
     cam.shot(wy3(6.5, 4.4, -9.5), wy3(0, 1, 5));
-    cam.shot(wy3(5.5, 3.6, -7.5), wy3(0, 1.2, 6), 7);
+    cam.shot(wy3(5.5, 3.6, -7.5), wy3(0, 1.2, 6), 4.5);
     off.go(...wy(-0.5, 8.2), 2.0, PI);
     s1.go(...wy(-2.7, 10.2), 2.0, PI);
     s2.go(...wy(2.2, 10.6), 2.0, PI); // (wide of him, clear of the shot over his shoulder)
@@ -1529,8 +1546,17 @@ stage('waystation', {
       ],
     ]); // (the owner's, 31 Dec 2026; the second is the charge the muster answers)
     await freed;
-    s1.go(P.pos.x - 1.55, P.pos.z + 0.8, 2.0);
-    s2.go(P.pos.x + 1.55, P.pos.z + 0.8, 2.0); // (a blade's length off: at 1.3 and 0.9 a point was in his leg)
+    for (const [c, side] of [
+      [s1, -1],
+      [s2, 1],
+    ]) {
+      const x = P.pos.x + side * 1.55,
+        z = P.pos.z + 0.8, // (a blade's length off: at 1.3 and 0.9 a point was in his leg)
+        l = Math.hypot(c.pos.x - x, c.pos.z - z),
+        near = Math.min(1, 2.6 / (l || 1));
+      c.place(x + (c.pos.x - x) * near, z + (c.pos.z - z) * near, Math.atan2(x - c.pos.x, z - c.pos.z)); // (the last steps of it only, since 1 Jan 2027: the cut covers the rest)
+      c.go(x, z, 2.0);
+    }
     s1.watch = P;
     s2.watch = P; // the two soldiers close in on either side of him
     cam.shot(wy3(-3.2, 2.2, 0.2), [P.pos.x, 1.3, P.pos.z + 1]);

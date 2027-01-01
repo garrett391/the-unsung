@@ -2181,3 +2181,16 @@ From the drover to "Put it down." it is four lines to tap through, where it was 
 **His own words for the lieutenant,** the same day, having read these: "Raiders hit two stations this month and nobody could stop them." / "And I'm supposed to believe a yard hand did all this? You must be a soldier who's deserted his post." They are in, in place of both. The yard hand's answer ("There is no army I ran from.") and the muster are as they were.
 
 **Checked.** Stills of it on both screens. The bot from the waystation through the muster at phone size (`playtest.mjs`, its marks changed for the new lines): no page errors. Lint, no errors. `rules-reviewer`: nothing in the code; `story.md` put right. `shot-reviewer`: nothing to mend; it asked whether the near soldier stands in the yard hand's blade and the other in the keeper: their marks are the old ones (looked at from above in the seventy-first batch; 1.3 m from the keeper), and are left.
+
+## 1 Jan 2027, seventy-sixth batch: less walking at the waystation
+
+Owner: "Can we cut a second when he's walking over to get tied up. It's unnecessary watching him walk all the way over. Same thing after he kicks the raider and picks up the sword." And: "can we have the soldiers walk up a second or two earlier too? The yard hand is just standing in the center waiting for them to walk up."
+
+**Built** (`waystation.js`). Each walk now begins under the cut that opens its shot, near where it ends; nothing is skipped in view.
+
+- **To the line, to be tied:** about 2.5 seconds, where it was 7.5. He was out of the picture for the first four: the camera is by the gate tower, and he came up from behind it. He comes into the frame as the shot opens, the raider at his heels. An upright phone sees less to that side, so he starts nearer there (1.8 seconds).
+- **Out to the duel, with the sword:** about 1.5 seconds, where it was 3.1. The raider he kicked is out there already, turned to him, and no longer runs off up the yard first. His line ("You should have stayed on your knees.") begins half a second sooner, so that it is over before the roll's tip.
+- **The column:** they start at the gate and not on the road beyond it. From the cut to the lieutenant's shoulder it is 3.1 seconds, where it was 5.5; the yard hand stands waiting under two, where it was over four.
+- **The two soldiers closing in on him** after the lieutenant's charge: 1.6 seconds, where it was 4. Each comes the last two and a half metres of it. (The owner's words fit either walk, so both were shortened.)
+
+**Checked.** Timed and shot in this build and the one before, step by step, on a wide screen; the first two on an upright phone too. `yard.mjs`'s `recall` to three sides: the roll's tip still comes 0.55 s after play begins, the raider 3.3 m off. The waystation through the muster at phone size: no page errors. Lint, no errors. `rules-reviewer`: two comments that no longer held, put right. `shot-reviewer`: nothing. Not seen on a real phone; `npm test` in full not run.
