@@ -11,7 +11,6 @@ import { straw } from '../../world/fittings.js';
 import { PZ, C, P as pose } from '../../actors/anim.js';
 import { JI, bakeGear, jointedHand } from '../../actors/rig.js';
 import { GRIP } from '../../actors/fingers.js';
-import { deal } from '../../actors/join.js';
 import { FX, shock, blood } from '../../gfx/fx.js';
 import { CL } from '../../actors/anim.js';
 import { ready } from '../../actors/char.js';
@@ -41,6 +40,8 @@ import {
   settled,
   LF,
   km,
+  hiltOf,
+  sheathe,
 } from '../helpers.js';
 
 const flank = (s) => wy(s * rnd(8, 13), rnd(15.6, 19.6)); // outside the north wall, east (1) or west (-1) of the gate: out of sight from the yard, and they come round to the gate (route() in level.js)
@@ -204,21 +205,6 @@ const standsOver = (c, who) => {
     return o;
   };
   return on;
-};
-// His sword put up: out of his hand, and its hilt at the mouth of his scabbard. (The hilt alone: a blade is longer than the scabbard.)
-const hiltOf = (look) => {
-  const g = bakeGear(look, 'sword');
-  for (const m of g.children) {
-    const p = m.geometry.attributes.position;
-    m.geometry = deal(m.geometry, (i, j, k) => p.getZ(i) + p.getZ(j) + p.getZ(k) < 0.24)[0];
-  }
-  return g;
-};
-const sheathe = (c, hilt) => {
-  c.rig.wTip.parent.visible = false;
-  hilt.rotation.set(0, PI, 0);
-  hilt.position.set(0, 0, 0.08);
-  c.rig.scabbard.add(hilt);
 };
 // "Put it down.", and he does (owner, 30 Dec 2026: he only crouched, and his sword was on the ground; no close shot of it; and both at once,
 // one after the other took too long): down on one knee, his shield slipping off his arm into his hand on the way, the blade laid flat in the

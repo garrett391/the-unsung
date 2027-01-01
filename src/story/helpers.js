@@ -20,7 +20,8 @@ import { coarse } from '../core/input.js';
 import { CL } from '../actors/anim.js';
 import { Extra } from '../actors/extra.js';
 import { brokenJavelin } from '../actors/missile.js';
-import { JI, jointedHand } from '../actors/rig.js';
+import { JI, bakeGear, jointedHand } from '../actors/rig.js';
+import { deal } from '../actors/join.js';
 import { GRIP } from '../actors/fingers.js';
 import { shadeOf } from '../actors/wraps.js';
 import { ON_GROUND } from '../gfx/decals.js';
@@ -198,6 +199,21 @@ export const eyesOn = (d, c, what) => {
     c.gaze = null;
     c.lids = 0;
   };
+};
+// His sword put up: out of his hand, and its hilt at the mouth of his scabbard. (The hilt alone: a blade is longer than the scabbard.)
+export const hiltOf = (look) => {
+  const g = bakeGear(look, 'sword');
+  for (const m of g.children) {
+    const p = m.geometry.attributes.position;
+    m.geometry = deal(m.geometry, (i, j, k) => p.getZ(i) + p.getZ(j) + p.getZ(k) < 0.24)[0];
+  }
+  return g;
+};
+export const sheathe = (c, hilt) => {
+  c.rig.wTip.parent.visible = false;
+  hilt.rotation.set(0, PI, 0);
+  hilt.position.set(0, 0, 0.08);
+  c.rig.scabbard.add(hilt);
 };
 // He puts it away: it is gone, and his own hand is back.
 export function putAway(c, b, t = 0.6) {

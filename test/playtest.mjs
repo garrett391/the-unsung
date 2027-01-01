@@ -650,7 +650,7 @@ if (at('muster')) {
   await play(30, { until: '!G.beadOut' });
   await play(4);
   await shot('0p-muster');
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('blunt steel')" });
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Let me ask him')" });
   await play(1.0);
   await shot('0p2-sergeant-asks'); // each line on whoever says it
   await play(30, { tap: true, until: 'G.extras.some(e=>e.lookP>0.2)' });
