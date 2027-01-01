@@ -1383,6 +1383,7 @@ stage('waystation', {
     const off = new Extra(LOOKS.officer, ...wy(-0.15, 13.8), PI),
       s1 = new Extra(LF(3, LOOKS.soldier), ...wy(-1.95, 15.8), PI),
       s2 = new Extra(LF(7, LOOKS.soldier), ...wy(1.7, 16.2), PI); // (the two who take his arms here walk him out at the muster: the same faces, LF(3) and LF(7))
+    const hilt = hiltOf(LOOKS.soldier); // (for when they put their swords up, at the end: made here, where nobody waits for it)
     P.wet = 1; // the blade is red
     for (const c of caught) c.watch = null; // still on their knees, roped, by the tower
     drover.place(...wy(7.3, -4.6), -0.9);
@@ -1504,11 +1505,8 @@ stage('waystation', {
     drover.watch = off;
     lower();
     // 4. The lieutenant: one shot for all he says.
-    const onOfficer = (dur) => {
-      cam.shot(wy3(1.5, 1.55, 5.4), [off.pos.x, 1.5, off.pos.z]);
-      cam.shot(wy3(1.3, 1.55, 5.8), [off.pos.x, 1.5, off.pos.z], dur);
-    };
-    onOfficer(8);
+    cam.shot(wy3(1.5, 1.55, 5.4), [off.pos.x, 1.5, off.pos.z]);
+    cam.shot(wy3(1.3, 1.55, 5.8), [off.pos.x, 1.5, off.pos.z], 8);
     s1.go(...wy(-4.3, 7.9), 1.6, 0); // and behind him the soldier cuts the two by the tower loose: one, then the other; he bends to each, the rope comes away, and the man gets up off his knees in his own time
     const freed = (async () => {
       const t0 = G.time;
@@ -1570,15 +1568,11 @@ stage('waystation', {
     // (audit) and he does
     const laid = await laysDown(d);
     await d.talk([['Yard hand', 'There is no army I ran from.']]); // (true, and he can't say why: his war never happened)
-    // No answer. The lieutenant looks at him a long moment, and the two soldiers take him by the arms: that is "hold him".
-    // (The order to find out what he is was given here and again at the muster; it is said once, there.)
-    onOfficer(5);
-    {
-      const hilt = hiltOf(LOOKS.soldier);
-      sheathe(s1, hilt);
-      sheathe(s2, hilt.clone());
-    } // (under this shot: they need a hand each for his arms. Owner, 25 Dec 2026: they reached for him with their swords in their hands, and one went through him)
-    await d.wait(1.8);
+    // No answer: the two soldiers take him by the arms. (The order to find out what he is was given here and again at the muster;
+    // it is said once, there. A shot of the lieutenant looking at him stood between, just under two seconds of it, till 1 Jan 2027:
+    // the owner, "him just standing there".)
+    sheathe(s1, hilt);
+    sheathe(s2, hilt.clone()); // (under the cut: they need a hand each for his arms. Owner, 25 Dec 2026: they reached for him with their swords in their hands, and one went through him)
     {
       const a = P.face,
         rx = Math.cos(a),
@@ -1602,8 +1596,10 @@ stage('waystation', {
         Math.atan2(k * rx, k * rz),
       ); // (a little to one side: it is the right hand that takes his arm)
     }
-    cam.shot(wy3(-0.6, 2.0, 6.4), [P.pos.x, 1.2, P.pos.z]);
-    cam.shot(wy3(-0.5, 2.3, 6.9), [P.pos.x, 1.2, P.pos.z], 4);
+    // From behind him: the two of them coming in to his arms, the lieutenant beyond, and the gate they will take him out by. (It was from
+    // in front, as his line is: one cut straight to the other was a jump, and their swords were gone in it.)
+    cam.shot(wy3(0.1, 1.95, -1.1), wy3(0.2, 1.25, 3.6));
+    cam.shot(wy3(0.1, 2.15, -1.6), wy3(0.2, 1.25, 3.6), 4);
     {
       const t0 = G.time;
       await d.until(() => (s1.fixed && s2.fixed) || G.time - t0 > 3);

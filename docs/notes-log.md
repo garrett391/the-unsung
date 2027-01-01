@@ -2194,3 +2194,11 @@ Owner: "Can we cut a second when he's walking over to get tied up. It's unnecess
 - **The two soldiers closing in on him** after the lieutenant's charge: 1.6 seconds, where it was 4. Each comes the last two and a half metres of it. (The owner's words fit either walk, so both were shortened.)
 
 **Checked.** Timed and shot in this build and the one before, step by step, on a wide screen; the first two on an upright phone too. `yard.mjs`'s `recall` to three sides: the roll's tip still comes 0.55 s after play begins, the raider 3.3 m off. The waystation through the muster at phone size: no page errors. Lint, no errors. `rules-reviewer`: two comments that no longer held, put right. `shot-reviewer`: nothing. Not seen on a real phone; `npm test` in full not run.
+
+## 1 Jan 2027, seventy-seventh batch: no shot of the lieutenant standing there
+
+Owner, having played the shorter walks: "Looks good. Only thing is after he says there is no army I ran from there is a 1 second shot of the LT with him just standing there."
+
+**Built** (the end of `waystation.js`). That shot is gone. From his line it cuts straight to the two soldiers stepping in to take his arms, and that shot is a new one, from behind him: the lieutenant stands beyond, in front of the open gate. It was from in front before, almost where the camera is for his line, and the shot of the lieutenant had covered two things between them: the same view twice, and the soldiers' swords being put up. From the other side neither is seen.
+
+**Checked.** Stills four to the second on a wide screen and an upright phone. Lint, no errors. The waystation through the muster at phone size: no page errors. `rules-reviewer`: nothing. `shot-reviewer`: the cut reads, and nobody is inside anybody; the lieutenant is half covered by the soldier at the right as the two of them reach his arms, and was left so (he is clear for the second before it, and the shot is theirs by then). Not seen on a real phone.
