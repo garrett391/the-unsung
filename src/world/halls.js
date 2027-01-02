@@ -19,7 +19,7 @@ import {
 } from './masonry.js';
 import { lightwork, wardwork } from './veins.js';
 import { PI, rng } from '../core/util.js';
-import { toon, TEX, canvasTex } from '../gfx/materials.js';
+import { toon, TEX, canvasTex, offLens } from '../gfx/materials.js';
 import { ON_GROUND } from '../gfx/decals.js';
 import { bakeFigure, bakeGear } from '../actors/rig.js';
 import { PZ, P } from '../actors/anim.js';
@@ -882,15 +882,17 @@ export function buildHalls(scene, kit) {
   moteG.setAttribute('color', new T.BufferAttribute(mc, 3));
   const motes = new T.Points(
     moteG,
-    new T.PointsMaterial({
-      size: 0.055,
-      map: TEX.glow,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.5,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
+    offLens(
+      new T.PointsMaterial({
+        size: 0.055,
+        map: TEX.glow,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.5,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    ),
   );
   motes.frustumCulled = false;
   scene.add(motes);

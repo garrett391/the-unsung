@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { PI, clamp, rng } from '../core/util.js';
-import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
+import { toon, TEX, canvasTex, speck, offLens } from '../gfx/materials.js';
 import { DECAL, ON_GROUND, decals } from '../gfx/decals.js';
 import { PZ } from '../actors/anim.js';
 import { LOOKS } from '../actors/data.js';
@@ -1443,15 +1443,17 @@ export function buildFore(scene, kit) {
   eg.setAttribute('position', new T.BufferAttribute(ep, 3));
   const embers = new T.Points(
     eg,
-    new T.PointsMaterial({
-      size: 0.07,
-      map: TEX.glow,
-      color: new T.Color(1.6, 0.6, 0.2),
-      transparent: true,
-      opacity: 0.8,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
+    offLens(
+      new T.PointsMaterial({
+        size: 0.07,
+        map: TEX.glow,
+        color: new T.Color(1.6, 0.6, 0.2),
+        transparent: true,
+        opacity: 0.8,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    ),
   );
   embers.frustumCulled = false;
   war.add(embers);

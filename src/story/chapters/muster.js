@@ -21,7 +21,6 @@ import {
   glow,
   stroll,
   closeOn,
-  headTo,
   pass,
   inYard,
   turnTo,
@@ -31,6 +30,7 @@ import {
   SQ,
   SC,
   LF,
+  ME,
   hiltOf,
   sheathe,
 } from '../helpers.js';
@@ -215,7 +215,7 @@ stage('muster', {
     // shouting, etc. Like a brawl"). Each man is at it by himself: a fist pumped over his head or thrown out at the ring, a sword knocked on a
     // shield or waved, each for as long as he likes and out of time with the next. `heat` says how much of it there is. They are his
     // opponents' mates to begin with: they go up at every blow that reaches the yard hand, and fling their arms at his. By the third round it is
-    // him they shout for. Nobody says so. The lieutenant and the clerk never stir. At the very end they stand still, and watch him go without a word.
+    // him they shout for. Nobody says so. The lieutenant and the clerk never stir. At the very end they see him off the same way.
     const rowdy = new Map(); // what each of them is at: until when, and when he next takes something up
     let side = 0, // (the round being fought, 0 between them)
       heat = 0,
@@ -1090,26 +1090,21 @@ stage('muster', {
     await pass(d, 'Lieutenant', 'The cellar, or the wells. Choose.');
     off.lookY = 0;
     see(true);
-    // His answer (owner, 2 Jan 2027, of the first way it was done, where he walked out of the guards' hands after three men already on their
-    // way: "It looks almost comical"). He stands where he is, held, and looks past the lieutenant at the open gate, for the first time since he was brought out.
-    // The lieutenant sees it, and it is on his word that the two let go.
+    // His answer, and he says it (owner, 2 Jan 2027: "we're insisting too much on the quiet and mysterious. He can say his choice"). Before
+    // that he had walked out of the guards' hands after three men already on their way ("It looks almost comical"), and then only looked at the gate.
     {
       const e = from(HELD, 2.25, 0.85),
         e2 = from(HELD, 2.1, 0.8),
         look = from(HELD, 0, upright ? 0.02 : 0.12),
         his = new T.Vector3(...wy3(LT[0], 1.68, LT[1])),
-        gate = new T.Vector3(...wy3(0.3, 1.6, 12)),
         lens = upright ? 0.72 : 0.5;
-      let to = his,
-        over = false;
-      const done = eyesOn(d, P, () => to);
+      let over = false;
+      const done = eyesOn(d, P, () => his);
       cam.shot(wy3(e[0], 1.56, e[1]), wy3(look[0], 1.42, look[1]), 0, { lens });
       cam.shot(wy3(e2[0], 1.56, e2[1]), wy3(look[0], 1.42, look[1]), 6, { lens });
-      await d.wait(0.7);
-      to = gate;
-      await headTo(d, -1.1, 0, 0, 0.8);
-      await d.wait(0.7);
-      d.wait(0.9)
+      await d.wait(0.35);
+      await pass(d, ME, "I'll take the wells.");
+      d.wait(0.7)
         .then(() => {
           const at = guards.map((g) => [g.pos.x, g.pos.z]);
           return d.tween(0.6, (u) => {
@@ -1163,7 +1158,11 @@ stage('muster', {
       const eye = upright ? wy3(0.15, 1.5, -4.7) : wy3(0.2, 1.45, -4.0);
       cam.shot(eye, wy3(0.05, 1.55, 6), 0, { lens: upright ? 0.8 : 0.72 });
       cam.shot([eye[0], eye[1] - 0.05, eye[2] + 0.5], wy3(0.05, 1.6, 6), 7, { lens: upright ? 0.8 : 0.72 });
-      // (Nobody knocks and nobody waves a sword: they have shouted all morning, and they watch him go without a word.)
+      // (and the rest of them see him off as they have been all morning: loud, and each in his own time)
+      heat = 0.6;
+      held = G.time + 9;
+      for (const e of crowd()) up(e, rnd(0, 0.9));
+      SFX.cheer(0.7);
       P.walk = { x: wy(0.5 * wide, 12)[0], z: wy(0.5 * wide, 12)[1], sp: 1.7 };
       await d.wait(1.5);
       // (the two behind first, and then the sergeant, beside him)
@@ -1173,6 +1172,7 @@ stage('muster', {
       SGT.go(...wy(-0.45 * wide, 15), 1.7);
       await d.wait(3.3);
       ui.fade(1, 0.3); // (on the last of them)
+      hushed();
       await d.wait(1.3);
       P.walk = null;
     }

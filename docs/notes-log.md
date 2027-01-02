@@ -2367,3 +2367,13 @@ What was wrong with it: three men strolling off before he had answered, two guar
 - No new line.
 
 **Checked.** Lint; the playtest of the chapter on both screens; stills of it at real timing on both, and a film. `rules-reviewer`: his head was still turned for a moment after the cut; and a late tween that could carry the guards back in a run that skips waits: both put right. `shot-reviewer`, on the first go: the four in one clump, short of the gate at the black, the onlookers' swords in the air, his look too short: all put right.
+
+## 2 Jan 2027, eighty-sixth batch: he says it
+
+The owner, on the eighty-fifth (never on `main` by itself): "It's fine but I think we're insisting too much on the quiet and mysterious. He can say his choice if we want".
+
+- He answers at once, over the same shot: "I'll take the wells." (a draft). The look at the gate is gone. "Put him on the roll.", and the guards let go.
+- At the gate the company is no longer silent: fists, swords and shouting, each in his own time, by the same loop as in the bouts (`heat`, `held`). Hale and Brann, who go with him, are out of it (`apart`) since the bouts.
+- **A white flash for one frame, in any shot of the waystation, the halls or the forecourt.** Seen by chance in one still. A mote adrift (6 cm) came to within a hand of the lens and filled the picture. `offLens` (`materials.js`) shrinks those nearer than about a metre to nothing. Checked with one held 13 cm before the lens in the build before and in this one.
+
+**Checked.** Lint; stills at real timing on both screens, and a film; the playtest of the muster on both, and of the forecourt and the halls. The cheering unheard.
