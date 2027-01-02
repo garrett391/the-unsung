@@ -180,6 +180,7 @@ export function talkOver(c, p) {
       y: 0,
       x: 0,
       heed: 0,
+      rise: 0,
       arm: 0,
       does: null,
       hand: 0,
@@ -190,6 +191,7 @@ export function talkOver(c, p) {
   const s = c.tk,
     dt = clamp(G.clock - s.t, 0, 0.1);
   s.t = G.clock;
+  s.rise = damp(s.rise, c.speaks && c.clip && mine ? 1 : 0, 3.5, dt); // (on his knees: it stays up between two lines of his)
   s.k = damp(s.k, up ? 1 : 0, up ? 6 : 3, dt);
 
   // ---- the others look at him, each in his own time; not one whom a script has looking somewhere, or who is busy
@@ -254,7 +256,7 @@ export function talkOver(c, p) {
   s.arm = clamp(s.arm + (go ? dt / 0.42 : -dt / 0.55), 0, 1);
   if (!s.arm) s.does = null;
 
-  if (!l && s.k < 0.004 && s.heed < 0.004 && !s.arm) {
+  if (!l && s.k < 0.004 && s.heed < 0.004 && s.rise < 0.004 && !s.arm) {
     c.tk = null;
     return p;
   }
@@ -269,13 +271,16 @@ export function talkOver(c, p) {
   }
   const k = s.k,
     busy = c.clip ? 0.35 : 1; // (sitting, or on his knees: a clip has him, and as a rule somebody close by)
-  add(o, 'neck', ((c.clip ? 0.1 : 0.17) * s.nod - 0.03) * k, 0.05 * s.side * k, s.tilt * k * 1.4);
+  add(o, 'neck', ((c.clip ? (c.speaks ? 0.06 : 0.1) : 0.17) * s.nod - 0.03) * k, 0.05 * s.side * k, s.tilt * k * 1.4);
   if (c.noLayer) return o;
   add(o, 'chest', 0.05 * s.nod * k * busy, 0.05 * s.side * k * busy);
   add(o, 'spine', (0.05 + 0.03 * s.nod) * k * busy, 0.04 * s.side * k * busy, -0.022 * s.side * k * busy);
-  if (c.speaks) {
-    add(o, 'neck', -0.34 * k);
-    add(o, 'chest', -0.16 * k);
+  if (s.rise > 0.004) {
+    // beaten to his knees: he lifts his head and has his eyes on whoever he speaks to. (Owner, 2 Jan 2027: "his chatter head movement is off". He
+    // spoke at the ground, his head going down between two lines and up again; and on his feet it was still held up so, and thrown back.)
+    add(o, 'neck', -0.78 * s.rise);
+    add(o, 'chest', -0.14 * s.rise);
+    add(o, 'spine', -0.2 * s.rise);
   }
   if (!c.clip && c.speedN < 0.15) {
     // his weight over one foot: his hips go that way and the other knee gives, both feet where they were

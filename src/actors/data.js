@@ -1,4 +1,4 @@
-import { CL, eClip } from './anim.js';
+import { CL, eClip, castClip } from './anim.js';
 
 // Player attacks. Times are seconds into the clip.
 //   act: window in which the blade can hit      cancel: earliest time a follow-up may start
@@ -176,7 +176,7 @@ for (const k in ATK) {
 // unarmed), who takes up a fallen guard's sword and iron shield (`drifter`).
 // Faces (Dec 2026, the graphics audit). Every bare face is one sculpt moved by a list of numbers: `MAN` in skull.js has each of them, what
 // it does and what is usual. Besides those: `kind`, how it is painted (gfx/faces.js: lad, man, beard, old, woman); `iris`, the colour of
-// the eyes; `hair`, how it is worn where nothing covers it (head.js: crop, mop, drawn); `tache`, short or long; `beard`, how it is cut
+// the eyes; `feels`, his brows and his mouth move (`mood` on the figure: char.js); `hair`, how it is worn where nothing covers it (head.js: crop, mop, drawn); `tache`, short or long; `beard`, how it is cut
 // ({ len, thick, point }); `brows`, heavy ones. The colours of skin and hair are the look's own.
 // Whoever is seen in more than one scene has a face here, by name, and keeps it.
 export const FACE = {
@@ -209,6 +209,7 @@ export const FACE = {
     big: 1.12,
     browY: 0.0015,
     mouth: 0.93,
+    feels: true,
   },
   // his brother, the corporal: the same eyes, the same short nose, ten years on
   brother: {
@@ -360,6 +361,29 @@ export const FACE = {
     eyes: 0.95,
     beard: { len: 0.022, thick: 0.014, point: 0.4 },
     browIn: 0.0008,
+  },
+  // the clan's chief: the elder's bones, thirty years younger, and the child's father
+  chief: {
+    kind: 'beard',
+    iris: 0x3a2414,
+    size: 1.05,
+    wide: 1.0,
+    long: 0.004,
+    brow: 1.25,
+    deep: 0.95,
+    cheek: 1.15,
+    hollow: 0.75,
+    full: 0.1,
+    bag: 0.5,
+    fold: 0.7,
+    nose: 1.1,
+    hump: 1.0,
+    noseL: 0.005,
+    eyes: 0.94,
+    temple: 0.5,
+    beard: { len: 0.045, thick: 0.017, point: 0.5 },
+    browIn: -0.0012,
+    corner: -0.0006,
   },
   // the old man of the clan: all bone
   elder: {
@@ -694,6 +718,7 @@ const HAND = { ...PLAIN, build: 'man', scarf: 0x4c4136, sash: 0x222a3e, wraps: 0
 const SERGEANT = {
   voice: 'Sergeant',
   ...SOLDIER,
+  rests: true, // (his right hand can hang open: `rest` in rig.js)
   trim: 0xb08d45,
   rank: 0x8e1f2a,
   beard: 1,
@@ -1024,6 +1049,7 @@ export const LOOKS = {
   officer: {
     ...SOLDIER,
     voice: 'Lieutenant',
+    rests: true,
     trim: 0xc9a24a,
     plume: 0xe9e2d0,
     cape: 0x7a2026,
@@ -1179,6 +1205,31 @@ export const LOOKS = {
     face: FACE.elder,
     weapon: 'none',
     pads: 0.4,
+  },
+  // The clan's chief (owner, 1 Jan 2027: "he's pretty much a breaker now": horns, plate and a cape, the raid leader's look). A man of the
+  // black tents, up out of his bed: bare-headed, a beard going grey, a long coat of the tents' own goat hair, a camel cloak on his back, and across
+  // his chest the clan's count, a cord with a knot for everyone they have taken north.
+  clanchief: {
+    ...PLAIN,
+    build: 'elite',
+    armor: 0x241f1d,
+    trim: 0x8a7a5c,
+    under: 0x6e2c20,
+    dark: 0x2a201a,
+    steel: 0xb4b6b4,
+    rim: 0x3a2e22,
+    helm: 'none',
+    robe: 1,
+    cape: 0x8a7658,
+    capeLen: 4,
+    tatter: 1,
+    sash: 0x7a2c20,
+    tally: 12,
+    beard: 0x6a6560,
+    hair: 0x4a4642,
+    skin: 0x8a5a3c,
+    face: FACE.chief,
+    blade: 1.08,
   },
   clanwoman: {
     ...PLAIN,
@@ -1587,6 +1638,24 @@ export const TYPES = {
       { style: 'over', wind: 0.8, rec: 1.1, dmg: 22, range: 3.0, lunge: 6, slam: 1.4 },
     ],
   },
+  // The chief of the black tents (owner, 1 Jan 2027: the raid leader's horns and shockwave made him a Breaker over again). No armour and
+  // no slam: quick on his feet, a long blade, a cut that runs on into a thrust, and a long lunge at whoever stands off. Not much of him:
+  // his fight is short.
+  clanchief: {
+    name: 'CLAN CHIEF',
+    hp: 170,
+    speed: 4.2,
+    poise: 3,
+    scale: 1.07,
+    press: 0.7,
+    look: LOOKS.clanchief,
+    moves: [
+      { style: 'slash', wind: 0.52, rec: 0.65, dmg: 14, range: 2.6, lunge: 7.5, chain: 0.5, then: 1 },
+      { style: 'thrust', wind: 0.36, rec: 0.8, dmg: 13, range: 2.9, lunge: 10, follow: true },
+      { style: 'over', wind: 0.72, rec: 0.95, dmg: 19, range: 2.8, lunge: 6.5 },
+      { style: 'thrust', wind: 0.5, rec: 0.9, dmg: 14, range: 2.9, lunge: 14, minD: 4.0 },
+    ],
+  },
   // The muster's trial bout (G.blunt: nothing bleeds and nobody dies). A line soldier who knows his shield.
   // The bout has two rounds (owner, Nov 2026: it was a few blows and over). First one of the line: no shield work, plain cuts.
   trooper: {
@@ -1742,4 +1811,5 @@ export const TYPES = {
     ],
   },
 };
-for (const k in TYPES) for (const m of TYPES[k].moves) m.clip = eClip(m.style, m.wind, m.rec);
+for (const k in TYPES)
+  for (const m of TYPES[k].moves) m.clip = m.snare ? castClip(m.wind, m.rec) : eClip(m.style, m.wind, m.rec);

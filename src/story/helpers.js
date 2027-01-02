@@ -22,6 +22,7 @@ import { Extra } from '../actors/extra.js';
 import { brokenJavelin } from '../actors/missile.js';
 import { JI, bakeGear, jointedHand } from '../actors/rig.js';
 import { deal } from '../actors/join.js';
+import { knotted } from '../actors/snare.js';
 import { GRIP } from '../actors/fingers.js';
 import { shadeOf } from '../actors/wraps.js';
 import { ON_GROUND } from '../gfx/decals.js';
@@ -173,6 +174,50 @@ export const finger = (c, look) => {
   G.prop(new T.Group()).addEventListener('removed', h.away); // (the stage left while he points: a retry, or the title)
   return h.away;
 };
+// The tallyman's count (`knotted`, snare.js) in somebody's hand: it goes through his fist across the palm, `at` (0 to 1) of the way along it,
+// and hangs by itself. `grip` as the hand begins; `k.h` is the hand, `k.take(h, i)` another hand that has it from now on (none: it falls).
+export function cordIn(
+  d,
+  c,
+  look,
+  side = 'L',
+  { at = 0.3, grip = 'haft', K = G.prop(knotted()), fall = true, h = jointedHand(c.rig, look, side) } = {},
+) {
+  const i = K.at(at),
+    v = new T.Vector3();
+  h.hold(GRIP[grip]);
+  K.h = h;
+  const pinned = (hand) => (z) => () => hand.thing.localToWorld(v.set(0, 0, z)).clone();
+  K.take = (hand, n = i) => {
+    K.free();
+    if (!hand) return;
+    const p = pinned(hand);
+    K.pin(n - 1, p(0.024));
+    K.pin(n, p(0));
+    K.pin(n + 1, p(-0.024));
+  };
+  if (!K.stop) {
+    K.stop = d.every((dt) => {
+      if (dt) K.step(Math.min(dt, 0.05));
+    });
+  }
+  if (fall) {
+    // (hung from the hand as it is: straight down both ways, and let settle before it is seen)
+    const a = h.thing.getWorldPosition(new T.Vector3()),
+      l = 0.78;
+    K.lay([
+      [a.x + 0.02, a.y - l * at, a.z],
+      [a.x + 0.01, a.y - l * at * 0.4, a.z],
+      [a.x, a.y, a.z],
+      [a.x - 0.01, a.y - l * (1 - at) * 0.4, a.z],
+      [a.x - 0.02, a.y - l * (1 - at), a.z],
+    ]);
+    K.take(h);
+    for (let n = 0; n < 14; n++) K.step(0.05);
+  }
+  G.prop(new T.Group()).addEventListener('removed', h.away); // (the stage left while it is out)
+  return K;
+}
 // His eyes on something, however his head is turned: in his head, with his lids after them. `what()` gives a place, or null for straight ahead.
 // Runs until what it returns is called, and is the stage's own.
 export const eyesOn = (d, c, what) => {
@@ -857,10 +902,11 @@ export const fx = (x, z) => [FORE.x + x, FORE.z + z],
 export const hx = (x, z) => [HALLS.x + x, HALLS.z + z],
   hx3 = (x, y, z) => [HALLS.x + x, y, HALLS.z + z];
 // Out of breath: a heave of the chest and shoulders laid over whatever pose an enemy is in (a beaten man on his knees).
+// (`blown`, 1 if it is not set: how badly. Less of it while he speaks: his breath goes into the words)
 export const panting = function (c) {
   const o = this._pant || (this._pant = new Float32Array(c.length));
   o.set(c);
-  const b = Math.sin(G.time * 7.2),
+  const b = Math.sin(G.time * 7.2) * (this.blown ?? 1) * (1 - 0.6 * (this.tk ? this.tk.k : 0)),
     j = (n, a, v) => {
       o[JI[n] * 3 + a] += v;
     };
@@ -1357,6 +1403,59 @@ export function runTo(d, c, x, z, sp = 4.2, max = 4) {
       },
     );
 }
+// One frame of a walk as a man walks (owner, 2 Jan 2027: the raiders at the caravan's bend were "jerky"; `runTo` and `march` are at their
+// whole speed in the first frame, still in the last, and turned in one): he comes up to `sp`, turns as he goes, slows to his place, and
+// one who has it behind him steps round first. Returns how far he still has to go.
+export function strides(c, x, z, sp, dt) {
+  const dx = x - c.pos.x,
+    dz = z - c.pos.z,
+    l = Math.hypot(dx, dz);
+  // (`wentV`: how fast he was going the frame before, if this was moving him then)
+  let v = c.wentT != null && G.time - c.wentT < 0.1 ? c.wentV : Math.hypot(c.vel.x, c.vel.z),
+    want = l < 0.015 ? 0 : Math.min(sp, Math.sqrt(5 * l), l * 8);
+  if (l > 0.25) {
+    const a = Math.atan2(dx, dz),
+      off = wrap(a - c.face),
+      r = Math.min(5.5, Math.abs(off) * 7 + 0.3) * dt;
+    c.face = wrap(c.face + clamp(off, -r, r));
+    want *= clamp(1.25 * Math.cos(off), 0, 1);
+    c.stepRound = Math.abs(off) > 0.35 && v < 0.5;
+  } else c.stepRound = false;
+  v += clamp(want - v, -8 * dt, 4.5 * dt);
+  c.wentV = v;
+  c.wentT = G.time;
+  if (l > 0.001) c.vel.set((dx / l) * v, 0, (dz / l) * v);
+  else c.vel.set(0, 0, 0);
+  return l;
+}
+// ... and the whole of it, to a place.
+export function strideTo(d, c, x, z, sp, max = 4) {
+  const t0 = G.time;
+  let l = 1e9;
+  const stop = d.every((dt) => {
+      l = strides(c, x, z, sp, dt);
+    }),
+    end = () => {
+      stop();
+      c.vel.set(0, 0, 0);
+      c.stepRound = false;
+    };
+  return d
+    .until(() => l < 0.02 || G.time - t0 > max)
+    .then(end, (e) => {
+      end();
+      throw e;
+    });
+}
+// His guard coming up, or going down, in `sec` seconds. (Set to 1 or 0 at once, his arms, his shield and his legs are in the new place in
+// the very next frame.) A later one takes over from an earlier.
+export function raise(d, c, to, sec = 0.5) {
+  const from = c.guard,
+    me = (c.raising = {});
+  return d.tween(sec, (u) => {
+    if (c.raising === me) c.guard = lerp(from, to, u * u * (3 - 2 * u));
+  });
+}
 // A shot from beside the line between two figures, with both in it: from whichever side (and at whichever of two distances) has
 // the ground clear between the camera and them (on a slope a dune filled the frame) and nothing standing where the camera goes.
 // `only` (1 or -1) keeps to one side of the line, so that a run of shots never crosses it; the side picked is returned as `best.s`.
@@ -1538,14 +1637,7 @@ export const squad = (at) => {
   return S;
 };
 
-// The black tents (owner, 17 Dec 2026: a chapter before the last. Back at the picket the corporal goes back out for Corin; the
-// sergeant, Hale, Brann and Wren go with him; they fall on the clan's camp before light and get the boy back, and an old man of
-// the clan tells them a little of the taking and the glass, and not much). Reworked whole (owner, 21 Dec 2026: "the entire
-// nighttime camp chapter needs work", with leave to change story and picture; the director's version). The fire no longer
-// re-tells the caravan: the empty log, he walks for the stakes, and they get up and go with him. The camp is asleep under a
-// moon, and he goes down into it alone for the boy; when it wakes, the man who watched the boy ropes him and hauls him for the
-// big tent, and the corporal has to get to him through the rest. Then the clan's chief, with his people watching from the tent
-// mouths; he yields; the boy; the old man at his fire, briefly; and out up the gully as the sky greys. All lines are drafts.
+// The black tents (chapters/tents.js; places in the camp's own numbers). Made again on 1 Jan 2027: the notes log's eighty-first batch.
 export const te = (x, z) => [TENTS.x + x, TENTS.z + z],
   te3 = (x, y, z) => [TENTS.x + x, y + G.level.height(TENTS.x + x, TENTS.z + z), TENTS.z + z];
 

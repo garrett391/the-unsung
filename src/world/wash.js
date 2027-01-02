@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asleep, openArea, openSheet, rockSet } from './front.js';
 import { DRIVERS } from '../actors/data.js';
 import { block as block3, pole, work } from './craft.js';
+import { ox, settled } from './ox.js';
 import {
   DYES,
   bale,
@@ -377,21 +378,13 @@ export function buildWash(scene, kit) {
 
   // ---- everything that never moves, merged one mesh a material
   const parts = new Map(),
-    partsB = new Map(),
     M4 = new T.Matrix4(),
     eu = new T.Euler(),
     qt = new T.Quaternion();
-  let into = parts; // which pieces what is put goes into: always there (parts), or only the night before (partsB)
   const put = (geo, mat, m) => {
     if (geo.index) geo = geo.toNonIndexed();
     if (m) geo.applyMatrix4(m);
-    (into.get(mat) || into.set(mat, []).get(mat)).push(geo);
-  };
-  const at = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, base) => {
-    geo = geo.clone ? geo.clone() : geo;
-    geo.applyMatrix4(M4.makeRotationFromEuler(eu.set(rx, ry, rz, 'YXZ')));
-    geo.translate(x, y, z);
-    put(geo, mat, base);
+    (parts.get(mat) || parts.set(mat, []).get(mat)).push(geo);
   };
   const mScrub = toon(0x8a8a52),
     mScrubD = toon(0x6c6440),
@@ -659,78 +652,19 @@ export function buildWash(scene, kit) {
     }
   }
 
-  // ---- the night before: the team lying down in the bay behind the second wagon, legs folded under, one with its head up.
-  // An ox: a long barrel of a body, a hump over the shoulders, the neck and a heavy head, short curved horns, the near legs
-  // folded under and showing, a tail laid along the sand. `up`: how far the head is raised (0, chin on the sand; 1, up).
-  into = partsB;
-  {
-    const HIDE = [toon(0x5a4232), toon(0x463426), toon(0x684e3a), toon(0x3a2c22)],
-      mMuz = toon(0x2e2622),
-      mHorn = toon(0xb8ac94),
-      mHoof = toon(0x2a2420);
-    const ell = (sx, sy, sz, n = 14) => {
-      const e = new T.SphereGeometry(1, n, Math.round(n * 0.6));
-      e.scale(sx, sy, sz);
-      return e;
-    };
-    const ox = (x, z, ry, s, k, up) => {
-      const Wm = new T.Matrix4().compose(
-          V(x, hl(x, z) - 0.02, z),
-          new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)),
-          V(s, s, s),
-        ),
-        p = (geo, mat, lx, ly, lz, rx = 0, r2 = 0, rz = 0) => at(geo, mat, lx, ly, lz, rx, r2, rz, Wm),
-        hide = HIDE[k];
-      p(ell(0.47, 0.42, 1.02), hide, 0.04, 0.44, 0, 0, 0, 0.06); // the body, settled a little to one side
-      p(ell(0.34, 0.24, 0.42), hide, 0.02, 0.8, 0.5, 0.15); // the hump over the shoulders
-      p(ell(0.44, 0.38, 0.52), hide, 0.14, 0.38, -0.62); // the haunch, the hind leg folded under it
-      p(ell(0.13, 0.09, 0.42, 10), hide, 0.5, 0.1, -0.42, 0, 0.35);
-      p(new T.CylinderGeometry(0.06, 0.07, 0.12, 8), mHoof, 0.6, 0.08, -0.06, PI / 2, 0.35); // the near hind leg and its hoof
-      for (const sx of [-1, 1]) {
-        p(ell(0.1, 0.08, 0.34, 10), hide, sx * 0.22, 0.08, 0.98, 0, sx * -0.12);
-        p(new T.CylinderGeometry(0.055, 0.06, 0.1, 8), mHoof, sx * 0.25, 0.07, 1.3, PI / 2);
-      } // forelegs folded forward under the chest
-      p(ell(0.04, 0.04, 0.5, 6), hide, -0.18, 0.12, -1.25, 0.25, 0.5); // the tail, laid along the sand
-      const hy = lerp(0.28, 0.78, up),
-        hz = lerp(1.62, 1.42, up),
-        pitch = lerp(1.15, 0.35, up); // the neck from the shoulders down and forward to the head
-      p(ell(0.25, 0.26, 0.44), hide, 0.02, lerp(0.52, 0.74, up), 1.02, lerp(0.55, -0.15, up));
-      p(ell(0.2, 0.22, 0.17), hide, 0.0, lerp(0.42, 0.68, up), lerp(1.34, 1.22, up), 0.3); // the dewlap under the neck
-      const H = new T.Matrix4().compose(
-          V(0.02, hy, hz),
-          new T.Quaternion().setFromEuler(new T.Euler(pitch, 0.12, 0)),
-          V(1, 1, 1),
-        ),
-        ph = (geo, mat, lx, ly, lz, rx = 0, r2 = 0, rz = 0) => {
-          geo.applyMatrix4(M4.makeRotationFromEuler(eu.set(rx, r2, rz, 'YXZ')));
-          geo.translate(lx, ly, lz);
-          geo.applyMatrix4(H);
-          put(geo, mat, Wm);
-        };
-      ph(ell(0.17, 0.19, 0.27), hide, 0, 0, 0);
-      ph(ell(0.13, 0.13, 0.13), mMuz, 0, -0.05, 0.25); // the head, and the dark muzzle
-      for (const sx of [-1, 1]) {
-        ph(ell(0.1, 0.035, 0.06, 8), hide, sx * 0.2, 0.06, -0.12, 0, 0, sx * -0.3); // the ears, out to the side
-        const hn = new T.ConeGeometry(0.035, 0.22, 7);
-        hn.translate(0, 0.11, 0);
-        hn.rotateZ(sx * -1.05);
-        hn.rotateX(-0.35);
-        ph(hn, mHorn, sx * 0.12, 0.14, -0.08);
-      } // short horns, out and up
-    };
-    for (const [x, z, ry, s, k, up] of [
-      [15.9, 19.4, -2.4, 1.0, 0, 0.85],
-      [14.0, 21.6, -1.9, 0.95, 1, 0.1],
-      [16.8, 15.6, -2.9, 1.05, 2, 0.55],
-      [11.4, 22.2, -1.4, 0.9, 3, 0.2],
-      [17.1, 22.2, -2.1, 0.95, 1, 0.7],
-      [13.4, 12.6, -0.4, 1.0, 0, 0.3],
-      [8.9, 8.1, 1.75, 1.0, 2, 0.95],
-      [10.7, 9.9, 1.3, 0.95, 0, 0.25],
-    ])
-      ox(x, z, ry, s, k, up);
-  } // (the last two side on to the way the squad comes in, where the night's first shot sees them)
-  into = parts;
+  // ---- the night before: the team lying down in the bay behind the second wagon (ox.js)
+  for (const [x, z, ry, size, hide, pose, flip] of [
+    [15.9, 19.4, -2.4, 1.0, 'red', 'watch'],
+    [14.0, 21.6, -1.9, 0.95, 'dark', 'asleep', true],
+    [16.8, 15.6, -2.9, 1.05, 'dun', 'up', true],
+    [11.4, 22.2, -1.4, 0.9, 'grey', 'low'],
+    [17.1, 22.2, -2.1, 0.95, 'dark', 'up'],
+    [13.4, 12.6, -0.4, 1.0, 'red', 'asleep'],
+    [8.9, 8.1, 1.75, 1.0, 'dun', 'watch'],
+    [10.7, 9.9, 1.3, 0.95, 'red', 'low'],
+  ])
+    benchB.within(settled(hl, x, z, ry, size), () => ox(benchB, { pose, hide, flip }));
+  // (the last two side on to the way the squad comes in, where the night's first shot sees them)
 
   // ---- the tracks: many feet, and the beasts led among them, out of the bend and away north up the wash and over the dune
   {
@@ -881,15 +815,11 @@ export function buildWash(scene, kit) {
   const sweep = (out) => {
     bits.forEach(([x, z, m], i) => lying.set(i, out?.(WASH.x + x, WASH.z + z) ? M4.makeScale(0, 0, 0) : m));
   };
-  for (const [map, to] of [
-    [parts, g],
-    [partsB, beforeG],
-  ])
-    for (const [mat, list] of map) {
-      const m = new T.Mesh(mergeGeometries(list), mat);
-      m.castShadow = m.receiveShadow = mat.isMeshToonMaterial;
-      to.add(m);
-    }
+  for (const [mat, list] of parts) {
+    const m = new T.Mesh(mergeGeometries(list), mat);
+    m.castShadow = m.receiveShadow = mat.isMeshToonMaterial;
+    g.add(m);
+  }
   bench.done(g);
   benchA.done(afterG);
   benchB.done(beforeG);

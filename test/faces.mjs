@@ -6,6 +6,7 @@
 //   DIST=<dir> TAG=was node test/faces.mjs                    (another build of the game, kept under another name)
 //   BESIDE=was ONLY=boy,brann node test/faces.mjs             (this build beside the one shot as `was`: test/shots/faces-beside.png)
 //   LIDS=1 VIEWS=eyes,three ONLY=boy node test/faces.mjs      (their eyes held shut: the skin round them is another picture then)
+//   MOOD=1 ONLY=lad node test/faces.mjs                       (what a face that `feels` shows in a scene: 0.6 troubled, 1 horror)
 //   SKY=<name>                                                (another light: `dusk`, `night`, `day`: SKIES in level.js)
 // Who: any look in LOOKS, `hale` / `brann` / `wren`, `line0` to `line9` (the line's faces under the open helm; `line3b` under a closed
 // one), any kind in TYPES. He blinks: a still with his eyes shut is a blink, shoot him again.
@@ -19,6 +20,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..'),
   shots = join(root, 'test/shots'),
   { ONLY, TAG = '', BESIDE, SKY = 'morning' } = process.env,
   LIDS = +process.env.LIDS || 0,
+  MOOD = +process.env.MOOD || 0,
   tag = TAG ? TAG + '-' : '';
 // (how far round him, how far off, the lens)
 const VIEWS = [
@@ -80,12 +82,13 @@ const who = ONLY
       'trooper',
       'sergeant',
       'chief',
+      'clanchief',
       'lone',
     ];
 const done = [];
 for (const name of who) {
   const ok = await page.evaluate(
-    ([k, lids]) => {
+    ([k, lids, mood]) => {
       const was = window._c;
       if (was) {
         was.gone = true;
@@ -104,9 +107,10 @@ for (const name of who) {
       window._c.face = 0;
       window._c.hold = true;
       if (lids) window._c.lids = lids;
+      window._c.mood = mood;
       return '';
     },
-    [name, LIDS],
+    [name, LIDS, MOOD],
   );
   if (ok) {
     console.log(name + ': ' + ok);

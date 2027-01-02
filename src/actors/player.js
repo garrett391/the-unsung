@@ -11,6 +11,7 @@ import { FX, Trail, shock, blood } from '../gfx/fx.js';
 import { cam } from '../world/camera.js';
 import { nearJavelin, takeJavelin, loose, drop } from './missile.js';
 import { holdOn, strain } from './snare.js';
+import { crouch, sling } from './stealth.js';
 
 const tmpA = new T.Vector3(),
   tmpB = new T.Vector3(),
@@ -23,7 +24,8 @@ const LEGS = [
   [JI.thL, JI.knL, JI.anL, 1],
   [JI.thR, JI.knR, JI.anR, -1],
 ];
-const RUN = 6.3;
+const RUN = 6.3,
+  LOW = 2.7; // (going quietly, while a stage has G.sneak: actors/stealth.js)
 
 export class Player extends Char {
   constructor() {
@@ -58,6 +60,8 @@ export class Player extends Char {
     this.place(x, z, face);
     this.stW = 1;
     this.leadW = 0;
+    this.low = 0;
+    sling(this.rig, false);
     this.wet = 0;
     this._wet = true;
     this.walk = null;
@@ -198,6 +202,10 @@ export class Player extends Char {
       o[JI.chest * 3 + 1] -= d * 0.4;
       o[JI.thL * 3 + 1] -= d;
       o[JI.thR * 3 + 1] -= d;
+    }
+    // Going quietly (G.sneak): bent over on bent knees, his blade held down and back, the left hand out before him
+    if (this.low > 0.002) {
+      crouch(o, this.low);
     }
     // Running, over the shared locomotion:
     if (!this.clip && w > 0.001) {
@@ -482,8 +490,8 @@ export class Player extends Char {
     const now = G.time;
     this.inv -= dt;
     this.aT += dt;
-    this.gait = this.walk && this.walk.sp < RUN * 0.75 ? 2.9 : 1; // a walked-to-a-point pace takes real steps: about 0.65 m each (a scripted run keeps the running stride)
-    const blockHeld = I.block && this.controlEnabled && !this.snared; // (snared: held on a tallyman's line, actors/snare.js: no guard, no strike, no roll, a slow step, and Strike heaves against it)
+    this.gait = (this.walk && this.walk.sp < RUN * 0.75) || (G.sneak && this.controlEnabled) ? 2.9 : 1; // a walked-to-a-point pace takes real steps: about 0.65 m each (a scripted run keeps the running stride)
+    const blockHeld = I.block && this.controlEnabled && !this.snared && !G.sneak; // (snared: held on a tallyman's line, actors/snare.js: no guard, no strike, no roll, a slow step, and Strike heaves against it)
     // The shield's glow (Char.animate draws it): a flash as it comes up, a faint light while it is up, a flare when it stops a blow. `guarding` is what the HUD's ring shows.
     this.guarding = blockHeld && this.state === 'loco' && !this.dead;
     if (this.guarding && !this.wasGuard) this.shPop = Math.max(this.shPop || 0, 0.75);
@@ -511,6 +519,7 @@ export class Player extends Char {
       this.rig.wTip.parent.visible = true;
     } // struck (or taken over by a scene) with a javelin in his hand: he lets it fall
     const S_ = this.state;
+    this.low = damp(this.low, G.sneak && S_ === 'loco' ? 1 : 0, S_ === 'loco' ? 6 : 12, dt);
     this.stW = damp(this.stW, S_ === 'roll' || S_ === 'back' || S_ === 'dead' || this.noLayer ? 0 : 1, 14, dt);
     this.leadW = damp(
       this.leadW,
@@ -523,7 +532,7 @@ export class Player extends Char {
     if (S_ === 'loco') {
       if (blockHeld && !this.wasBlock) this.blockT = now;
       this.wasBlock = blockHeld;
-      const maxSp = this.snared ? 1.3 : blockHeld ? 2.4 : this.lock ? 4.7 : RUN;
+      const maxSp = this.snared ? 1.3 : G.sneak && this.controlEnabled ? LOW : blockHeld ? 2.4 : this.lock ? 4.7 : RUN;
       const k = 1 - Math.exp(-(mag > 0 ? 11 : 14) * dt);
       this.vel.x = lerp(this.vel.x, sd.x * maxSp, k);
       this.vel.z = lerp(this.vel.z, sd.z * maxSp, k);
@@ -556,6 +565,17 @@ export class Player extends Char {
       if (this.snared) {
         if (this.take('l', 0.5)) strain(this);
         else if (this.buf.a !== 'l') this.buf.a = '';
+      } else if (G.sneak) {
+        // one press, behind a man who has not seen him; nothing else of his is quiet
+        if (this.take('l') && G.sneak.at) {
+          if (G.sneak.take(this, G.sneak.at)) {
+            this.state = 'hush';
+            this.aT = 0;
+            this.noLayer = true;
+            this.inv = CL.hush.dur;
+            cam.zoomT = 0.95;
+          }
+        } else if (this.buf.a !== 'l') this.buf.a = '';
       } else if (this.take('d')) {
         if (this.st >= 12) this.startDodge();
         else G.emit('tired');
@@ -580,6 +600,14 @@ export class Player extends Char {
           this.startJav(s);
         }
       } // (kept a moment: pressed as a parried javelin is still falling, it is taken as it lands)
+    } else if (S_ === 'hush') {
+      // (where he is, and the man with him, is G.sneak's until it is over: takeDown, stealth.js)
+      this.speedN = 0;
+      if (this.aT >= CL.hush.dur || !G.sneak) {
+        this.state = 'loco';
+        this.noLayer = false;
+        this.stop(0.25);
+      }
     } else if (S_ === 'jav') {
       // a javelin off the ground and thrown (startJav)
       const J = this.jav;

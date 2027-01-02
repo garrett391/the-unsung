@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { PI, rng } from '../core/util.js';
-import { toon, TEX, canvasTex, speck } from '../gfx/materials.js';
+import { toon, TEX, canvasTex, speck, offLens } from '../gfx/materials.js';
 import { DECAL, decals } from '../gfx/decals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { plank, pole, work } from './craft.js';
@@ -994,15 +994,17 @@ export function buildWaystation(scene, ox, oz) {
   moteG.setAttribute('position', new T.BufferAttribute(mp, 3));
   const motes = new T.Points(
     moteG,
-    new T.PointsMaterial({
-      size: 0.06,
-      map: TEX.glow,
-      color: new T.Color(1.0, 0.78, 0.5),
-      transparent: true,
-      opacity: 0.4,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
+    offLens(
+      new T.PointsMaterial({
+        size: 0.06,
+        map: TEX.glow,
+        color: new T.Color(1.0, 0.78, 0.5),
+        transparent: true,
+        opacity: 0.4,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    ),
   );
   motes.frustumCulled = false;
   g.add(motes);

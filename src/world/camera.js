@@ -224,6 +224,13 @@ export function updateCamera(dt, snap) {
     else if (sw) {
       goal = sw.yaw;
       rate = 14;
+    } else if (p.state === 'hush' && G.time - cam.manualT > 0.5) {
+      // a man taken from behind (stealth.js): a little way round to his sword side, or his own back hides it. It stays there.
+      const off = wrap(cam.yaw - p.face - PI);
+      if (Math.abs(off) < 0.8) {
+        goal = p.face + PI + (off < -0.3 ? -0.8 : 0.8);
+        rate = 3.2;
+      }
     } else if (sp > 1.5 && G.time - cam.manualT > 1.1 && p.state === 'loco') {
       const to = Math.atan2(p.vel.x, p.vel.z) + PI;
       if (Math.abs(wrap(to - cam.yaw)) < 2.5) {

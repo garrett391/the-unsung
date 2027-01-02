@@ -49,6 +49,7 @@ const names = await page.evaluate(async () => {
     'bulwark',
     'skirmisher',
     'chief',
+    'clanchief',
     'sergeant',
     'veiled',
   ];

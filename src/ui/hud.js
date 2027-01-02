@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { G } from '../core/game.js';
-import { $ } from '../core/util.js';
+import { $, clamp } from '../core/util.js';
 import { label, coarse, I } from '../core/input.js';
 import { route } from '../world/level.js';
 import { SFX } from '../core/audio.js';
@@ -92,7 +92,7 @@ function plates() {
       for (const a of G.allies) if (a.root.visible) show(a, a.type.name, a.soldier ? a.hp / a.maxHp : null, a.out);
       const c = G.corin;
       if (c && c.root.visible && c.mode === 'battle') show(c, c.type.name, null);
-    } else
+    } else if (!G.sneak)
       for (const e of [...G.allies, ...G.extras])
         if (e.type.name && e.root.visible && !e.dead && P.dist(e) < 4.5) show(e, e.type.name, null);
   }
@@ -357,6 +357,45 @@ function snare() {
     `translate(${(((cv.x + 1) / 2) * innerWidth).toFixed(1)}px,${Math.max(70, ((1 - cv.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
 }
 
+// Going quietly (G.sneak; actors/stealth.js): a prompt over the man he could take now, STRIKE pulsing on a touch screen, whose other
+// buttons are put away; and over whoever is beginning to see him, a small mark that fills as he makes sure.
+const hu = { at: null, on: false, sneak: false, k: -1 };
+const over = (el, c, h) => {
+  cv.set(c.pos.x, c.pos.y + h, c.pos.z).project(G.camera);
+  const out = cv.z > 1;
+  el.style.transform = out
+    ? 'translate(-999px,0)'
+    : `translate(${clamp(((cv.x + 1) / 2) * innerWidth, 24, innerWidth - 24).toFixed(1)}px,${Math.max(70, ((1 - cv.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+};
+function hush() {
+  const S = live() ? G.sneak : null,
+    m = S?.at || null,
+    w = S?.wary || null;
+  if (!!S !== hu.sneak) {
+    hu.sneak = !!S;
+    $('touch').classList.toggle('low', hu.sneak);
+  }
+  if (m !== hu.at) {
+    hu.at = m;
+    $('hush').style.opacity = m ? 1 : 0;
+    $('bL').classList.toggle('cue', !!m);
+    const word = m?.word || 'SILENCE HIM';
+    if (m) $('hush').innerHTML = I.touch || coarse ? word : `<b>${label('l')}</b>${word}`;
+  }
+  if (m) over($('hush'), m.c, (m.seat ? 1.25 : 2.1) * m.c.scale);
+  if (!!w !== hu.on) {
+    hu.on = !!w;
+    $('wary').style.opacity = w ? 1 : 0;
+  }
+  if (!w) return;
+  const k = Math.round(w.sus * 20) * 5;
+  if (k !== hu.k) {
+    hu.k = k;
+    $('waryf').style.height = k + '%';
+  }
+  over($('wary'), w.c, (w.seat ? 1.4 : 2.25) * w.c.scale);
+}
+
 // Where a thought is drawn: over his head, followed each frame (owner's pick, 29 Nov 2026). Kept on the screen, below the objective
 // and above a phone's buttons. If his head is just out of the top of the shot but his body is in it, it sits at the top over him.
 // (Owner, 29 Nov 2026, from a phone: in a cutscene shot without him it floated in the middle of the room, over nothing.) With him
@@ -477,6 +516,7 @@ export const ui = {
     threats();
     grab();
     snare();
+    hush();
     focus();
     thoughtAt();
     {

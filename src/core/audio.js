@@ -260,6 +260,9 @@ const TAKES = {
     sunder: 1,
     bite: 1,
     slam: 1,
+    shout: 5,
+    roar: 1,
+    rap: 3,
   },
   takes = {},
   lastTake = {};
@@ -397,7 +400,13 @@ function pull(vol, rise, on) {
 // (Director's audit, Dec 2026, item 12: beds under places, so that music can be left out. 'wind': open desert. 'fire': a
 // fire near by, the picket at night and the burning court. 'room': the air of the halls and the vault. resetWorld picks one
 // by the place; asking for the bed that is already playing leaves it running.)
-const AMB = { birds: 'sfx/birds.mp3', wind: 'sfx/wind.mp3', fire: 'sfx/fire.mp3', room: 'sfx/room.mp3' },
+const AMB = {
+    birds: 'sfx/birds.mp3',
+    wind: 'sfx/wind.mp3',
+    fire: 'sfx/fire.mp3',
+    room: 'sfx/room.mp3',
+    brawl: 'sfx/brawl.mp3',
+  }, // (brawl: the company round the muster's ring)
   ambs = {};
 let amb = null,
   ambWant = null;
@@ -652,6 +661,18 @@ export const SFX = {
       noise(0.08, 0.5, 1400, 160, 'lowpass', 1);
     }
   },
+  // Somebody taken from behind (actors/stealth.js): the blade, low and close, and nothing of him but his breath; and the man let down. `k`: how near.
+  hush: (k = 1) => {
+    if (!take('pierce', 0.42 * k, 0.78)) noise(0.08, 0.3 * k, 1200, 160, 'lowpass', 1);
+    noise(0.34, 0.1 * k, 900, 260, 'bandpass', 0.7);
+  },
+  lay: (k = 1) => {
+    if (!take('step-sand', 0.42 * k, 0.72)) noise(0.12, 0.16 * k, 420, 120, 'lowpass', 1);
+  },
+  // The company round the ring at the muster: a few men's shout together, a longer one, and swords knocked on shields (docs/music.md). `k`: how loud.
+  cheer: (k = 1) => take('shout', 0.34 * k, 1, 0.07),
+  roar: (k = 1) => take('roar', 0.42 * k, 1, 0.03),
+  rap: (k = 1) => take('rap', 0.4 * k, 1, 0.08),
   // A javelin that misses goes into the sand: a recorded spade going into sand over a soft thud.
   stick: () => {
     if (!take('stick', 0.5)) {

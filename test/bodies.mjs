@@ -23,7 +23,7 @@ const ROWS = {
   realm: ['captain', 'knight', 'officer', 'soldier', 'ranker', 'sergeant'],
   squad: ['corporal', 'hale', 'brann', 'wren', 'boy:0.84', 'lad:0.84'],
   folk: ['labourer', 'drover', 'carter', 'keeper', 'wayguard', 'scribe'],
-  clan: ['clerk:0.96', 'elder:0.96', 'clanwoman:0.92', 'clanchild:0.66', 'chief', 'ranker'],
+  clan: ['clerk:0.96', 'elder:0.96', 'clanwoman:0.92', 'clanchild:0.66', 'clanchief', 'chief'],
   desert: ['raider', 'runner', 'skirmisher', 'tallyman', 'bulwark', 'brute'],
   veiled: ['veiled', 'lone', 'paleblade', 'usurper', 'vessa', 'ranker'],
   glass: ['glass', 'glassguard', 'glassshield', 'glasswarden', 'trooper', 'ranker'],

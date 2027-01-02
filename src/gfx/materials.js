@@ -511,3 +511,15 @@ export function shieldTex(kind) {
   t.offset.set(0.5, 0.35 / 0.62);
   return t;
 }
+// What drifts in the air (motes, embers) is not drawn close before the lens. A grain of 6 cm that came to within a hand of it filled the
+// whole picture with white for a frame, now and then, in any shot (2 Jan 2027).
+const clear = (s) => {
+  s.vertexShader = s.vertexShader.replace(
+    '#include <logdepthbuf_vertex>',
+    'gl_PointSize *= smoothstep(0.35, 1.1, -mvPosition.z);\n#include <logdepthbuf_vertex>',
+  );
+};
+export const offLens = (m) => {
+  m.onBeforeCompile = clear;
+  return m;
+};

@@ -201,3 +201,14 @@ Three more looped beds, played by `SFX.amb` like the birds. `resetWorld` picks o
 - `public/sfx/room.mp3` ('room': the halls and the vault): all 22 s of "AMBUndr_CaveDesign01_InMotionAudio_CaveDesign.wav" (GDC 2024), mono, levelled to -26 LUFS.
 
 Stretches with no music now: the walk back up (the halls' air, then the court's birds; "Beneath the Sealed Glass" ends at the cut from the vault); the tracks north from the first glass driver until the Veiled get up (wind only; "Before the Ground Settles" plays from the card to the first driver); the sergeant's death until "It's just cold." ("Beneath the Sealed Glass" comes in after the line); the ending at the broken door. Rule: music arrives on or after the moment it scores, never before.
+
+## The company round the ring (2 Jan 2027)
+
+Made for the muster's onlookers, mono, 24 kHz, in `public/sfx/`. All from Freesound (previews), all CC0, no credit needed. Unheard by Claude: a listening model names the bed a crowd of men yelling at a fist fight and men cheering at a fight, the shouts men shouting, the knocks wood banged on a shield. (The first shouts, made the same day of men shouting "Hey" together, were too much in time: owner.)
+
+| File | In the game | Made of |
+| --- | --- | --- |
+| `brawl.mp3` | `SFX.amb('brawl', vol)`: the din through a round, as loud as they are roused (12 s, looped, 100 KB) | "R15-73-Small Group of Men Shouting" (480805) twice over itself; under it "Medium Crowd Yelling At Street Fight" (834338) and "S06-14 Large group of men cheer clap and whistle" (675058) |
+| `shout1` to `5` | `SFX.cheer`: a few of them at a blow, none with another | cuts of 480805 |
+| `roar1` | `SFX.roar`: the longer one, when a round is lost or won | cuts of 480805 and 834338 |
+| `rap1` to `3` | `SFX.rap`: swords knocked on shields, one file a knock | unfa, "Barrel Bangs" (212463), under the game's own clang |

@@ -33,7 +33,7 @@ export class Ally extends Char {
     this.ally = true;
     this.steps = true;
     this.soldier = !!o.soldier;
-    this.type = { name: o.name || 'CORIN' };
+    this.type = { name: o.name ?? 'CORIN' };
     this.hp = this.maxHp = o.soldier ? 90 : 1;
     this.mode = o.soldier ? 'battle' : 'idle';
     this.want = null;

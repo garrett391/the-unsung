@@ -9,7 +9,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'),
-  dist = join(root, 'dist'),
+  dist = process.env.DIST || join(root, 'dist'),
   shots = join(root, 'test/shots');
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mp3': 'audio/mpeg' };
 const server = http
@@ -73,6 +73,17 @@ const play = (sec, until) =>
         if (until && (0, eval)(until)) return true;
         G.player.hp = 100;
         G.step(1 / 60, true);
+        // (every line that is out, and the arm of whoever has it, is somewhere)
+        const lines = [
+          ...[...G.casts, ...G.snares].map((c) => c.line.line.p),
+          ...G.enemies.filter((e) => e.whirl?.visible).map((e) => e.whirl.line.p),
+        ];
+        if (
+          [...lines, ...G.enemies.map((e) => e.cur)].some((p) => p.some(Number.isNaN)) ||
+          (window.T1 &&
+            [T1.rig.J.elR, T1.rig.J.shR].some((j) => Number.isNaN(j.rotation.x + j.rotation.y + j.rotation.z)))
+        )
+          throw Error('a line or an arm is nowhere, at ' + G.time.toFixed(2));
         for (let k = 0; k < 8; k++) await null;
       }
       return false;
@@ -139,6 +150,7 @@ await page.evaluate(() => {
     e.setVisible(false);
   }
   window.T1 = G.spawn('tallyman', -330 + 2.5, -120 + 24);
+  T1.cd = 9; // (not before he is told to: left to himself he threw while nobody was looking, about one run in five)
   G.player.place(-330 + 3.5, -120 + 16, 0);
 });
 // a roll goes through it

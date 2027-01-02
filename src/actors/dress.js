@@ -143,8 +143,8 @@ export function wardrobe(o, K) {
         half: { sh: H['sh' + S], el: H['el' + S], kn: H['kn' + S] },
         arm: [J.chest, H['sh' + S], j.sh, H['el' + S], j.el],
         leg: [J.hips, j.th, H['kn' + S], j.kn],
-        // (a hand that holds something is shut: his sword, and the strap of his shield)
-        shut: s < 0 ? o.weapon !== 'none' : o.shield != null,
+        // (a hand that holds something is shut: his sword, and the strap of his shield; a tallyman's both, on his cord)
+        shut: !!o.tally || (s < 0 ? o.weapon !== 'none' : o.shield != null),
         put(g, m, on, y = 0) {
           const p = mk(g, m, on, 0, y, 0);
           p.scale.x = s;
@@ -156,6 +156,7 @@ export function wardrobe(o, K) {
   // (the shut hand is made for his right, the loose one for his left)
   k.hand = (g, m, on, s, shut) => {
     mk(g(shut), { ...m, over: ON.hand }, H[s > 0 ? 'fistL' : 'fistR'] || on).scale.x = shut ? -s : s;
+    if (s < 0 && shut && H.restR) mk(g(false), { ...m, over: ON.hand }, H.restR).scale.x = s; // (and the same hand open, for when his sword is put up)
   };
   return k;
 }

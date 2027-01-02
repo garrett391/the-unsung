@@ -8,6 +8,7 @@ import { drip } from '../gfx/fx.js';
 import { SFX } from '../core/audio.js';
 import { nextFace } from './data.js';
 import { talkOver } from './talk.js';
+import { ropeWork } from './lasso.js';
 let toneN = 0;
 
 const tmpA = new T.Vector3(),
@@ -52,6 +53,9 @@ export const drawOnce = ({ root, skel }) => {
 export const ready = (...looks) => {
   for (const l of looks) drawOnce(buildHumanoid(l));
 };
+
+// (chores done with a hand that is shut, on something or on nothing)
+const FISTS = new Set(['fist', 'jab', 'beat', 'crank', 'lift', 'carry', 'press', 'load', 'shake']);
 
 // Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and
 // not at all past STEP_FAR, and only so many at once (a crowd on a phone). Levels are first guesses: the owner's ear decides.
@@ -136,6 +140,7 @@ export class Char {
     this.shadow.rotation.x = -PI / 2;
     G.scene.add(this.shadow);
     this.lids = 0; // how far something holds his eyes shut (1: asleep, or dead); he blinks by himself
+    this.mood = 0; // what a face that `feels` shows (data.js, FACE): 0.6 troubled, 1 horror. A scene sets it, and sets it back
     this.wet = 0;
     this._wet = false;
     this.bladeBase = this.rig.bladeMat.color.clone(); // wet: blood on the blade, 0..1, set by blood() in fx.js
@@ -232,6 +237,12 @@ export class Char {
     this.pos.y = G.level && G.level.ground ? G.level.ground(this.pos.x, this.pos.z) : 0; // pos.y is the ground under him: zero everywhere but in open country
     this.root.position.set(this.pos.x, this.pos.y + this.yoff, this.pos.z);
     this.root.rotation.y = this.face;
+    const r = this.rig;
+    if (r.rest) {
+      // (his sword put up: his hand hangs open, unless he makes a fist of it)
+      const open = !r.wTip.parent.visible && !FISTS.has(this.work?.kind);
+      if (open !== r.resting) r.rest(open);
+    }
     const n = this.trailOn && this.trail && this.clip ? (this.trail.film ? Math.max(1, Math.ceil(dt * 290)) : 3) : 1,
       t0 = this.ct;
     this.blend = Math.min(1, this.blend + dt / this.blendDur);
@@ -247,6 +258,7 @@ export class Char {
       }
     }
     this.ct += dt;
+    if (this.whirl?.visible) this.whirl.lay(); // (a tallyman's loop, from his hands as they are now: lasso.js)
     if (this.trail) this.trail.update(dt);
     this.recoil = damp(this.recoil, 0, 9, dt);
     this.pinK = damp(this.pinK || 0, this.snared ? 1 : 0, 12, dt);
@@ -284,6 +296,7 @@ export class Char {
   apply(time) {
     const J = this.rig.J;
     let c = talkOver(this, this.layer ? this.layer(this.cur) : this.cur);
+    c = ropeWork(this, c, time); // (swinging his cord, or leaning on it: lasso.js)
     if (this.pinK > 0.004) {
       // held on a line (actors/snare.js): the upper arms clamped to his sides under the loop, the forearms across him, leaning back against it; a heave twists him
       const o = this._pin || (this._pin = new Float32Array(PL)),
@@ -311,7 +324,7 @@ export class Char {
     this.rig.stand(c[NJ * 3], c[NJ * 3 + 1], c[NJ * 3 + 2]);
     layScabbard(this.rig, c[0]);
     if (this.rig.update) this.rig.update(); // what follows no joint, or one only in part: a bare face's eye
-    if (this.rig.face) this.rig.face.live(time, this.work?.kind === 'doze' ? 0.8 : this.lids, this.gaze);
+    if (this.rig.face) this.rig.face.live(time, this.work?.kind === 'doze' ? 0.8 : this.lids, this.gaze, this.mood);
     const cp = this.rig.cape;
     if (cp) {
       const s = Math.min(1.2, this.speedN),
@@ -397,6 +410,7 @@ export class Char {
     G.scene.remove(this.root);
     G.scene.remove(this.shadow);
     if (this.trail) this.trail.dispose();
+    for (const o of [this.whirl, this.noose]) o?.removeFromParent(); // (each lets go of its shape as it goes: snare.js)
     if (this.rig.skel) this.rig.skel.dispose();
   }
 }

@@ -57,6 +57,8 @@ const overWall = (s, kind = 'raider') =>
 // heel driven into the chest of the man tying him (the Door's chamber and extension, PZ.kc / PZ.ks, risen into from a
 // crouch instead of skipped into: an echo of that kick, not the kick itself).
 const KEEPER = LOOKS.keeper;
+// The two who take his arms at the end, and walk him out at the muster: the same faces. (`rests`: their right hands are made open too.)
+const TAKERS = [3, 7].map((i) => ({ ...LF(i, LOOKS.soldier), rests: true }));
 const BOUND = pose(
   {
     spine: [0.2],
@@ -381,7 +383,7 @@ stage('waystation', {
       handOf('drover'),
       LOOKS.wayguardBare,
     );
-    ready(LOOKS.officer, LF(3, LOOKS.soldier), LF(7, LOOKS.soldier));
+    ready(LOOKS.officer, TAKERS[0], TAKERS[1]);
     const guard = new Extra(LOOKS.wayguard, ...wy(1.7, 9.4), PI),
       drover = new Extra(LOOKS.drover, ...wy(6.3, 2.4), 1.2);
     guard.play(C(0.1, [0, pose({ neck: [0.05, 0.15, 0], chest: [0.06], spine: [0.08] }, guard.cur)]), 0.01);
@@ -1391,8 +1393,8 @@ stage('waystation', {
     // (Owner, 1 Jan 2027: "have the soldiers walk up a second or two earlier": they came from five metres farther out on the road,
     // and he stood in the middle of the yard some four seconds till they stopped. They are at the gate as the shot opens, the officer in its mouth.)
     const off = new Extra(LOOKS.officer, ...wy(-0.15, 13.8), PI),
-      s1 = new Extra(LF(3, LOOKS.soldier), ...wy(-1.95, 15.8), PI),
-      s2 = new Extra(LF(7, LOOKS.soldier), ...wy(1.7, 16.2), PI); // (the two who take his arms here walk him out at the muster: the same faces, LF(3) and LF(7))
+      s1 = new Extra(TAKERS[0], ...wy(-1.95, 15.8), PI),
+      s2 = new Extra(TAKERS[1], ...wy(1.7, 16.2), PI); // (the two who take his arms here walk him out at the muster: the same faces, LF(3) and LF(7))
     const hilt = hiltOf(LOOKS.soldier); // (for when they put their swords up, at the end: made here, where nobody waits for it)
     P.wet = 1; // the blade is red
     for (const c of caught) c.watch = null; // still on their knees, roped, by the tower

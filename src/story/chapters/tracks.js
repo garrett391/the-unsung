@@ -82,6 +82,7 @@ stage('tracks', {
       SSC = TYPES.sergeant.scale;
     const five = (at) => {
       const s = squad(at);
+      s.corin.mood = 0.4;
       s.sgt = G.enlist({ soldier: true, name: 'SERGEANT', look: SGT, scale: SSC, slot: [2.0, -0.2], at: at && at[4] });
       if (!at) s.sgt.fallIn();
       s.sgt.hp = s.sgt.maxHp = 170;
@@ -368,6 +369,7 @@ stage('tracks', {
       FX.sparks.emit(p, 14, 2.2, 0x9ff0e0, 0.9, { up: 1.2 });
     }
     await d.wait(1.5);
+    S.corin.mood = 1;
     ui.say('Corin', 'Corporal—!', 1.6); // (draft)
     // (Owner's thought, 6 Dec 2026: the shield rush is taught at the muster and never seen again.) It is how he gets there: the
     // same rush he put the yard hand on his back with in the ring, shield first, and this time it knocks the corporal out of the
@@ -494,6 +496,7 @@ stage('tracks', {
     cam.shot(ho3(3.9, 1.6, -0.6), ho3(-0.4, 1.0, 2.2), 10);
     S.corin.post = [...ho(-1.5, 1.0), S.corin.angleTo(sg)];
     S.corin.postSp = 2.6;
+    S.corin.mood = 0.7;
     G.freezeAI = false;
     for (const e of G.enemies) e.hold = true;
     await d.talk([

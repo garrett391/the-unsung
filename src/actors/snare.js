@@ -1,12 +1,13 @@
 import * as T from 'three';
 import { G } from '../core/game.js';
 import { SFX } from '../core/audio.js';
-import { PI, clamp, lerp, rnd } from '../core/util.js';
+import { PI, clamp, lerp, rnd, sstep } from '../core/util.js';
 import { toon } from '../gfx/materials.js';
 import { outermost, paintingOf } from '../gfx/figure.js';
 import { FX } from '../gfx/fx.js';
 import { CL } from './anim.js';
 import { OBSTACLES } from '../world/level.js';
+import { strand, lasso, whirling } from './lasso.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // The tallyman's cord (owner, 19 Dec 2026: the ropes were shown, dropped as things on the sand and never used: "they should be a
@@ -18,12 +19,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 //   updateSnares(dt)           runs the loops in the air and the lines that hold (main loop)
 //   clearSnares()              on a reset, and whenever a scene takes over
 //   strain(P)                  the player pulls against it (a Strike press while held): enough of them and it parts
+//   drawSnares(dt)             lays all of them out again once everybody has moved (main loop); how a line moves is in lasso.js
 //   cord(), loopOf(), tally(c) the pieces, for a stage's own roping (the boy hauled off) and for dressing a figure as a tallyman
 // Held (`snared` on the victim, the Player or an Ally): the arms are pinned (Char.apply, `pinK`), he can't strike, guard or roll,
 // and he is drawn slowly toward the man on the other end (`tow` on the holder, an Enemy state). It ends when the player breaks it
 // (the holder is jerked off balance and stands open), when anyone lands a blow on the holder, when the holder falls, or, for a
 // soldier, when he has worked loose by himself (a soldier is never held for good). Emits 'snared' and 'loosed'.
 const LIVE = [],
+  SPENT = [],
   HELD = [];
 G.snares = HELD;
 G.casts = LIVE; // (for the tests)
@@ -32,9 +35,9 @@ const SPEED = 15,
   REACH = 1.15,
   PULL = 1.0,
   KEEP = 2.6;
-let gLine = null,
-  gLoop = null,
+let gLoop = null,
   gKnot = null,
+  gTied = null,
   gHank = null,
   gCoil = null,
   gWound = null,
@@ -72,8 +75,9 @@ const mats = () => {
   lay.needsUpdate = true;
   mCord = outermost(toon(0x40332a, { map: lay })); // (round somebody, it is over all he wears: gfx/figure.js)
   mKnot = outermost(toon(0xe0d6ba, { map: lay }));
-  gLine = turned(new T.CylinderGeometry(1, 1, 1, 7, 1, true).translate(0, 0.5, 0), (u, v) => [v * 22, u]);
   gLoop = turned(new T.TorusGeometry(1, 0.085, 7, 28).rotateX(PI / 2), (u, v) => [u * 14, v]);
+  // (seen close: the cord itself, gone round and through itself and drawn tight)
+  gTied = turned(new T.TorusKnotGeometry(1, 0.66, 34, 6, 2, 3).rotateX(PI / 2), (u, v) => [u * 6, v]);
   gKnot = turned(new T.SphereGeometry(1, 12, 8).scale(1, 1.12, 0.94), (u, v) => [u * 3 + v * 2, v * 3]);
   // a hank of it: four long turns side by side, and the last of it wound round them near the top
   gHank = mergeGeometries([
@@ -93,33 +97,200 @@ const mats = () => {
     ),
   ]);
 };
-// A length of it between two points: one unit long along +y, scaled to the span (its turns stretch with it), with a pale knot at each third.
+// A length of it between two points, hanging `sag` metres under the straight, with a pale knot at each third.
 export function cord(r = 0.026) {
   mats();
   const g = new T.Group(),
-    m = new T.Mesh(gLine, mCord);
-  m.scale.set(r, 1, r);
-  m.castShadow = true;
+    n = 12,
+    m = strand(n, r, mCord),
+    v = new T.Vector3();
   g.add(m);
+  g.addEventListener('removed', () => m.geometry.dispose());
   const kn = [1 / 3, 2 / 3].map(() => {
     const k = new T.Mesh(gKnot, mKnot);
     k.scale.setScalar(r * 1.9);
     g.add(k);
     return k;
   });
-  const up = new T.Vector3(0, 1, 0),
-    v = new T.Vector3();
-  g.span = (a, b) => {
-    const l = v.subVectors(b, a).length() || 0.001;
-    g.position.copy(a);
-    g.quaternion.setFromUnitVectors(up, v.multiplyScalar(1 / l));
-    m.scale.y = l;
-    kn.forEach((k, i) => {
-      k.position.y = (l * (i + 1)) / 3;
-    });
-    g.visible = l > 0.05;
+  const at = (a, b, t, sag) => {
+    v.lerpVectors(a, b, t);
+    v.y -= 4 * sag * t * (1 - t);
+    return v;
+  };
+  g.span = (a, b, sag = 0) => {
+    for (let i = 0; i < n; i++) m.set(i, at(a, b, i / (n - 1), sag));
+    m.draw();
+    kn.forEach((k, i) => k.position.copy(at(a, b, (i + 1) / 3, sag)));
+    g.visible = a.distanceTo(b) > 0.05;
   };
   return g;
+}
+// A tallyman's count: a length of it loose, with a pale knot for each he has taken and the end of it still bare (the caravan's end, and the
+// picket after). It lies, hangs and swings by itself. `o.lay(points)` puts it along a line, `o.pin(i, () => place)` has its i-th point held
+// there (null: let go), `o.at(k)` says which point is so far along it (0 to 1), `o.floor(x, z)` is what it lies on, `o.step(dt)` moves it: each frame, by the
+// stage. Two things to draw, in the materials of every other cord, so it makes no shader where it is first seen.
+export function knotted({ knots = 12, len = 0.78, bare = 0.3, r = 0.0076 } = {}) {
+  mats();
+  const N = 34,
+    SIDES = 6,
+    seg = len / (N - 1),
+    o = new T.Group(),
+    p = new Float32Array(N * 3),
+    q = new Float32Array(N * 3),
+    pins = new Map(),
+    line = new T.BufferGeometry(),
+    beads = new T.BufferGeometry(),
+    unit = gTied.attributes.position,
+    U = unit.count;
+  const put = (g, n, uv, idx) => {
+    for (const k of ['position', 'normal'])
+      g.setAttribute(k, new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage));
+    g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2));
+    g.setIndex(idx);
+  };
+  {
+    const uv = [],
+      idx = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j <= SIDES; j++) uv.push((i / (N - 1)) * 34, j / SIDES);
+    for (let i = 0; i < N - 1; i++)
+      for (let j = 0; j < SIDES; j++) {
+        const a = i * (SIDES + 1) + j,
+          b = a + SIDES + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    put(line, N * (SIDES + 1), uv, idx);
+  }
+  {
+    const uv = [],
+      idx = [],
+      src = gTied.index.array;
+    for (let k = 0; k < knots; k++) {
+      uv.push(...gTied.attributes.uv.array);
+      for (const i of src) idx.push(i + k * U);
+    }
+    put(beads, knots * U, uv, idx);
+  }
+  for (const [g, m] of [
+    [line, mCord],
+    [beads, mKnot],
+  ]) {
+    const w = new T.Mesh(g, m);
+    w.castShadow = true;
+    w.frustumCulled = false;
+    o.add(w);
+  }
+  o.addEventListener('removed', () => {
+    line.dispose();
+    beads.dispose();
+  });
+  const t = new T.Vector3(),
+    n = new T.Vector3(),
+    b = new T.Vector3(),
+    v = new T.Vector3(),
+    up = new T.Vector3(0, 1, 0),
+    turn = new T.Quaternion();
+  const along = (i) => {
+    const a = Math.max(0, i - 1) * 3,
+      c = Math.min(N - 1, i + 1) * 3;
+    return t.set(p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]).normalize();
+  };
+  const draw = () => {
+    const P = line.attributes.position,
+      M = line.attributes.normal;
+    n.set(0.3, 0.2, 1);
+    for (let i = 0; i < N; i++) {
+      along(i);
+      n.addScaledVector(t, -n.dot(t)).normalize(); // (carried along it, so that it is not wrung)
+      b.crossVectors(t, n);
+      for (let j = 0; j <= SIDES; j++) {
+        const a = (j / SIDES) * PI * 2;
+        v.copy(n).multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a));
+        const k = i * (SIDES + 1) + j;
+        M.setXYZ(k, v.x, v.y, v.z);
+        P.setXYZ(k, p[i * 3] + v.x * r, p[i * 3 + 1] + v.y * r, p[i * 3 + 2] + v.z * r);
+      }
+    }
+    P.needsUpdate = M.needsUpdate = true;
+    const K = beads.attributes.position,
+      D = beads.attributes.normal,
+      un = gTied.attributes.normal;
+    for (let k = 0; k < knots; k++) {
+      const f = (0.04 + (1 - bare - 0.04) * (k / (knots - 1))) * (N - 1),
+        i = Math.floor(f),
+        u = f - i,
+        big = r * (0.98 + 0.1 * Math.sin(k * 2.7));
+      turn.setFromUnitVectors(up, along(i));
+      for (let j = 0; j < U; j++) {
+        v.fromBufferAttribute(unit, j).multiplyScalar(big);
+        v.y *= 1.35; // (drawn tight: longer than it is thick)
+        v.applyQuaternion(turn);
+        K.setXYZ(
+          k * U + j,
+          v.x + lerp(p[i * 3], p[i * 3 + 3], u),
+          v.y + lerp(p[i * 3 + 1], p[i * 3 + 4], u),
+          v.z + lerp(p[i * 3 + 2], p[i * 3 + 5], u),
+        );
+        v.fromBufferAttribute(un, j).applyQuaternion(turn);
+        D.setXYZ(k * U + j, v.x, v.y, v.z);
+      }
+    }
+    K.needsUpdate = D.needsUpdate = true;
+  };
+  o.floor = (x, z) => G.level.height(x, z);
+  o.at = (k) => Math.round(k * (N - 1));
+  o.pin = (i, f) => (f ? pins.set(i, f) : pins.delete(i));
+  o.free = () => pins.clear();
+  o.place = (i) => v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).clone();
+  o.lay = (pts) => {
+    const c = new T.CatmullRomCurve3(pts.map((a) => new T.Vector3(...a))).getSpacedPoints(N - 1);
+    c.forEach((a, i) => a.toArray(p, i * 3));
+    q.set(p);
+    draw();
+  };
+  o.still = true; // (it lies as it was laid until somebody takes hold of it)
+  let left = 0;
+  o.step = (dt) => {
+    if (o.still && !pins.size) return;
+    o.still = false;
+    left = Math.min(left + dt, 0.05);
+    const held = [...pins].map(([i, f]) => [i, f()]);
+    for (; left >= 1 / 180; left -= 1 / 180) {
+      for (let i = 0; i < N * 3; i++) {
+        const d = (p[i] - q[i]) * 0.985;
+        q[i] = p[i];
+        p[i] += d - (i % 3 === 1 ? 9.8 / 32400 : 0);
+      }
+      for (let k = 0; k < 14; k++) {
+        for (const [i, at] of held) at.toArray(p, i * 3);
+        for (let i = 0; i < N - 1; i++) {
+          const a = i * 3,
+            dx = p[a + 3] - p[a],
+            dy = p[a + 4] - p[a + 1],
+            dz = p[a + 5] - p[a + 2],
+            l = Math.hypot(dx, dy, dz) || 1e-6,
+            e = ((l - seg) / l) * 0.5,
+            wa = pins.has(i) ? 0 : pins.has(i + 1) ? 2 : 1,
+            wb = pins.has(i + 1) ? 0 : pins.has(i) ? 2 : 1;
+          p[a] += dx * e * wa;
+          p[a + 1] += dy * e * wa;
+          p[a + 2] += dz * e * wa;
+          p[a + 3] -= dx * e * wb;
+          p[a + 4] -= dy * e * wb;
+          p[a + 5] -= dz * e * wb;
+        }
+      }
+      for (let i = 0; i < N; i++) {
+        const y = o.floor(p[i * 3], p[i * 3 + 2]) + r;
+        if (p[i * 3 + 1] < y) {
+          p[i * 3 + 1] = y;
+          q[i * 3] = lerp(q[i * 3], p[i * 3], 0.6); // (it drags on the sand)
+          q[i * 3 + 2] = lerp(q[i * 3 + 2], p[i * 3 + 2], 0.6);
+        }
+      }
+    }
+    draw();
+  };
+  return o;
 }
 // The loop at its end: a ring of the same cord with the weighted knot on it. Lying flat it is in the xz plane.
 export function loopOf(R = 0.3, r = 0.026) {
@@ -135,73 +306,129 @@ export function loopOf(R = 0.3, r = 0.026) {
   g.add(w);
   return g;
 }
-// The loop going round over a man's head (owner, 19 Dec 2026: it was "just a spinning circle above their head with no rope"): the
-// ring, the cord from it down to the hand that swings it, and the rest of the cord from that hand to the hank at his hip.
-// `spin(dt, rate)` turns it and lays the two cords again. Hidden as it is built.
-export function whirlOf(c, R = 0.52) {
-  const w = new T.Group(),
-    ring = loopOf(R),
-    lead = [0, 1, 2, 3].map(() => cord(0.019)),
-    tail = cord(0.017),
-    J = c.rig.J;
-  for (const s of [...lead, tail]) s.children[1].visible = s.children[2].visible = false;
-  w.add(ring, ...lead, tail);
-  w.position.set(0.12, 2.28, 0.05);
-  w.visible = false;
-  c.root.add(w);
-  const a = new T.Vector3(),
-    b = new T.Vector3(),
-    h = new T.Vector3(),
-    k = new T.Vector3(),
-    p = new T.Vector3(),
-    q = new T.Vector3();
-  w.spin = (dt, rate) => {
-    J.hips.updateWorldMatrix(true, true);
-    w.updateWorldMatrix(true, false);
-    h.set(0, -0.09, 0).applyMatrix4(J.haR.matrixWorld);
-    w.worldToLocal(h);
-    ring.position.set(h.x * 0.8, Math.max(0, h.y + 0.34), h.z * 0.8);
-    ring.rotation.y += dt * rate;
-    ring.rotation.x = 0.16 * Math.sin(G.time * 7);
-    ring.updateMatrix();
-    a.set(R, 0, 0).applyMatrix4(ring.matrix);
-    k.set(R * 0.2, -0.16, R * 0.62).applyMatrix4(ring.matrix);
-    p.copy(h);
-    for (let i = 1; i <= 4; i++) {
-      const t = i / 4,
-        s = 1 - t;
-      q.set(
-        s * s * h.x + 2 * s * t * k.x + t * t * a.x,
-        s * s * h.y + 2 * s * t * k.y + t * t * a.y,
-        s * s * h.z + 2 * s * t * k.z + t * t * a.z,
-      );
-      lead[i - 1].span(p, q);
-      p.copy(q);
-    } // (a rope, not a stick: it bows out behind the knot it is dragging round, and comes to the rim along it) /* (the ring goes round over the hand, not over the head: the cord runs up from the fist to its rim) */
-    b.set(0.21, -0.1, 0.04).applyMatrix4(J.hips.matrixWorld);
-    w.worldToLocal(b);
-    tail.span(h, b);
+// A line of his with its loop and its knots: one he swings, or one he has let go (lasso.js). `knots`: the pale ones along it, for one that is out.
+export function lineOf(c, knots = 2) {
+  mats();
+  const g = new T.Group(),
+    line = lasso(c, mCord),
+    tie = new T.Mesh(gTied, mKnot),
+    kn = Array.from({ length: knots }, () => new T.Mesh(gKnot, mKnot));
+  tie.castShadow = true;
+  tie.scale.set(0.024, 0.034, 0.024);
+  for (const k of kn) k.scale.setScalar(0.04);
+  g.add(line, tie, ...kn);
+  g.addEventListener('removed', () => line.geometry.dispose());
+  for (const k of ['swing', 'fly', 'lies', 'taut'])
+    g[k] = (...a) => {
+      line[k](...a);
+      tie.position.copy(line.knot);
+      tie.quaternion.setFromUnitVectors(Y, line.way);
+      kn.forEach((m, i) => m.position.fromArray(line.p, (11 + 5 * i) * 3)); // (along what is out of his hand)
+    };
+  g.line = line;
+  // it is the line he was swinging, let go: `o` is given where that one's loop was
+  g.after = (whirl, o) => {
+    line.was = whirl.line.p.slice();
+    whirl.at(o);
+    whirl.visible = false;
   };
-  w.spin(0, 0);
+  return g;
+}
+const Y = new T.Vector3(0, 1, 0);
+// The loop hanging from his left hand, ready, with the end of the cord trailing under it: for one who stands and is looked at.
+export function nooseOn(c) {
+  mats();
+  const g = new T.Group(),
+    n = 40,
+    line = strand(n, 0.022, mCord),
+    tie = new T.Mesh(gTied, mKnot);
+  for (let i = 0; i < n; i++) {
+    // (out of his fist to the knot, round the loop and through the knot again, over his hand, and down)
+    const t = i / (n - 1);
+    if (t < 0.72) {
+      const a = (t / 0.72) * PI * 2,
+        far = (1 - Math.cos(a)) / 2;
+      line.set(i, tC.set(0.012 * Math.sin(a * 2), -0.1 - 0.56 * far, 0.02 + Math.sin(a) * Math.pow(far, 0.45) * 0.17));
+    } else {
+      const s = (t - 0.72) / 0.28;
+      line.set(
+        i,
+        tC.set(
+          0.05 * Math.sin(s * PI),
+          -0.1 + 0.16 * Math.sin(Math.min(1, s * 3) * PI) - 0.86 * s * s,
+          0.02 - 0.09 * s,
+        ),
+      );
+    }
+  }
+  line.draw();
+  tie.scale.set(0.024, 0.034, 0.024);
+  tie.position.set(0, -0.11, 0.02);
+  g.add(line, tie);
+  g.addEventListener('removed', () => line.geometry.dispose());
+  c.rig.J.haL.add(g);
+  return (c.noose = g);
+}
+// The loop he swings over his head (owner, 2 Jan 2027: it was "a straight arm, straight rope and a spinning circle"; lasso.js). Hidden as
+// it is built. `begin(sec)` as he starts, to be let go after so long; `spin(dt)` each frame (true once a turn: it is heard then); while it is up
+// his pose comes from it (`over`) and it is laid out from his hands (`lay`), both from Char.
+export function whirlOf(c) {
+  const w = lineOf(c, 0),
+    how = whirling(c);
+  w.visible = false;
+  w.updateMatrixWorld = () => {
+    // (it hangs on him to be seen when he is, and its places are the world's)
+    w.matrixWorld.identity();
+    for (const m of w.children) {
+      m.updateMatrix();
+      m.matrixWorld.copy(m.matrix);
+    }
+  };
+  w.begin = how.begin;
+  w.spin = how.step;
+  w.over = how.over;
+  w.lay = () => w.swing(how);
+  w.at = (v) =>
+    v
+      .fromArray(w.line.p, (w.line.p.length / 3 - 13) * 3)
+      .add(w.line.knot)
+      .multiplyScalar(0.5); // the middle of the loop
+  c.root.add(w);
   return w;
 }
 // What marks a tallyman: a hank of the cord at his hip, and across his chest a cord strung with pale knots, one for each person
 // he has taken (that one is part of what he wears: `tally` in his look, straps.js). Nobody says what it is. (Any figure: an Enemy of the
 // type gets the hank as he is built, a stage's Extra by hand.)
 export function tally(c) {
-  mats();
-  const hank = new T.Group(),
-    m = new T.Mesh(gHank, mCord),
-    w = new T.Mesh(gKnot, mKnot);
-  m.castShadow = true;
-  w.scale.setScalar(0.042);
-  w.position.set(0.035, -0.2, 0.03);
-  hank.add(m, w);
-  hank.position.set(0.205, -0.1, 0.035);
-  hank.rotation.set(0, PI / 2, 0);
-  c.rig.J.hips.add(hank);
-  c.hank = hank;
+  c.hank = new Hank(c);
   return c;
+}
+// (`held`: it is in his left hand, to be paid out from, and hangs straight down from there)
+class Hank extends T.Group {
+  constructor(c) {
+    super();
+    mats();
+    this.of = c;
+    this.held = false;
+    const m = new T.Mesh(gHank, mCord),
+      w = new T.Mesh(gKnot, mKnot);
+    m.castShadow = true;
+    w.scale.setScalar(0.042);
+    w.position.set(0.035, -0.2, 0.03);
+    this.add(m, w);
+    this.position.set(0.205, -0.1, 0.035);
+    this.rotation.set(0, PI / 2, 0);
+    c.rig.J.hips.add(this);
+  }
+  updateMatrixWorld(force) {
+    if (!this.held) return super.updateMatrixWorld(force);
+    const { rig, face, scale } = this.of,
+      e = rig.J.haL.matrixWorld.elements;
+    rig.J.haL.updateWorldMatrix(true, false);
+    this.matrixWorld.makeRotationY(face + 0.5).scale(tE.setScalar(scale));
+    this.matrixWorld.setPosition(e[12] - 0.06 * e[4], e[13] - 0.06 * e[5] - 0.13 * scale, e[14] - 0.06 * e[6]);
+    for (const m of this.children) m.updateMatrixWorld(true);
+  }
 }
 // ==== plain rope, of hemp: what raiders tie people with who are no tallymen (the waystation)
 const hemp = () => {
@@ -374,35 +601,35 @@ export function clearWay(a, b) {
 export function castLine(from, target) {
   const o = handOf(from, new T.Vector3());
   o.y = Math.max(o.y, from.pos.y + 1.9 * from.scale);
-  const loop = loopOf(0.34),
-    line = cord();
-  G.scene.add(loop, line);
-  LIVE.push({
+  const line = lineOf(from);
+  if (from.whirl?.visible) line.after(from.whirl, o); // (out of the swing, from where its loop has got to)
+  G.scene.add(line);
+  const c = {
     from,
     at: target,
     o,
     aim: new T.Vector3(target.pos.x, 0, target.pos.z),
     u: 0,
     dur: clamp(from.dist(target) / SPEED, 0.28, 0.8),
-    loop,
     line,
-    spin: rnd(0, 6),
-  });
+  };
+  LIVE.push(c);
+  lays(c);
   SFX.swing(0.6);
   G.emit('cast', { from, at: target });
 }
+const lays = ({ line, at, aim, o, u }) =>
+  line.fly(Math.min(1, u), o, aim.x, G.level.height(aim.x, aim.z) + 1.15 * (at.scale || 1), aim.z);
 const drop = (m) => {
   m.removeFromParent();
 };
 // The line takes: he is held.
-function take(holder, victim) {
-  const ring = loopOf(0.27),
-    line = cord();
-  ring.position.set(0, 0.04, 0);
+function take(holder, victim, line) {
+  const ring = loopOf(0.27);
   victim.rig.breast.add(ring);
-  G.scene.add(line);
   const s = { holder, victim, ring, line, got: 0, t: 0, max: victim === G.player ? 12 : rnd(5.5, 8.5), jerk: 0 };
   HELD.push(s);
+  tighten(s);
   victim.snared = (victim.snared || 0) + 1;
   holder.tow = s;
   holder.set('tow');
@@ -420,6 +647,13 @@ function take(holder, victim) {
     }
   } /* (locked: the hold set his lock, and letting go clears it again) */
   G.emit('snared', { victim, holder });
+}
+// The loop comes down round him and is drawn close, its knot to the man who pulls on it.
+function tighten({ ring, holder, victim, t }) {
+  const k = clamp(t / 0.14, 0, 1);
+  ring.scale.setScalar(lerp(1.55, 1, k));
+  ring.position.set(0, lerp(0.3, 0.04, k), 0);
+  ring.rotation.y = Math.atan2(holder.pos.x - victim.pos.x, holder.pos.z - victim.pos.z) - victim.face - PI / 2;
 }
 // It lets go. how: 'broke' (the player's own doing: the holder is thrown off balance and stands open), 'cut' (somebody struck the
 // holder, or he fell), 'slipped' (a soldier worked loose, or a scene took over).
@@ -477,16 +711,8 @@ export function updateSnares(dt) {
       t = c.at;
     c.u += dt / c.dur;
     if (c.u < 0.55) c.aim.set(t.pos.x, 0, t.pos.z); // it is thrown at where he is, and for the first half of its flight it can still find him
-    const u = Math.min(1, c.u),
-      gy = G.level.height(c.aim.x, c.aim.z) + 1.15 * (t.scale || 1);
-    tA.set(lerp(c.o.x, c.aim.x, u), lerp(c.o.y, gy, u) + Math.sin(PI * u) * 0.9, lerp(c.o.z, c.aim.z, u));
-    c.loop.position.copy(tA);
-    c.loop.rotation.set(0.35 * Math.sin(c.spin + c.u * 9), c.spin + c.u * 14, 0);
-    c.line.span(c.from.dead ? c.o : handOf(c.from, tB), tA);
     if (c.u < 1) continue;
     LIVE.splice(i, 1);
-    drop(c.loop);
-    drop(c.line);
     const hit =
       !c.from.dead &&
       c.from.state !== 'stagger' &&
@@ -499,13 +725,25 @@ export function updateSnares(dt) {
       !t.snared &&
       Math.hypot(t.pos.x - c.aim.x, t.pos.z - c.aim.z) < REACH &&
       (t !== G.player || t.controlEnabled);
-    if (hit) take(c.from, t);
-    else
-      FX.dust.emit(tC.set(c.aim.x, G.level.height(c.aim.x, c.aim.z) + 0.05, c.aim.z), 5, 1.2, 0xb8a37c, 0.4, {
-        flat: 1,
-        grav: -1,
-        spread: 0.2,
-      });
+    if (hit) {
+      take(c.from, t, c.line);
+      continue;
+    }
+    c.u = 0;
+    SPENT.push(c);
+    FX.dust.emit(tC.set(c.aim.x, G.level.height(c.aim.x, c.aim.z) + 0.05, c.aim.z), 5, 1.2, 0xb8a37c, 0.4, {
+      flat: 1,
+      grav: -1,
+      spread: 0.2,
+    });
+  }
+  // (one that took nobody lies a moment where it fell, and is drawn home over the sand)
+  for (let i = SPENT.length - 1; i >= 0; i--) {
+    const c = SPENT[i];
+    c.u += dt / 0.95;
+    if (c.u < 1 && !c.from.dead && !c.from.gone && !G.cinematic) continue;
+    SPENT.splice(i, 1);
+    drop(c.line);
   }
   for (let i = HELD.length - 1; i >= 0; i--) {
     const s = HELD[i],
@@ -529,19 +767,23 @@ export function updateSnares(dt) {
       v.pos.x += (dx / d) * k;
       v.pos.z += (dz / d) * k;
     } // drawn in toward him, hand over hand
-    chestOf(v, tA);
-    handOf(h, tB);
-    if (s.jerk) tA.y += 0.05 * s.jerk;
-    s.line.span(tB, tA);
   }
   for (const c of [G.player, ...G.allies]) if (c && !c.snared && c.pinK > 0.001 && !c.root.visible) c.pinK = 0;
 }
-export function clearSnares() {
-  for (const c of LIVE) {
-    drop(c.loop);
-    drop(c.line);
+// Where every line goes, from the hands it is in as they are in this frame.
+export function drawSnares() {
+  for (const c of LIVE) lays(c);
+  for (const c of SPENT) c.line.lies(c.u < 0.16 ? 0 : sstep((c.u - 0.16) / 0.84), c.aim.x, c.aim.z);
+  for (const s of HELD) {
+    tighten(s);
+    s.ring.updateWorldMatrix(true, false);
+    tA.set(0.27, 0, 0).applyMatrix4(s.ring.matrixWorld);
+    s.line.taut(tA, 0.06 + 0.3 * clamp(1 - s.t / 0.3, 0, 1) * (1 - s.jerk), s.jerk);
   }
-  LIVE.length = 0;
+}
+export function clearSnares() {
+  for (const c of [...LIVE, ...SPENT]) drop(c.line);
+  LIVE.length = SPENT.length = 0;
   for (const s of HELD) {
     drop(s.ring);
     drop(s.line);

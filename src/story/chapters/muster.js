@@ -1,12 +1,12 @@
 // The 'muster' chapter. Moved whole from mission.js; what several chapters share is in helpers.js.
 import { G } from '../../core/game.js';
-import { musicVol, playMusic, preloadMusic } from '../../core/audio.js';
+import { SFX, musicVol, playMusic, preloadMusic } from '../../core/audio.js';
 import { PI, rnd } from '../../core/util.js';
 import { ui } from '../../ui/hud.js';
 import { cam } from '../../world/camera.js';
 import { WAY } from '../../world/level.js';
 import * as T from 'three';
-import { CL, C, P as pose } from '../../actors/anim.js';
+import { CL, C, P as pose, eClip } from '../../actors/anim.js';
 import { ready as readied } from '../../actors/char.js';
 import { Extra } from '../../actors/extra.js';
 import { LOOKS, TYPES } from '../../actors/data.js';
@@ -30,6 +30,7 @@ import {
   SQ,
   SC,
   LF,
+  ME,
   hiltOf,
   sheathe,
 } from '../helpers.js';
@@ -38,7 +39,7 @@ import {
 // holds him for a deserter, and the bout is how the sergeant means to find out: a man who runs once runs again, so he is
 // tested by seeing whether he quits when it goes bad (review, 5 Dec 2026: the bout used to prove only that he could fight).
 // It is fought with blunted steel (G.blunt): nothing bleeds, nobody dies, and a lost bout is simply fought
-// again. Then he is put on the roll whether he likes it or not, and the clerk asks his name.
+// again. Then he has his choice: a cellar till the war is over, or the wells with the sergeant; and goes after the sergeant.
 // On the bench with the shard up before him, his head bent to it; breathing in, and out as his hand shuts and goes down; and his head up.
 const SIT = pose({
     pos: [0, 0.53 - 0.9, -0.04],
@@ -75,7 +76,10 @@ const HELD = [3.0, -7.2],
     o[1] + Math.cos(TO_LT) * ahead + Math.sin(TO_LT) * right,
   ], // (so far ahead of `o`, and to the right, as he sees it)
   BY_LT = from(LT, 0.85, 0.95),
-  RINGSIDE = [6.5, -3.7];
+  RINGSIDE = [6.5, -3.7],
+  // (the two ends of the ring, for the first bout: room for a man to come at a run)
+  FAR1 = [1.5, 2.6],
+  NEAR1 = [1.5, -3.9];
 // The shadow of somebody who steps up to him: the bench is in the shade of its own wall, where nobody casts one, and some phones draw none. A
 // dark sheet stood before the camera, soft at its edge, that comes across from the right (`x`, in metres).
 function cast() {
@@ -135,23 +139,50 @@ stage('muster', {
     const T1 = G.spawn('trooper', ...wy(1.5, 0.9), { spare: true, look: LF(1, TYPES.trooper.look) });
     T1.voice = 'Soldier';
     T1.face = PI; // (owner, 15 Dec 2026: he took the line's next face, and was sometimes a woman the sergeant then called "lad": now always the same young man)
-    // (Owner, 8 Dec 2026: the first bout was a little too easy.) This one soldier is quicker and keener than the line's usual
-    // (round three's two are left as they were: three at once is hard enough): more health, he closes in and gives less time
-    // between attacks, his cut winds up quicker and runs on into the thrust more often.
+    // (Owner, 8 Dec 2026: the first bout was a little too easy; and 1 Jan 2027: a little faster or harder, or both.) This one soldier is
+    // quicker and keener than the line's usual (round three's two are left as they were: three at once is hard enough): more health, surer on
+    // his feet, he closes in and gives less time between attacks, his cut winds up quicker and runs on into the thrust more often. And
+    // light strikes don't stop a swing he has begun (`drives`, enemy.js): without that, striking without a pause beat him in three seconds
+    // with no blow of his ever landing, whatever his other numbers.
+    // (Owner, 2 Jan 2027: "still easy to spam strike and defeat. I think we should have his opening move be a charge".) He begins with one
+    // (`opens`, below), and makes another whenever he is given the room; and thrown off his balance once, light strikes alone do not do it
+    // again for a while: he turns them on his blade and answers at once (`braces`, enemy.js). A heavy blow, a parry and a strike into his swing get through.
+    const CHARGE = {
+      run: 7.4,
+      near: 3.0,
+      minD: 4.2,
+      cut: {
+        style: 'over',
+        wind: 0.22,
+        rec: 0.95,
+        dmg: 20,
+        range: 2.7,
+        lunge: 8,
+        ran: 5,
+        clip: eClip('over', 0.22, 0.95),
+      },
+    };
     {
       const t = T1.type,
-        [m0, m1] = t.moves;
+        [m0, m1] = t.moves,
+        move = (m, o) => ({ ...m, ...o, clip: eClip(m.style, o.wind, o.rec) }); // (the clip with it, or his sword comes after his blow)
       T1.type = {
         ...t,
-        speed: 3.7,
+        speed: 4,
+        poise: 3,
+        braces: 4,
+        charges: true,
         close: 0.3,
-        press: 0.65,
+        press: 0.5,
+        drives: 0.35,
         moves: [
-          { ...m0, wind: 0.5, rec: 0.6, chain: 0.5 },
-          { ...m1, wind: 0.42 },
+          move(m0, { wind: 0.46, rec: 0.6, chain: 0.55, dmg: 16 }),
+          move(m1, { wind: 0.4, rec: 0.85, dmg: 16 }),
+          CHARGE,
         ],
       };
-      T1.hp = T1.maxHp = 125;
+      T1.poise = 3;
+      T1.hp = T1.maxHp = 180;
     }
     const sgt = new Extra(TYPES.sergeant.look, ...wy(...BY_LT), TO_LT + PI, { scale: TYPES.sergeant.scale });
     sgt.watch = P;
@@ -180,18 +211,136 @@ stage('muster', {
       e.watch = P;
       co.push(e);
     }
+    // The company takes sides (owner, 2 Jan 2027: "some movement for the watching soldiers?", and then "more unsynchronized raising of fists,
+    // shouting, etc. Like a brawl"). Each man is at it by himself: a fist pumped over his head or thrown out at the ring, a sword knocked on a
+    // shield or waved, each for as long as he likes and out of time with the next. `heat` says how much of it there is. They are his
+    // opponents' mates to begin with: they go up at every blow that reaches the yard hand, and fling their arms at his. By the third round it is
+    // him they shout for. Nobody says so. The lieutenant and the clerk never stir. At the very end they see him off the same way.
+    const rowdy = new Map(); // what each of them is at: until when, and when he next takes something up
+    let side = 0, // (the round being fought, 0 between them)
+      heat = 0,
+      held = 0, // (a roar: till then they do not quieten)
+      loud = -9,
+      rapT = -9,
+      sour = -9,
+      bed = 0,
+      bedT = -9;
+    const apart = new Set([sgt, off, clerk]),
+      crowd = () => G.extras.filter((e) => !apart.has(e) && !e.to && !e.dead && e.root.visible),
+      bare = (e) => !e.rig.wTip.parent.visible,
+      put = (e, kind, sec, late = 0) => {
+        const q = rowdy.get(e) || {};
+        q.at = G.time + late;
+        q.end = q.at + sec;
+        q.w = {
+          kind,
+          deep: kind === 'beat' ? rnd(0.3, 0.52) : kind === 'jab' ? rnd(0.5, 0.75) : rnd(0.42, 0.62),
+          t0: q.at,
+        };
+        q.hits = 1;
+        rowdy.set(e, q);
+      },
+      // something for one of them to do, by what is in his hand
+      up = (e, late) => {
+        const r = Math.random();
+        if (bare(e)) put(e, r < 0.62 ? 'fist' : 'jab', rnd(1.1, 2.6), late);
+        else if (r < 0.45) put(e, 'cheer', 1.5, late);
+        else put(e, 'beat', rnd(1.2, 2.6), late);
+      },
+      // a blow has landed: most of them go up, each in his own time
+      cheer = (roar) => {
+        heat = Math.min(1.2, heat + (roar ? 1.2 : 0.45));
+        if (roar) held = G.time + 1.5;
+        for (const e of crowd()) if (Math.random() < (roar ? 1 : 0.7)) up(e, rnd(0, roar ? 0.5 : 0.7));
+        if (roar) SFX.roar();
+        else if (G.time - loud > 1.1) {
+          loud = G.time;
+          SFX.cheer();
+        }
+      },
+      // and one they did not want to see
+      groan = (share = 0.5) => {
+        if (G.time - sour < 1.6) return; // (a run of light strikes is one thing to groan at, and not six)
+        sour = G.time;
+        for (const e of crowd())
+          if (Math.random() < share) put(e, bare(e) && Math.random() < 0.6 ? 'scoff' : 'wince', 1.3, rnd(0, 0.35));
+      },
+      hushed = () => {
+        heat = held = 0;
+        sour = -9;
+        for (const e of crowd()) e.work = null;
+        rowdy.clear();
+      };
+    SFX.amb('brawl', 0, 0.1); // (fetched, and not heard till they begin)
+    d.every((dt) => {
+      const low = side ? [0, 0.5, 0.6, 0.8][side] : 0; // (they do not fall quiet while a round lasts)
+      if (G.time > held) heat = low + (heat - low) * Math.exp(-dt / (side ? 1.8 : 0.35));
+      for (const e of crowd()) {
+        let q = rowdy.get(e);
+        if (!q) rowdy.set(e, (q = { at: 0, end: 0, w: null, next: G.time + rnd(0, 0.8) }));
+        if (q.w) {
+          if (G.time >= q.end) {
+            if (e.work === q.w) e.work = null;
+            q.w = null;
+            q.next = G.time + rnd(0.2, 2.2) * (1.3 - Math.min(1, heat));
+          } else if (G.time >= q.at) {
+            e.work = q.w;
+            if (q.w.kind === 'beat' && G.time >= q.at + q.hits * q.w.deep) {
+              q.hits++;
+              if (G.time - rapT > 0.06) {
+                rapT = G.time;
+                SFX.rap(rnd(0.3, 0.55));
+              }
+            }
+          }
+        } else if (heat > 0.3 && G.time >= q.next) up(e, 0);
+      }
+      if (heat > 0.45 && G.time - loud > 1.6 && Math.random() < dt * 0.55 * heat) {
+        loud = G.time;
+        SFX.cheer(rnd(0.4, 0.7)); // (somebody shouting for no blow in particular)
+      }
+      const want = Math.min(1, heat) * 0.34;
+      if (Math.abs(want - bed) > 0.02 && G.time - bedT > 0.25) {
+        SFX.amb('brawl', want, want > bed ? 0.25 : 0.6);
+        bed = want;
+        bedT = G.time;
+      }
+    });
+    const run = G.runId; // (a listener is not let go of by a restart from the pause menu: each looks whether this is still his run of it)
+    const offC = G.on((k, v) => {
+      if (G.runId !== run) return offC();
+      if (!side) return;
+      const his = side > 2;
+      if (k === 'struck' && v.result === 'parry')
+        cheer(); // (whoever's man it is)
+      else if (k === 'struck' && v.result === 'hit') {
+        if (his) groan(0.7);
+        else cheer();
+      } else if (k === 'landed' && v.result === 'hit') {
+        if (!his) groan(0.35);
+        else if (v.atk.heavy || v.atk.crit) cheer();
+      }
+    });
     readied(LOOKS.drifter, handOf('captive')); // (his arms given back to him, at a cut; and the hand the shard is in)
     const guards = [
-      new Extra(LF(3, LOOKS.soldier), ...wy(0.4, -9.5), 0),
-      new Extra(LF(7, LOOKS.soldier), ...wy(2.6, -9.5), 0),
+      new Extra({ ...LF(3, LOOKS.soldier), rests: true }, ...wy(0.4, -9.5), 0),
+      new Extra({ ...LF(7, LOOKS.soldier), rests: true }, ...wy(2.6, -9.5), 0),
     ]; // his escort: the two who took his arms in the yard
     guards[0].voice = 'Guard';
+    let sgtHilt;
+    const hilts = new Map(),
+      putUp = (e, hilt) => {
+        sheathe(e, hilt);
+        hilts.set(e, hilt);
+      };
     {
       const hilt = hiltOf(LOOKS.soldier);
+      sgtHilt = hiltOf(TYPES.sergeant.look);
       sheathe(guards[0], hilt);
       sheathe(guards[1], hilt.clone()); // (as they were when they took him; and a drawn blade went over his knees as the one of them turned to him)
+      for (const e of [co[1], co[4]]) putUp(e, hilt.clone()); // (some of the company have theirs put up too, and shake their fists)
       sheathe(off, hiltOf(LOOKS.officer));
-      sheathe(sgt, hiltOf(TYPES.sergeant.look)); // (nobody holds a blade on him while he is asked)
+      sheathe(sgt, sgtHilt); // (nobody holds a blade on him while he is asked)
     }
     // Before the lieutenant: where everybody stands, and the shots of it. From beyond the hero's shoulder on his left, so that the sergeant is
     // just off the lieutenant's (nearer behind him on an upright phone).
@@ -305,9 +454,9 @@ stage('muster', {
       g.unbound = false;
       for (const x of guards) x.setVisible(true);
     }
-    // ---- What are you? A cut, and he stands between the two of them before the lieutenant, the sergeant at the lieutenant's shoulder. (Owner,
+    // ---- Who are you? A cut, and he stands between the two of them before the lieutenant, the sergeant at the lieutenant's shoulder. (Owner,
     // 1 Jan 2027: "a line or shot is missing": he sat looking at the glass, and the next thing was "Blunt steel, sir". The question had been
-    // the lieutenant's all along, and nobody had asked it. His last word of the chapter, "Then he is a soldier", answers it.)
+    // the lieutenant's all along, and nobody had asked it. At the end he still has no answer, and makes do without one.)
     // (Owner, 2 Dec 2026: the lines came up over a wide shot of everyone standing round the ring, and it was hard to tell who
     // was who.) Each line is on whoever says it, here and through the bout; then the yard, the ring and the walk to it.
     const on = (e, to, y) => () => closeOn(e, to, { inside: inYard, y, h: y && y < 1.3 ? y - 0.3 : undefined }); // (a kneeling man, head bowed, is shot from below his eyes, up under the brim: from standing height, and even from his eye level, it was the top of a helm)
@@ -320,7 +469,7 @@ stage('muster', {
       cam.shot(...askClose2, 9, { lens: askLens });
     };
     await pass(d, 'Lieutenant', 'I have asked every captain on this road. Not one of them is missing a man.', onBoth);
-    await pass(d, 'Lieutenant', 'So what are you?');
+    await pass(d, 'Lieutenant', 'So who are you?'); // (his word, 2 Jan 2027; it was "what". It is a question about a deserter, and nobody waits for a name)
     // He says nothing: his face alone, a little from the side. He holds the lieutenant's eye, and then looks down. (The two who hold him are left
     // out of it: with one at each edge of the picture it was a shot of three, and he stared out of the middle of it. Owner, 1 Jan 2027.)
     {
@@ -346,36 +495,60 @@ stage('muster', {
       for (const g of guards) g.setVisible(true);
     }
     // The test, made plain (review, 6 Dec 2026): the gate stands open behind the ring through every round, so "he never once
-    // looked for the gate" at the end pays off something the player has seen. The lieutenant's answer is a nod.
+    // looked for the gate" at the end pays off something the player has seen. The lieutenant says yes to it (owner, 1 Jan 2027: a nod was lost, with the sergeant behind him).
     sgt.watch = off;
     sgt.face = sgt.angleTo(off); // (behind the cut)
-    await pass(d, 'Sergeant', 'Let me ask him, sir. Blunt steel, and leave the gate open.', onBoth);
+    await pass(d, 'Sergeant', 'Let me find out, sir. Blunt steel, and leave the gate open.', onBoth);
     sgt.watch = P;
     await pass(d, 'Sergeant', 'A man who runs once runs again.');
-    await d.tween(0.35, (u) => {
-      off.lookP = 0.3 * Math.sin((u * PI) / 2);
-    });
-    await d.wait(0.12);
-    await d.tween(0.45, (u) => {
-      off.lookP = 0.3 * Math.cos((u * PI) / 2);
-    });
-    await d.wait(0.25);
+    // (his head goes round to the sergeant for it, and back to the man he means)
+    const toSgt = (from, to, sec) =>
+      d.tween(sec, (u) => {
+        off.lookY = from + (to - from) * u * u * (3 - 2 * u);
+      });
+    sgt.watch = off;
+    await Promise.all([
+      pass(d, 'Lieutenant', 'Find out, then.'),
+      (async () => {
+        await toSgt(0, 0.8, 0.4);
+        await d.wait(0.6);
+        await toSgt(0.8, 0, 0.5);
+        sgt.watch = P;
+      })(),
+    ]);
     // (Owner, 6 Dec 2026: it cut from "Do it." straight to the soldier's line, already standing in the ring.) One high shot of the
     // yard: the soldier comes out of the company and walks into the ring from one side as the yard hand is walked to it from the
     // other; they stop a few paces apart; then his line, close.
+    off.watch = P; // (through every round: he went on looking at the place the yard hand had been questioned in. Owner, 1 Jan 2027)
     sgt.go(...wy(...RINGSIDE), 1.5); // (to the ring's edge, a few steps from the lieutenant)
     T1.place(...wy(6.5, 2.5), -2.2);
+    // (and the company has come up to the line, behind the same cut, in two knots with the open gate between them: back at the walls they were
+    // men looking on, and one at a time of them in an upright phone's picture)
+    const close = (list) => {
+      for (const [e, a, r] of list) {
+        e.to = null;
+        e.place(ring[0] + Math.sin(a) * r, ring[1] + Math.cos(a) * r, a + PI);
+        e.watch = P;
+      }
+    };
+    close([
+      [co[0], 0.4, 5.5],
+      [co[1], 0.64, 5.9],
+      [co[2], -0.4, 5.5],
+      [co[4], -0.62, 5.9],
+      [co[3], -0.9, 5.4],
+    ]);
     P.wear('drifter'); // (behind the cut: his arms given back to him, blunted)
     cam.shot(wy3(-7.0, 6.4, -10.5), wy3(2.0, 0.6, -1.2), 0, { lens: 1.0 });
     cam.shot(wy3(-5.6, 5.4, -9.2), wy3(2.0, 0.8, -1.4), 8, { lens: 1.0 });
-    guards[0].go(...wy(3.6, -7.6), 1.8);
-    guards[1].go(...wy(-0.6, -7.6), 1.8); // (each to his own side: the other way they went through him)
+    guards[0].go(...wy(4.5, -7.5), 1.9);
+    guards[1].go(...wy(-1.6, -7.5), 1.9); // (each to his own side: the other way they went through him)
     for (const g of guards) {
       g.watch = P;
     } // they walk him to the ring and stand off behind it
     {
-      const in1 = march(d, T1, ...wy(1.5, 0.9), 1.9).catch(() => {});
-      await stroll(d, ...wy(1.5, -3.9), 2.0, 5);
+      const in1 = march(d, T1, ...wy(...FAR1), 1.9).catch(() => {});
+      await stroll(d, ...wy(...NEAR1), 2.0, 5);
       await in1;
       T1.vel.set(0, 0, 0);
       await turnTo(d, T1, T1.angleTo(P), 0.3);
@@ -418,7 +591,7 @@ stage('muster', {
       const sd =
         [-1, 1]
           .map(side)
-          .find(([x, z]) => G.level.height(x, z) < 0.5 && Math.abs(x - WAY[0]) < 10 && Math.abs(z - WAY[1]) < 11) ||
+          .find(([x, z]) => G.level.height(x, z) < 0.5 && Math.abs(x - WAY.x) < 10 && Math.abs(z - WAY.z) < 11) ||
         side(-1);
       const mid = [P.pos.x + fx * dE * 0.45, 0.95, P.pos.z + fz * dE * 0.45];
       cam.shot([sd[0], 0.8, sd[1]], mid, 0, { lens: 0.9 });
@@ -444,33 +617,60 @@ stage('muster', {
       P.hp = 100;
       P.st = 100;
     };
+    // The soldier's opening: his mates begin to shout, and he comes, at a run.
+    const opens = (E) => {
+      const t0 = G.time;
+      E.hold = true;
+      d.until(() => G.time - t0 > 0.95 || E.hp < E.maxHp)
+        .then(() => {
+          E.hold = false;
+          if (!G.freezeAI && (E.state === 'chase' || E.state === 'circle')) E.startMove(CHARGE);
+        })
+        .catch(() => {});
+    };
     // A round: fought until the other yields. Beaten, he is put down, gets up, and they go again.
-    const round = async (E, again) => {
-      P.calm = false;
-      P.face = P.angleTo(E);
-      cam.behind();
-      P.controlEnabled = true;
-      G.freezeAI = false;
-      G.boss = E;
-      E.cd = 1.6;
+    const round = async (E, again, n, cover) => {
+      const begin = () => {
+        P.calm = false;
+        P.face = P.angleTo(E);
+        cam.behind(n === 1 ? P.face + PI + (innerWidth < innerHeight ? 0.24 : 0.36) : undefined); // (a little round him in the first, or his own back hides the man who comes at him)
+        P.controlEnabled = true;
+        G.freezeAI = false;
+        G.boss = E;
+        E.cd = 1.6;
+        side = n;
+        heat = 1; // (a din goes up, and out of it he comes)
+        if (n === 1) opens(E);
+      };
+      begin();
       for (;;) {
         await d.until(() => E.hp <= 1 || P.hp <= 1);
+        side = 0;
         if (E.hp <= 1) break;
-        await floored(E, again); // beaten: they go again (it goes by: no tap between tries)
+        cheer(true);
+        await floored(E, again, cover); // beaten: they go again (it goes by: no tap between tries)
         E.hp = E.maxHp;
-        P.face = P.angleTo(E);
-        cam.behind();
-        P.controlEnabled = true;
-        G.boss = E;
-        G.freezeAI = false;
-        E.cd = 1.6;
+        begin();
+        if (cover) ui.fade(0, 0.5);
       }
+      hushed();
+      groan(1); // (theirs is down: not a shout from them)
     };
     G.cinematic = false;
     ui.cinematic(false);
     playMusic('measure', { cross: 1.5, fade: 2 }); // the bout's own music: a contest, not a battle
     ui.objective('Make the soldier yield');
-    await round(T1, ['Soldier', 'Up. Again.']);
+    await round(T1, ['Soldier', 'Up. Again.'], 1, async () => {
+      ui.fade(1, 0.4); // (behind a dip to black the two of them go back to the ends of the ring: he opens with his charge again)
+      await d.wait(0.5);
+      T1.stop(0.01);
+      T1.braceT = 0;
+      T1.set('chase');
+      T1.trailOn = false;
+      T1.place(...wy(...FAR1), PI);
+      P.place(...wy(...NEAR1), 0);
+      P.lock = null;
+    });
     // The soldier yields, and the sergeant takes the ring. The change-over is behind a short dip to black.
     ui.objective('');
     G.boss = null;
@@ -486,6 +686,8 @@ stage('muster', {
     T1.vel.set(0, 0, 0);
     T1.trailOn = false;
     T1.yoff = 0;
+    T1.hold = false;
+    T1.speaks = true;
     T1.play(CL.kneel, 0.3);
     T1.layer = panting;
     await d.wait(1.2);
@@ -497,8 +699,15 @@ stage('muster', {
     sgt.setVisible(false);
     sgt.place(...wy(-9, 9.5), 0);
     /* out of everyone's way */ {
-      const e = new Extra(LF(1, LOOKS.soldier), ...wy(-1.2, 3.6), 2.6);
+      const e = new Extra(LF(1, LOOKS.soldier), ...wy(5.9, 1.8), 2.6);
       e.watch = P;
+      e.voice = 'Lad';
+      putUp(e, hilts.get(co[1]).clone());
+      close([
+        [e, 0.92, 5.4],
+        [guards[0], 1.16, 5.9],
+        [guards[1], -1.17, 5.8],
+      ]); // (and the two who brought him, come round to see)
     } /* (the same man, back with the company) */
     const S = G.spawn('sergeant', ...wy(1.5, 0.9), { spare: true });
     S.face = PI;
@@ -517,6 +726,7 @@ stage('muster', {
       pressed = false;
     const RUSH = TYPES.sergeant.moves[2];
     const offR = G.on((k) => {
+      if (G.runId !== run) return offR();
       if (k === 'rush') rt = Math.max(rt, pressed ? 3 : 5);
       /* one he threw in answer to blows on his shield counts too */ if (k === 'rush' && !told) {
         told = true;
@@ -542,7 +752,7 @@ stage('muster', {
         S.startMove(RUSH);
       }
     });
-    await round(S, ['Sergeant', 'Yield? No. Again.']);
+    await round(S, ['Sergeant', 'Yield? No. Again.'], 2);
     // Round three (owner, Nov 2026: the sergeant was too easy to put down). Beaten, he will not yield: he calls two of
     // the line into the ring and gets up again, short of breath. Three at once, two of them may swing together. Each
     // one beaten to 1 hp yields where he stands (`kneelDown`: out of the fight and no longer a target); the soldiers
@@ -595,6 +805,7 @@ stage('muster', {
       TROOP = 72;
     let out = []; // he gets up with a little over half of himself; the two fresh ones are lighter than the first soldier
     const rise = (e) => {
+      e.speaks = false; // (he is on his feet: his head is not to be lifted as he speaks)
       e.layer = null;
       e.dead = false;
       e.solid = e.fixed = false;
@@ -655,14 +866,18 @@ stage('muster', {
         e.cd = 1.4 + i * 0.9;
       });
       ui.objective('Make them yield (0/3)');
+      side = 3;
+      heat = 1;
       await d.until(() => {
         for (const e of foes)
           if (!e.dead && e.hp <= 1) {
             kneelDown(e);
+            cheer(foes.every((f) => f.dead)); // (for him, now)
             if (e === S) G.boss = null;
           }
         return foes.every((e) => e.dead) || P.hp <= 1;
       });
+      side = 0;
       if (foes.every((e) => e.dead)) break;
       {
         let near = S,
@@ -710,136 +925,256 @@ stage('muster', {
     G.cinematic = true;
     ui.cinematic(true);
     if (!S.dead) kneelDown(S);
-    // All three get up, one after another, and stand where they are, blown: heads down, heaving (the breath stays on them: `panting`).
-    await d.wait(0.8);
-    foes.forEach((e, i) =>
-      d
-        .wait(i * 0.45)
-        .then(() => {
-          e.stop(1.0);
-          return turnTo(d, e, e.angleTo(P), 0.8);
-        })
-        .catch(() => {}),
-    );
-    await d.wait(2.0);
-    if (innerWidth < innerHeight)
-      on(S, P)(); // (an upright phone: the two-shot's middle is the empty ground between them, so it is his alone)
-    else {
-      const dx = P.pos.x - S.pos.x,
-        dz = P.pos.z - S.pos.z,
-        l = Math.hypot(dx, dz) || 1,
-        mx = (P.pos.x + S.pos.x) / 2,
-        mz = (P.pos.z + S.pos.z) / 2;
-      cam.shot([mx - (dz / l) * 3.4, 1.5, mz + (dx / l) * 3.4], [mx, 1.1, mz]);
-      cam.shot([mx - (dz / l) * 3.0, 1.4, mz + (dx / l) * 3.0], [mx, 1.1, mz], 5);
-    }
-    await d.wait(1.4);
-    await pass(d, 'Sergeant', 'Enough. I yield. ...He never once looked for the gate, sir.');
-    // Then on the officer for his answer: from the ring's side of him, picked clear of the fighters and the company,
-    // since the fight can end anywhere in the ring.
+    // All three get up, blown: heads down, heaving. They were foes as long as they had to be struck; from the cut to the two of them they are
+    // Extras, who stand as men do when it is over and not on their guard (the sergeant said he yielded with his point at the man's chest).
+    await d.wait(0.6);
+    offC();
+    // the company, shouting for a man they came to see beaten: brought together for it behind the cut, by the stall
     {
-      const ax = (P.pos.x + S.pos.x) / 2 - off.pos.x,
-        az = (P.pos.z + S.pos.z) / 2 - off.pos.z,
-        a0 = Math.atan2(ax, az),
-        at = (a, r) => [off.pos.x + Math.sin(a) * r, off.pos.z + Math.cos(a) * r];
-      const ok = ([x, z]) =>
-        Math.abs(x - WAY.x) < 10 &&
-        Math.abs(z - WAY.z) < 11 &&
-        [P, S, ...G.extras].every((e) => e === off || Math.hypot(e.pos.x - x, e.pos.z - z) > 1.3);
-      const a = [0.45, -0.45, 0.85, -0.85, 0, 1.2, -1.2].map((k) => a0 + k).find((k) => ok(at(k, 3.0))) ?? a0 + 0.45;
-      const [x0, z0] = at(a, 3.0),
-        [x1, z1] = at(a, 2.6),
-        look = [off.pos.x, 1.55, off.pos.z];
-      cam.shot([x0, 1.7, z0], look);
-      cam.shot([x1, 1.65, z1], look, 4);
+      const they = [...co.filter((e) => !pair.includes(e)), G.extras.find((e) => e.voice === 'Lad'), ...guards];
+      hushed();
+      cheer(true);
+      // (no two alike, none beginning with another, and one or two of them turned to the next man)
+      [
+        [-0.55, 3.5, 0.1, 'fist'],
+        [-2.75, 3.2, 0.45, 'cheer'],
+        [-1.6, 4.15, -0.1, 'jab'],
+        [-3.75, 4.3, 0.35, 'fist'],
+        [-0.35, 4.9, -0.3, 'fist'],
+        [-2.55, 5.1, 0, 'jab'],
+      ].forEach(([x0, z0, turn, kind], i) => {
+        const e = they[i],
+          [x, z] =
+            innerWidth < innerHeight // (an upright phone: in depth)
+              ? [
+                  [-1.15, 3.7],
+                  [-2.3, 3.5],
+                  [-1.75, 4.6],
+                  [-2.9, 4.9],
+                  [-0.95, 5.1],
+                  [-2.35, 5.7],
+                ][i]
+              : [x0, z0];
+        e.to = null;
+        e.place(...wy(x, z), 0);
+        e.watch = null;
+        e.face = e.angleTo(P) + turn;
+        put(e, kind, 3.5);
+        rowdy.get(e).w.t0 -= [0.5, 0, 0.3, 0.75, 0.15, 0.6][i];
+      });
+      cam.shot(wy3(-0.1, 1.35, 0.3), wy3(-1.7, 1.6, 4), 0, { lens: innerWidth < innerHeight ? 1.1 : 0.9 });
+      cam.shot(wy3(-0.2, 1.35, 0.6), wy3(-1.7, 1.65, 4), 2, { lens: innerWidth < innerHeight ? 1.1 : 0.9 });
+      await d.wait(1.5);
     }
-    await d.wait(0.4);
-    await d.talk([['Lieutenant', "Then he is a soldier. ...And I'm short of soldiers. Put him on the roll."]]);
-    // The clerk's table (owner, 2 Dec 2026: no walk over to it, and no "Name?" / "Write whatever you like": straight to the
-    // clerk and "Posting, sir?"). Each line on whoever says it.
-    clerk.watch = off;
-    off.watch = clerk;
-    await d.wait(0.3);
-    // (Owner, 16 Dec 2026: in the last shots the three stood blown all round him, crowding him.) As the clerk speaks they step
-    // out of the ring, still heaving: Hale and Brann back to their places in the company, the sergeant to his lieutenant's
-    // shoulder, on the side away from the clerk's table. Until now they were foes (they had to be struck); they become Extras on
-    // the cut to the clerk, who is shot from the ring's side, so the change is behind the camera. Their breath slows as they go.
-    const stepOut = () => {
-      const looks = [
-          [TYPES.sergeant.look, TYPES.sergeant.scale],
-          [SQ('hale', TYPES.trooper.look), SC('hale')],
-          [SQ('brann', TYPES.trooper.look), SC('brann')],
-        ],
-        marks = [wy(5.6, -4.4), home[0], home[1]];
-      foes.forEach((e, i) => {
-        e.gone = true;
-        e.setVisible(false);
-        const x = new Extra(looks[i][0], e.pos.x, e.pos.z, e.face, { scale: looks[i][1] });
-        x.watch = P;
-        x.pant = 1;
-        d.wait([0.9, 0.2, 0.5][i])
-          .then(() => x.go(...marks[i], 1.3))
-          .catch(() => {});
-        d.tween(12, (u) => {
-          x.pant = 1 - 0.45 * u;
-        }).catch(() => {});
+    const SGT = sgt,
+      [HALE, BRANN] = pair;
+    for (const e of pair) apart.add(e); // (on their knees, and then on their way out)
+    for (const e of G.extras) if (!apart.has(e)) e.watch = P;
+    // (on marks of their own at the cut, or whoever the fight left near the lens has his back in it)
+    P.place(...wy(1.5, -3.5), 0);
+    P.calm = true;
+    const MARK = [
+      [1.5, -1.1],
+      [-0.3, 0.5],
+      [-0.7, -1.6],
+    ];
+    [SGT, HALE, BRANN].forEach((x, i) => {
+      const e = foes[i];
+      e.gone = true;
+      e.setVisible(false);
+      x.place(...wy(...MARK[i]), 0);
+      x.face = x.angleTo(P);
+      x.setVisible(true);
+      x.watch = P;
+      x.work = null;
+      x.blown = 1;
+      // (his breath over whatever he does; it slows as the scene goes on)
+      const base = Object.getPrototypeOf(x).layer;
+      x.layer = (c) => panting.call(x, base.call(x, c));
+      d.tween(16, (u) => {
+        x.blown = 1 - 0.75 * u;
+      }).catch(() => {});
+      x.play(CL.kneel, 0, CL.kneel.dur);
+      d.wait(0.15 + i * 0.4)
+        .then(() => x.stop(1.0))
+        .catch(() => {});
+    });
+    SGT.rig.wTip.parent.visible = true;
+    sgtHilt.removeFromParent();
+    if (innerWidth < innerHeight) {
+      // (an upright phone: in depth, past the yard hand on his sword's side: on the other his shield hid the man on his knees)
+      cam.shot(wy3(0.45, 1.66, -5.7), wy3(1.14, 1.2, -1.4));
+      cam.shot(wy3(0.5, 1.64, -5.4), wy3(1.14, 1.2, -1.4), 5);
+    } else {
+      cam.shot(wy3(4.9, 1.5, -2.5), wy3(1.5, 1.1, -2.3));
+      cam.shot(wy3(4.5, 1.4, -2.5), wy3(1.5, 1.1, -2.3), 5);
+    }
+    await d.wait(1.2);
+    d.wait(2.0)
+      .then(() => {
+        SGT.watch = off; // (the second half of it is for the lieutenant)
+      })
+      .catch(() => {});
+    hushed(); // (at his word)
+    await pass(d, 'Sergeant', 'Enough. I yield. ...He never once looked for the gate, sir.');
+    // ---- The choice (owner, 2 Jan 2027: "the LTs conclusion of him being a solider because he beat everyone is a little loose. Should we have
+    // LT kind of give an ultimatum": he killed a dozen raiders in this yard, he is dangerous, and it is a war; he can wait in a cellar till it is
+    // over, or join them). They stand as they stood when he was asked who he is, and he has still not said. The two guards take his arms at
+    // the word, for the cellar; the sergeant has another use for him (his own word, the same day: "if the SR initiates his posting"); and he
+    // answers by walking out of their hands, to the gate, after the three. Nobody nods. ("raiders": they had killed the guard and roped the
+    // yard's people, and a fair man would not say murdered. There were fifteen; he says a dozen.)
+    // (In place of "Then he is a soldier. Put him on the roll.", "Posting, sir?" and "Take him.")
+    for (const e of G.extras) e.work = null;
+    setHeld();
+    P.fixed = true;
+    off.place(...wy(...LT), TO_LT + PI);
+    SGT.place(...wy(...BY_LT), TO_LT + PI);
+    SGT.stop(0.01);
+    SGT.blend = 1; // (off his knees, however quickly his line was tapped away)
+    sheathe(SGT, sgtHilt); // (and his sword is put up: drawn, it lay across the lieutenant)
+    // (the two who hold him are left out of the shots past his shoulder: on a phone the near one's armour filled the foot of it)
+    const see = (on) => guards.forEach((g) => g.setVisible(on)),
+      onLt = () => {
+        see(false);
+        onBoth();
+      };
+    // One at each of his arms, and then (`k` 1) a hand on it: each reaches with his right, so the one a little before him and the other behind.
+    let grip = 0; // (never back again, if the lines are tapped away)
+    const arms = (k) => {
+      k = grip = Math.max(grip, k);
+      guards.forEach((g, i) => {
+        const side = i ? 1 : -1,
+          f = P.face,
+          lat = P.radius + g.radius + 0.2 - 0.3 * k;
+        g.pos.x = P.pos.x - side * (Math.cos(f) * lat + Math.sin(f) * 0.2);
+        g.pos.z = P.pos.z + side * (Math.sin(f) * lat - Math.cos(f) * 0.2);
+        g.face = Math.atan2(P.pos.x - side * Math.sin(f) * 0.2 - g.pos.x, P.pos.z - side * Math.cos(f) * 0.2 - g.pos.z);
+        g.point = 0.72 * k;
       });
     };
-    await pass(d, 'Clerk', 'Posting, sir?', () => {
-      on(clerk, off)();
-      stepOut();
-    });
-    await pass(d, 'Lieutenant', 'With us. The Third Company, on the wells.', on(off, clerk));
-    await pass(d, 'Clerk', '...Poor devil.', on(clerk, off)); // (muttered: it goes by)
-    // (Review, 5 Dec 2026: from the kick to here everything was done to him, and the act ended on someone who had chosen
-    // nothing since the yard.) The lieutenant looks round at him, and he meets it: he turns to him and gives one nod. He has
-    // had the shard out this morning, so the player knows why he goes; this is him saying he will. No words.
+    for (const g of guards) g.watch = null;
+    arms(0);
     off.watch = P;
-    clerk.watch = P;
-    await d.wait(0.5);
-    await turnTo(d, P, P.angleTo(off), 0.7);
-    // Side on to him, a little toward the lieutenant, so his head and the nod are in profile (from the lieutenant's side the
-    // lieutenant's own shoulder filled the frame); whichever side is inside the yard and clear of people.
+    SGT.watch = P;
+    await pass(d, 'Lieutenant', "A dozen raiders, and now four of my men. Whoever you are, you're dangerous.", onLt);
+    d.wait(2.4)
+      .then(() => {
+        for (const g of guards) g.stepK = 1;
+        return d.tween(0.45, (u) => arms(u * u * (3 - 2 * u)));
+      })
+      .catch(() => {});
+    await pass(d, 'Lieutenant', "I can't let you go, not in a war. You can wait it out in my cellar.", () => {
+      see(true);
+      const at = ([x, z], y) => wy3(x, y, z);
+      if (upright) {
+        // (from beside the lieutenant, who is out of it: over his shoulder there was room for one of the two)
+        cam.shot(at(from(LT, 1.0, -0.95), 1.7), at(from(HELD, 0, -0.12), 1.2));
+        cam.shot(at(from(LT, 0.8, -0.9), 1.68), at(from(HELD, 0, -0.12), 1.2), 6);
+        return;
+      }
+      // (past the lieutenant's shoulder: side on, as when he was asked, the near one of the two hid him)
+      const look = at(from(HELD, 0, 0.35), 1.25);
+      cam.shot(at(from(LT, 1.5, -1.15), 1.75), look, 0, { lens: 0.8 });
+      cam.shot(at(from(LT, 1.25, -1.05), 1.72), look, 6, { lens: 0.8 });
+    });
+    arms(1);
+    // One shot for the two of them: he turns his head to the sergeant, and back to the man he means.
+    SGT.watch = off;
+    await Promise.all([
+      pass(d, 'Sergeant', 'Sir, if I may. We could use a man like him, out past the wells.', onLt),
+      d.wait(0.7).then(() => toSgt(0, 0.8, 0.45)),
+    ]);
+    SGT.watch = P;
+    toSgt(0.8, 0, 0.5).catch(() => {});
+    await d.wait(0.25);
+    await pass(d, 'Lieutenant', 'The cellar, or the wells. Choose.');
+    off.lookY = 0;
+    see(true);
+    // His answer, and he says it (owner, 2 Jan 2027: "we're insisting too much on the quiet and mysterious. He can say his choice"). Before
+    // that he had walked out of the guards' hands after three men already on their way ("It looks almost comical"), and then only looked at the gate.
     {
-      const a = P.face,
-        fx = Math.sin(a),
-        fz = Math.cos(a),
-        clear = ([x, z]) =>
-          inYard(x, z) && [off, clerk, sgt, ...G.extras].every((e) => Math.hypot(e.pos.x - x, e.pos.z - z) > 1.4);
-      const at = (sd, k) => [P.pos.x + fz * sd * k + fx * 0.9, P.pos.z - fx * sd * k + fz * 0.9],
-        sd = [1, -1].find((v) => clear(at(v, 2.4))) ?? 1,
-        look = [P.pos.x + fx * 0.3, 1.55, P.pos.z + fz * 0.3];
-      cam.shot(
-        [...at(sd, 2.4)].flatMap((v, i) => (i ? [1.65, v] : [v])),
-        look,
-        0,
-        { lens: 0.9 },
-      );
-      cam.shot(
-        [...at(sd, 2.1)].flatMap((v, i) => (i ? [1.62, v] : [v])),
-        look,
-        4,
-        { lens: 0.9 },
-      );
+      const e = from(HELD, 2.25, 0.85),
+        e2 = from(HELD, 2.1, 0.8),
+        look = from(HELD, 0, upright ? 0.02 : 0.12),
+        his = new T.Vector3(...wy3(LT[0], 1.68, LT[1])),
+        lens = upright ? 0.72 : 0.5;
+      let over = false;
+      const done = eyesOn(d, P, () => his);
+      cam.shot(wy3(e[0], 1.56, e[1]), wy3(look[0], 1.42, look[1]), 0, { lens });
+      cam.shot(wy3(e2[0], 1.56, e2[1]), wy3(look[0], 1.42, look[1]), 6, { lens });
+      await d.wait(0.35);
+      await pass(d, ME, "I'll take the wells.");
+      d.wait(0.7)
+        .then(() => {
+          const at = guards.map((g) => [g.pos.x, g.pos.z]);
+          return d.tween(0.6, (u) => {
+            if (over) return;
+            const k = u * u * (3 - 2 * u);
+            guards.forEach((g, i) => {
+              g.stepK = 1;
+              g.point = 0.72 * (1 - k);
+              g.pos.x = at[i][0] + (at[i][0] - P.pos.x) * 0.3 * k;
+              g.pos.z = at[i][1] + (at[i][1] - P.pos.z) * 0.3 * k;
+            });
+          });
+        })
+        .catch(() => {});
+      await pass(d, 'Lieutenant', 'Put him on the roll.');
+      over = true;
+      done();
+      P.lookY = P.lkY = 0; // (behind the cut: not turning back in the next shot)
+      P.fixed = false;
+      for (const g of guards) g.point = 0;
     }
-    await d.wait(1.5);
-    P.lookP = 0.32;
-    await d.wait(0.45);
-    P.lookP = 0;
-    await d.wait(1.3); // (lookP is eased, so this is a nod and not a snap)
-    // (Owner, 6 Dec 2026: the turn to look at the gate and the cut to black read as nothing.) The posting is the button; then the
-    // camera draws slowly back and up from behind him, until he is one small figure in the ring of the company, and it fades.
+    // The gate. From behind him, low: the white of the desert in the arch, and the sergeant before it with the two who go with him, who have
+    // waited. As he comes up to them they turn, and the four of them go out.
     {
-      const a = P.face,
-        dx = Math.sin(a),
-        dz = Math.cos(a),
-        at = (k, y) => [P.pos.x - dx * k, y, P.pos.z - dz * k],
-        look = [P.pos.x + dx * 1.5, 1.3, P.pos.z + dz * 1.5];
-      cam.shot(at(2.4, 1.9), look, 0, { lens: 0.85 });
-      cam.shot(at(7.5, 4.6), look, 8, { lens: 0.85, ease: 'io' });
-      await d.wait(3.0);
-      ui.fade(1, 3.2);
-      await d.wait(3.4);
+      const two = co.filter((e) => !pair.includes(e)),
+        lad = G.extras.find((e) => e.voice === 'Lad');
+      const wide = upright ? 0.82 : 1; // (how far apart they go: a man's width between each two)
+      P.place(...wy(0.62 * wide, -0.4), 0);
+      SGT.place(...wy(-0.5 * wide, 4.0), 0);
+      HALE.place(...wy(1.75 * wide, 5.0), 0);
+      BRANN.place(...wy(-1.65 * wide, 4.9), 0);
+      for (const e of [SGT, HALE, BRANN]) {
+        delete e.layer; // (he has his breath back)
+        e.blend = 1;
+        e.face = e.angleTo(P);
+        e.watch = P;
+      }
+      // the rest of them stand back to either side of the way
+      [
+        [two[0], ...(upright ? [2.75, 5.6] : [4.2, 4.4])],
+        [two[1], ...(upright ? [-2.5, 5.4] : [-3.5, 3.4])],
+        [two[2], ...(upright ? [2.9, 7.2] : [4.3, 6.4])],
+        [lad, ...(upright ? [-2.65, 7.0] : [-3.4, 5.4])],
+        [guards[0], 3.5, 8.2],
+        [guards[1], -3.4, 8.2],
+      ].forEach(([e, x, z]) => {
+        e.place(...wy(x, z), 0);
+        e.face = e.angleTo(P);
+        e.watch = P;
+      });
+      const eye = upright ? wy3(0.15, 1.5, -4.7) : wy3(0.2, 1.45, -4.0);
+      cam.shot(eye, wy3(0.05, 1.55, 6), 0, { lens: upright ? 0.8 : 0.72 });
+      cam.shot([eye[0], eye[1] - 0.05, eye[2] + 0.5], wy3(0.05, 1.6, 6), 7, { lens: upright ? 0.8 : 0.72 });
+      // (and the rest of them see him off as they have been all morning: loud, and each in his own time)
+      heat = 0.6;
+      held = G.time + 9;
+      for (const e of crowd()) up(e, rnd(0, 0.9));
+      SFX.cheer(0.7);
+      P.walk = { x: wy(0.5 * wide, 12)[0], z: wy(0.5 * wide, 12)[1], sp: 1.7 };
+      await d.wait(1.5);
+      // (the two behind first, and then the sergeant, beside him)
+      HALE.go(...wy(1.4 * wide, 14), 1.7);
+      BRANN.go(...wy(-1.35 * wide, 14), 1.7);
+      await d.wait(0.35);
+      SGT.go(...wy(-0.45 * wide, 15), 1.7);
+      await d.wait(3.3);
+      ui.fade(1, 0.3); // (on the last of them)
+      hushed();
+      await d.wait(1.3);
+      P.walk = null;
     }
   },
 });

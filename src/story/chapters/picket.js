@@ -124,6 +124,7 @@ stage('picket', {
     const boy = new Extra(BOY, ...fr(...loc(0.95, 0.25)), 0, { scale: BOY_SCALE, name: 'CORIN' });
     boy.unbound = true;
     boy.face = boy.angleTo(corp);
+    boy.mood = 0.65;
     boy.play(C(0.1, [0, PRESS]), 0.01);
     boy.work = { kind: 'press', t0: G.time - 3 };
     boy.lookP = 0.25; // (he has been pressing on the wound since the rock: the same hands as the beacon's)
@@ -297,6 +298,7 @@ stage('picket', {
       })
       .catch(() => {});
     await d.wait(1.2);
+    boy.mood = 1;
     boy.work = { kind: 'shake', t0: G.time }; // the boy shoves at him: get up
     await d.wait(3.6);
     boy.work = null;
@@ -361,6 +363,7 @@ stage('picket', {
       kid = new Extra(BOY, ...fr(...K), 0.17, { scale: BOY_SCALE, name: 'CORIN' });
     kid.unbound = true;
     kid.play(C(0.1, [0, GSEAT(BOY_SCALE, 'hug')]), 0.01);
+    kid.mood = 0.65;
     kid.lookP = -0.15;
     kid.live = { k: 0.5, seed: 6.2 };
     L.front.camp({ grave: true });

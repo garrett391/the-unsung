@@ -98,9 +98,17 @@ const skinG = (F, part = '') =>
   keep(`skin ${person(F).key} ${part}`, () => {
     const G = template(),
       H = person(F),
-      { list, q, iS } = G,
+      { list, q, iS, more } = G,
       P = [],
       where = [new Map(), new Map()]; // (each point in the lower layer of the painting, and in the upper)
+    // (a face that `feels` has two places more that go by themselves, with the neck and the upper lids: his brows, the inner ends of them
+    // most, and the corners of his mouth)
+    const on = (k) => {
+      const lid = q.lid[k],
+        brow = clamp(more.browIn[k] * 0.72 + more.browY[k] * 0.34, 0, 1 - lid),
+        mouth = more.corner[k];
+      return [Math.max(0, 1 - lid - brow - mouth), lid, brow, mouth];
+    };
     const point = (k, half) => {
       let i = where[half].get(k);
       if (i !== undefined) return i;
@@ -126,7 +134,7 @@ const skinG = (F, part = '') =>
         sheet: half,
         b: half || Math.abs(th) > 1.55 ? 1 : 2,
         c: H.shade[k] * down * lerp(1, 0.13, paint),
-        much: q.lid[k],
+        ...(F.feels ? { on: on(k) } : { much: q.lid[k] }),
         low: v <= -1, // (his neck: it goes down inside his collar)
       });
       return i;
@@ -163,7 +171,7 @@ const skinG = (F, part = '') =>
             n: [H.nor[m * 3], H.nor[m * 3 + 1], H.nor[m * 3 + 2]],
             uv: uvOf(q.th[m], q.v[m], 1),
             sheet: 1,
-            much: up ? q.lid[m] : 0,
+            ...(F.feels ? { on: on(m) } : { much: up ? q.lid[m] : 0 }),
           };
         P.push({ ...o, at: a, c: up ? 0.4 : 0.92 }, { ...o, at: d.map((c, j) => e[j] + c * l), c: up ? 0.05 : 0.3 }); // (the lower one is wet, and lit)
         if (p !== null) {
@@ -743,10 +751,14 @@ const HAIR = {
 // ==== his eyes live. They blink, every few seconds and now and then twice, and wander a little from where his head is turned, in quick
 // small moves; and they shut when he sleeps, or is dead. `shut`: how far the lids turn to close. What it returns is asked each frame:
 // `time`, and how far something holds his eyes shut (`held`, 0 to 1), which it goes to over a second (at once, when he is first seen);
-// `gaze`, if a scene turns his eyes in his head: how far down and how far to his left.
+// `gaze`, if a scene turns his eyes in his head: how far down and how far to his left; `mood`, for a face that `feels` (`moves`: what is
+// moved in it, his brows and his mouth): 0 as he was cut, 0.6 troubled, 1 horror, his eyes wide. It comes over him fast, and goes slowly.
 const BLINK = [0.06, 0.1, 0.25]; // (seconds from its start: down, still down, up again)
 const TOE = 0.045; // (how far each is turned in, toward what he looks at: with the two of them side by side he looked through everybody)
-function lively(lids, eyes, shut) {
+const BROWS = 0.0052,
+  MOUTH = 0.0052, // (how far up the one goes at the most, and how far down the other, m)
+  WIDE = 0.21; // (and how far his lids draw back: part of a turn)
+function lively(lids, eyes, shut, moves) {
   const rnd = (a, b) => a + Math.random() * (b - a),
     to = [0, 0],
     at = [0, 0];
@@ -754,13 +766,16 @@ function lively(lids, eyes, shut) {
     due = 0, // when he blinks next,
     from = -9, // when he last did,
     move = 0, // and when his eyes move
-    down = 0;
-  return (time, held = 0, gaze = null) => {
+    down = 0,
+    felt = 0,
+    rest = null;
+  return (time, held = 0, gaze = null, mood = 0) => {
     if (last === null || time < last) {
       due = time + rnd(0.2, 4);
       move = time + rnd(0, 2);
       from = -9;
       down = held;
+      felt = mood;
       last = time;
     }
     const dt = time - last,
@@ -782,7 +797,16 @@ function lively(lids, eyes, shut) {
       wink = t < a ? t / a : t < b ? 1 : t < c ? 1 - (t - b) / (c - b) : 0,
       k = ease(40);
     const over = Math.max(wink, down);
-    lids.rotation.x = shut * over;
+    let wide = 0;
+    if (moves) {
+      rest ||= moves.map((j) => j.position.y); // (as he was built: build.js has moved them)
+      if (mood > 0.9 && felt < 0.5) due = Math.max(due, time + 1.6); // (and he does not blink as it comes)
+      felt += (mood - felt) * ease(mood > felt ? 16 : 1.6);
+      wide = sm(0.6, 1, felt) * (1 - over);
+      moves[0].position.y = rest[0] + BROWS * felt;
+      moves[1].position.y = rest[1] - MOUTH * felt;
+    }
+    lids.rotation.x = shut * over - WIDE * wide;
     for (const i of [0, 1]) at[i] += (to[i] - at[i]) * k;
     eyes.forEach((e, i) => {
       e.rotation.set(at[0] + (gaze ? gaze[0] : 0), at[1] + (gaze ? gaze[1] : 0) + (i ? TOE : -TOE), 0);
@@ -792,7 +816,7 @@ function lively(lids, eyes, shut) {
 }
 
 // ==== all of it on a rig. `R`: what the rig has to build with: `mk` and `M` (rig.js), its `neck`, `joint`; `o` the look.
-// Returns what moves in it, `lids` and `eyes` (his left, his right), and `live`, which moves them.
+// Returns what moves in it, `lids`, `eyes` (his left, his right) and `moves` (head of `lively`), and `live`, which moves them.
 export function headOf(o, { mk: put, M, also, joint, neck, mSkin, mHair, mEye, hairOf }) {
   const mk = (g, m, ...at) => put(g, { over: ON.face, ...m }, ...at),
     f = o.face || {},
@@ -806,11 +830,12 @@ export function headOf(o, { mk: put, M, also, joint, neck, mSkin, mHair, mEye, h
   all.scale.setScalar(s);
   const lids = joint(all, 0, H.eye.y, H.eye.z),
     eyes = [1, -1].map((d) => joint(all, d * H.eye.x, H.eye.y, H.eye.z)),
+    moves = f.feels && [0, 1].map(() => joint(all, 0, H.eye.y, H.eye.z)),
     slots = [lit.slot, mHair.slot, beard.slot];
   const wrap = o.helm === 'wrap';
   mk(
     skinG(f, wrap ? (o.paint ? 'painted' : 'eyes') : ''),
-    { ...also(lit, { map: 'face ' + kind }), slots, bones: [neck, lids] },
+    { ...also(lit, { map: 'face ' + kind }), slots, bones: [neck, lids, ...(moves || [])] },
     all,
   );
   // (`o.eye`: something looks out of him, and his eyes are lit with it, the white less than the iris)
@@ -834,7 +859,7 @@ export function headOf(o, { mk: put, M, also, joint, neck, mSkin, mHair, mEye, h
     mk(tuftG(f, f.tache || (o.beard ? 'short' : 'long'), TACHE[f.tache || (o.beard ? 'short' : 'long')]), chin, all);
   if (f.brows || wrap) mk(tuftG(f, 'brow', BROW), hair, all);
   const shut = 0.675 * H.F.eyes; // (how far the lids turn to close)
-  const whole = () => ({ lids, eyes, all, H, shut, live: lively(lids, eyes, shut) });
+  const whole = () => ({ lids, eyes, moves, all, H, shut, live: lively(lids, eyes, shut, moves) });
   if (wrap) return whole(); // (the rest of him is under it: wrapped.js)
   if (o.helm === 'none' && !(o.cloth && !o.fem)) mk(hairG(f.hair || 'crop', H), hair, all);
   else if (!o.kettle && !o.cloth) mk(hairG(o.fem ? 'under drawn' : 'under', H), hair, all);

@@ -3,6 +3,7 @@
 //   ONLY=road is the land outside the forecourt's gate; ONLY=road-after of the evening alone
 //   ONLY=way is the land outside the waystation's gate, at its three hours (way-late, way-dusk, way-morn); a name with `air` is from where nobody stands
 //   ONLY=mesa is the skyline of every other open place (mesa-front, mesa-dusk, mesa-wash, mesa-hollow, mesa-tents), and the beacon's rock from near by
+//   ONLY=ox is the caravans' oxen (ox.js), by day and as the chapters see them, in the wash and at the black tents
 //   DIST=<dir> another build; TAG=was names the pictures; ONLY=obelisk,rose some of them; W=390 H=780 a phone's screen; PR=2 twice as fine
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -132,6 +133,13 @@ const LIST = [
       [x + [0, 20, 0, -20][k], 5.2, z + [20, 0, -20, 0][k]],
     ]),
   ),
+  ['ox-bay', 'ox-day', [11.2, 1.9, 16.6], [15.2, 0.4, 20.2]],
+  ['ox-side', 'ox-day', [7.4, 1.5, 4.6], [9.6, 0.5, 8.8]],
+  ['ox-night', 'ox-night', [7.4, 1.5, 4.6], [9.6, 0.5, 8.8]],
+  ['ox-red', 'ox-tents', [-7.2, 1.3, 0.6], [-9.8, 0.3, 2.6]],
+  ['ox-dun', 'ox-tents', [-7.0, 1.3, -1.2], [-9.4, 0.3, -2.8]],
+  ['ox-back', 'ox-tents', [-12.8, 1.8, -3.0], [-9.6, 0.4, -3.4]],
+  ['ox-moon', 'tents', [-7.4, 1.7, 5.4], [-10.4, 0.5, 3.0]],
   ['mesa-front-rock1', 'front', [14, 2.2, 42], [28, 6, 53]],
   ['mesa-front-rock2', 'front', [19.5, 1.8, 45.5], [26, 3.4, 51]],
   ['mesa-front-rock3', 'front', [18, 2.2, 58], [28, 6, 53]],
@@ -148,6 +156,9 @@ const PLACE = {
   wash: { site: 'wash', sky: 'day' },
   hollow: { site: 'hollow' },
   tents: { site: 'tents' },
+  'ox-day': { site: 'wash', before: true, sky: 'day' },
+  'ox-night': { site: 'wash', before: true, sky: ['night', 'dawn'] },
+  'ox-tents': { site: 'tents', sky: 'day' },
   'way-late': { site: 'way', sky: 'late' },
   'way-dusk': { site: 'way', sky: 'dusk' },
   'way-morn': { site: 'way', sky: 'morning' },

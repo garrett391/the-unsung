@@ -6,6 +6,7 @@ import http from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { takeMan } from './quiet.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'),
   dist = process.env.DIST || join(root, 'dist'),
@@ -650,12 +651,12 @@ if (at('muster')) {
   await play(30, { until: '!G.beadOut' });
   await play(4);
   await shot('0p-muster');
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('Let me ask him')" });
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Let me find out')" });
   await play(1.0);
   await shot('0p2-sergeant-asks'); // each line on whoever says it
-  await play(30, { tap: true, until: 'G.extras.some(e=>e.lookP>0.2)' });
-  await play(0.2);
-  await shot('0p3-lieutenant'); // his answer is a nod
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Find out, then')" });
+  await play(0.8);
+  await shot('0p3-lieutenant'); // and the lieutenant says yes
   await play(30, { tap: true, until: '!G.talking&&G.enemies[0]&&G.enemies[0].vel.length()>0.5' });
   await play(1.6);
   await shot('0p3b-walks-in'); // the soldier comes into the ring, from above
@@ -696,23 +697,21 @@ if (at('muster')) {
   log('yields', await play(300, { bot: true, god: true, heavy: true, until: 'G.cinematic' }));
   await play(2.0);
   await shot('0r-yields');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Then he is')" });
-  await play(1.5);
-  await shot('0r2-officer'); // the officer answers the sergeant
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('Posting')" });
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('A dozen raiders')" });
   await play(1.2);
-  await shot('0s-clerk');
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('on the wells')" });
+  await shot('0r2-dangerous'); // the lieutenant puts it to him
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('cellar')" });
+  await play(2.6);
+  await shot('0s-cellar'); // a guard's hand on each of his arms
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('if I may')" });
   await play(1.2);
-  await shot('0s2-posting');
-  await play(3, { tap: true, until: '!G.talking' });
-  await play(0.5);
-  await shot('0s3-close');
-  await play(8, { until: 'G.player.lookP>0.3' });
-  await play(0.3);
-  await shot('0s3b-nod');
-  await play(4.0);
-  await shot('0s4-drawn-back');
+  await shot('0s2-posting'); // the sergeant asks for him
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Choose')" });
+  await play(0.8);
+  await shot('0s3b-choose');
+  await play(20, { until: 'G.player.walk' });
+  await play(1.4);
+  await shot('0s4-out-by-the-gate');
   log('to act one', await play(60, { tap: true, until: stageIs('patrol') }));
 }
 await stopAt('muster');
@@ -1365,127 +1364,68 @@ if (at('caravan')) {
 }
 await stopAt('caravan');
 // The black tents: the fire at the picket (the drill that followed it is cut: owner, 18 Dec 2026), then the clan's camp at the mouth of the wash before light.
-const walkT = async (pts, until) => {
-  let r;
-  for (const [x, z] of pts) {
-    r = await play(25, {
-      bot: true,
-      god: true,
-      to: [-60 + x, 330 + z],
-      until: `(${until})||Math.hypot(G.player.pos.x-(${-60 + x}),G.player.pos.z-(${330 + z}))<1.3`,
-    });
-    if (await page.evaluate(until)) break;
-  }
-  return r;
-};
 if (at('tents')) {
-  await play(60, { until: "G.beat==='log'" });
+  await play(60, { until: "G.beat==='dusk'" });
+  await play(2.2);
+  await page.waitForTimeout(1200);
+  await shot('1p0-he-is-going');
+  await play(30, { until: "G.beat==='count'" });
   await play(1.0);
-  await page.waitForTimeout(1500);
-  await shot('1p0-the-empty-log');
-  await play(3.6);
-  await shot('1p1-he-goes'); // (owner, 22 Dec 2026: the picket cut down to the sergeant's two lines and Wren's piece)
-  await play(30, { until: "G.beat==='sgt'" });
-  await play(1.2);
-  await shot('1p2-that-clan');
-  await play(30, { until: dtxt('/where they pitch/') });
-  await play(1.2);
-  await shot('1p3-before-light');
-  await play(30, { until: "G.beat==='glass'" });
-  await play(0.6);
-  await shot('1p4-wren-in-his-way');
-  await play(1.4);
-  await shot('1p4b-the-piece');
-  await play(30, { until: dtxt('/Right through/') });
-  await play(0.6);
-  await shot('1p4c-its-glass');
-  await play(30, { tap: true, until: dtxt('/cut yourself/') });
-  await play(0.6);
-  await shot('1p4d-his-answer');
-  await play(30, { tap: true, until: "G.beat==='out'" });
-  await play(2.6);
-  await shot('1p5-she-stays');
+  await shot('1p1-twelve-knots');
+  await play(30, { until: "G.beat==='up'" });
+  await play(1.9);
+  await shot('1p2-on-your-feet');
   log('the mouth of the wash', await play(90, { tap: true, until: "G.level.site==='tents'" }));
-  await play(2.6);
-  await page.waitForTimeout(1500);
+  await play(20, { until: "G.beat==='rim'" });
+  await play(1.6);
+  await page.waitForTimeout(1200);
   await shot('1q5-the-rim');
   await play(20, { until: "G.beat==='stake'" });
   await play(1.2);
   await shot('1q6-the-stake');
-  await play(20, { until: "G.beat==='orders'" });
-  await play(0.8);
-  await shot('1q6b-orders');
-  await play(30, { tap: true, until: 'G.player.controlEnabled' });
+  log('going down', await play(30, { tap: true, until: 'G.player.controlEnabled&&!!G.sneak' }));
   await play(0.5);
   await shot('1q7-going-down');
-  log(
-    'the way in',
-    await walkT(
-      [
-        [0.3, -20],
-        [1.3, -15],
-        [1.6, -10],
-        [3.2, -7.0],
-      ],
-      'G.cinematic',
-    ),
-  );
-  await shot('1q7b-the-camp-asleep');
-  log(
-    'the alarm',
-    await walkT(
-      [
-        [4.4, -5.4],
-        [6.2, -3.0],
-        [7.0, -1.6],
-      ],
-      'G.cinematic',
-    ),
-  );
-  await play(20, { until: "G.beat==='alarm'" });
-  await play(0.6);
-  await shot('1q8-the-alarm');
-  await play(1.2);
-  await shot('1q9-they-wake');
-  await play(20, { until: 'G.player.controlEnabled' });
-  await play(0.4);
-  await shot('1r0-the-haul');
-  await play(5, { bot: true, god: true });
-  await shot('1r0b-fight');
-  log('more', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='more'" }));
-  await play(3);
-  await shot('1r1-more');
-  log('the clan', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='chief'" }));
-  await play(5);
-  await shot('1r1b-the-chief');
-  log('he yields', await play(240, { bot: true, god: true, heavy: true, until: "G.beat==='yield'" }));
-  await play(1.2);
+  // (the man where the gully comes out, the Tallyman by the boy; and the rope)
+  for (const k of [0, 4, 8]) {
+    let r = 'half';
+    for (let go = 0; go < 2 && r === 'half'; go++) {
+      r = await page.evaluate(takeMan, [k, go]);
+      if (!go) await shot('1q8-quiet-' + k);
+    }
+    log('quietly, ' + k, r === 'down' || r === 'theirs');
+  }
+  await play(20, { until: "G.beat==='loose'" });
+  await play(1.6);
+  await shot('1q9-loose');
+  await play(20, { until: "G.beat==='child'" });
+  await play(1.0);
+  await shot('1r0-the-child');
+  log('the camp wakes', await play(30, { until: "G.beat==='wake'&&G.player.controlEnabled" }));
+  await play(3, { bot: true, god: true });
+  await shot('1r1-the-fight');
+  log('he yields', await play(400, { bot: true, god: true, heavy: true, until: "G.beat==='yield'" }));
+  await play(4);
   await shot('1r2-he-yields');
-  await play(2.6);
-  await shot('1r2b-his-head-goes-down');
-  await play(30, { until: dtxt('/came back/') });
+  log('first light', await play(60, { until: "G.beat==='dead'" }));
+  await play(5);
+  await page.waitForTimeout(1200);
+  await shot('1r3-the-dead');
+  await play(30, { until: dtxt('/our own/') });
   await play(0.8);
-  await shot('1r3-you-came-back');
-  await play(30, { tap: true, until: "G.beat==='elder'" });
-  await play(2.0);
-  await shot('1r4-the-elder-comes');
-  await play(30, { tap: true, until: dtxt('/Where/') });
-  await play(0.8);
-  await shot('1r5-where');
-  await play(30, { tap: true, until: dtxt('/gone to glass/') });
-  await play(0.8);
-  await shot('1r6-glass');
-  await play(30, { tap: true, until: dtxt('/in veils/') });
-  await play(0.8);
-  await shot('1r7-veils');
-  await play(30, { tap: true, until: dtxt('/front of the child/') });
-  await play(0.8);
-  await shot('1r8-not-in-front');
-  await play(30, { tap: true, until: "G.beat==='climb'" });
-  await play(6.0);
-  await shot('1r9-the-climb');
-  await play(5.0);
-  await shot('1s0-he-looks-back');
+  await shot('1r4-the-elder');
+  await play(30, { tap: true, until: dtxt('/Which of these/') });
+  await play(1.2);
+  await shot('1r5-which-of-these');
+  await play(30, { tap: true, until: "G.beat==='guard'" });
+  await play(1.2);
+  await shot('1r6-you-four-stay');
+  await play(30, { until: dtxt('/Right through/') });
+  await play(0.6);
+  await shot('1r7-its-glass');
+  await play(30, { tap: true, until: "G.beat==='north'" });
+  await play(3.0);
+  await shot('1r8-north');
   log('to the tracks', await play(60, { tap: true, until: stageIs('tracks') }));
 }
 await stopAt('tents');
