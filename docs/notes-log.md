@@ -2258,6 +2258,7 @@ Owner: "everything from the end of the lost caravan chapter to the nighttime rai
 
 **Going quietly** (`src/actors/stealth.js`, new; `G.sneak`). While it is set he goes low and no faster than a walk, his shield on his back. Behind a man who has not seen him, Strike puts him down without a sound (no new button; `CL.hush` standing, `hushed` what is done to him, `hushLow` and `hushedLow` for one who sits). Each of them sees so many metres before him, less if he sits or sleeps, nothing behind him; the mark over whoever is nearest to seeing him fills, and when it is full the camp is awake. No failing and starting again: being seen only starts the fight sooner, against more of them.
 - Eight in the camp: five for him, three for the troop, who take theirs as he takes his (`second`: whoever is best seen from where the camera is) and drag them out of the light. A Tallyman asleep by the boy is the only one he has to take.
+- No names stand over the troop while it lasts (`hud.js`).
 - None of them is an enemy yet; whoever is standing at the end is made one behind the cut.
 - The attacks, the clips and the numbers of the fighting are not touched.
 

@@ -92,7 +92,7 @@ function plates() {
       for (const a of G.allies) if (a.root.visible) show(a, a.type.name, a.soldier ? a.hp / a.maxHp : null, a.out);
       const c = G.corin;
       if (c && c.root.visible && c.mode === 'battle') show(c, c.type.name, null);
-    } else
+    } else if (!G.sneak)
       for (const e of [...G.allies, ...G.extras])
         if (e.type.name && e.root.visible && !e.dead && P.dist(e) < 4.5) show(e, e.type.name, null);
   }
