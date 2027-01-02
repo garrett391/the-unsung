@@ -1103,6 +1103,65 @@ PZ.lug = P({
 CL.hush = C(1.2, [0.16, PZ.tk1, 'o'], [0.34, PZ.tk2, 'i'], [0.56, PZ.tk2], [0.92, PZ.tk3], [1.2, PZ.tk4]);
 CL.hushed = C(1.2, [0.16, PZ.hu1, 'o'], [0.36, PZ.hu2, 'o'], [0.56, PZ.hu2], [0.9, PZ.hu3], [1.2, PZ.prone, 'i']);
 CL.hushLow = C(1.2, [0.16, PZ.tl1, 'o'], [0.34, PZ.tl2, 'i'], [0.58, PZ.tl2], [1.05, PZ.tl3], [1.2, PZ.tl3]);
+// The tallyman's throw: under the swing only how he stands (his arms are the swing's: lasso.js), then his whole side goes after the loop, his hand
+// stays out after it, and if it has taken nobody he draws it in.
+PZ.swings = P({
+  hips: [-0.04, -0.34, 0],
+  spine: [-0.07, 0.02, 0],
+  chest: [-0.06, 0.04, 0],
+  neck: [0.12, 0.28, 0],
+  thL: [-0.42, 0.2, 0.1],
+  knL: [0.38],
+  thR: [0.24, -0.15, -0.12],
+  knR: [0.34],
+  anR: [-0.28],
+  shR: [-1.9, 0, -0.5],
+  elR: [-1.3],
+  shL: [-0.28, 0, 0.2],
+  elL: [-1.32],
+});
+PZ.casts = P({
+  hips: [0.16, 0.34, 0],
+  spine: [0.2, 0.22, -0.04],
+  chest: [0.08, 0.16, 0],
+  neck: [-0.34, -0.6, 0],
+  shR: [-1.72, 0.1, 0.06],
+  elR: [-0.12],
+  haR: [0.3],
+  shL: [0.12, 0, 0.34],
+  elL: [-1.15],
+  thL: [-0.85, 0.15, 0.08],
+  knL: [0.72],
+  anL: [-0.05],
+  thR: [0.42, -0.15, -0.1],
+  knR: [0.3],
+  anR: [-0.6],
+});
+PZ.drawsIn = P({
+  hips: [0.02, 0.1, 0],
+  spine: [0.1, 0.05, 0],
+  neck: [-0.02, -0.1, 0],
+  shR: [-0.75, 0, -0.1],
+  elR: [-1.15],
+  shL: [-0.6, 0, 0.15],
+  elL: [-1.2],
+  thL: [-0.35, 0.1, 0.08],
+  knL: [0.35],
+  thR: [0.18, -0.1, -0.1],
+  knR: [0.2],
+  anR: [-0.2],
+});
+export const castClip = (w, rec) =>
+  C(
+    w + 0.3 + rec,
+    [0.22, PZ.swings],
+    [w, PZ.swings],
+    [w + 0.1, PZ.casts, 'i'],
+    [w + 0.42, PZ.casts],
+    [w + 0.75, PZ.drawsIn],
+    [w + 0.3 + rec * 0.85, PZ.drawsIn],
+    [w + 0.3 + rec, PZ.guard],
+  );
 export function eClip(style, w, rec) {
   const W = style === 'bash' ? PZ.bw : style === 'over' ? PZ.hw : style === 'thrust' ? PZ.thw : PZ.l1w,
     Sx = style === 'bash' ? PZ.bs : style === 'over' ? PZ.hs : style === 'thrust' ? PZ.ths : PZ.l1s; // bash: the shield arm drives through (the captain's own bash poses)

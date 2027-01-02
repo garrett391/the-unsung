@@ -624,7 +624,7 @@ export class Enemy extends Char {
       if (!this._wet) this.rig.bladeMat.color.copy(this.bladeBase);
     }
     if (this.whirl && !this.keepWhirl && (this.dead || G.freezeAI || this.hold)) {
-      this.whirl.visible = false;
+      this.whirl.visible = this.hank.held = false;
       if (this.dead) this.hank.visible = false;
     } /* (a loop left up over a man frozen in his wind; the hank back on a dead man whose cord lies by him) */
     if (
@@ -663,16 +663,14 @@ export class Enemy extends Char {
       this.share();
     }
     if (this.whirl) {
-      const on = this.state === 'wind' && !!m.snare;
+      // (up from when he begins until it has left his hand; what is left of the cord is in his other hand until he is done with it)
+      const at = m.snare ? this.state : '',
+        on = at === 'wind' || (at === 'strike' && !this.thrown);
+      if (on && !this.whirl.visible) this.whirl.begin(m.wind + 0.05);
       this.whirl.visible = on;
-      this.hank.visible = !on && !this.dead && this.state !== 'strike' && this.state !== 'tow';
-      if (on) {
-        this.whirl.spin(dt, 9 + 16 * Math.min(1, this.st / 0.5));
-        if (G.time > (this.whirT || 0)) {
-          this.whirT = G.time + 0.24;
-          SFX.swing(0.42);
-        }
-      }
+      this.hank.visible = !this.dead;
+      this.hank.held = on || at === 'strike' || at === 'recover' || this.state === 'tow';
+      if (on && this.whirl.spin(dt)) SFX.swing(0.42);
     }
     if (t.ranged && !this.dead)
       this.rig.wTip.parent.visible = !(this.thrown && (this.state === 'strike' || this.state === 'recover')); // the javelin leaves his hand; he draws another from his back

@@ -21,7 +21,7 @@ import { gfx, pickGfx, watchGfx, TIERS } from './gfx/quality.js';
 import { initFx, updateFx, clearBlood, clearBeams, clearGlass, spareTrail, FX } from './gfx/fx.js';
 import { buildLevel, confine } from './world/level.js';
 import { updateMissiles, clearMissiles, throwJavelin, javelinMesh } from './actors/missile.js';
-import { cord, updateSnares, clearSnares } from './actors/snare.js';
+import { cord, updateSnares, drawSnares, clearSnares } from './actors/snare.js';
 import { cam, updateCamera } from './world/camera.js';
 import { drawOnce } from './actors/char.js';
 import { unsaid } from './actors/talk.js';
@@ -375,6 +375,7 @@ function step(rdt, noRender) {
       for (let i = 0; i < all.length; i++)
         if (!all[i].unbound) confine(all[i].pos, all[i].radius, i === 0 || all[i] === corin || all[i].ally);
       for (const c of all) c.animate(dt, G.time);
+      drawSnares();
       for (let i = G.enemies.length - 1; i >= 0; i--)
         if (G.enemies[i].gone) {
           G.enemies[i].dispose();

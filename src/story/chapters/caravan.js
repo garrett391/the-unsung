@@ -1,6 +1,6 @@
 // The 'caravan' chapter. Moved whole from mission.js; what several chapters share is in helpers.js.
 import * as T from 'three';
-import { cord, knotted, loopOf, tally, whirlOf } from '../../actors/snare.js';
+import { knotted, lineOf, loopOf, nooseOn, tally, whirlOf } from '../../actors/snare.js';
 import { readyHalf } from '../../actors/halfface.js';
 import { clothMat, scrapOf, shadeOf } from '../../actors/wraps.js';
 import { G } from '../../core/game.js';
@@ -197,15 +197,7 @@ stage('caravan', {
     // chest), and he uses it: in the bend's fight on the corporal and the squad, and after it on the boy. `fist`: the loop hanging
     // from a tallyman's left hand with its end trailing, for the terms' close shot ("On the rope.").
     const fist = (e) => {
-      const g = new T.Group(),
-        r = loopOf(0.24),
-        t = cord(0.024);
-      r.rotation.z = PI / 2;
-      r.position.set(0, -0.32, 0.02);
-      t.span(new T.Vector3(0, -0.06, 0.02), new T.Vector3(0.02, -0.74, 0.12));
-      g.add(r, t);
-      e.rig.J.haL.add(g);
-      e.loop = g;
+      e.loop = nooseOn(e);
     };
     // The first time a line takes the corporal, the fight slows on how to get out of it. One listener for the chapter, replaced if
     // the chapter is started again. (Owner, 22 Dec 2026: "let's cut the mid fight chatter". The call when a line took one of the
@@ -1832,35 +1824,30 @@ stage('caravan', {
           dz = Math.cos(f),
           lx = Math.cos(f),
           lz = -Math.sin(f);
-        let n = 0;
-        const c = [e.pos.x + dx * 3.3 + lx * 1.3, e.pos.z + dz * 3.3 + lz * 1.3],
+        // (farther off on an upright phone: the loop goes round a metre and more to either side of him)
+        const far = tall ? 5 : 4.1,
+          c = [e.pos.x + dx * far + lx * 1.3, e.pos.z + dz * far + lz * 1.3],
           gy = L.height(e.pos.x, e.pos.z);
         cam.hold([c[0], L.height(...c) + 0.8, c[1]], [e.pos.x + lx * 0.1, gy + 1.78, e.pos.z + lz * 0.1], {
-          lens: tall ? 0.85 : 0.72,
+          lens: tall ? 1.05 : 0.72,
           hand: 0.003,
         });
-        await d.wait(0.5);
+        // (at the cut he has it ready: the loop hanging from his right hand, the coil in his left)
         if (e.loop) {
           e.loop.removeFromParent();
           e.loop = null;
         }
-        e.keepWhirl = true;
-        e.whirl.visible = true;
-        e.hank.visible = false;
-        d.tween(0.3, (u) => {
-          e.hailK = es(u);
-        }).catch(() => {});
+        e.keepWhirl = e.whirl.visible = e.hank.held = true;
+        e.whirl.begin(1.7);
+        await d.wait(0.5);
+        e.play(C(0.4, [0.4, PZ.swings]), 0.3);
         const sw = d.every((dt) => {
-          e.whirl.spin(dt, 22);
-          if (G.time > n) {
-            n = G.time + 0.22;
-            SFX.swing(0.42);
-          }
+          if (e.whirl.spin(dt)) SFX.swing(0.42);
         });
         await d.wait(1.7);
         sw();
-        e.keepWhirl = false;
-        e.whirl.visible = false;
+        e.keepWhirl = e.whirl.visible = e.hank.held = false;
+        e.stop(0.05);
       }
       cam.hold(wa3(tall ? 1.8 : 0.8, 6.6, -12.0), wa3(4.3, 0.9, 9), { lens: tall ? 0.9 : 0.75 }); // back over the south end's heads, for the blades
       for (const e of w1)
@@ -3777,21 +3764,21 @@ stage('caravan', {
       // over him, his buckler comes off his arm, and he is pulled off his knees. And the corporal and the three are thirty metres
       // off down the narrows, where the pale one took them.
       G.beat = 'kneels';
-      tk = FROM.map(([x, z]) => {
+      tk = FROM.map(([x, z], i) => {
         const e = tally(new Extra(TYPES.tallyman.look, ...wa(x, z), 0, { scale: 1 }));
         e.unbound = true;
         e.face = Math.atan2(KN[0] - x, KN[1] - z);
         e.watch = null;
         e.lookY = 0;
         e.whirl = whirlOf(e);
-        e.whirl.visible = true;
-        e.hank.visible = false;
-        e.play(C(0.1, [0, PZ.hw]), 0.01);
+        e.whirl.visible = e.hank.held = true;
+        e.whirl.begin(i ? 1.23 : 1); // (the one of them half a turn after the other)
+        e.play(C(0.1, [0, PZ.swings]), 0.01);
         e.setVisible(false);
         return e;
       });
       const whirl = d.every((dt) => {
-        for (const e of tk) if (e.whirl.visible) e.whirl.spin(dt, 24);
+        for (const e of tk) if (e.whirl.visible) e.whirl.spin(dt);
       });
       Co.place(...wa(...KN), 0);
       Co.face = Co.angleTo(drover);
@@ -3851,7 +3838,7 @@ stage('caravan', {
       G.beat = 'whirl';
       for (const e of tk) {
         e.setVisible(true);
-        e.play(C(0.45, [0, PZ.kneel], [0.45, PZ.hw]), 0.01);
+        e.play(C(0.45, [0, pose({ spine: [0.3], neck: [-0.3] }, PZ.kneel)], [0.45, PZ.swings]), 0.01); // (their eyes on the boy from the first)
       }
       {
         const [mx2, mz2] = mid(),
@@ -3865,7 +3852,7 @@ stage('caravan', {
           .map((s) => [Co.pos.x - vx * 0.75 + vz * 0.34 * s, Co.pos.z - vz * 0.75 - vx * 0.34 * s])
           .sort((a, b) => Math.hypot(b[0] - wx, b[1] - wz) - Math.hypot(a[0] - wx, a[1] - wz))[0]; // (the side away from the wagon, close behind his head: it is in the near frame)
         cam.hold([c[0], L.height(...c) + 1.0, c[1]], [mx2, L.height(mx2, mz2) + (tall ? 1.9 : 1.5), mz2], {
-          lens: tall ? 0.62 : 0.48,
+          lens: tall ? 1.15 : 0.48,
           hand: 0.004,
         });
       }
@@ -3874,36 +3861,31 @@ stage('caravan', {
       G.beat = 'roped';
       wh();
       for (const e of tk) {
-        e.whirl.visible = false;
-        e.play(C(0.3, [0.12, PZ.hs], [0.3, PZ.tow]), 0.02);
+        e.play(C(0.8, [0.1, PZ.casts], [0.42, PZ.casts], [0.8, PZ.tow]), 0.02);
       }
-      const ha = new T.Vector3(),
-        hb = new T.Vector3(),
-        hc = new T.Vector3(),
-        hand = (c, v) => {
-          c.root.updateMatrixWorld(true);
-          return c.rig.J.haR.getWorldPosition(v);
-        },
+      const hb = new T.Vector3(),
         chestOf = (c, v) => {
           c.root.updateMatrixWorld(true);
           return c.rig.J.chest.getWorldPosition(v);
         };
-      const rope = tk.map(() => G.prop(cord())),
-        fly = tk.map(() => G.prop(loopOf(0.34))),
+      const upAt = tk.map(() => new T.Vector3()),
+        rope = tk.map((e) => G.prop(lineOf(e))),
         ring = loopOf(0.25, 0.03);
       ring.position.set(0, 0.04, 0);
+      rope.forEach((r, i) => r.after(tk[i].whirl, upAt[i]));
       ring.visible = false;
       Co.rig.breast.add(ring); // (the loop round him, over his arms)
       const tie = (i, u = 1) => {
-        hand(tk[i], ha);
         chestOf(Co, hb);
-        hc.lerpVectors(ha, hb, u);
-        if (u < 1) hc.y += Math.sin(PI * u) * 1.6;
-        rope[i].span(ha, hc);
-        fly[i].visible = u < 1;
-        fly[i].position.copy(hc);
-        fly[i].rotation.set(0.3, u * 9 + i, 0);
-      };
+        if (u < 1) {
+          rope[i].fly(u, upAt[i], hb.x, hb.y, hb.z);
+          return;
+        }
+        const a = Math.atan2(tk[i].pos.x - hb.x, tk[i].pos.z - hb.z);
+        hb.x += Math.sin(a) * 0.25;
+        hb.z += Math.cos(a) * 0.25;
+        rope[i].taut(hb, 0.13);
+      }; // (from the hand it is in to the ring round him, on the side he is pulled from)
       const WAYS = WAYL.map(([x, z]) => wa(x, z));
       let leg = 0,
         gone = false;
@@ -4018,6 +4000,7 @@ stage('caravan', {
       }; // (unbound: the dune is off the walkable bed)
       for (const e of tk) {
         e.stop(0.3);
+        e.hank.held = false;
         e.work = { kind: 'haul', t0: G.time };
       } // (round, the line over the shoulder, and off with him)
       const tick = d.every((dt) => {
@@ -4075,7 +4058,7 @@ stage('caravan', {
           e.vel.set(0, 0, 0);
           e.setVisible(false);
         }
-        for (const r of [...rope, ...fly]) r.visible = false;
+        for (const r of rope) r.visible = false;
         Co.vel.set(0, 0, 0);
         lose();
       };

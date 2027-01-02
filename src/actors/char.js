@@ -8,6 +8,7 @@ import { drip } from '../gfx/fx.js';
 import { SFX } from '../core/audio.js';
 import { nextFace } from './data.js';
 import { talkOver } from './talk.js';
+import { ropeWork } from './lasso.js';
 let toneN = 0;
 
 const tmpA = new T.Vector3(),
@@ -256,6 +257,7 @@ export class Char {
       }
     }
     this.ct += dt;
+    if (this.whirl?.visible) this.whirl.lay(); // (a tallyman's loop, from his hands as they are now: lasso.js)
     if (this.trail) this.trail.update(dt);
     this.recoil = damp(this.recoil, 0, 9, dt);
     this.pinK = damp(this.pinK || 0, this.snared ? 1 : 0, 12, dt);
@@ -293,6 +295,7 @@ export class Char {
   apply(time) {
     const J = this.rig.J;
     let c = talkOver(this, this.layer ? this.layer(this.cur) : this.cur);
+    c = ropeWork(this, c, time); // (swinging his cord, or leaning on it: lasso.js)
     if (this.pinK > 0.004) {
       // held on a line (actors/snare.js): the upper arms clamped to his sides under the loop, the forearms across him, leaning back against it; a heave twists him
       const o = this._pin || (this._pin = new Float32Array(PL)),
@@ -406,6 +409,7 @@ export class Char {
     G.scene.remove(this.root);
     G.scene.remove(this.shadow);
     if (this.trail) this.trail.dispose();
+    for (const o of [this.whirl, this.noose]) o?.removeFromParent(); // (each lets go of its shape as it goes: snare.js)
     if (this.rig.skel) this.rig.skel.dispose();
   }
 }

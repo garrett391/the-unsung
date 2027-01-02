@@ -1,4 +1,4 @@
-import { CL, eClip } from './anim.js';
+import { CL, eClip, castClip } from './anim.js';
 
 // Player attacks. Times are seconds into the clip.
 //   act: window in which the blade can hit      cancel: earliest time a follow-up may start
@@ -1810,4 +1810,5 @@ export const TYPES = {
     ],
   },
 };
-for (const k in TYPES) for (const m of TYPES[k].moves) m.clip = eClip(m.style, m.wind, m.rec);
+for (const k in TYPES)
+  for (const m of TYPES[k].moves) m.clip = m.snare ? castClip(m.wind, m.rec) : eClip(m.style, m.wind, m.rec);
