@@ -53,6 +53,9 @@ export const ready = (...looks) => {
   for (const l of looks) drawOnce(buildHumanoid(l));
 };
 
+// (chores done with a hand that is shut, on something or on nothing)
+const FISTS = new Set(['fist', 'jab', 'beat', 'crank', 'lift', 'carry', 'press', 'load', 'shake']);
+
 // Footsteps. Every figure's steps sound, the captain's at full level, anyone else's falling away with distance from him and
 // not at all past STEP_FAR, and only so many at once (a crowd on a phone). Levels are first guesses: the owner's ear decides.
 const STEP_VOL = 0.2,
@@ -232,6 +235,12 @@ export class Char {
     this.pos.y = G.level && G.level.ground ? G.level.ground(this.pos.x, this.pos.z) : 0; // pos.y is the ground under him: zero everywhere but in open country
     this.root.position.set(this.pos.x, this.pos.y + this.yoff, this.pos.z);
     this.root.rotation.y = this.face;
+    const r = this.rig;
+    if (r.rest) {
+      // (his sword put up: his hand hangs open, unless he makes a fist of it)
+      const open = !r.wTip.parent.visible && !FISTS.has(this.work?.kind);
+      if (open !== r.resting) r.rest(open);
+    }
     const n = this.trailOn && this.trail && this.clip ? (this.trail.film ? Math.max(1, Math.ceil(dt * 290)) : 3) : 1,
       t0 = this.ct;
     this.blend = Math.min(1, this.blend + dt / this.blendDur);

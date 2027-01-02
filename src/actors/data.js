@@ -717,6 +717,7 @@ const HAND = { ...PLAIN, build: 'man', scarf: 0x4c4136, sash: 0x222a3e, wraps: 0
 const SERGEANT = {
   voice: 'Sergeant',
   ...SOLDIER,
+  rests: true, // (his right hand can hang open: `rest` in rig.js)
   trim: 0xb08d45,
   rank: 0x8e1f2a,
   beard: 1,
@@ -1047,6 +1048,7 @@ export const LOOKS = {
   officer: {
     ...SOLDIER,
     voice: 'Lieutenant',
+    rests: true,
     trim: 0xc9a24a,
     plume: 0xe9e2d0,
     cape: 0x7a2026,

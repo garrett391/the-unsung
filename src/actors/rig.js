@@ -279,11 +279,16 @@ export function jointedHand(rig, look, side) {
     s = hand.size;
   hand.root.scale.set(side === 'L' ? s : -s, s, s);
   rig.J['ha' + side].add(hand.root);
+  if (side === 'R' && rig.rest) {
+    rig.rest(false);
+    rig.lent = true;
+  }
   for (const j of own) j.scale.setScalar(0.001);
   hand.away = () => {
     if (!hand.root.parent) return;
     hand.root.removeFromParent();
     for (const j of own) j.scale.setScalar(1);
+    if (side === 'R') rig.lent = false;
     hand.skel.dispose();
   };
   return hand;
@@ -401,6 +406,13 @@ export function buildHumanoid(look) {
   }
   // (his hands each on a joint of its own, for one who has another in place of it for a while: `jointedHand`)
   if (o.fists && !o.only) for (const s of ['L', 'R']) H['fist' + s] = joint(J['ha' + s], 0, 0, 0);
+  // (`rests`: his right hand made twice over, shut round his sword's grip and hanging open, one of them always as good as gone: `rest` below.
+  // Owner, 2 Jan 2027: the sergeant's "is still shaped like hes holding a sword even when hes not")
+  if (o.rests && !o.only) {
+    H.fistR ||= joint(J.haR, 0, 0, 0);
+    H.restR = joint(J.haR, 0, 0, 0);
+    H.restR.scale.setScalar(0.001);
+  }
   const kit = { mk, M, also, joint, J, H, neck, chest, mSkin, mHair, mEye, hairOf, glass: mGl };
   if (o.only === 'hand') {
     // one hand of his with fingers that move, and nothing else of him (`jointedHand`, below)
@@ -520,6 +532,7 @@ export function buildHumanoid(look) {
         H.grip,
         H.fistL,
         H.fistR,
+        H.restR,
       ].filter(Boolean),
       held: { sword: w, shield: J.shield },
       parts,
@@ -577,6 +590,17 @@ export function buildHumanoid(look) {
     unveil: half?.unveil,
     update: half?.update,
     fists: { L: H.fistL, R: H.fistR },
+    // his right hand open (true) or shut; nothing while he has one whose fingers move in place of it
+    rest:
+      H.restR &&
+      function (open) {
+        if (this.lent) return;
+        this.resting = open;
+        H.restR.scale.setScalar(open ? 1 : 0.001);
+        H.fistR.scale.setScalar(open ? 0.001 : 1);
+      },
+    lent: false,
+    resting: false,
     armed: { L: o.shield != null, R: o.weapon !== 'none' }, // (what he was made with in his hands: talk.js)
     strap: H.strap,
     grip: H.grip, // (what his shield hand is shut on: gone from it while there is something else in that fist, `inFist` in helpers.js)

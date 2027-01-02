@@ -697,18 +697,18 @@ if (at('muster')) {
   log('yields', await play(300, { bot: true, god: true, heavy: true, until: 'G.cinematic' }));
   await play(2.0);
   await shot('0r-yields');
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('Then he is')" });
-  await play(1.5);
-  await shot('0r2-officer'); // the officer answers the sergeant
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('Posting')" });
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('A dozen raiders')" });
   await play(1.2);
-  await shot('0s-clerk');
+  await shot('0r2-dangerous'); // the lieutenant puts it to him
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('cellar')" });
+  await play(2.6);
+  await shot('0s-cellar'); // a guard's hand on each of his arms
   await play(30, { tap: true, until: "(G.ui._full||'').includes('if I may')" });
   await play(1.2);
   await shot('0s2-posting'); // the sergeant asks for him
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('Take him')" });
-  await play(0.4);
-  await shot('0s3b-take-him');
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Choose')" });
+  await play(0.8);
+  await shot('0s3b-choose');
   await play(20, { until: 'G.player.walk' });
   await play(1.4);
   await shot('0s4-out-by-the-gate');

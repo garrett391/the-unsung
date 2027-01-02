@@ -156,6 +156,7 @@ export function wardrobe(o, K) {
   // (the shut hand is made for his right, the loose one for his left)
   k.hand = (g, m, on, s, shut) => {
     mk(g(shut), { ...m, over: ON.hand }, H[s > 0 ? 'fistL' : 'fistR'] || on).scale.x = shut ? -s : s;
+    if (s < 0 && shut && H.restR) mk(g(false), { ...m, over: ON.hand }, H.restR).scale.x = s; // (and the same hand open, for when his sword is put up)
   };
   return k;
 }

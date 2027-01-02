@@ -2334,3 +2334,23 @@ The owner, of the batch before: cut "I gave you six for the wells, Sergeant." an
 **The sergeant getting up, on an upright phone,** is seen past the yard hand's sword side: on the other his shield hid the man on his knees.
 
 **Checked.** Lint, no errors; the playtest of the chapter, both screens, no page errors; `beaten.mjs` (all three rounds lost and begun again), `quit.mjs`, `moves.mjs` (nothing in the cutscenes). On a phone: 149 draw calls usual and 168 worst (139 and 165 before the two batches), since more of the company are in the picture. `rules-reviewer`: Hale and Brann could have begun to cheer on their knees; put right (`apart`). `shot-reviewer`: the sergeant hidden as he kneels, put right; left: he still has his point up as he yields, as before. Stills only, the sounds unheard.
+
+## 2 Jan 2027, eighty-fourth batch: the lieutenant's choice, and the sergeant's hand
+
+The owner, having played the eighty-third: "Not bad, pat yourself on the back. Only things: The SR right hand is still shaped like hes holding a sword even when hes not. I think the LTs conclusion of him being a solider because he beat everyone is a little loose. Should we have LT kind of give an ultimatum, or voluntell him? Essentially the logic I'm seeing is you murdered nearly a dozen men in the courtyard, we can't just let you go. Clearly you're a dangerous person, and we're at war. You can wait in a cellar for this war to pass, and then we can let you go. Or you can join us."
+
+**The hand.** The right hand of everybody armed was one shape, shut round a hilt, sword or no sword. `rests: true` in a look (`rig.js`, `k.hand` in `dress.js`) makes it twice, shut and open, one of them always scaled to nothing; `Char.animate` says which, by whether his sword is seen and whether he is at something done with a fist (`FISTS`). `jointedHand` (a hand whose fingers move) takes the place of both, and gives it back. The sergeant has it in every chapter, and so do the lieutenant and the two who take the yard hand's arms at the arrest and at the muster.
+
+**The end of the muster** (`muster.js`, from "The choice"). By the director's plan, with fewer shots and lines nearer the owner's words. All drafts:
+- Lieutenant: "A dozen raiders, and now four of my men. Whoever you are, you're dangerous." In the shot he asked "So who are you?" in: he never got an answer.
+- Lieutenant: "I can't let you go, not in a war. You can wait it out in my cellar." The guards step in, a hand on each arm (`arms`, as at the arrest).
+- Sergeant: "Sir, if I may. We could use a man like him, out past the wells." The lieutenant's head goes round to him and back, in one shot of the two.
+- Lieutenant: "The cellar, or the wells. Choose."
+- From behind him, low: he is in their hands, and the sergeant, Hale and Brann are walking out by the gate. He looks at it, and walks out of their hands after them. Over his back: "Put him on the roll." The four slow knocks, black.
+- Nobody nods: staying is two men holding him, and going is leaving them.
+- Gone: "Then he is a soldier. Put him on the roll.", "Posting, sir?", "Take him.", and the shots for them. The clerk has no line now.
+- "Raiders" and not murdered: they had killed the guard and roped the yard's people. There are fifteen of them; he says a dozen.
+- The sergeant's sword is put up at the cut: drawn, it lay across the lieutenant.
+- On an upright phone the guards taking him are seen from beside the lieutenant, not over his shoulder: there was room for one of them.
+
+**Checked.** Lint, no errors; the playtest of the chapter on both screens, no page errors; `quit.mjs` at its end; `moves.mjs` (nothing in the cutscenes). The arrest and the way home from the caravan looked at again for the hands. On a phone 141 draw calls usual and 175 worst, 357k and 470k triangles (149 and 168, 355k and 467k before). `rules-reviewer`: he had said three of his men, and it is four; a grip that could let go and take hold again if the lines were tapped away: both put right. `shot-reviewer`: the phone's shot of the guards and the three at the gate standing too far off: put right; the sergeant partly behind the lieutenant as he speaks: left, as in the shot they share before the bout.
