@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CLAN, LOOKS } from '../actors/data.js';
 import { asleep, openArea, openSheet, rockSet } from './front.js';
 import { pole, ring as hoop, work } from './craft.js';
+import { cord, ox, settled, tieOf } from './ox.js';
 import { chest, cobble, hearth, jar, pot, sack, skinBag } from './wares.js';
 
 // The black tents (Act I, chapter `tents`, between the lost caravan and the tracks north): an eighth site, at the mouth of the
@@ -573,55 +574,37 @@ export function buildTents(scene, kit) {
     block(cx, cz + 0.2, 1.0);
   }
 
-  // ---- the caravan's oxen, lying tethered on the west side of the bowl, a rope between two stakes (the same beasts that were
-  // led away north from the bend: nobody says so)
-  {
-    const HIDE = [toon(0x5a4232), toon(0x463426), toon(0x684e3a)],
-      mMuz = toon(0x2e2622),
-      mHorn = toon(0xb8ac94);
-    const ell = (sx, sy, sz, n = 12) => {
-      const e = new T.SphereGeometry(1, n, Math.round(n * 0.6));
-      e.scale(sx, sy, sz);
-      return e;
-    };
-    const ox = (x, z, ry, s, k, up) => {
-      const Wm = new T.Matrix4().compose(
-          V(x, on(x, z) - 0.02, z),
-          new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)),
-          V(s, s, s),
-        ),
-        p = (geo, mat, lx, ly, lz, rx = 0) => at(geo, mat, lx, ly, lz, rx, 0, 0, Wm),
-        hide = HIDE[k];
-      p(ell(0.47, 0.42, 1.02), hide, 0.04, 0.44, 0);
-      p(ell(0.34, 0.24, 0.42), hide, 0.02, 0.8, 0.5, 0.15);
-      p(ell(0.44, 0.38, 0.52), hide, 0.14, 0.38, -0.62); // the body, the hump, the haunch
-      for (const sx of [-1, 1]) p(ell(0.1, 0.08, 0.34, 8), hide, sx * 0.22, 0.08, 0.98); // forelegs folded under the chest
-      p(ell(0.25, 0.26, 0.44), hide, 0.02, lerp(0.52, 0.74, up), 1.02, lerp(0.55, -0.15, up)); // the neck
-      const hy = lerp(0.28, 0.78, up),
-        hz = lerp(1.62, 1.42, up);
-      p(ell(0.17, 0.19, 0.27), hide, 0.02, hy, hz, lerp(1.15, 0.35, up));
-      p(ell(0.13, 0.13, 0.13), mMuz, 0.02, hy - 0.06, hz + 0.2);
-      for (const sx of [-1, 1]) {
-        const hn = new T.ConeGeometry(0.035, 0.22, 6);
-        hn.translate(0, 0.11, 0);
-        hn.rotateZ(sx * -1.05);
-        p(hn, mHorn, sx * 0.12, hy + 0.12, hz - 0.06);
-      }
-      block(x, z, 0.95 * s);
-    };
-    for (const [x, z, ry, s, k, up] of [
-      [-10.8, 3.2, 1.9, 1.0, 0, 0.8],
-      [-11.6, -0.6, 1.5, 0.95, 1, 0.2],
-      [-9.4, -3.6, 1.2, 1.05, 2, 0.6],
-    ])
-      ox(x, z, ry, s, k, up);
-    const a = V(-9.4, 0, 5.4),
-      b = V(-8.2, 0, -5.8);
-    for (const p of [a, b]) {
-      p.y = on(p.x, p.z);
-      stick(V(p.x, p.y - 0.1, p.z), V(p.x, p.y + 0.7, p.z), 0.04, mPole);
-    }
-    stick(V(a.x, a.y + 0.6, a.z), V(b.x, b.y + 0.6, b.z), 0.012, mRope);
+  // ---- the caravan's oxen (ox.js), lying tethered on the west side of the bowl, each to a peg of its own: the same beasts that were led
+  // away north from the bend (nobody says so). A line between two stakes, as high as a man's waist, stood here before: it went across their faces, and
+  // whoever was pulled back from among them in the dark went through it
+  for (const [x, z, ry, size, hide, pose, flip] of [
+    [-11.2, 3.3, 1.9, 1.0, 'red', 'up'],
+    [-11.7, -0.6, 1.5, 0.95, 'dark', 'asleep', true],
+    [-10.5, -3.8, 1.2, 1.05, 'dun', 'watch', true],
+  ]) {
+    const m = settled(on, x, z, ry, size),
+      t = tieOf({ pose, flip }).applyMatrix4(m),
+      side = flip ? -0.3 : 0.3,
+      px = t.x + Math.sin(ry + side) * 0.62,
+      pz = t.z + Math.cos(ry + side) * 0.62,
+      py = on(px, pz);
+    bench.within(m, () => ox(bench, { pose, hide, flip }));
+    bench.put('wood', pole(V(px, py - 0.2, pz), V(px + 0.02, py + 0.13, pz), 0.03, 0.024, 7), { tint: 0x6a5038 });
+    // (down from the halter, and over the sand to the peg in a loose bend)
+    cord(
+      bench,
+      Array.from({ length: 10 }, (_, i) => {
+        const u = i / 9,
+          off = 0.16 * Math.sin(PI * u) * Math.sign(side),
+          rx = lerp(t.x, px, u) + Math.cos(ry) * off,
+          rz = lerp(t.z, pz, u) - Math.sin(ry) * off,
+          g = on(rx, rz) + 0.012;
+        return V(rx, Math.max(g, lerp(t.y, g, Math.min(1, u * 1.9) ** 0.6), i === 9 ? py + 0.08 : 0), rz);
+      }),
+      0.01,
+    );
+    block(x, z, 0.95 * size);
+    block(t.x, t.z, 0.3); // (its head)
   }
 
   // ---- what a camp has about it: a rack of hides drying, water skins, javelins leant against a tent, saddle bags, and by the

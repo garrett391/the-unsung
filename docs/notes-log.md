@@ -2377,3 +2377,16 @@ The owner, on the eighty-fifth (never on `main` by itself): "It's fine but I thi
 - **A white flash for one frame, in any shot of the waystation, the halls or the forecourt.** Seen by chance in one still. A mote adrift (6 cm) came to within a hand of the lens and filled the picture. `offLens` (`materials.js`) shrinks those nearer than about a metre to nothing. Checked with one held 13 cm before the lens in the build before and in this one.
 
 **Checked.** Lint; stills at real timing on both screens, and a film; the playtest of the muster on both, and of the forecourt and the halls. The cheering unheard.
+
+## 2 Jan 2027, eighty-seventh batch: the oxen
+
+The owner: "I think the oxen look pretty poor. Can we improve it while sustaining performance?" They were balls pushed into one another with their feet lying clear of them on the sand, eight at the caravan the night it was taken and three at the black tents, each place with its own copy.
+
+- **One ox, sculpted** (`src/world/ox.js`, used by both). The beast is worked out as a solid, bones and muscles run into one another (ribs, belly let down on the ground, hips, hump, shoulder blades, thigh, dewlap; a skull with jaw, brows, muzzle), and a net of lines is laid on it from inside, so it is one skin; its facing and the dark in its folds come from the solid. Folded legs with cloven hooves, tail, horns, ears, eyes, a rope halter. Four ways of lying (`watch`, `up` with a foreleg out, `low`, `asleep` with its eyes shut), four coats (`red`, `dun`, `dark`, `grey`), either way round (`flip`), and it leans with the slope it lies on (`settled`).
+- **A new stuff of the bench, `hide`** (`craft.js`): short hair lying along it.
+- **At the tents each has a peg of its own,** its rope slack on the sand. There was a line between two stakes as high as a man's waist: it crossed their faces, and the man pulled back from among them in the dark went through it (found by the rules review; it was so before). Their heads are obstacles now: one could walk through them.
+- The nearest at the caravan has its head toward the night's first shot. On an upright phone that shot does not show them (it did not before).
+
+**The cost, on a phone's settings, beside the build before.** The caravan's first shot: 74 draw calls for 86, 422.7 thousand triangles for 427.1. First light at the tents: 109 for 113, 373.7 for 375.2. Held in memory: one or two megabytes less. No shader of its own. The game opens about a tenth of a second later in eight, here (they are worked out as it loads; each way of lying once, for all coats).
+
+**Checked.** Lint; `ONLY=ox node test/court.mjs` beside the build before; the caravan's first shot at real timing on both screens; the playtest from the caravan to the tents on both. They do not breathe or move.

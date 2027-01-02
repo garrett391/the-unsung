@@ -194,6 +194,22 @@ const sacking = () => {
   });
 };
 
+// A beast's coat (ox.js): short hair lying along it, in locks, with the skin's slow changes under it.
+const haired = () => {
+  const big = noise(91, 4),
+    sway = noise(93, 6, 5),
+    lock = noise(95, 30, 13),
+    hair = noise(97, 90, 26),
+    fine = noise(99, 128, 44);
+  return painting(256, 256, (u, v) => {
+    const a = u + 0.012 * sway(u, v);
+    return [
+      0.86 + 0.06 * big(u, v) + 0.05 * lock(a, v) + 0.06 * hair(a, v) + 0.045 * fine(a, v),
+      0.015 * big(v, u) + 0.02 * lock(a, v),
+    ];
+  });
+};
+
 const made = {};
 // The stuffs. (One of each for the whole game: a colour is on the points.)
 export const STUFF = {
@@ -201,6 +217,7 @@ export const STUFF = {
   stone: () => (made.stone ||= toon(0xffffff, { map: dressed(), vertexColors: true })),
   fair: () => (made.fair ||= toon(0xffffff, { map: fair(), vertexColors: true })),
   hemp: () => (made.hemp ||= toon(0xffffff, { map: sacking(), vertexColors: true })),
+  hide: () => (made.hide ||= toon(0xffffff, { map: haired(), vertexColors: true })),
   iron: () => (made.iron ||= toon(0xfff0d6, { map: forged(), vertexColors: true, shine: 0.7 })),
   water: () => (made.water ||= toon(0xffffff, { vertexColors: true, shine: 1 })),
 };
