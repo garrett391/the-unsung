@@ -155,6 +155,40 @@ const SAT = pose({
     PZ.rise3,
   ),
   ONKNEE = pose({ spine: [0.3], neck: [-0.42], shR: [-0.2, 0, -0.35], elR: [-0.6] }, PZ.d1);
+// The yard hand before the raised blade (owner, 2 Jan 2027: he only stood there): one foot goes back, and he is in the captain's own
+// guard with nothing in his hands, the left forearm higher than it goes with a shield on it, or it is lost against him. SETS: into it,
+// and breathing there until he is stopped. His front foot stays where it is, so his body goes GIVES back with the one behind, and comes
+// up again as his hands go down.
+const BACKSTEP = pose(
+    {
+      pos: [0, -0.05, 0],
+      spine: [0.1],
+      thL: [-0.26, 0.12, 0.06],
+      knL: [0.4],
+      anL: [-0.14],
+      thR: [0.12, 0, -0.06],
+      knR: [0.85],
+      anR: [0.1],
+      shL: [-0.9, 0, 0.25],
+      elL: [-1.35, 0, -0.35],
+    },
+    PZ.guard,
+  ),
+  SET = pose(
+    { spine: [0.06, 0.1, 0], shL: [-1.0, 0, 0.1], elL: [-1.4, 0, -0.75], shR: [0.1, 0, -0.34], elR: [-1.3] },
+    PZ.guard,
+  ),
+  SET2 = pose(
+    { spine: [0.09, 0.1, 0], chest: [0.03, 0.1, 0], shL: [-0.95, 0, 0.1], shR: [0.14, 0, -0.36], pos: [0, -0.082, 0] },
+    SET,
+  ),
+  SETS = C(
+    30,
+    [0.16, BACKSTEP],
+    [0.46, SET, 'o'],
+    ...Array.from({ length: 20 }, (_, i) => [1.9 + i * 1.4, i % 2 ? SET : SET2]),
+  ),
+  GIVES = 0.28;
 const GETUP = C(2.6, [0, SAT], [0.3, SAT], [0.9, ONKNEE], [1.2, ONKNEE], [1.95, UPRIGHT], [2.6, UPRIGHT]);
 const TIE_Y = pose({ spine: [0.42], shL: [-0.75, 0, -0.5], elL: [-1.25], shR: [-0.75, 0, 0.5], elR: [-1.25] }, TIE);
 const TYING = C(
@@ -749,12 +783,30 @@ stage('waystation', {
       // He means to finish it: the blade goes up over his head, and he holds it there.
       const mx = (kx + P.pos.x) / 2,
         mz = (kz + P.pos.z) / 2,
+        // (side on; an upright phone had half the raider and the yard hand's back: it looks from farther round behind the raider)
+        [sa, s0, s1, to] = innerWidth < innerHeight ? [a + PI / 2 - 0.95, 4.9, 4.5, 0.25] : [a + PI / 2, 3.4, 3.0, 0],
+        on = [mx + Math.sin(a) * to, 1.45, mz + Math.cos(a) * to],
         two = () => {
-          cam.shot([mx + Math.cos(a) * 3.4, 1.6, mz - Math.sin(a) * 3.4], [mx, 1.45, mz]);
-          cam.shot([mx + Math.cos(a) * 3.0, 1.6, mz - Math.sin(a) * 3.0], [mx, 1.45, mz], 6);
+          cam.shot([mx + Math.sin(sa) * s0, 1.6, mz + Math.cos(sa) * s0], on);
+          cam.shot([mx + Math.sin(sa) * s1, 1.6, mz + Math.cos(sa) * s1], on, 6);
         };
+      // one foot back, or up again: his body goes with it
+      const gives = (by, sec) => {
+        let was = 0;
+        d.tween(sec, (u) => {
+          P.pos.x -= Math.sin(a) * by * (u - was);
+          P.pos.z -= Math.cos(a) * by * (u - was);
+          was = u;
+        }).catch(() => {});
+      };
       two();
       k.play(CL.raise, 0.35);
+      await d.wait(0.25);
+      // And the yard hand does not run, or put up his hands. He sets himself for it, as he was taught to long ago: one foot back, his
+      // left arm up where the shield would be. (It is what the second raider sees: "Leave him.", "We can use him.")
+      P.state = 'cine';
+      P.play(SETS, 0.4);
+      gives(GIVES, 0.36);
       await d.wait(1.0);
       // The second stops him, and comes round the yard hand, looking him over as a man looks over a beast at market.
       // (Owner, 6 Dec 2026: the raiders' three lines go by on a timer, not a tap: smoother.)
@@ -780,6 +832,7 @@ stage('waystation', {
         cam.shot([P.pos.x + Math.sin(ca) * 2.2, 1.55, P.pos.z + Math.cos(ca) * 2.2], [P.pos.x, 1.47, P.pos.z], 4);
         const eye = d.every(() => {
           R[1].face = R[1].angleTo(P);
+          P.lookY = clamp(wrap(P.angleTo(R[1]) - P.face), -0.8, 0.8); // (his guard stays on the blade; his eyes go with the one walking round him)
         });
         await d.wait(1.3);
         // (Owner, 5 Dec 2026: show the drover hiding and spying, and the scene as he sees it.) Over his back, crouched by the
@@ -849,6 +902,16 @@ stage('waystation', {
       }
       two();
       k.stop(0.6); // the blade comes down
+      // and, when it is down, his hands: there are three of them, and the other two people of the yard are on their knees already
+      d.wait(1.1).then(
+        () => {
+          P.lookY = 0;
+          P.stop(0.5);
+          P.state = 'loco';
+          gives(-GIVES, 0.5);
+        },
+        () => {},
+      );
       await line('Second raider', 'Rope him with the others.');
       march(d, R[1], ...wy(loot[0][0], loot[0][1]), 3.2).then(
         () => {
