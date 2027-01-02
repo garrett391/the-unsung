@@ -14,7 +14,7 @@ import { buildFront, FRONT, FAREA, frontRoute } from './front.js';
 import { buildWash, WASH, WAREA, washRoute } from './wash.js';
 import { buildHollow, HOLLOW, HAREA, hollowRoute } from './hollow.js';
 import { deepen } from './sandglass.js';
-import { buildTents, TENTS, TAREA, tentsRoute } from './tents.js';
+import { buildTents, TENTS, TENT, TAREA, tentsRoute } from './tents.js';
 import { crystals, glassDoor } from './glassdoor.js';
 import { block as hewnBlock, pack, settle, work } from './craft.js';
 import { hungColours, stir } from './banner.js';
@@ -120,6 +120,16 @@ const SITES = {
     all: TAREA,
     obs: [],
     sky: ['moon', 'grey'],
+    // (the tents themselves, in the frame of each: half its width and its depth with a hand's breadth round it, and how high the camera is over it)
+    roofs: TENT.map(([x, z, f, w]) => ({
+      x: TENTS.x + x,
+      z: TENTS.z + z,
+      s: Math.sin(f),
+      c: Math.cos(f),
+      hw: w / 2 + 0.3,
+      hd: 1.8,
+      y: 3.4,
+    })),
     shadow: 48,
     open: true,
     fogNear: 30,
@@ -370,9 +380,47 @@ function underShade(p) {
   }
 }
 
+// A tent the play camera could be in or over (`roofs` of a site; 1 Jan 2027: with his back to one, its roof was the picture). It is a wall to
+// the camera: pulled in along its line to this side of it, coming down with the distance, as in the halls. A line that only clips the tent pulls it in part
+// of the way, by how much of the line is in there (`deep`), so that it never jumps.
+let ROOFS = null;
+function beforeRoof(p, look) {
+  for (const r of ROOFS) {
+    const dx = p.x - look.x,
+      dz = p.z - look.z,
+      len = Math.hypot(dx, dz);
+    if (len < 1.45) return;
+    const ox = look.x - r.x,
+      oz = look.z - r.z,
+      // (the line in the tent's own frame: across it, and out of its mouth)
+      o = [ox * r.c - oz * r.s, ox * r.s + oz * r.c],
+      d = [dx * r.c - dz * r.s, dx * r.s + dz * r.c],
+      h = [r.hw, r.hd];
+    let a = 0,
+      b = 1;
+    for (let i = 0; i < 2; i++) {
+      if (Math.abs(d[i]) < 1e-6) {
+        if (Math.abs(o[i]) > h[i]) b = -1;
+        continue;
+      }
+      const u = (-h[i] - o[i]) / d[i],
+        v = (h[i] - o[i]) / d[i];
+      a = Math.max(a, Math.min(u, v));
+      b = Math.min(b, Math.max(u, v));
+    }
+    if (b <= a) continue;
+    const ground = G.level.ground(r.x, r.z),
+      deep = clamp(((b - a) * len) / 0.9, 0, 1) * clamp((ground + r.y - p.y) / 0.5, 0, 1),
+      u = lerp(1, Math.max(a, Math.min(1, 1.45 / len)), deep);
+    p.x = look.x + dx * u;
+    p.z = look.z + dz * u;
+    p.y = look.y + (p.y - look.y) * Math.max(u, 0.3);
+  }
+}
 export function clampCamera(p, look, fresh) {
   if (G.level && G.level.doorMode && p.z > -11.7) p.z = -11.7; // the vault's far wall stands inside the Narrows' walkable strip
   if (G.level && G.level.ground) {
+    if (ROOFS) beforeRoof(p, look);
     const h = G.level.ground(p.x, p.z) + 0.7;
     if (p.y < h) p.y = h;
     return;
@@ -2249,6 +2297,7 @@ export function buildLevel() {
     retall();
     GATE = site.gate || null;
     SHADES = site.shades || null;
+    ROOFS = site.roofs || null;
     const sk = Array.isArray(o.sky) ? o.sky : [o.sky || site.sky[0], o.sky || site.sky[1]];
     SA = SKIES[sk[0]];
     SB = SKIES[sk[1]]; // (o.sky may be a pair, for setDawn to run between)

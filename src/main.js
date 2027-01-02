@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { G } from './core/game.js';
-import { PI, $ } from './core/util.js';
+import { PI, $, wrap } from './core/util.js';
 import { initAudio, playMusic, stopMusic, musicVol, forgetMusic, muteAll, hush, SFX, stopPull } from './core/audio.js';
 import {
   I,
@@ -33,12 +33,13 @@ import { ATK, LOOKS, FACES, SQUAD, TYPES } from './actors/data.js';
 import { Extra } from './actors/extra.js';
 import { trimFigures } from './actors/join.js';
 import { CL, PZ, C } from './actors/anim.js';
+import { sneaking } from './actors/stealth.js';
 import { ui } from './ui/hud.js';
 import { peopleSwitch } from './ui/people.js';
 import { keepViewport } from './ui/viewport.js';
 import { Director } from './story/director.js';
 import { STAGES, LATER } from './story/mission.js';
-import { makeBead } from './story/helpers.js';
+import { makeBead, GSEAT } from './story/helpers.js';
 
 let last = 0; // the time of the last frame (set again whenever a long pause should not count as one)
 const canvas = $('c');
@@ -117,6 +118,7 @@ G.resetWorld = (o) => {
   /* (a stage that hides him, the caravan's opening, left him hidden in the chapter picked next: owner, 18 Dec 2026) */ G.blunt = false;
   G.spar = !!o.spar;
   G.boss = null;
+  G.sneak = null;
   G.hold = null;
   G.freezeAI = false;
   G.cinematic = false;
@@ -186,7 +188,7 @@ const DEV = (() => {
 // The starts inside a chapter: the stage's own `seen*` level (what a retry there begins from), and what each is called in the list.
 const SCENES = {
   caravan: ['seenCaravan', ['The raiders close', 'The one on the rocks', 'The duel', 'The boy is taken']],
-  tents: ['seenTents', ['The rim over the camp']],
+  tents: ['seenTents', ['The rim over the camp', 'The camp awake', 'First light']],
   tracks: ['seenTracks', ['Before the door']],
 };
 let skipping = false;
@@ -332,6 +334,7 @@ function step(rdt, noRender) {
   if (dt > 0) {
     G.time += dt;
     if (G.running) {
+      G.sneak?.update(dt);
       player.update(dt);
       if (corin.root.visible) corin.update(dt);
       for (const a of G.allies) a.update(dt);
@@ -961,6 +964,9 @@ Object.assign(G, {
   FACES,
   SQUAD,
   throwJavelin,
+  sneaking,
+  GSEAT,
+  wrap,
 });
 window.G = G;
 G.ui = ui;

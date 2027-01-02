@@ -90,6 +90,71 @@ function land(x, z) {
   return h;
 }
 
+// One of the dead under a blanket, on his back, all of him covered: a sheet over his head, his chest, his knees and his feet, its bands at the
+// ends of it. `x` along him, his head toward +x. Every one of a row is joined into one shape (`row`, on the level).
+const SHROUD = [
+  // (how far along, how high, how wide to either side where it is as high as that)
+  [-1.0, 0.02, 0.2],
+  [-0.94, 0.22, 0.1],
+  [-0.86, 0.245, 0.13],
+  [-0.72, 0.13, 0.15],
+  [-0.4, 0.155, 0.18],
+  [-0.1, 0.2, 0.2],
+  [0.2, 0.225, 0.22],
+  [0.44, 0.215, 0.24],
+  [0.6, 0.13, 0.14],
+  [0.68, 0.17, 0.09],
+  [0.78, 0.215, 0.095],
+  [0.86, 0.15, 0.09],
+  [0.97, 0.02, 0.18],
+];
+const WOOL = [0x6a4436, 0x4a4650, 0x6e5a3c, 0x54383a, 0x5c5648];
+function shroud(x, z, a, n, hl, out) {
+  const NU = 46,
+    NV = 22,
+    c = new T.Color(),
+    band = new T.Color(0xa08e6a),
+    wool = new T.Color(WOOL[n % WOOL.length]),
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    k0 = out.pos.length / 3;
+  for (let i = 0; i <= NU; i++) {
+    const u = lerp(-1.05, 1.0, i / NU);
+    let s = 1;
+    while (s < SHROUD.length - 1 && SHROUD[s][0] < u) s++;
+    const [u0, h0, w0] = SHROUD[s - 1],
+      [u1, h1, w1] = SHROUD[s],
+      t = sm(u0, u1, u),
+      h = lerp(h0, h1, t),
+      w = lerp(w0, w1, t);
+    for (let j = 0; j <= NV; j++) {
+      const v = (j / NV) * 2 - 1,
+        m = Math.abs(v),
+        half = w + 0.24, // (down his side, and a hand's breadth of it on the ground)
+        r = m * half,
+        fold = Math.sin(u * 13 + n * 2.1 + v * 3) * Math.sin(u * 5.1 - n + v * 1.7),
+        // (rounded over him, and steep down his sides)
+        y = h * Math.pow(Math.max(0, 1 - Math.pow(r / (w + 0.1), 2.6)), 0.6) + 0.02 + 0.014 * fold * sm(0.3, 0.7, m),
+        lx = u + 0.02 * Math.sin(v * 5 + n),
+        lz = Math.sign(v) * r + 0.02 * fold,
+        wx = x + lx * ca + lz * sa,
+        wz = z - lx * sa + lz * ca,
+        e = Math.min(u + 1.05, 1.0 - u);
+      out.pos.push(wx, hl(wx, wz) + y, wz);
+      c.copy(wool);
+      if ((e > 0.1 && e < 0.19) || (e > 0.23 && e < 0.26)) c.copy(band);
+      c.multiplyScalar(0.82 + 0.18 * sm(0.02, 0.16, y) + 0.12 * fold);
+      out.col.push(c.r, c.g, c.b);
+    }
+  }
+  for (let i = 0; i < NU; i++)
+    for (let j = 0; j < NV; j++) {
+      const p = k0 + i * (NV + 1) + j,
+        q = p + NV + 1;
+      out.idx.push(p, p + 1, q, p + 1, q + 1, q);
+    }
+}
+
 export function buildTents(scene, kit) {
   const g = new T.Group();
   g.position.set(TENTS.x, 0, TENTS.z);
@@ -679,5 +744,20 @@ export function buildTents(scene, kit) {
         { grav: -0.05, vx: -1.6, vz: 0.9, spread: 0.2, flat: 1 },
       );
   };
-  return { group: g, fires, obs, height, update, hl, asleep: asleep(bedG, null, beds) };
+  // the clan's dead laid in a row: [[x, z, which way (his head toward +x at 0)], ...], one thing to draw, its points in this place's measure
+  const row = (list) => {
+    const out = { pos: [], col: [], idx: [] },
+      geo = new T.BufferGeometry();
+    list.forEach(([x, z, a], n) => shroud(x, z, a, n, hl, out));
+    geo.setAttribute('position', new T.Float32BufferAttribute(out.pos, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(out.col, 3));
+    geo.setIndex(out.idx);
+    geo.computeVertexNormals();
+    const m = new T.Mesh(geo, mHair);
+    m.position.copy(g.position);
+    m.castShadow = m.receiveShadow = true;
+    m.addEventListener('removed', () => geo.dispose());
+    return m;
+  };
+  return { group: g, fires, obs, height, update, hl, row, asleep: asleep(bedG, null, beds) };
 }

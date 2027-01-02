@@ -916,6 +916,193 @@ CL.sideL = sideRoll(-1);
 CL.sideR = sideRoll(1);
 CL.ward = C(0.34, [0.06, PZ.ward, 'o'], [0.34, PZ.guard]);
 CL.spring = C(0.85, [0, PZ.sp0], [0.16, PZ.sp1, 'o'], [0.34, PZ.sp2], [0.52, PZ.sp3, 'o'], [0.85, PZ.guard]);
+// Taken from behind, without a sound (owner, 1 Jan 2027: the raid on the black tents; who does it and to whom is in stealth.js). Two
+// clips to a takedown, one for each of them, keyed to each other on two figures stood `TAKE` apart: his left hand over the man's mouth, the blade
+// in through his back, and the man let down. `hush` and `hushed` are for one on his feet, `hushLow` and `hushedLow` for one sitting on the
+// ground. His shield is on his back for it (`sling`), so that hand is free.
+PZ.tk1 = B({
+  hips: [0.12, -0.2, 0],
+  pos: [0, -0.05, 0],
+  spine: [0.12, 0.05, 0],
+  neck: [-0.1, 0.1, 0],
+  shL: [-2.203, -0.216, -0.12],
+  elL: [-0.527, -0.207, -0.223],
+  shR: [0.85, -0.051, -0.35],
+  elR: [-0.529, 0.415, 0.246],
+  haR: [-0.777, -0.186, -0.139],
+});
+PZ.tk2 = B({
+  hips: [0.16, -0.1, 0],
+  pos: [0, -0.07, 0.03],
+  spine: [0.18, 0.12, 0],
+  neck: [-0.15, 0.05, 0],
+  shL: [-1.985, 0.282, -0.356],
+  elL: [-1.268, 0.241, -0.647],
+  shR: [0.769, 0.35, -0.161],
+  elR: [-1.185, -0.2, 0.184],
+  haR: [-0.069, -0.023, 1.692],
+});
+PZ.tk3 = B({
+  hips: [0.3, -0.2, 0],
+  pos: [0, -0.25, 0],
+  spine: [0.35, 0.05, 0],
+  neck: [-0.25, 0.1, 0],
+  thL: [-0.9, 0.3, 0.1],
+  knL: [1.2],
+  anL: [-0.3],
+  thR: [0.1, -0.1, -0.12],
+  knR: [1.0],
+  anR: [-0.7],
+  shL: [-1.073, -0.59, -0.068],
+  elL: [-1.34, -0.214, 0.429],
+  shR: [1.178, -0.661, -0.277],
+  elR: [-0.833, 0.068, 0.178],
+  haR: [-0.592, -0.12, -0.124],
+});
+PZ.tk4 = B({
+  hips: [0.4, -0.2, 0],
+  pos: [0, -0.34, 0],
+  spine: [0.4, 0.05, 0],
+  neck: [-0.25, 0.1, 0],
+  thL: [-1.15, 0.3, 0.1],
+  knL: [1.45],
+  anL: [-0.3],
+  thR: [0, -0.1, -0.12],
+  knR: [1.25],
+  anR: [-0.8],
+  shL: [-1.337, 0.178, -0.088],
+  elL: [-0.03, -0.026, -0.016],
+  shR: [0.968, -0.96, -0.472],
+  elR: [-1.215, -0.305, 0.169],
+  haR: [-0.194, 0.103, 0.67],
+});
+PZ.tl1 = B({
+  hips: [0.5, -0.1, 0],
+  pos: [0, -0.36, 0],
+  spine: [0.45, 0.05, 0],
+  chest: [0.1],
+  neck: [-0.5, 0.05, 0],
+  thL: [-1.3, 0.25, 0.1],
+  knL: [1.5],
+  anL: [-0.3],
+  thR: [-0.1, -0.1, -0.12],
+  knR: [1.35],
+  anR: [-0.8],
+  shL: [-1.432, 0.081, -0.453],
+  elL: [-2.036, 0.176, -0.509],
+  shR: [1.35, 0, -0.35],
+  elR: [-0.9, 0.3, 0.1],
+  haR: [-0.9, -0.05, 0],
+});
+PZ.tl2 = P({ shR: [0.877, 0.155, -0.218], elR: [-0.141, 0.474, 0.067], haR: [-1.079, -0.054, -0.013] }, PZ.tl1);
+PZ.tl3 = P(
+  {
+    hips: [0.62, -0.1, 0],
+    pos: [0, -0.45, 0],
+    spine: [0.5, 0.05, 0],
+    thL: [-1.5, 0.25, 0.1],
+    knL: [1.75],
+    anL: [-0.35],
+    thR: [-0.2, -0.1, -0.12],
+    knR: [1.55],
+    anR: [-0.85],
+    shL: [-0.904, 0.147, -0.099],
+    elL: [-1.238, -0.118, -0.288],
+    shR: [0.77, -0.588, -0.025],
+    elR: [-0.737, -0.307, -0.353],
+    haR: [-0.751, -0.054, -0.022],
+  },
+  PZ.tl1,
+);
+PZ.hu1 = P({
+  spine: [-0.12],
+  neck: [-0.35],
+  thL: [-0.05],
+  knL: [0.12],
+  shL: [-0.9, 0, 0.15],
+  elL: [-1.7],
+  shR: [-0.35, 0, -0.5],
+  elR: [-0.6],
+});
+PZ.hu2 = P({
+  spine: [-0.3],
+  chest: [-0.1],
+  neck: [-0.5],
+  thL: [-0.1],
+  knL: [0.3],
+  shL: [-1.5, 0, 0.1],
+  elL: [-2],
+  shR: [-0.1, 0, -0.38],
+  elR: [-0.55],
+  haR: [1],
+});
+PZ.hu3 = P({
+  pos: [0, -0.35, 0],
+  hips: [-0.2, 0, 0],
+  spine: [0.1],
+  neck: [-0.15, 0, 0.3],
+  thL: [-0.9, 0, 0.08],
+  knL: [1.6],
+  thR: [-0.5, 0, -0.08],
+  knR: [1.5],
+  shL: [-0.2, 0, 0.3],
+  elL: [-0.4],
+  shR: [-0.2, 0, -0.3],
+  elR: [-0.4],
+  haR: [1.3],
+});
+PZ.hl2 = P({
+  pos: [0, -0.7, -0.04],
+  spine: [0.1],
+  neck: [-0.4],
+  thL: [-1.9, 0, 0.2],
+  knL: [1.7],
+  anL: [0.2],
+  thR: [-1.6, 0, -0.2],
+  knR: [1.1],
+  anR: [0.2],
+  shL: [-1.2, 0, 0.1],
+  elL: [-2],
+  shR: [-0.5, 0, -0.4],
+  elR: [-0.7],
+  haR: [1.3],
+});
+PZ.hl3 = P({
+  hips: [-1.05, 0, 0],
+  pos: [0, -0.72, -0.1],
+  spine: [0.05],
+  neck: [0.15, 0, 0.3],
+  thL: [-0.8, 0, 0.2],
+  knL: [1],
+  thR: [-0.5, 0, -0.2],
+  knR: [0.6],
+  shL: [-0.3, 0, 0.7],
+  elL: [-0.9],
+  shR: [-0.2, 0, -0.8],
+  elR: [-0.6],
+  haR: [1.3],
+});
+// one who drags a dead man off by the shoulders, going backward
+PZ.lug = P({
+  hips: [0.35, 0, 0],
+  pos: [0, -0.2, 0],
+  spine: [0.55],
+  chest: [0.15],
+  neck: [-0.35],
+  thL: [-0.75, 0, 0.1],
+  knL: [0.95],
+  anL: [-0.2],
+  thR: [-0.35, 0, -0.1],
+  knR: [0.95],
+  anR: [-0.3],
+  shL: [-1.1, 0, 0.08],
+  elL: [-0.15],
+  shR: [-1.1, 0, -0.08],
+  elR: [-0.15],
+});
+CL.hush = C(1.2, [0.16, PZ.tk1, 'o'], [0.34, PZ.tk2, 'i'], [0.56, PZ.tk2], [0.92, PZ.tk3], [1.2, PZ.tk4]);
+CL.hushed = C(1.2, [0.16, PZ.hu1, 'o'], [0.36, PZ.hu2, 'o'], [0.56, PZ.hu2], [0.9, PZ.hu3], [1.2, PZ.prone, 'i']);
+CL.hushLow = C(1.2, [0.16, PZ.tl1, 'o'], [0.34, PZ.tl2, 'i'], [0.58, PZ.tl2], [1.05, PZ.tl3], [1.2, PZ.tl3]);
 export function eClip(style, w, rec) {
   const W = style === 'bash' ? PZ.bw : style === 'over' ? PZ.hw : style === 'thrust' ? PZ.thw : PZ.l1w,
     Sx = style === 'bash' ? PZ.bs : style === 'over' ? PZ.hs : style === 'thrust' ? PZ.ths : PZ.l1s; // bash: the shield arm drives through (the captain's own bash poses)

@@ -22,6 +22,7 @@ import { Extra } from '../actors/extra.js';
 import { brokenJavelin } from '../actors/missile.js';
 import { JI, bakeGear, jointedHand } from '../actors/rig.js';
 import { deal } from '../actors/join.js';
+import { knotted } from '../actors/snare.js';
 import { GRIP } from '../actors/fingers.js';
 import { shadeOf } from '../actors/wraps.js';
 import { ON_GROUND } from '../gfx/decals.js';
@@ -173,6 +174,50 @@ export const finger = (c, look) => {
   G.prop(new T.Group()).addEventListener('removed', h.away); // (the stage left while he points: a retry, or the title)
   return h.away;
 };
+// The tallyman's count (`knotted`, snare.js) in somebody's hand: it goes through his fist across the palm, `at` (0 to 1) of the way along it,
+// and hangs by itself. `grip` as the hand begins; `k.h` is the hand, `k.take(h, i)` another hand that has it from now on (none: it falls).
+export function cordIn(
+  d,
+  c,
+  look,
+  side = 'L',
+  { at = 0.3, grip = 'haft', K = G.prop(knotted()), fall = true, h = jointedHand(c.rig, look, side) } = {},
+) {
+  const i = K.at(at),
+    v = new T.Vector3();
+  h.hold(GRIP[grip]);
+  K.h = h;
+  const pinned = (hand) => (z) => () => hand.thing.localToWorld(v.set(0, 0, z)).clone();
+  K.take = (hand, n = i) => {
+    K.free();
+    if (!hand) return;
+    const p = pinned(hand);
+    K.pin(n - 1, p(0.024));
+    K.pin(n, p(0));
+    K.pin(n + 1, p(-0.024));
+  };
+  if (!K.stop) {
+    K.stop = d.every((dt) => {
+      if (dt) K.step(Math.min(dt, 0.05));
+    });
+  }
+  if (fall) {
+    // (hung from the hand as it is: straight down both ways, and let settle before it is seen)
+    const a = h.thing.getWorldPosition(new T.Vector3()),
+      l = 0.78;
+    K.lay([
+      [a.x + 0.02, a.y - l * at, a.z],
+      [a.x + 0.01, a.y - l * at * 0.4, a.z],
+      [a.x, a.y, a.z],
+      [a.x - 0.01, a.y - l * (1 - at) * 0.4, a.z],
+      [a.x - 0.02, a.y - l * (1 - at), a.z],
+    ]);
+    K.take(h);
+    for (let n = 0; n < 14; n++) K.step(0.05);
+  }
+  G.prop(new T.Group()).addEventListener('removed', h.away); // (the stage left while it is out)
+  return K;
+}
 // His eyes on something, however his head is turned: in his head, with his lids after them. `what()` gives a place, or null for straight ahead.
 // Runs until what it returns is called, and is the stage's own.
 export const eyesOn = (d, c, what) => {
@@ -1538,14 +1583,7 @@ export const squad = (at) => {
   return S;
 };
 
-// The black tents (owner, 17 Dec 2026: a chapter before the last. Back at the picket the corporal goes back out for Corin; the
-// sergeant, Hale, Brann and Wren go with him; they fall on the clan's camp before light and get the boy back, and an old man of
-// the clan tells them a little of the taking and the glass, and not much). Reworked whole (owner, 21 Dec 2026: "the entire
-// nighttime camp chapter needs work", with leave to change story and picture; the director's version). The fire no longer
-// re-tells the caravan: the empty log, he walks for the stakes, and they get up and go with him. The camp is asleep under a
-// moon, and he goes down into it alone for the boy; when it wakes, the man who watched the boy ropes him and hauls him for the
-// big tent, and the corporal has to get to him through the rest. Then the clan's chief, with his people watching from the tent
-// mouths; he yields; the boy; the old man at his fire, briefly; and out up the gully as the sky greys. All lines are drafts.
+// The black tents (chapters/tents.js; places in the camp's own numbers). Made again on 1 Jan 2027: the notes log's eighty-first batch.
 export const te = (x, z) => [TENTS.x + x, TENTS.z + z],
   te3 = (x, y, z) => [TENTS.x + x, y + G.level.height(TENTS.x + x, TENTS.z + z), TENTS.z + z];
 

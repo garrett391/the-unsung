@@ -652,6 +652,14 @@ export const SFX = {
       noise(0.08, 0.5, 1400, 160, 'lowpass', 1);
     }
   },
+  // Somebody taken from behind (actors/stealth.js): the blade, low and close, and nothing of him but his breath; and the man let down. `k`: how near.
+  hush: (k = 1) => {
+    if (!take('pierce', 0.42 * k, 0.78)) noise(0.08, 0.3 * k, 1200, 160, 'lowpass', 1);
+    noise(0.34, 0.1 * k, 900, 260, 'bandpass', 0.7);
+  },
+  lay: (k = 1) => {
+    if (!take('step-sand', 0.42 * k, 0.72)) noise(0.12, 0.16 * k, 420, 120, 'lowpass', 1);
+  },
   // A javelin that misses goes into the sand: a recorded spade going into sand over a soft thud.
   stick: () => {
     if (!take('stick', 0.5)) {

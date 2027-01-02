@@ -35,6 +35,7 @@ const SPEED = 15,
 let gLine = null,
   gLoop = null,
   gKnot = null,
+  gTied = null,
   gHank = null,
   gCoil = null,
   gWound = null,
@@ -74,6 +75,8 @@ const mats = () => {
   mKnot = outermost(toon(0xe0d6ba, { map: lay }));
   gLine = turned(new T.CylinderGeometry(1, 1, 1, 7, 1, true).translate(0, 0.5, 0), (u, v) => [v * 22, u]);
   gLoop = turned(new T.TorusGeometry(1, 0.085, 7, 28).rotateX(PI / 2), (u, v) => [u * 14, v]);
+  // (seen close: the cord itself, gone round and through itself and drawn tight)
+  gTied = turned(new T.TorusKnotGeometry(1, 0.66, 34, 6, 2, 3).rotateX(PI / 2), (u, v) => [u * 6, v]);
   gKnot = turned(new T.SphereGeometry(1, 12, 8).scale(1, 1.12, 0.94), (u, v) => [u * 3 + v * 2, v * 3]);
   // a hank of it: four long turns side by side, and the last of it wound round them near the top
   gHank = mergeGeometries([
@@ -120,6 +123,173 @@ export function cord(r = 0.026) {
     g.visible = l > 0.05;
   };
   return g;
+}
+// A tallyman's count: a length of it loose, with a pale knot for each he has taken and the end of it still bare (the caravan's end, and the
+// picket after). It lies, hangs and swings by itself. `o.lay(points)` puts it along a line, `o.pin(i, () => place)` has its i-th point held
+// there (null: let go), `o.at(k)` says which point is so far along it (0 to 1), `o.floor(x, z)` is what it lies on, `o.step(dt)` moves it: each frame, by the
+// stage. Two things to draw, in the materials of every other cord, so it makes no shader where it is first seen.
+export function knotted({ knots = 12, len = 0.78, bare = 0.3, r = 0.0076 } = {}) {
+  mats();
+  const N = 34,
+    SIDES = 6,
+    seg = len / (N - 1),
+    o = new T.Group(),
+    p = new Float32Array(N * 3),
+    q = new Float32Array(N * 3),
+    pins = new Map(),
+    line = new T.BufferGeometry(),
+    beads = new T.BufferGeometry(),
+    unit = gTied.attributes.position,
+    U = unit.count;
+  const put = (g, n, uv, idx) => {
+    for (const k of ['position', 'normal'])
+      g.setAttribute(k, new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage));
+    g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2));
+    g.setIndex(idx);
+  };
+  {
+    const uv = [],
+      idx = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j <= SIDES; j++) uv.push((i / (N - 1)) * 34, j / SIDES);
+    for (let i = 0; i < N - 1; i++)
+      for (let j = 0; j < SIDES; j++) {
+        const a = i * (SIDES + 1) + j,
+          b = a + SIDES + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    put(line, N * (SIDES + 1), uv, idx);
+  }
+  {
+    const uv = [],
+      idx = [],
+      src = gTied.index.array;
+    for (let k = 0; k < knots; k++) {
+      uv.push(...gTied.attributes.uv.array);
+      for (const i of src) idx.push(i + k * U);
+    }
+    put(beads, knots * U, uv, idx);
+  }
+  for (const [g, m] of [
+    [line, mCord],
+    [beads, mKnot],
+  ]) {
+    const w = new T.Mesh(g, m);
+    w.castShadow = true;
+    w.frustumCulled = false;
+    o.add(w);
+  }
+  o.addEventListener('removed', () => {
+    line.dispose();
+    beads.dispose();
+  });
+  const t = new T.Vector3(),
+    n = new T.Vector3(),
+    b = new T.Vector3(),
+    v = new T.Vector3(),
+    up = new T.Vector3(0, 1, 0),
+    turn = new T.Quaternion();
+  const along = (i) => {
+    const a = Math.max(0, i - 1) * 3,
+      c = Math.min(N - 1, i + 1) * 3;
+    return t.set(p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]).normalize();
+  };
+  const draw = () => {
+    const P = line.attributes.position,
+      M = line.attributes.normal;
+    n.set(0.3, 0.2, 1);
+    for (let i = 0; i < N; i++) {
+      along(i);
+      n.addScaledVector(t, -n.dot(t)).normalize(); // (carried along it, so that it is not wrung)
+      b.crossVectors(t, n);
+      for (let j = 0; j <= SIDES; j++) {
+        const a = (j / SIDES) * PI * 2;
+        v.copy(n).multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a));
+        const k = i * (SIDES + 1) + j;
+        M.setXYZ(k, v.x, v.y, v.z);
+        P.setXYZ(k, p[i * 3] + v.x * r, p[i * 3 + 1] + v.y * r, p[i * 3 + 2] + v.z * r);
+      }
+    }
+    P.needsUpdate = M.needsUpdate = true;
+    const K = beads.attributes.position,
+      D = beads.attributes.normal,
+      un = gTied.attributes.normal;
+    for (let k = 0; k < knots; k++) {
+      const f = (0.04 + (1 - bare - 0.04) * (k / (knots - 1))) * (N - 1),
+        i = Math.floor(f),
+        u = f - i,
+        big = r * (0.98 + 0.1 * Math.sin(k * 2.7));
+      turn.setFromUnitVectors(up, along(i));
+      for (let j = 0; j < U; j++) {
+        v.fromBufferAttribute(unit, j).multiplyScalar(big);
+        v.y *= 1.35; // (drawn tight: longer than it is thick)
+        v.applyQuaternion(turn);
+        K.setXYZ(
+          k * U + j,
+          v.x + lerp(p[i * 3], p[i * 3 + 3], u),
+          v.y + lerp(p[i * 3 + 1], p[i * 3 + 4], u),
+          v.z + lerp(p[i * 3 + 2], p[i * 3 + 5], u),
+        );
+        v.fromBufferAttribute(un, j).applyQuaternion(turn);
+        D.setXYZ(k * U + j, v.x, v.y, v.z);
+      }
+    }
+    K.needsUpdate = D.needsUpdate = true;
+  };
+  o.floor = (x, z) => G.level.height(x, z);
+  o.at = (k) => Math.round(k * (N - 1));
+  o.pin = (i, f) => (f ? pins.set(i, f) : pins.delete(i));
+  o.free = () => pins.clear();
+  o.place = (i) => v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).clone();
+  o.lay = (pts) => {
+    const c = new T.CatmullRomCurve3(pts.map((a) => new T.Vector3(...a))).getSpacedPoints(N - 1);
+    c.forEach((a, i) => a.toArray(p, i * 3));
+    q.set(p);
+    draw();
+  };
+  o.still = true; // (it lies as it was laid until somebody takes hold of it)
+  let left = 0;
+  o.step = (dt) => {
+    if (o.still && !pins.size) return;
+    o.still = false;
+    left = Math.min(left + dt, 0.05);
+    const held = [...pins].map(([i, f]) => [i, f()]);
+    for (; left >= 1 / 180; left -= 1 / 180) {
+      for (let i = 0; i < N * 3; i++) {
+        const d = (p[i] - q[i]) * 0.985;
+        q[i] = p[i];
+        p[i] += d - (i % 3 === 1 ? 9.8 / 32400 : 0);
+      }
+      for (let k = 0; k < 14; k++) {
+        for (const [i, at] of held) at.toArray(p, i * 3);
+        for (let i = 0; i < N - 1; i++) {
+          const a = i * 3,
+            dx = p[a + 3] - p[a],
+            dy = p[a + 4] - p[a + 1],
+            dz = p[a + 5] - p[a + 2],
+            l = Math.hypot(dx, dy, dz) || 1e-6,
+            e = ((l - seg) / l) * 0.5,
+            wa = pins.has(i) ? 0 : pins.has(i + 1) ? 2 : 1,
+            wb = pins.has(i + 1) ? 0 : pins.has(i) ? 2 : 1;
+          p[a] += dx * e * wa;
+          p[a + 1] += dy * e * wa;
+          p[a + 2] += dz * e * wa;
+          p[a + 3] -= dx * e * wb;
+          p[a + 4] -= dy * e * wb;
+          p[a + 5] -= dz * e * wb;
+        }
+      }
+      for (let i = 0; i < N; i++) {
+        const y = o.floor(p[i * 3], p[i * 3 + 2]) + r;
+        if (p[i * 3 + 1] < y) {
+          p[i * 3 + 1] = y;
+          q[i * 3] = lerp(q[i * 3], p[i * 3], 0.6); // (it drags on the sand)
+          q[i * 3 + 2] = lerp(q[i * 3 + 2], p[i * 3 + 2], 0.6);
+        }
+      }
+    }
+    draw();
+  };
+  return o;
 }
 // The loop at its end: a ring of the same cord with the weighted knot on it. Lying flat it is in the xz plane.
 export function loopOf(R = 0.3, r = 0.026) {

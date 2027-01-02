@@ -1,6 +1,6 @@
 // The 'caravan' chapter. Moved whole from mission.js; what several chapters share is in helpers.js.
 import * as T from 'three';
-import { cord, loopOf, tally, whirlOf } from '../../actors/snare.js';
+import { cord, knotted, loopOf, tally, whirlOf } from '../../actors/snare.js';
 import { readyHalf } from '../../actors/halfface.js';
 import { clothMat, scrapOf, shadeOf } from '../../actors/wraps.js';
 import { G } from '../../core/game.js';
@@ -17,7 +17,8 @@ import { CL } from '../../actors/anim.js';
 import { drawOnce, ready } from '../../actors/char.js';
 import { lookOf } from '../../actors/enemy.js';
 import { Extra } from '../../actors/extra.js';
-import { JI, JN, buildHumanoid } from '../../actors/rig.js';
+import { JI, JN, buildHumanoid, jointedHand } from '../../actors/rig.js';
+import { GRIP } from '../../actors/fingers.js';
 import { javelinMesh } from '../../actors/missile.js';
 import { toon } from '../../gfx/materials.js';
 import { LOOKS, TYPES } from '../../actors/data.js';
@@ -49,6 +50,13 @@ import {
   wa,
   wa3,
   squad,
+  openHand,
+  cordIn,
+  DOWN,
+  OVER,
+  KNEE,
+  AHEAD,
+  ASIDE,
 } from '../helpers.js';
 
 const TOHIP = pose({ shL: [-0.1, 0, -0.5], elL: [-1.05], neck: [0.3] }); // the off hand in to the front of his belt, where he keeps the shard, his head bent to it (the caravan's 'hold': he is seen taking it out)
@@ -2098,6 +2106,30 @@ stage('caravan', {
         y = L.height(x, z);
       bkl.position.set(x, y + 0.04, z);
       bkl.lookAt(x + 0.25, y + 1, z - 0.15);
+    };
+    // A tallyman's count across it, black on the pale wood of it (`knotted`, snare.js).
+    let knot = null;
+    const dropCord = () => {
+      if (knot) return;
+      const [x, z] = wa(...BK),
+        y = L.height(x, z),
+        a = Math.atan2(DRAG[1][0] - BK[0], DRAG[1][1] - BK[1]), // (the way the drag goes; the cord lies across that)
+        at = (r, f) => {
+          const px = x - Math.cos(a) * r + Math.sin(a) * f,
+            pz = z + Math.sin(a) * r + Math.cos(a) * f;
+          return [px, knot.floor(px, pz) + 0.007, pz];
+        };
+      knot = G.prop(knotted());
+      knot.floor = (px, pz) => L.height(px, pz) + (Math.hypot(px - x, pz - z) < 0.2 ? y + 0.1 - L.height(px, pz) : 0);
+      knot.lay([
+        at(-0.36, 0.1),
+        at(-0.22, 0),
+        at(-0.1, -0.03),
+        at(0.02, 0),
+        at(0.14, 0.03),
+        at(0.26, -0.04),
+        at(0.34, 0.06),
+      ]);
     };
     const Q0 = [7.6, 18.4],
       Q1 = [9.0, 13.4],
@@ -5282,9 +5314,38 @@ stage('caravan', {
     P.lookP = -0.22;
     await passes(d, [['Hale', 'We go now, or none of us goes.']]);
     P.lookP = 0; // (a draft. His eyes over Brann's shoulder, up the dune, as it is said)
+    // 6b. He goes, and not with nothing (owner, 1 Jan 2027; everything from here to the end of the black tents was made again: "it feels
+    // like AI slop"). Close, by the buckler: what the boy was roped by left something, a tallyman's count, black cord with a pale
+    // knot for everyone he has taken. The corporal's hand closes on it and draws it up off the buckler. What it is, the sergeant says at the picket.
+    G.beat = 'cord';
+    dropCord();
+    const gripH = openHand(P),
+      gx = WASH.x + BK[0] - dx * AHEAD - qx * ASIDE,
+      gz = WASH.z + BK[1] - dz * AHEAD - qz * ASIDE,
+      [bx0, bz0] = wa(...BK),
+      by0 = L.height(bx0, bz0),
+      byB = (r, y, a) => [bx0 + qx * r + dx * a, by0 + y, bz0 + qz * r + dz * a]; // (a place by the buckler: to his right, up, on up the drag)
+    P.walk = null;
+    P.state = 'cine';
+    P.noLayer = true;
+    P.rig.wTip.parent.visible = false; // (his sword put up)
+    P.place(gx, gz, toDrag);
+    P.play(C(0.75, [0, OVER], [0.28, OVER], [0.75, DOWN, 'o']), 0.001);
+    cam.hold(byB(tall ? 0.62 : 0.72, 0.42, 0.62), byB(0.02, 0.1, -0.02), { lens: tall ? 0.95 : 0.72 });
+    cam.shot(byB(tall ? 0.58 : 0.67, 0.4, 0.57), byB(0.02, 0.14, -0.02), 2.6, {
+      lens: tall ? 0.95 : 0.72,
+      ease: 'out',
+    });
+    await d.wait(0.85);
+    await d.tween(0.3, (u) => gripH.hold(GRIP.leave, GRIP.haft, sm(u)));
+    cordIn(d, P, LOOKS.corporal, 'L', { at: 0.42, K: knot, h: gripH, fall: false });
+    knot.take(gripH);
+    P.play(C(0.9, [0, DOWN], [0.9, pose({ shL: [-0.95, 0, 0.1], elL: [-1.5] }, KNEE), 'i']), 0.001);
+    await d.wait(0.75);
     // 7. He goes with them, last, his head turned back to the drag. From low by the old man: they come by the lens and are gone,
     // south; the buckler, the drag, and on the dune the lit ones coming down.
     G.beat = 'away';
+    P.play(C(0.7, [0, KNEE], [0.15, KNEE], [0.7, pose({}, PZ.guard)]), 0.001);
     S.hale.layer = null;
     S.brann.layer = null;
     S.hale.rig.wTip.parent.visible = true;
@@ -5324,7 +5385,11 @@ stage('caravan', {
       e.goT = G.time + rnd(0, 1.0);
       off.add(e);
     } // (they come on again, all of them, at their walk)
-    await d.wait(1.4);
+    await d.wait(0.85);
+    P.stop(0.25);
+    P.noLayer = false;
+    P.state = 'loco';
+    await d.wait(0.1);
     P.stepRound = true;
     await turnTo(d, P, PI - 0.12, 0.4);
     P.stepRound = false;
@@ -5346,10 +5411,11 @@ stage('caravan', {
         t1 = G.time;
       await d.until(() => (P.pos.x - awayC[0]) * vx + (P.pos.z - awayC[1]) * vz < 0 || G.time - t1 > 3.5);
     } // (he is by the lens)
-    await d.wait(2.0);
+    await d.wait(1.5);
     rum(1.5);
     ui.fade(1, 1.6);
     await d.wait(1.8);
+    knot.stop();
     down();
     shine();
     legging();
@@ -5394,8 +5460,11 @@ stage('caravan', {
     take();
     G.freezeAI = true;
     L.front.camp({ grave: true, night: true });
-    const sgt = new Extra(TYPES.sergeant.look, ...fr(4.6, -32.4), 0.12, { scale: TYPES.sergeant.scale });
+    const sgt = new Extra({ ...TYPES.sergeant.look, fists: true }, ...fr(4.6, -32.4), 0.12, {
+      scale: TYPES.sergeant.scale,
+    });
     sgt.live = { k: 0.35, seed: 3.1 };
+    sgt.rig.wTip.parent.visible = false; // (his sword put up: he holds out that hand)
     // (owner, 21 Dec 2026: the walk back "needs work". Director's version: they came as an upright clump straight at a lens that the
     // sergeant's back half filled. Now the four are small on a long road, strung out, each walking his own way; and the last picture
     // is taken from behind the corporal, of where they stand, with a place among them empty.)
@@ -5460,6 +5529,8 @@ stage('caravan', {
         return o;
       };
     }
+    P.rig.wTip.parent.visible = false;
+    const count = cordIn(d, P, LOOKS.corporal, 'L', { at: 0.42 }); // (what he took off the buckler, still in his fist)
     {
       const pc = makeBead({ dull: 1 }); // (dark: lit glass is someone watching, and nobody is. It is dark at the picket too.)
       pc.scale.setScalar(3.0);
@@ -5503,21 +5574,21 @@ stage('caravan', {
         l1 = tall ? fr3(5.4, 0.9, -24.0) : fr3(5.4, 0.9, -24.4),
         lens = tall ? 0.8 : 0.72;
       cam.hold(at, l0, { lens });
-      cam.shot(at, l1, 9.4, { lens, ease: 'io' });
+      cam.shot(at, l1, 8.1, { lens, ease: 'io' });
     }
     SFX.amb('fire', 0.22, 2);
     ui.fade(0, 2.2);
-    await d.wait(4.2);
+    await d.wait(2.7);
     P.walk = null;
     P.stepRound = true;
     await turnTo(d, P, 0.25, 0.9);
     P.stepRound = false;
-    await d.wait(1.7);
+    await d.wait(0.9);
     P.stepRound = true;
     await turnTo(d, P, PI, 0.8);
     P.stepRound = false;
     on();
-    await d.wait(1.6);
+    await d.wait(1.0);
     // 2. Him, from in front: he looks from one to the next as they come up, stays on the last, and then looks past them, into the north.
     G.beat = 'counts';
     sgt.watch = null;
@@ -5536,7 +5607,7 @@ stage('caravan', {
       await look(a, 0.4);
       await d.wait(0.35);
     }
-    await d.wait(1.1);
+    await d.wait(0.6);
     {
       const y0 = sgt.lookY;
       await d.tween(0.9, (u) => {
@@ -5545,7 +5616,7 @@ stage('caravan', {
         sgt.lookP = lerp(0, -0.2, k);
       });
     }
-    await d.wait(2.4); // (past them, into the dark north: for the boy)
+    await d.wait(1.6); // (past them, into the dark north: for the boy)
     // 3. The gap. From behind the corporal: the four stopped where they came to, apart, the sergeant small beyond them, and nobody
     // says anything. (Behind the cut, whoever is not at his place yet is put there.)
     G.beat = 'five';
@@ -5567,17 +5638,63 @@ stage('caravan', {
         k = 0.4 / Math.hypot(to[0] - cx, to[2] - cz),
         lens = tall ? 1.05 : 0.62;
       cam.hold([cx, y + 1.6, cz], to, { lens });
-      await d.wait(5.5);
-      cam.shot([lerp(cx, to[0], k), y + 1.6, lerp(cz, to[2], k)], to, 5.0, { lens, ease: 'io' });
+      await d.wait(1.5);
+      cam.shot([lerp(cx, to[0], k), y + 1.6, lerp(cz, to[2], k)], to, 6.0, { lens, ease: 'io' });
     }
-    await d.wait(2.2);
-    ui.fade(1, 2.5);
+    // 4. And the sergeant comes across that space to the one who led them, and holds out his hand for whatever it is he has got in
+    // his. Close: the fist opens, and the cord is in the other hand. He holds it, and looks at it. Nobody has said anything yet.
+    sgt.live = null;
+    sgt.lookY = 0;
+    d.tween(0.6, (u) => {
+      sgt.lookP = -0.2 * (1 - u);
+    }).catch(() => {});
+    const GAP = 0.98,
+      toP = Math.atan2(mx - sgt.pos.x, mz - sgt.pos.z);
+    sgt.go(mx - Math.sin(toP) * GAP, mz - Math.cos(toP) * GAP, 1.55);
+    await d.wait(3.3);
+    G.beat = 'gives';
+    sgt.to = null;
+    sgt.vel.set(0, 0, 0);
+    sgt.place(mx, mz - GAP, 0);
+    sgt.unbound = true;
+    sgt.watch = null;
+    P.place(mx, mz, PI);
+    delete P.layer;
+    P.state = 'cine';
+    P.noLayer = true;
+    const palm = jointedHand(sgt.rig, { ...TYPES.sergeant.look, fists: true }, 'R'),
+      GIVE = pose({ shL: [-0.62, 0, -0.2], elL: [-0.98], haL: [0.1, -1.35, 0], neck: [0.34], spine: [0.06] }),
+      TAKE = pose({ shR: [-0.5, 0, 0.16], elR: [-0.95], haR: [-0.1, -1.35, 0], neck: [0.36], spine: [0.05] });
+    palm.hold(GRIP.reach);
+    sgt.lookP = 0;
+    sgt.play(C(0.8, [0, pose({ neck: [0.1] })], [0.8, TAKE]), 0.01);
+    P.play(C(1.3, [0, pose({ neck: [0.3] })], [0.35, pose({ neck: [0.3] })], [1.3, GIVE]), 0.01);
+    {
+      const at = [mx + (tall ? 1.5 : 1.35), L.height(mx, mz) + 1.5, mz - GAP * 0.5 + 0.1],
+        on = [mx + 0.05, L.height(mx, mz) + 1.08, mz - GAP * 0.5];
+      cam.hold(at, on, { lens: tall ? 0.8 : 0.55 });
+      cam.shot([lerp(at[0], on[0], 0.16), at[1] - 0.08, at[2]], on, 7, { lens: tall ? 0.8 : 0.55, ease: 'out' });
+    }
+    await d.wait(1.7);
+    await d.tween(0.35, (u) => count.h.hold(GRIP.haft, GRIP.leave, u));
+    count.take(null);
+    await d.wait(0.1);
+    count.take(palm, count.at(0.5));
+    await d.tween(0.4, (u) => palm.hold(GRIP.reach, GRIP.haft, u));
+    P.play(C(0.9, [0, GIVE], [0.9, pose({ neck: [0.3] })]), 0.01);
+    d.tween(0.5, (u) => count.h.hold(GRIP.leave, GRIP.shut, u)).catch(() => {});
+    await d.wait(1.0);
+    sgt.play(C(1.0, [0, TAKE], [1.0, pose({ elR: [-1.35], haR: [-0.2, -0.9, 0], neck: [0.42] }, TAKE)]), 0.01);
+    await d.wait(1.6);
+    ui.fade(1, 2.2);
     await d.wait(2.9);
     for (const a of G.allies) {
       a.vel.set(0, 0, 0);
       a.layer = null;
     }
-    delete P.layer;
+    count.stop();
+    P.noLayer = false;
+    P.state = 'loco';
     SFX.amb(null, 0, 1.5);
     await d.wait(1.2);
   },

@@ -61,7 +61,7 @@ const run = (name, world, at, spawns, secs = 30) =>
     },
     [name, world, at, spawns, secs],
   );
-const KINDS = ['raider', 'runner', 'bulwark', 'chief', 'brute'],
+const KINDS = ['raider', 'runner', 'bulwark', 'chief', 'clanchief', 'brute'],
   each = (pts) => KINDS.map((k) => [k, pts]);
 const BREACH = [
     [-2.6, 29],
@@ -290,7 +290,7 @@ if (!ONLY || ONLY === 'tents')
         [-60 + at[0], 330 + at[1]],
         [
           ['raider', TS],
-          ['chief', TS],
+          ['clanchief', TS],
         ],
         60,
       ),

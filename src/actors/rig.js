@@ -578,6 +578,7 @@ export function buildHumanoid(look) {
     update: half?.update,
     fists: { L: H.fistL, R: H.fistR },
     armed: { L: o.shield != null, R: o.weapon !== 'none' }, // (what he was made with in his hands: talk.js)
+    strap: H.strap,
     grip: H.grip, // (what his shield hand is shut on: gone from it while there is something else in that fist, `inFist` in helpers.js)
     // his shield off his arm, and what held it there
     unshield() {

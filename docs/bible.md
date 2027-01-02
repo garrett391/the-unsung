@@ -232,7 +232,8 @@ Dialogue scenes, glances and cards stay full-frame.
 | **Wren** | A woman, medium brown, the line's helm with her hair under the brim, a long black braid, a climbing rope, no shield | Climbs the beacon; finds the piece of glass | Survives; teaches in the epilogue |
 | **The clerk** | Robe, mantle, felt cap, grey beard | "...Poor devil." | |
 | **Raiders** | Dark head-wraps, leather, bare forearms, rust cloth; throwers in red wraps with a case of javelins; only the **Tallymen** carry rope (owner, 19 Dec 2026: rope that is shown is rope that is used): indigo, a black goat-hair cord knotted in pale knots across the chest, one knot for each one taken, and a loop they whirl overhead and cast; a roped man's arms are pinned until he breaks it or the holder is struck | Clans who bring the Witches strangers so they keep their own. They run when a fight turns: a raider has one life and someone to go home to | |
-| **The clan's elder** (the black tents) | Black head-cloth and robe, a grey beard, a brown mantle; a child at his side | Tells a little: what is owed, and where the drivers went. Won't speak of the Veiled "in front of the child" | |
+| **The clan's elder** (the black tents) | Black head-cloth and robe, a grey beard, a brown mantle; a child at his side | Asks, and does not explain (owner, 1 Jan 2027): "So tell me. Which of these do I give them?" | |
+| **The clan's chief** (the black tents) | Tall, bareheaded, bearded, in a black coat with a red sash, a torn camel cloak and a long sword (`clanchief`; owner, 1 Jan 2027: the one before was "pretty much a breaker". The horned one, `chief`, still leads the raid on the waystation) | The child's father. He yields, and lives | |
 | **The Veiled** | Pale robe and mantle, a veil from under the eyes, painted eyes, glass up the sword arm a tier a life | People who chose more time. Silent, fearless; they get up once for each life in the blade | |
 | **Not yet built** | | The Glassblower (a trickster who never lies and never tells the whole truth), the Witches of the dunes, Vessa (a proof-of-concept holdover; the story need not keep her), the sand-caller | |
 
@@ -246,7 +247,7 @@ Dialogue scenes, glances and cards stay full-frame.
 | The waystation | `way` | Late afternoon to dusk, the gatehouse dark against a low sun, each corner somebody's |
 | The frontier and the well picket | `front` | Open ground with real height, not a walled box. The picket is a lived-in forward post for a dozen men |
 | The wash | `wash` | Gravel and wind, the caravan's bend, the narrows between rock banks |
-| The black tents | `tents` | Before light, under a moon (cold blue; the fires and two lamplit tents are the only warm things; the sky greys through the chapter): a bowl among rocks at the wash's mouth, a gully down into it, low tents of black goat hair round a fire, the caravan's oxen, a stake by the guard's fire, the caravan's salt and its drivers' things on a rail |
+| The black tents | `tents` | Before light, under a moon (cold blue; the fires and two lamplit tents are the only warm things; the sky greys through the chapter): a bowl among rocks at the wash's mouth, a gully down into it, low tents of black goat hair round a fire, the caravan's oxen, a stake by the guard's fire, the caravan's salt and its drivers' things on a rail. In the morning the clan's dead in a row between the fire and the gully, one for each that was killed |
 | The hollow | `hollow` | A bowl in the dunes, the drivers turned to glass, a door of glass with no wall |
 
 ## 9. Working with the owner

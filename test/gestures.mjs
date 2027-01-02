@@ -70,6 +70,7 @@ const who = ONLY
       'trooper',
       'sergeant',
       'chief',
+      'clanchief',
       'lone',
     ];
 const done = [];

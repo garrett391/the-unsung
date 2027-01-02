@@ -361,6 +361,29 @@ export const FACE = {
     beard: { len: 0.022, thick: 0.014, point: 0.4 },
     browIn: 0.0008,
   },
+  // the clan's chief: the elder's bones, thirty years younger, and the child's father
+  chief: {
+    kind: 'beard',
+    iris: 0x3a2414,
+    size: 1.05,
+    wide: 1.0,
+    long: 0.004,
+    brow: 1.25,
+    deep: 0.95,
+    cheek: 1.15,
+    hollow: 0.75,
+    full: 0.1,
+    bag: 0.5,
+    fold: 0.7,
+    nose: 1.1,
+    hump: 1.0,
+    noseL: 0.005,
+    eyes: 0.94,
+    temple: 0.5,
+    beard: { len: 0.045, thick: 0.017, point: 0.5 },
+    browIn: -0.0012,
+    corner: -0.0006,
+  },
   // the old man of the clan: all bone
   elder: {
     kind: 'old',
@@ -1180,6 +1203,31 @@ export const LOOKS = {
     weapon: 'none',
     pads: 0.4,
   },
+  // The clan's chief (owner, 1 Jan 2027: "he's pretty much a breaker now": horns, plate and a cape, the raid leader's look). A man of the
+  // black tents, up out of his bed: bare-headed, a beard going grey, a long coat of the tents' own goat hair, a camel cloak on his back, and across
+  // his chest the clan's count, a cord with a knot for everyone they have taken north.
+  clanchief: {
+    ...PLAIN,
+    build: 'elite',
+    armor: 0x241f1d,
+    trim: 0x8a7a5c,
+    under: 0x6e2c20,
+    dark: 0x2a201a,
+    steel: 0xb4b6b4,
+    rim: 0x3a2e22,
+    helm: 'none',
+    robe: 1,
+    cape: 0x8a7658,
+    capeLen: 4,
+    tatter: 1,
+    sash: 0x7a2c20,
+    tally: 12,
+    beard: 0x6a6560,
+    hair: 0x4a4642,
+    skin: 0x8a5a3c,
+    face: FACE.chief,
+    blade: 1.08,
+  },
   clanwoman: {
     ...PLAIN,
     armor: 0x2a2220,
@@ -1585,6 +1633,24 @@ export const TYPES = {
     moves: [
       { style: 'slash', wind: 0.6, rec: 0.8, dmg: 15, range: 2.75, lunge: 7, chain: 0.4, then: 1 },
       { style: 'over', wind: 0.8, rec: 1.1, dmg: 22, range: 3.0, lunge: 6, slam: 1.4 },
+    ],
+  },
+  // The chief of the black tents (owner, 1 Jan 2027: the raid leader's horns and shockwave made him a Breaker over again). No armour and
+  // no slam: quick on his feet, a long blade, a cut that runs on into a thrust, and a long lunge at whoever stands off. Not much of him:
+  // his fight is short.
+  clanchief: {
+    name: 'CLAN CHIEF',
+    hp: 170,
+    speed: 4.2,
+    poise: 3,
+    scale: 1.07,
+    press: 0.7,
+    look: LOOKS.clanchief,
+    moves: [
+      { style: 'slash', wind: 0.52, rec: 0.65, dmg: 14, range: 2.6, lunge: 7.5, chain: 0.5, then: 1 },
+      { style: 'thrust', wind: 0.36, rec: 0.8, dmg: 13, range: 2.9, lunge: 10, follow: true },
+      { style: 'over', wind: 0.72, rec: 0.95, dmg: 19, range: 2.8, lunge: 6.5 },
+      { style: 'thrust', wind: 0.5, rec: 0.9, dmg: 14, range: 2.9, lunge: 14, minD: 4.0 },
     ],
   },
   // The muster's trial bout (G.blunt: nothing bleeds and nobody dies). A line soldier who knows his shield.
