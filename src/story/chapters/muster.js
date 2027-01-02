@@ -215,7 +215,7 @@ stage('muster', {
     // shouting, etc. Like a brawl"). Each man is at it by himself: a fist pumped over his head or thrown out at the ring, a sword knocked on a
     // shield or waved, each for as long as he likes and out of time with the next. `heat` says how much of it there is. They are his
     // opponents' mates to begin with: they go up at every blow that reaches the yard hand, and fling their arms at his. By the third round it is
-    // him they shout for. Nobody says so. The lieutenant and the clerk never stir. Only at the very end are they in time (`beats`).
+    // him they shout for. Nobody says so. The lieutenant and the clerk never stir. At the very end they stand still, and watch him go without a word.
     const rowdy = new Map(); // what each of them is at: until when, and when he next takes something up
     let side = 0, // (the round being fought, 0 between them)
       heat = 0,
@@ -224,8 +224,7 @@ stage('muster', {
       rapT = -9,
       sour = -9,
       bed = 0,
-      bedT = -9,
-      knock = null;
+      bedT = -9;
     const apart = new Set([sgt, off, clerk]),
       crowd = () => G.extras.filter((e) => !apart.has(e) && !e.to && !e.dead && e.root.visible),
       bare = (e) => !e.rig.wTip.parent.visible,
@@ -271,14 +270,6 @@ stage('muster', {
         sour = -9;
         for (const e of crowd()) e.work = null;
         rowdy.clear();
-      },
-      // (so many knocks in time together, `deep` seconds apart)
-      beats = (n, deep, k = 1) => {
-        hushed();
-        const t0 = G.time + 0.12;
-        for (const e of crowd())
-          if (!bare(e)) rowdy.set(e, { at: t0, end: t0 + n * deep + 0.12, w: { kind: 'beat', deep, t0 }, mute: true });
-        knock = { t0, deep, n, k, i: 1 };
       };
     SFX.amb('brawl', 0, 0.1); // (fetched, and not heard till they begin)
     d.every((dt) => {
@@ -294,7 +285,7 @@ stage('muster', {
             q.next = G.time + rnd(0.2, 2.2) * (1.3 - Math.min(1, heat));
           } else if (G.time >= q.at) {
             e.work = q.w;
-            if (q.w.kind === 'beat' && !q.mute && G.time >= q.at + q.hits * q.w.deep) {
+            if (q.w.kind === 'beat' && G.time >= q.at + q.hits * q.w.deep) {
               q.hits++;
               if (G.time - rapT > 0.06) {
                 rapT = G.time;
@@ -302,7 +293,7 @@ stage('muster', {
               }
             }
           }
-        } else if (heat > 0.3 && !knock && G.time >= q.next) up(e, 0);
+        } else if (heat > 0.3 && G.time >= q.next) up(e, 0);
       }
       if (heat > 0.45 && G.time - loud > 1.6 && Math.random() < dt * 0.55 * heat) {
         loud = G.time;
@@ -313,10 +304,6 @@ stage('muster', {
         SFX.amb('brawl', want, want > bed ? 0.25 : 0.6);
         bed = want;
         bedT = G.time;
-      }
-      if (knock && G.time >= knock.t0 + knock.i * knock.deep) {
-        SFX.rap(knock.k);
-        if (++knock.i > knock.n) knock = null;
       }
     });
     const run = G.runId; // (a listener is not let go of by a restart from the pause menu: each looks whether this is still his run of it)
@@ -345,10 +332,6 @@ stage('muster', {
       putUp = (e, hilt) => {
         sheathe(e, hilt);
         hilts.set(e, hilt);
-      },
-      draw = (e) => {
-        e.rig.wTip.parent.visible = true;
-        hilts.get(e)?.removeFromParent();
       };
     {
       const hilt = hiltOf(LOOKS.soldier);
@@ -1107,57 +1090,88 @@ stage('muster', {
     await pass(d, 'Lieutenant', 'The cellar, or the wells. Choose.');
     off.lookY = 0;
     see(true);
-    // The gate. From behind him, low: he in their hands, and before him the other three on their way out, and the white of the desert in the
-    // arch. He looks at it, for the first time since he was brought out; and goes.
+    // His answer (owner, 2 Jan 2027, of the first way it was done, where he walked out of the guards' hands after three men already on their
+    // way: "It looks almost comical"). He stands where he is, held, and looks past the lieutenant at the open gate, for the first time since he was brought out.
+    // The lieutenant sees it, and it is on his word that the two let go.
+    {
+      const e = from(HELD, 2.25, 0.85),
+        e2 = from(HELD, 2.1, 0.8),
+        look = from(HELD, 0, upright ? 0.02 : 0.12),
+        his = new T.Vector3(...wy3(LT[0], 1.68, LT[1])),
+        gate = new T.Vector3(...wy3(0.3, 1.6, 12)),
+        lens = upright ? 0.72 : 0.5;
+      let to = his,
+        over = false;
+      const done = eyesOn(d, P, () => to);
+      cam.shot(wy3(e[0], 1.56, e[1]), wy3(look[0], 1.42, look[1]), 0, { lens });
+      cam.shot(wy3(e2[0], 1.56, e2[1]), wy3(look[0], 1.42, look[1]), 6, { lens });
+      await d.wait(0.7);
+      to = gate;
+      await headTo(d, -1.1, 0, 0, 0.8);
+      await d.wait(0.7);
+      d.wait(0.9)
+        .then(() => {
+          const at = guards.map((g) => [g.pos.x, g.pos.z]);
+          return d.tween(0.6, (u) => {
+            if (over) return;
+            const k = u * u * (3 - 2 * u);
+            guards.forEach((g, i) => {
+              g.stepK = 1;
+              g.point = 0.72 * (1 - k);
+              g.pos.x = at[i][0] + (at[i][0] - P.pos.x) * 0.3 * k;
+              g.pos.z = at[i][1] + (at[i][1] - P.pos.z) * 0.3 * k;
+            });
+          });
+        })
+        .catch(() => {});
+      await pass(d, 'Lieutenant', 'Put him on the roll.');
+      over = true;
+      done();
+      P.lookY = P.lkY = 0; // (behind the cut: not turning back in the next shot)
+      P.fixed = false;
+      for (const g of guards) g.point = 0;
+    }
+    // The gate. From behind him, low: the white of the desert in the arch, and the sergeant before it with the two who go with him, who have
+    // waited. As he comes up to them they turn, and the four of them go out.
     {
       const two = co.filter((e) => !pair.includes(e)),
         lad = G.extras.find((e) => e.voice === 'Lad');
-      P.place(...wy(2.2, -6.0), 0.4);
-      arms(1);
-      SGT.place(...wy(-0.2, 1.3), 0);
-      HALE.place(...wy(upright ? 0.4 : 0.7, 0.0), 0);
-      BRANN.place(...wy(-1.0, -0.3), 0);
+      const wide = upright ? 0.82 : 1; // (how far apart they go: a man's width between each two)
+      P.place(...wy(0.62 * wide, -0.4), 0);
+      SGT.place(...wy(-0.5 * wide, 4.0), 0);
+      HALE.place(...wy(1.75 * wide, 5.0), 0);
+      BRANN.place(...wy(-1.65 * wide, 4.9), 0);
       for (const e of [SGT, HALE, BRANN]) {
-        e.watch = null;
         delete e.layer; // (he has his breath back)
         e.blend = 1;
+        e.face = e.angleTo(P);
+        e.watch = P;
       }
-      SGT.go(...wy(-0.1, 15), 1.75);
-      HALE.go(...wy(0.5, 14), 1.75);
-      BRANN.go(...wy(-0.8, 14), 1.75);
       // the rest of them stand back to either side of the way
       [
-        [two[0], ...(upright ? [2.55, 3.6] : [3.7, 2.4])],
-        [two[1], ...(upright ? [-2.2, 3.4] : [-3.5, 1.0])],
-        [two[2], ...(upright ? [2.75, 5.3] : [4.3, 4.6])],
-        [lad, ...(upright ? [-2.45, 5.2] : [-3.3, 4.0])],
+        [two[0], ...(upright ? [2.75, 5.6] : [4.2, 4.4])],
+        [two[1], ...(upright ? [-2.5, 5.4] : [-3.5, 3.4])],
+        [two[2], ...(upright ? [2.9, 7.2] : [4.3, 6.4])],
+        [lad, ...(upright ? [-2.65, 7.0] : [-3.4, 5.4])],
+        [guards[0], 3.5, 8.2],
+        [guards[1], -3.4, 8.2],
       ].forEach(([e, x, z]) => {
         e.place(...wy(x, z), 0);
         e.face = e.angleTo(P);
         e.watch = P;
       });
-      const eye = upright ? wy3(2.65, 1.5, -10.1) : wy3(2.6, 1.45, -9.6);
-      cam.shot(eye, wy3(1.0, 1.55, 4), 0, { lens: upright ? 0.78 : 0.72 });
-      cam.shot([eye[0] - 0.05, eye[1] - 0.05, eye[2] + 0.6], wy3(1.0, 1.55, 4), 7, { lens: upright ? 0.78 : 0.72 });
-      for (const e of [...two, lad]) draw(e); // (their swords out for it: the one thing they do together)
-      beats(4, 1.15, 1.1);
-      await d.wait(0.3);
-      await headTo(d, -0.5, 0, 0, 0.5);
-      await d.wait(0.25);
-      // out of their hands: they let him go, and look after him
-      P.fixed = false;
-      P.walk = { x: wy(1.0, 9.5)[0], z: wy(1.0, 9.5)[1], sp: 2.4 };
-      headTo(d, 0, 0, 0, 0.5).catch(() => {});
-      d.tween(0.4, (u) => {
-        for (const g of guards) g.point = 0.72 * (1 - u * u * (3 - 2 * u));
-      })
-        .then(() => {
-          for (const g of guards) g.watch = P;
-        })
-        .catch(() => {});
-      await d.wait(0.9);
-      await pass(d, 'Lieutenant', 'Put him on the roll.'); // (over his back, to the clerk)
-      await d.wait(0.5);
+      const eye = upright ? wy3(0.15, 1.5, -4.7) : wy3(0.2, 1.45, -4.0);
+      cam.shot(eye, wy3(0.05, 1.55, 6), 0, { lens: upright ? 0.8 : 0.72 });
+      cam.shot([eye[0], eye[1] - 0.05, eye[2] + 0.5], wy3(0.05, 1.6, 6), 7, { lens: upright ? 0.8 : 0.72 });
+      // (Nobody knocks and nobody waves a sword: they have shouted all morning, and they watch him go without a word.)
+      P.walk = { x: wy(0.5 * wide, 12)[0], z: wy(0.5 * wide, 12)[1], sp: 1.7 };
+      await d.wait(1.5);
+      // (the two behind first, and then the sergeant, beside him)
+      HALE.go(...wy(1.4 * wide, 14), 1.7);
+      BRANN.go(...wy(-1.35 * wide, 14), 1.7);
+      await d.wait(0.35);
+      SGT.go(...wy(-0.45 * wide, 15), 1.7);
+      await d.wait(3.3);
       ui.fade(1, 0.3); // (on the last of them)
       await d.wait(1.3);
       P.walk = null;

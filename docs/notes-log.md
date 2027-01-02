@@ -2354,3 +2354,16 @@ The owner, having played the eighty-third: "Not bad, pat yourself on the back. O
 - On an upright phone the guards taking him are seen from beside the lieutenant, not over his shoulder: there was room for one of them.
 
 **Checked.** Lint, no errors; the playtest of the chapter on both screens, no page errors; `quit.mjs` at its end; `moves.mjs` (nothing in the cutscenes). The arrest and the way home from the caravan looked at again for the hands. On a phone 141 draw calls usual and 175 worst, 357k and 470k triangles (149 and 168, 355k and 467k before). `rules-reviewer`: he had said three of his men, and it is four; a grip that could let go and take hold again if the lines were tapped away: both put right. `shot-reviewer`: the phone's shot of the guards and the three at the gate standing too far off: put right; the sergeant partly behind the lieutenant as he speaks: left, as in the shot they share before the bout.
+
+## 2 Jan 2027, eighty-fifth batch: his answer
+
+The owner, on the eighty-fourth ("It's pretty good you can push to main"; pushed): "This is the only part that feels tone agnostic 'Your answer: the sergeant, Hale and Brann are already walking out through the open gate. You walk out of the guards' hands and follow them.' It looks almost comical. Not sure it fits".
+
+What was wrong with it: three men strolling off before he had answered, two guards whose hold meant nothing, and him trotting after. Now (`muster.js`, "His answer"):
+- On him, a guard's hand on each arm. He looks at the lieutenant, and then his head goes round to the open gate, for the first time since he was brought out ("He never once looked for the gate").
+- The lieutenant, over his face: "Put him on the roll." The guards let go on that word, and stand back half a step. About five seconds in all.
+- Then from behind him, low: the sergeant, Hale and Brann stand before the gate and have waited, facing him. He walks up to them (1.7 m/s, it was 2.4), they turn as he comes, and the four go out side by side, a man's width between each two, into the arch.
+- The company stand still on either side, and nobody makes a sound. The four slow knocks on the shields are gone (and `beats` and `draw` with them): the raised swords were the busiest thing in a grave shot.
+- No new line.
+
+**Checked.** Lint; the playtest of the chapter on both screens; stills of it at real timing on both, and a film. `rules-reviewer`: his head was still turned for a moment after the cut; and a late tween that could carry the guards back in a run that skips waits: both put right. `shot-reviewer`, on the first go: the four in one clump, short of the gate at the black, the onlookers' swords in the air, his look too short: all put right.
