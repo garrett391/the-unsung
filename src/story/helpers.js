@@ -1403,6 +1403,59 @@ export function runTo(d, c, x, z, sp = 4.2, max = 4) {
       },
     );
 }
+// One frame of a walk as a man walks (owner, 2 Jan 2027: the raiders at the caravan's bend were "jerky"; `runTo` and `march` are at their
+// whole speed in the first frame, still in the last, and turned in one): he comes up to `sp`, turns as he goes, slows to his place, and
+// one who has it behind him steps round first. Returns how far he still has to go.
+export function strides(c, x, z, sp, dt) {
+  const dx = x - c.pos.x,
+    dz = z - c.pos.z,
+    l = Math.hypot(dx, dz);
+  // (`wentV`: how fast he was going the frame before, if this was moving him then)
+  let v = c.wentT != null && G.time - c.wentT < 0.1 ? c.wentV : Math.hypot(c.vel.x, c.vel.z),
+    want = l < 0.015 ? 0 : Math.min(sp, Math.sqrt(5 * l), l * 8);
+  if (l > 0.25) {
+    const a = Math.atan2(dx, dz),
+      off = wrap(a - c.face),
+      r = Math.min(5.5, Math.abs(off) * 7 + 0.3) * dt;
+    c.face = wrap(c.face + clamp(off, -r, r));
+    want *= clamp(1.25 * Math.cos(off), 0, 1);
+    c.stepRound = Math.abs(off) > 0.35 && v < 0.5;
+  } else c.stepRound = false;
+  v += clamp(want - v, -8 * dt, 4.5 * dt);
+  c.wentV = v;
+  c.wentT = G.time;
+  if (l > 0.001) c.vel.set((dx / l) * v, 0, (dz / l) * v);
+  else c.vel.set(0, 0, 0);
+  return l;
+}
+// ... and the whole of it, to a place.
+export function strideTo(d, c, x, z, sp, max = 4) {
+  const t0 = G.time;
+  let l = 1e9;
+  const stop = d.every((dt) => {
+      l = strides(c, x, z, sp, dt);
+    }),
+    end = () => {
+      stop();
+      c.vel.set(0, 0, 0);
+      c.stepRound = false;
+    };
+  return d
+    .until(() => l < 0.02 || G.time - t0 > max)
+    .then(end, (e) => {
+      end();
+      throw e;
+    });
+}
+// His guard coming up, or going down, in `sec` seconds. (Set to 1 or 0 at once, his arms, his shield and his legs are in the new place in
+// the very next frame.) A later one takes over from an earlier.
+export function raise(d, c, to, sec = 0.5) {
+  const from = c.guard,
+    me = (c.raising = {});
+  return d.tween(sec, (u) => {
+    if (c.raising === me) c.guard = lerp(from, to, u * u * (3 - 2 * u));
+  });
+}
 // A shot from beside the line between two figures, with both in it: from whichever side (and at whichever of two distances) has
 // the ground clear between the camera and them (on a slope a dune filled the frame) and nothing standing where the camera goes.
 // `only` (1 or -1) keeps to one side of the line, so that a run of shots never crosses it; the side picked is returned as `best.s`.

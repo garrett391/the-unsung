@@ -210,6 +210,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - `march(d, e, x, z, sp)` (walk an enemy);
   - `stroll` / `strollPath` (walk the hero; use the path for corners);
   - `runTo(d, c, x, z, sp)`, `turnTo(d, c, to, dur)`, `headTo(d, y, p, r, dur)` (the hero's head);
+  - `strideTo(d, c, x, z, sp)` (2 Jan 2027; `strides` is one frame of it): as `runTo`, but he comes up to his pace, turns as he goes and slows to his place. `raise(d, c, 1 | 0, sec)`: a guard coming up or down. `c.guard = 1` in view is a jump of his whole body in one frame, and so is `c.face = ...`: `node test/jerks.mjs` lists who does it;
   - `chores(d, e, steps)` / `unchore(e)`.
 - Lessons: `teach(d, name, objective, hint, done)` and `learned(d, name)` (the flourish), `drillWith(...)` (a puppet partner).
 - Props:

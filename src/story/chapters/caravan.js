@@ -44,7 +44,10 @@ import {
   rallyAll,
   SEAT,
   camp,
+  raise,
   runTo,
+  strides,
+  strideTo,
   buckler,
   CPL,
   wa,
@@ -1432,17 +1435,9 @@ stage('caravan', {
         south = gang(SOUTH, S1, true),
         going = new Set();
       // each walks to his own place in the line his end stops in, and stands there
-      const tread = (e, sp) => {
-        const x = e.to[0] - (e.pos.x - WASH.x),
-          z = e.to[1] - (e.pos.z - WASH.z),
-          l = Math.hypot(x, z);
-        if (l < 0.25) {
-          e.vel.set(0, 0, 0);
-          return;
-        }
-        const v = Math.min(sp * e.pace, l * 3);
-        e.face = Math.atan2(x, z);
-        e.vel.set((x / l) * v, 0, (z / l) * v);
+      const tread = (e, sp, dt) => {
+        strides(e, WASH.x + e.to[0], WASH.z + e.to[1], sp * e.pace, dt);
+        e.vel.multiplyScalar(0.875 * Math.exp(8 * dt)); // (held, he is braked every frame, more in a long one: the same ground a second at any rate of frames)
       };
       // An end sets out behind its first man, each a little after the one before: at a trot for `trot` seconds, and then at a walk.
       const off = (e) => Math.hypot(e.to[0] - (e.pos.x - WASH.x), e.to[1] - (e.pos.z - WASH.z)),
@@ -1464,15 +1459,15 @@ stage('caravan', {
             }),
           )
           .catch(() => {});
-      const walk = d.every(() => {
+      const walk = d.every((dt) => {
         for (const e of going) {
           const t = G.time - e.inAt;
           if (t < 0) {
             e.vel.set(0, 0, 0);
             continue;
           }
-          tread(e, t < e.trotT ? 2.5 : lerp(2.5, 1.15, clamp((t - e.trotT) / 0.8, 0, 1)));
-          e.gait = Math.hypot(e.vel.x, e.vel.z) > 1.8 ? 1 : 2.1;
+          tread(e, t < e.trotT ? 2.5 : lerp(2.5, 1.15, clamp((t - e.trotT) / 0.8, 0, 1)), dt);
+          e.gait = lerp(2.1, 1, clamp((Math.hypot(e.vel.x, e.vel.z) - 1.2) / 1.0, 0, 1));
           if (e.hails && off(e) < 0.7) {
             hail(e, e.hails);
             e.hails = 0;
@@ -1554,11 +1549,8 @@ stage('caravan', {
         a.stop(0.05);
         a.guard = 1;
         a.rig.wTip.parent.visible = true;
-        return runTo(d, a, ...wa(...to), 2.0, 5)
-          .then(() => {
-            a.vel.set(0, 0, 0);
-            return turnTo(d, a, f, 0.3);
-          })
+        return strideTo(d, a, ...wa(...to), 2.0, 5)
+          .then(() => turnTo(d, a, f, 0.3))
           .catch(() => {});
       };
       P.place(...wa(4.6, 16.6), fN);
@@ -1581,7 +1573,7 @@ stage('caravan', {
       });
       await d.wait(0.5); // (upright, Brann was half out of the frame's edge: the line is brought over toward him)
       S.brann.stepRound = true;
-      turnTo(d, S.brann, Math.atan2(SAT[0] - MARK.brann[0], SAT[1] - MARK.brann[1]), 0.5).then(
+      turnTo(d, S.brann, Math.atan2(SAT[0] - MARK.brann[0], SAT[1] - MARK.brann[1]), 0.75).then(
         () => {
           S.brann.stepRound = false;
         },
@@ -1789,15 +1781,16 @@ stage('caravan', {
         );
       }
       await d.wait(0.6);
+      let fights = false; // (play has begun: what is still running of this scene keeps off them)
       const up = (a, s, t) =>
         d
           .wait(t)
-          .then(() => runTo(d, a, P.pos.x + fz * s + fx * 0.15, P.pos.z - fx * s + fz * 0.15, 1.9, 3))
+          .then(() => strideTo(d, a, P.pos.x + fz * s + fx * 0.15, P.pos.z - fx * s + fz * 0.15, 1.9, 3))
           .then(() => {
-            a.vel.set(0, 0, 0);
+            if (fights) return;
             a.cineBlock = true;
             a.stepRound = true;
-            return turnTo(d, a, P.face, 0.3);
+            return turnTo(d, a, P.face, 0.55);
           })
           .then(
             () => {
@@ -1847,19 +1840,66 @@ stage('caravan', {
         await d.wait(1.7);
         sw();
         e.keepWhirl = e.whirl.visible = e.hank.held = false;
-        e.stop(0.05);
+        e.clip = e.ropeT = null; // (all of it at the cut: his arms came down out of the swing in the first frames of the next shot)
+        e.blend = 1;
       }
       cam.hold(wa3(tall ? 1.8 : 0.8, 6.6, -12.0), wa3(4.3, 0.9, 9), { lens: tall ? 0.9 : 0.75 }); // back over the south end's heads, for the blades
-      for (const e of w1)
-        d.wait(rnd(0, 0.6)).then(
-          () => {
-            e.guard = 1;
-          },
-          () => {},
-        );
-      await d.wait(1.4);
-      ui.hideDialogue();
+      // The one in red gives the order and does not stay for it: he goes back up the wash through his own, and is gone. He is the one
+      // on the bank with the javelin after, and at the mouth of the narrows. (Owner, 19 Dec 2026: "maybe a group leader for each raid
+      // group. One of them could be the javelin thrower who comes later?") Nothing done to him here puts him down (`spare`).
+      w1.splice(w1.indexOf(lead), 1);
+      lead.hold = true;
+      lead.spare = true;
+      lead.to = [lead.pos.x - WASH.x - 1.0, 39.5];
+      lead.pace = 1;
+      const tL = G.time,
+        goes = d.every((dt) => {
+          if (lead.gone) return;
+          tread(lead, 3.4, dt);
+          lead.gait = 1;
+          if (lead.pos.z - WASH.z > 37 || G.time - tL > 8) {
+            lead.vel.set(0, 0, 0);
+            lead.setVisible(false);
+            lead.gone = true;
+          }
+        });
+      walk();
+      going.clear();
+      // And the rest make ready, each in his own time: his head comes round to the man he will go for, he steps round after it, and his
+      // blade and his arm come up as he turns. (Owner, 2 Jan 2027: "some jerky movements when they ready their positions to fight":
+      // each of them was in his guard from one frame to the next.)
+      north.forEach((e, i) => {
+        if (i % 4 === 1) e.mark = S.hale;
+        else if (i % 4 === 3) e.mark = S.wren;
+      }); // (the rest are the corporal's, or whoever they pick: Enemy.share)
+      south.forEach((e, i) => {
+        e.mark = i < 2 ? Co : i < 4 ? S.brann : null;
+      }); // (the two with the nooses are the boy's, two are Brann's, and three come on past him)
       for (const e of w1) {
+        const late = rnd(0, 0.6),
+          sec = rnd(0.55, 0.75),
+          fix = e.fixK;
+        d.wait(late)
+          .then(() => {
+            if (fights) return;
+            const f0 = e.face,
+              turn = wrap(e.angleTo(e.mark || (south.includes(e) ? S.brann : P)) - f0);
+            e.vel.set(0, 0, 0);
+            e.stepRound = true;
+            raise(d, e, 1, sec).catch(() => {});
+            return d.tween(sec, (u) => {
+              if (fights) return;
+              e.fixK = lerp(fix, 1, es(Math.min(1, u * 1.6)));
+              e.face = wrap(f0 + turn * es(u));
+              if (u === 1) e.stepRound = false;
+            });
+          })
+          .catch(() => {});
+      }
+      await d.wait(1.5);
+      fights = true;
+      ui.hideDialogue();
+      for (const e of [lead, ...w1]) {
         e.layer = null;
         e.hailK = 0;
         e.hails = 0;
@@ -1870,42 +1910,21 @@ stage('caravan', {
           e.loop = null;
         }
       }
-      // The one in red gives the order and does not stay for it: he goes back up the wash through his own, and is gone. He is the one
-      // on the bank with the javelin after, and at the mouth of the narrows. (Owner, 19 Dec 2026: "maybe a group leader for each raid
-      // group. One of them could be the javelin thrower who comes later?") Nothing done to him here puts him down (`spare`).
-      w1.splice(w1.indexOf(lead), 1);
-      lead.hold = true;
-      lead.spare = true;
-      lead.guard = 0;
-      lead.gait = 1;
-      lead.pace = 1;
-      lead.to = [lead.pos.x - WASH.x - 1.0, 39.5];
-      const tL = G.time,
-        goes = d.every(() => {
-          if (lead.gone) return;
-          tread(lead, 3.4);
-          if (lead.pos.z - WASH.z > 37 || G.time - tL > 8) {
-            lead.vel.set(0, 0, 0);
-            lead.setVisible(false);
-            lead.gone = true;
-          }
-        });
-      walk();
-      going.clear();
-      north.forEach((e, i) => {
-        if (e === lead) return;
-        e.gait = 1;
+      for (const e of w1) {
+        e.stepRound = false;
+        e.raising = null;
         e.guard = 1;
+      }
+      for (const e of north) {
+        if (e === lead) continue;
+        e.gait = 1;
         e.cd = rnd(0.8, 2.5);
-        if (i % 4 === 1) e.mark = S.hale;
-        else if (i % 4 === 3) e.mark = S.wren;
-      }); // (the rest are the corporal's, or whoever they pick: Enemy.share)
-      south.forEach((e, i) => {
+      }
+      for (const e of south) {
         e.hold = true;
         e.gait = 2.1;
         e.vel.set(0, 0, 0);
-        e.mark = i < 2 ? Co : i < 4 ? S.brann : null;
-      }); // (the two with the nooses are the boy's, two are Brann's, and three come on past him)
+      }
       for (const a of [S.hale, S.wren, S.brann, Co]) {
         a.vel.set(0, 0, 0);
         a.cineBlock = false;
@@ -1935,13 +1954,13 @@ stage('caravan', {
         come();
         for (const e of south) {
           e.hold = false;
+          e.stepRound = false;
           e.gait = 1;
-          e.guard = 1;
           e.cd = rnd(0.5, 1.8);
         }
         S.brann.standBy = false;
       };
-      const come = d.every(() => {
+      const come = d.every((dt) => {
         const t = G.time - tG;
         if (t > 9 || south.some((e) => !e.dead && (e.hp < e.maxHp || e.dist(P) < 6 || e.dist(S.brann) < 4.5))) {
           loose();
@@ -1949,7 +1968,7 @@ stage('caravan', {
         }
         if (t > 3.5)
           for (const e of south) {
-            if (!e.dead) tread(e, 1.5);
+            if (!e.dead) tread(e, 1.5, dt);
           }
       });
       for (const e of south) e.to[1] += 6;
@@ -2732,11 +2751,11 @@ stage('caravan', {
         const t0 = G.time,
           hp0 = one.hp;
         one.hold = true;
-        one.guard = 0;
+        raise(d, one, 0).catch(() => {});
         await d.until(() => P.dist(one) < 6 || one.hp < hp0 || G.time - t0 > 22);
         if (one.hp >= hp0) {
           // he goes round him
-          one.guard = 1;
+          raise(d, one, 1).catch(() => {});
           let th = Math.atan2(one.pos.x - P.pos.x, one.pos.z - P.pos.z);
           const t1 = G.time,
             r0 = clamp(P.dist(one), 3.8, 6);
@@ -2755,7 +2774,7 @@ stage('caravan', {
           round();
         }
         one.hold = false;
-        one.guard = 1;
+        if (one.guard < 1) raise(d, one, 1, 0.2).catch(() => {}); // (struck before it was up)
         one.cd = 0.9;
       }
       G.beat = 'duel';
