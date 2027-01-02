@@ -637,6 +637,7 @@ stage('caravan', {
       L.front.camp({ grave: true });
       camp(d, 'day'); // the post goes on about its morning behind them
       S.corin.face = Math.atan2(2.6 - 3.7, -41.6 + 42.9) + PI * 0.15; // by the trough, where his brother died: not with the others
+      S.corin.mood = 0.5;
       cam.shot(fr3(-5.5, 2.4, -30.5), fr3(2.0, 1.2, -38.5));
       cam.shot(fr3(-4.2, 2.0, -31.6), fr3(2.0, 1.2, -38.5), 9);
       ui.fade(0, 2.4);
@@ -1056,6 +1057,7 @@ stage('caravan', {
       look();
       busy.add(S.corin);
       S.corin.act = 'stoop';
+      S.corin.mood = 0.55;
       S.corin.postSp = 3.5;
       S.corin.post = [...wa(SIT[0] + bx * 1.2 - bz * 1.1, SIT[1] + bz * 1.2 + bx * 1.1), sitF + PI];
       await d.wait(0.8); // the boy, by the second wagon, looking under it
@@ -1177,6 +1179,7 @@ stage('caravan', {
     // (in depth: an upright phone has them both). It is the frame the drover's last lines and the javelin are held in.
     const KN = [SIT[0] + bx * 0.2 - p[0] * 0.85, SIT[1] + bz * 0.2 - p[1] * 0.85],
       Co = S.corin;
+    Co.mood = 0.55; // (owner, 2 Jan 2027: he was "still smiling when the driver gets speared". His face was cut near a smile, and had only that)
     const witness = () => {
       const gy = L.height(...wa(...SIT)),
         a = wa(SIT[0] + bx * 0.8 + p[0] * 1.9, SIT[1] + bz * 0.8 + p[1] * 1.9),
@@ -2300,6 +2303,7 @@ stage('caravan', {
       // longer lens still (over the shoulder he is a speck at fifty metres, and the boy's hat is half the frame): he steps off, comes
       // down into the bed, and stands there with his blade low. Nobody says what he is.
       G.beat = 'far';
+      Co.mood = 0.75;
       {
         const vx = one.pos.x - Co.pos.x,
           vz = one.pos.z - Co.pos.z,
@@ -2496,6 +2500,7 @@ stage('caravan', {
         });
       };
       if (lvl === 3) {
+        Co.mood = 0.75;
         standing(true);
         one.guard = 0;
         {
@@ -3578,6 +3583,7 @@ stage('caravan', {
       }
       Co.setMode('cine');
       Co.layer = null;
+      Co.mood = 0.55;
       Co.place(...wa(...KN), 0);
       Co.face = Co.angleTo(drover);
       Co.play(C(0.1, [0, PZ.kneelBy]), 0.01);
@@ -3654,6 +3660,7 @@ stage('caravan', {
         });
         ui.hideDialogue();
         G.beat = 'hit';
+        Co.mood = 1; // (and so it stays, till they have him over the dune)
         SFX.pierce();
         G.shake = Math.max(G.shake, 0.12);
         const c = strike(j, from);

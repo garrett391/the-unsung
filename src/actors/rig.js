@@ -526,7 +526,7 @@ export function buildHumanoid(look) {
         ...JN.map((n) => J[n]),
         scabbard,
         ...(cape || []),
-        ...(face ? [face.lids, ...face.eyes] : []),
+        ...(face ? [face.lids, ...face.eyes, ...(face.moves || [])] : []),
         ...between_,
         H.strap,
         H.grip,

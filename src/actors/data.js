@@ -176,7 +176,7 @@ for (const k in ATK) {
 // unarmed), who takes up a fallen guard's sword and iron shield (`drifter`).
 // Faces (Dec 2026, the graphics audit). Every bare face is one sculpt moved by a list of numbers: `MAN` in skull.js has each of them, what
 // it does and what is usual. Besides those: `kind`, how it is painted (gfx/faces.js: lad, man, beard, old, woman); `iris`, the colour of
-// the eyes; `hair`, how it is worn where nothing covers it (head.js: crop, mop, drawn); `tache`, short or long; `beard`, how it is cut
+// the eyes; `feels`, his brows and his mouth move (`mood` on the figure: char.js); `hair`, how it is worn where nothing covers it (head.js: crop, mop, drawn); `tache`, short or long; `beard`, how it is cut
 // ({ len, thick, point }); `brows`, heavy ones. The colours of skin and hair are the look's own.
 // Whoever is seen in more than one scene has a face here, by name, and keeps it.
 export const FACE = {
@@ -209,6 +209,7 @@ export const FACE = {
     big: 1.12,
     browY: 0.0015,
     mouth: 0.93,
+    feels: true,
   },
   // his brother, the corporal: the same eyes, the same short nose, ten years on
   brother: {

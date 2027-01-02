@@ -338,6 +338,7 @@ stage('tents', {
         { scale: BOY_SCALE },
       );
       corin.unbound = true;
+      corin.mood = 0.75;
       corin.rig.wTip.parent.visible = false; // (they took his sword off him)
       const BOUND = pose(
         { shL: [0.55, 0, -0.18], elL: [-0.75], shR: [0.55, 0, 0.18], elR: [-0.75], neck: [0.3] },
@@ -919,6 +920,7 @@ stage('tents', {
       // 1. from beyond the row, low: the dead near, a woman at their feet; the boy comes to the corporal, with his sword back in his hand, and goes by
       // him, and stops, and looks at them. He does not look at the corporal.
       G.beat = 'dead';
+      corin.mood = 0.65;
       const STOOD = [ROW[0] + 1.75, ROW[1] - 1.75];
       P.place(...te(ROW[0] + 3.1, ROW[1] - 3.4), at(ROW[0] + 3.1, ROW[1] - 3.4, ROW[0] + 2.6, ROW[1]));
       corin.place(...te(ROW[0] + 6.0, ROW[1] - 1.9), -PI / 2);

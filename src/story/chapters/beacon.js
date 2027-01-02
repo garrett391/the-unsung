@@ -119,6 +119,7 @@ stage('beacon', {
     // leaning his weight into it (owner, 6 Dec 2026: more physically animated; he used to kneel behind him against the rock, still)
     const boy = new Extra(BOY, ...at(0.85, 0.3), 0, { scale: BOY_SCALE, name: 'CORIN' });
     boy.face = boy.angleTo(corp);
+    boy.mood = 0.65; // (his brother is bleeding under his hands)
     boy.play(C(0.1, [0, PRESS]), 0.01);
     boy.work = { kind: 'press', t0: G.time + 1.4 };
     const shove = () => {
