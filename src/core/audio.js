@@ -260,6 +260,9 @@ const TAKES = {
     sunder: 1,
     bite: 1,
     slam: 1,
+    shout: 3,
+    roar: 1,
+    rap: 3,
   },
   takes = {},
   lastTake = {};
@@ -660,6 +663,10 @@ export const SFX = {
   lay: (k = 1) => {
     if (!take('step-sand', 0.42 * k, 0.72)) noise(0.12, 0.16 * k, 420, 120, 'lowpass', 1);
   },
+  // The company round the ring at the muster: a few men's shout together, a longer one, and swords knocked on shields (docs/music.md). `k`: how loud.
+  cheer: (k = 1) => take('shout', 0.34 * k, 1, 0.05),
+  roar: (k = 1) => take('roar', 0.42 * k, 1, 0.03),
+  rap: (k = 1) => take('rap', 0.4 * k, 1, 0.05),
   // A javelin that misses goes into the sand: a recorded spade going into sand over a soft thud.
   stick: () => {
     if (!take('stick', 0.5)) {

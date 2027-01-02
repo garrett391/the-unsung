@@ -651,10 +651,10 @@ if (at('muster')) {
   await play(30, { until: '!G.beadOut' });
   await play(4);
   await shot('0p-muster');
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('Let me ask him')" });
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Let me find out')" });
   await play(1.0);
   await shot('0p2-sergeant-asks'); // each line on whoever says it
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('Ask him, then')" });
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Find out, then')" });
   await play(0.8);
   await shot('0p3-lieutenant'); // and the lieutenant says yes
   await play(30, { tap: true, until: '!G.talking&&G.enemies[0]&&G.enemies[0].vel.length()>0.5' });
@@ -697,23 +697,24 @@ if (at('muster')) {
   log('yields', await play(300, { bot: true, god: true, heavy: true, until: 'G.cinematic' }));
   await play(2.0);
   await shot('0r-yields');
-  await play(30, { tap: true, until: "G.talking&&document.getElementById('dtxt').textContent.includes('Then he is')" });
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Then he is')" });
   await play(1.5);
   await shot('0r2-officer'); // the officer answers the sergeant
   await play(30, { tap: true, until: "(G.ui._full||'').includes('Posting')" });
   await play(1.2);
   await shot('0s-clerk');
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('on the wells')" });
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('if I may')" });
   await play(1.2);
-  await shot('0s2-posting');
-  await play(3, { tap: true, until: '!G.talking' });
-  await play(0.5);
-  await shot('0s3-close');
-  await play(8, { until: 'G.player.lookP>0.3' });
-  await play(0.3);
-  await shot('0s3b-nod');
-  await play(4.0);
-  await shot('0s4-drawn-back');
+  await shot('0s2-posting'); // the sergeant asks for him
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('two left')" });
+  await play(0.6);
+  await shot('0s3-two-left');
+  await play(30, { tap: true, until: "(G.ui._full||'').includes('Take him')" });
+  await play(0.4);
+  await shot('0s3b-take-him');
+  await play(20, { until: 'G.player.walk' });
+  await play(1.4);
+  await shot('0s4-out-by-the-gate');
   log('to act one', await play(60, { tap: true, until: stageIs('patrol') }));
 }
 await stopAt('muster');

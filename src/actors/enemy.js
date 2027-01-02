@@ -24,7 +24,8 @@ const RED = [1, 0.12, 0.06],
   WHITE = [1, 1, 1];
 export const attackers = () =>
   G.enemies.reduce(
-    (n, e) => n + ((e.state === 'wind' || e.state === 'strike') && !e.marked() && !e.mv.throw ? 1 : 0),
+    (n, e) =>
+      n + ((e.state === 'wind' || e.state === 'strike' || e.state === 'charge') && !e.marked() && !e.mv.throw ? 1 : 0),
     0,
   ); // those swinging at him (one set on a soldier is not his to worry about, and a javelin is not a blade at his shoulder)
 const throwing = () =>
@@ -330,8 +331,10 @@ export class Enemy extends Char {
     // swordsman on his feet and not swinging (closing or circling) turns a light strike from in front aside on his blade, and
     // answers it at once. A strike into his swing or his recovery lands, and so does one from behind him; the shield bash, the
     // rising cut, the running strike, the heavy blow and the riposte go through (poise 3 or more).
+    // `braces` (seconds, in his type): he does the same for so long after light strikes have put him off his balance, so that they cannot do it
+    // again and again. (The muster's first bout, owner, 2 Jan 2027: "still easy to spam strike and defeat".)
     if (
-      this.ward &&
+      (this.ward || G.time < (this.braceT || 0)) &&
       facing &&
       !a.crit &&
       !a.missile &&
@@ -463,8 +466,15 @@ export class Enemy extends Char {
     if (this.firm && this.state !== 'parried' && !a.crit) return 'hit'; // a lesson's foe (`firm`): strikes cut him but don't stop him, so his swing still comes (the waystation, owner, 6 Dec 2026)
     // `drives`: a swing he has begun comes, whatever light strikes land on him meanwhile; a heavy blow, the bash or a rising cut (poise 3) still
     // stops it. (The muster's first bout, owner, 1 Jan 2027: striking without a pause beat him in three seconds, and no swing of his ever came.)
-    if (this.type.drives && (this.state === 'wind' || this.state === 'strike') && !a.crit && (a.poise || 1) < 3)
+    if (
+      this.type.drives &&
+      (this.state === 'wind' || this.state === 'strike' || this.state === 'charge') &&
+      !a.crit &&
+      (a.poise || 1) < 3
+    )
       return 'hit';
+
+    if (G.time < (this.braceT || 0) && this.state === 'recover' && !a.crit && (a.poise || 1) < 3) return 'hit'; // (`braces`, above: it cuts him, and no more)
     if (this.state === 'tow') this.poise = 0; // (any blow that lands on a man holding a line breaks his hold)
     this.poise -= a.poise || 1;
     // A boss that was just staggered can't be chained into another one.
@@ -480,6 +490,7 @@ export class Enemy extends Char {
       (this.state === 'recover' && this.type.poise < 4)
     ) {
       this.poise = this.type.poise;
+      if (this.type.braces) this.braceT = G.time + this.type.braces;
       if ((this.state !== 'parried' && this.state !== 'stagger') || a.crit) {
         this.stagDur = wasOpen && !a.crit ? this.stagDur : 0.5;
         this.set('stagger');
@@ -519,11 +530,38 @@ export class Enemy extends Char {
     const ms = this.type.moves;
     if (ms.length === 1) return ms[0];
     const far = ms.filter((m) => m.minD && d >= m.minD);
-    if (far.length && Math.random() < 0.75) return far[0];
+    if (far.length && (far[0].run || Math.random() < 0.75)) return far[0]; // (given the room he charges: a cut from there falls on nothing)
     const near = ms.filter((m) => !m.minD && !m.follow);
     return near[(Math.random() * near.length) | 0];
   }
+  // A charge: his sword up over his shoulder as he runs at his man, laid over the run (`run`, startMove).
+  runLayer(c) {
+    const on = this.state === 'charge' || (this.state === 'wind' && this.mv.ran);
+    this.runK = damp(this.runK || 0, on ? 1 : 0, on ? 11 : 16, clamp(G.time - (this.runAt ?? G.time), 0, 0.05));
+    this.runAt = G.time;
+    if (this.runK < 0.01) return c;
+    const o = this._run || (this._run = new Float32Array(PL)),
+      k = this.runK;
+    o.set(c);
+    for (const n of ['shL', 'elL', 'haL', 'shR', 'elR', 'haR'])
+      for (let i = JI[n] * 3; i < JI[n] * 3 + 3; i++) o[i] = lerp(o[i], PZ.hw[i], k);
+    o[JI.spine * 3] += 0.14 * k;
+    o[JI.neck * 3] -= 0.1 * k;
+    return o;
+  }
   startMove(m, blend) {
+    // `run` (metres a second): a charge. He runs at his man with his sword up and cuts as he comes within `near` of him (`cut`, a move of its own).
+    if (m.run) {
+      this.mv = m;
+      this.set('charge');
+      this.stop(0.14);
+      if (!this.layer) this.layer = this.runLayer;
+      SFX.tele();
+      this.flashCol = WHITE;
+      this.flash = 0.7;
+      G.emit('charge', { enemy: this });
+      return;
+    }
     this.mv = m;
     this.set('wind');
     this.hitDone = false;
@@ -591,7 +629,7 @@ export class Enemy extends Char {
     } /* (a loop left up over a man frozen in his wind; the hank back on a dead man whose cord lies by him) */
     if (
       (G.freezeAI || this.hold || this.haul) &&
-      ['chase', 'circle', 'wind', 'strike', 'recover'].includes(this.state)
+      ['chase', 'circle', 'wind', 'strike', 'recover', 'charge'].includes(this.state)
     ) // hold: a stage script keeps this one out of the fight for now (haul: so does a script walking him, as hold does, but he is still in the fight for everything else: the lock, the bot)
     {
       brake(8);
@@ -827,8 +865,21 @@ export class Enemy extends Char {
         if (Math.random() < dt * 0.25) this.dir *= -1;
         if (d > 6.5 && !t.boss) this.set('chase');
         this.cd -= dt;
-        const reach = t.boss ? 12 : 4.4 * this.scale;
+        const reach = t.boss ? 12 : t.charges ? 8 : 4.4 * this.scale;
         if (this.cd <= 0 && d < reach && !P_.dead && (mk || attackers() < G.maxAtk)) this.startMove(this.pickMove(d));
+        break;
+      }
+      case 'charge': {
+        // a moment to raise his sword, and he comes; he turns a little after his man as he runs, not enough for one who steps well aside
+        const off = Math.abs(wrap(ang - this.face));
+        eye = 2.6;
+        this.turnTo(ang, this.st < 0.4 ? 7 : 1.5, dt);
+        if (this.st < 0.4) brake(7);
+        else {
+          this.vel.x = damp(this.vel.x, f.x * m.run, 7, dt);
+          this.vel.z = damp(this.vel.z, f.z * m.run, 7, dt);
+        }
+        if (this.st > 0.4 && (d < m.near || off > 1.1 || this.st > 2.2)) this.startMove(m.cut, 0.1);
         break;
       }
       case 'wind': {
@@ -842,6 +893,7 @@ export class Enemy extends Char {
             sp = m.lunge;
           }
         }
+        if (m.ran) sp = m.ran; // (he comes in at a run)
         this.vel.x = damp(this.vel.x, f.x * sp, 8, dt);
         this.vel.z = damp(this.vel.z, f.z * sp, 8, dt);
         if (this.st >= m.wind) {

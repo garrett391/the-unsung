@@ -902,10 +902,11 @@ export const fx = (x, z) => [FORE.x + x, FORE.z + z],
 export const hx = (x, z) => [HALLS.x + x, HALLS.z + z],
   hx3 = (x, y, z) => [HALLS.x + x, y, HALLS.z + z];
 // Out of breath: a heave of the chest and shoulders laid over whatever pose an enemy is in (a beaten man on his knees).
+// (`blown`, 1 if it is not set: how badly. Less of it while he speaks: his breath goes into the words)
 export const panting = function (c) {
   const o = this._pant || (this._pant = new Float32Array(c.length));
   o.set(c);
-  const b = Math.sin(G.time * 7.2),
+  const b = Math.sin(G.time * 7.2) * (this.blown ?? 1) * (1 - 0.6 * (this.tk ? this.tk.k : 0)),
     j = (n, a, v) => {
       o[JI[n] * 3 + a] += v;
     };

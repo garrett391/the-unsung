@@ -149,7 +149,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
 - **`Enemy`** (`G.spawn(kind, x, z, { rise, vault, lives, spare, look, scale })`):
   - fight state: `hold`, `mark` (fight an ally), `post`, `spare` (hp stops at 1), `freezeAI` (all), `puppet`;
   - getting up: `lives`, `stay`, `upClip`;
-  - defence: `ward`, `turns`, `firm`, `dmgK`; `drives` in his type (light strikes don't stop a swing he has begun);
+  - defence: `ward`, `turns`, `firm`, `dmgK`; `drives` in his type (light strikes don't stop a swing he has begun), `braces` (seconds: put off his balance once by light strikes, he turns them on his blade for so long); a move with `run` is a charge, ending in its `cut` (`CHARGE` in `muster.js`; `charges` in his type);
   - script hooks: `haul`, `standFace`, `keep`, `title`, `litK`;
   - `flee()`; `startMove(i)`; `layer` (a pose laid over everything);
   - `duel` (the squad leaves this one to the hero).
@@ -157,6 +157,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - `c.snared` is set on whoever is held (the player or an Ally): arms pinned, no guard, slowed. The player breaks it with `NEED` strike presses; a blow on the holder cuts it; any cutscene lets go.
   - `G.snareMax` (lines out at once, 2 by default); events `cast`, `snared`, `loosed`; `cord()`, `loopOf()`, `tally(c)` (the hank at his belt) build the rope for a scene. `coilOn(c)` hangs a coil over his left hand (`.put(x, z)` lays it on the ground); `woundOn(c)` binds two wrists held about 8 cm apart (`removeFromParent()` cuts them loose).
   - `test/snare.mjs` plays it. `P.inv` makes every cast miss, so a shot script that keeps the hero unhurt never sees him roped (`ROPE=1` in `bend.mjs`).
+- **A man beaten to his knees who speaks:** `speaks = true` (he is `dead` as the fight has it); take it off as he gets up, or his head is lifted on his feet too.
 - **Going quietly** (`src/actors/stealth.js`, 1 Jan 2027; only the black tents use it):
   - `G.sneak = sneaking(marks, { down, screens })` while it lasts, `null` when it is over (the stage clears it; `resetWorld` does too). A mark is `{ c, sees, asleep, seat }`, `c` an Extra and no enemy yet; `does` in place of a man is something to do there with the same button (`word` its prompt, `when` from when on). It says `at` (who is in reach), `seen` (who saw him), `busy` (somebody is being put down). The player's low walk, the shield on his back, the strike button and its prompt all follow from `G.sneak`.
   - `takeDown(who, c, seat)` is the same for anybody else, run by the script every frame (`second` in `tents.js`: the troop's). `crouch(pose, k)` is the low walk as a layer, `sling(rig, on)` the shield on a back.
@@ -174,7 +175,7 @@ The helpers most stage work uses. Grep `docs/notes-log.md` for any of them for t
   - `wear(look, scale)`; `layer`; `guard`.
 - **`Extra`** (`src/actors/extra.js`, a scripted bystander):
   - moving: `go`, `watch`, `lie`, `lookY` / `lookP` (raw: tween them), `unbound`;
-  - life: `idle` / `live` (breathing), `work` (chores: `crank`, `lift`, `carry`, `load`, `take`, `put`, `toss`, `reach`, `doze`, `press`, `shake`);
+  - life: `idle` / `live` (breathing), `work` (chores: `crank`, `lift`, `carry`, `load`, `take`, `put`, `toss`, `reach`, `doze`, `press`, `shake`; for men looking on at a fight `cheer`, `beat` (sword on shield, `deep` seconds apart) and `wince`, which `stir` and `beats` in `muster.js` hand out);
   - gestures: `sneak`, `plead`, `point`, `pant`.
 
 **Things made by hand** (24 Dec 2026; `src/world/craft.js`, `joinery.js`, `wares.js`, `fittings.js`, `flame.js`, `glassdoor.js`, `sandglass.js`, `veins.js`; `src/gfx/shard.js`).
