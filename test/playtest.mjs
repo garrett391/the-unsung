@@ -706,9 +706,6 @@ if (at('muster')) {
   await play(30, { tap: true, until: "(G.ui._full||'').includes('if I may')" });
   await play(1.2);
   await shot('0s2-posting'); // the sergeant asks for him
-  await play(30, { tap: true, until: "(G.ui._full||'').includes('two left')" });
-  await play(0.6);
-  await shot('0s3-two-left');
   await play(30, { tap: true, until: "(G.ui._full||'').includes('Take him')" });
   await play(0.4);
   await shot('0s3b-take-him');

@@ -210,49 +210,108 @@ stage('muster', {
       e.watch = P;
       co.push(e);
     }
-    // The company takes sides (owner, 2 Jan 2027: "some movement for the watching soldiers? Maybe like a cheering move?"). They are his
-    // opponents' mates to begin with: they knock their swords on their shields for them before a round, shout for every blow that reaches the
-    // yard hand, and wince at his. By the third round it is him they shout for. Nobody says so. The lieutenant and the clerk never stir.
-    const stirred = new Map(); // who is at something: what it is, from when and until when
+    // The company takes sides (owner, 2 Jan 2027: "some movement for the watching soldiers?", and then "more unsynchronized raising of fists,
+    // shouting, etc. Like a brawl"). Each man is at it by himself: a fist pumped over his head or thrown out at the ring, a sword knocked on a
+    // shield or waved, each for as long as he likes and out of time with the next. `heat` says how much of it there is. They are his
+    // opponents' mates to begin with: they go up at every blow that reaches the yard hand, and fling their arms at his. By the third round it is
+    // him they shout for. Nobody says so. The lieutenant and the clerk never stir. Only at the very end are they in time (`beats`).
+    const rowdy = new Map(); // what each of them is at: until when, and when he next takes something up
     let side = 0, // (the round being fought, 0 between them)
+      heat = 0,
+      held = 0, // (a roar: till then they do not quieten)
       loud = -9,
+      rapT = -9,
+      sour = -9,
+      bed = 0,
+      bedT = -9,
       knock = null;
-    const stir = (kind, { share = 1, sec = 1.5, late = 0.35, deep, t0 } = {}) => {
-        for (const e of G.extras) {
-          if (
-            e === sgt ||
-            e === off ||
-            e === clerk ||
-            e.to ||
-            !e.root.visible ||
-            stirred.has(e) ||
-            Math.random() > share
-          )
-            continue;
-          if (kind === 'beat' && guards.includes(e)) continue; // (their swords are put up)
-          const at = G.time + rnd(0, late);
-          stirred.set(e, { at, end: (t0 ?? at) + sec, w: { kind, deep, t0: t0 ?? at } });
+    const apart = new Set([sgt, off, clerk]),
+      crowd = () => G.extras.filter((e) => !apart.has(e) && !e.to && !e.dead && e.root.visible),
+      bare = (e) => !e.rig.wTip.parent.visible,
+      put = (e, kind, sec, late = 0) => {
+        const q = rowdy.get(e) || {};
+        q.at = G.time + late;
+        q.end = q.at + sec;
+        q.w = {
+          kind,
+          deep: kind === 'beat' ? rnd(0.3, 0.52) : kind === 'jab' ? rnd(0.5, 0.75) : rnd(0.42, 0.62),
+          t0: q.at,
+        };
+        q.hits = 1;
+        rowdy.set(e, q);
+      },
+      // something for one of them to do, by what is in his hand
+      up = (e, late) => {
+        const r = Math.random();
+        if (bare(e)) put(e, r < 0.62 ? 'fist' : 'jab', rnd(1.1, 2.6), late);
+        else if (r < 0.45) put(e, 'cheer', 1.5, late);
+        else put(e, 'beat', rnd(1.2, 2.6), late);
+      },
+      // a blow has landed: most of them go up, each in his own time
+      cheer = (roar) => {
+        heat = Math.min(1.2, heat + (roar ? 1.2 : 0.45));
+        if (roar) held = G.time + 1.5;
+        for (const e of crowd()) if (Math.random() < (roar ? 1 : 0.7)) up(e, rnd(0, roar ? 0.5 : 0.7));
+        if (roar) SFX.roar();
+        else if (G.time - loud > 1.1) {
+          loud = G.time;
+          SFX.cheer();
         }
       },
-      // (so many knocks in time together, `deep` seconds apart)
-      beats = (n, deep = 0.44, k = 1) => {
-        const t0 = G.time + 0.12;
-        stir('beat', { sec: n * deep + 0.12, late: 0.05, deep, t0 });
-        knock = { t0, deep, n, k, i: 1 };
+      // and one they did not want to see
+      groan = (share = 0.5) => {
+        if (G.time - sour < 1.6) return; // (a run of light strikes is one thing to groan at, and not six)
+        sour = G.time;
+        for (const e of crowd())
+          if (Math.random() < share) put(e, bare(e) && Math.random() < 0.6 ? 'scoff' : 'wince', 1.3, rnd(0, 0.35));
       },
-      cheer = (roar) => {
-        if (!roar && G.time - loud < 3.4) return;
-        loud = G.time;
-        if (roar) stirred.clear();
-        stir('cheer', { share: roar ? 1 : 0.75 });
-        (roar ? SFX.roar : SFX.cheer)();
+      hushed = () => {
+        heat = held = 0;
+        sour = -9;
+        for (const e of crowd()) e.work = null;
+        rowdy.clear();
+      },
+      // (so many knocks in time together, `deep` seconds apart)
+      beats = (n, deep, k = 1) => {
+        hushed();
+        const t0 = G.time + 0.12;
+        for (const e of crowd())
+          if (!bare(e)) rowdy.set(e, { at: t0, end: t0 + n * deep + 0.12, w: { kind: 'beat', deep, t0 }, mute: true });
+        knock = { t0, deep, n, k, i: 1 };
       };
-    d.every(() => {
-      for (const [e, q] of stirred) {
-        if (G.time >= q.end || e.to || !e.root.visible) {
-          if (e.work === q.w) e.work = null;
-          stirred.delete(e);
-        } else if (G.time >= q.at) e.work = q.w;
+    SFX.amb('brawl', 0, 0.1); // (fetched, and not heard till they begin)
+    d.every((dt) => {
+      const low = side ? [0, 0.5, 0.6, 0.8][side] : 0; // (they do not fall quiet while a round lasts)
+      if (G.time > held) heat = low + (heat - low) * Math.exp(-dt / (side ? 1.8 : 0.35));
+      for (const e of crowd()) {
+        let q = rowdy.get(e);
+        if (!q) rowdy.set(e, (q = { at: 0, end: 0, w: null, next: G.time + rnd(0, 0.8) }));
+        if (q.w) {
+          if (G.time >= q.end) {
+            if (e.work === q.w) e.work = null;
+            q.w = null;
+            q.next = G.time + rnd(0.2, 2.2) * (1.3 - Math.min(1, heat));
+          } else if (G.time >= q.at) {
+            e.work = q.w;
+            if (q.w.kind === 'beat' && !q.mute && G.time >= q.at + q.hits * q.w.deep) {
+              q.hits++;
+              if (G.time - rapT > 0.06) {
+                rapT = G.time;
+                SFX.rap(rnd(0.3, 0.55));
+              }
+            }
+          }
+        } else if (heat > 0.3 && !knock && G.time >= q.next) up(e, 0);
+      }
+      if (heat > 0.45 && G.time - loud > 1.6 && Math.random() < dt * 0.55 * heat) {
+        loud = G.time;
+        SFX.cheer(rnd(0.4, 0.7)); // (somebody shouting for no blow in particular)
+      }
+      const want = Math.min(1, heat) * 0.34;
+      if (Math.abs(want - bed) > 0.02 && G.time - bedT > 0.25) {
+        SFX.amb('brawl', want, want > bed ? 0.25 : 0.6);
+        bed = want;
+        bedT = G.time;
       }
       if (knock && G.time >= knock.t0 + knock.i * knock.deep) {
         SFX.rap(knock.k);
@@ -264,12 +323,13 @@ stage('muster', {
       if (G.runId !== run) return offC();
       if (!side) return;
       const his = side > 2;
-      if (k === 'struck' && v.result === 'parry') cheer();
+      if (k === 'struck' && v.result === 'parry')
+        cheer(); // (whoever's man it is)
       else if (k === 'struck' && v.result === 'hit') {
-        if (his) stir('wince', { sec: 1.1, late: 0.2 });
+        if (his) groan(0.7);
         else cheer();
       } else if (k === 'landed' && v.result === 'hit') {
-        if (!his) stir('wince', { share: 0.4, sec: 1.1, late: 0.15 });
+        if (!his) groan(0.35);
         else if (v.atk.heavy || v.atk.crit) cheer();
       }
     });
@@ -280,11 +340,21 @@ stage('muster', {
     ]; // his escort: the two who took his arms in the yard
     guards[0].voice = 'Guard';
     let sgtHilt;
+    const hilts = new Map(),
+      putUp = (e, hilt) => {
+        sheathe(e, hilt);
+        hilts.set(e, hilt);
+      },
+      draw = (e) => {
+        e.rig.wTip.parent.visible = true;
+        hilts.get(e)?.removeFromParent();
+      };
     {
       const hilt = hiltOf(LOOKS.soldier);
       sgtHilt = hiltOf(TYPES.sergeant.look);
       sheathe(guards[0], hilt);
       sheathe(guards[1], hilt.clone()); // (as they were when they took him; and a drawn blade went over his knees as the one of them turned to him)
+      for (const e of [co[1], co[4]]) putUp(e, hilt.clone()); // (some of the company have theirs put up too, and shake their fists)
       sheathe(off, hiltOf(LOOKS.officer));
       sheathe(sgt, sgtHilt); // (nobody holds a blade on him while he is asked)
     }
@@ -468,6 +538,22 @@ stage('muster', {
     off.watch = P; // (through every round: he went on looking at the place the yard hand had been questioned in. Owner, 1 Jan 2027)
     sgt.go(...wy(...RINGSIDE), 1.5); // (to the ring's edge, a few steps from the lieutenant)
     T1.place(...wy(6.5, 2.5), -2.2);
+    // (and the company has come up to the line, behind the same cut, in two knots with the open gate between them: back at the walls they were
+    // men looking on, and one at a time of them in an upright phone's picture)
+    const close = (list) => {
+      for (const [e, a, r] of list) {
+        e.to = null;
+        e.place(ring[0] + Math.sin(a) * r, ring[1] + Math.cos(a) * r, a + PI);
+        e.watch = P;
+      }
+    };
+    close([
+      [co[0], 0.4, 5.5],
+      [co[1], 0.64, 5.9],
+      [co[2], -0.4, 5.5],
+      [co[4], -0.62, 5.9],
+      [co[3], -0.9, 5.4],
+    ]);
     P.wear('drifter'); // (behind the cut: his arms given back to him, blunted)
     cam.shot(wy3(-7.0, 6.4, -10.5), wy3(2.0, 0.6, -1.2), 0, { lens: 1.0 });
     cam.shot(wy3(-5.6, 5.4, -9.2), wy3(2.0, 0.8, -1.4), 8, { lens: 1.0 });
@@ -547,7 +633,7 @@ stage('muster', {
       P.hp = 100;
       P.st = 100;
     };
-    // The soldier's opening: three knocks of his mates' swords on their shields, and on the third he comes, at a run.
+    // The soldier's opening: his mates begin to shout, and he comes, at a run.
     const opens = (E) => {
       const t0 = G.time;
       E.hold = true;
@@ -569,7 +655,7 @@ stage('muster', {
         G.boss = E;
         E.cd = 1.6;
         side = n;
-        beats(3);
+        heat = 1; // (a din goes up, and out of it he comes)
         if (n === 1) opens(E);
       };
       begin();
@@ -583,9 +669,8 @@ stage('muster', {
         begin();
         if (cover) ui.fade(0, 0.5);
       }
-      stirred.clear();
-      for (const e of G.extras) e.work = null;
-      stir('wince', { sec: 1.1 }); // (theirs is down: not a sound from them)
+      hushed();
+      groan(1); // (theirs is down: not a shout from them)
     };
     G.cinematic = false;
     ui.cinematic(false);
@@ -630,9 +715,15 @@ stage('muster', {
     sgt.setVisible(false);
     sgt.place(...wy(-9, 9.5), 0);
     /* out of everyone's way */ {
-      const e = new Extra(LF(1, LOOKS.soldier), ...wy(-1.2, 3.6), 2.6);
+      const e = new Extra(LF(1, LOOKS.soldier), ...wy(5.9, 1.8), 2.6);
       e.watch = P;
       e.voice = 'Lad';
+      putUp(e, hilts.get(co[1]).clone());
+      close([
+        [e, 0.92, 5.4],
+        [guards[0], 1.16, 5.9],
+        [guards[1], -1.17, 5.8],
+      ]); // (and the two who brought him, come round to see)
     } /* (the same man, back with the company) */
     const S = G.spawn('sergeant', ...wy(1.5, 0.9), { spare: true });
     S.face = PI;
@@ -780,7 +871,6 @@ stage('muster', {
         }
     });
     G.maxAtk = 2;
-    let again3 = false;
     for (;;) {
       P.calm = false;
       P.face = P.angleTo(S);
@@ -793,8 +883,7 @@ stage('muster', {
       });
       ui.objective('Make them yield (0/3)');
       side = 3;
-      if (!again3) beats(3);
-      again3 = true;
+      heat = 1;
       await d.until(() => {
         for (const e of foes)
           if (!e.dead && e.hp <= 1) {
@@ -858,25 +947,45 @@ stage('muster', {
     offC();
     // the company, shouting for a man they came to see beaten: brought together for it behind the cut, by the stall
     {
-      const they = [...co.filter((e) => !pair.includes(e)), G.extras.find((e) => e.voice === 'Lad')];
+      const they = [...co.filter((e) => !pair.includes(e)), G.extras.find((e) => e.voice === 'Lad'), ...guards];
+      hushed();
+      cheer(true);
+      // (no two alike, none beginning with another, and one or two of them turned to the next man)
       [
-        [-2.5, 3.5],
-        [-0.3, 4.3],
-        [-3.4, 4.6],
-        [-1.4, 3.9],
-      ].forEach(([x, z], i) => {
-        they[i].place(...wy(x, z), 0);
-        they[i].face = they[i].angleTo(P);
-        they[i].work = null;
+        [-0.55, 3.5, 0.1, 'fist'],
+        [-2.75, 3.2, 0.45, 'cheer'],
+        [-1.6, 4.15, -0.1, 'jab'],
+        [-3.75, 4.3, 0.35, 'fist'],
+        [-0.35, 4.9, -0.3, 'fist'],
+        [-2.55, 5.1, 0, 'jab'],
+      ].forEach(([x0, z0, turn, kind], i) => {
+        const e = they[i],
+          [x, z] =
+            innerWidth < innerHeight // (an upright phone: in depth)
+              ? [
+                  [-1.15, 3.7],
+                  [-2.3, 3.5],
+                  [-1.75, 4.6],
+                  [-2.9, 4.9],
+                  [-0.95, 5.1],
+                  [-2.35, 5.7],
+                ][i]
+              : [x0, z0];
+        e.to = null;
+        e.place(...wy(x, z), 0);
+        e.watch = null;
+        e.face = e.angleTo(P) + turn;
+        put(e, kind, 3.5);
+        rowdy.get(e).w.t0 -= [0.5, 0, 0.3, 0.75, 0.15, 0.6][i];
       });
-      stirred.clear();
-      stir('cheer', { late: 0.25 });
       cam.shot(wy3(-0.1, 1.35, 0.3), wy3(-1.7, 1.6, 4), 0, { lens: innerWidth < innerHeight ? 1.1 : 0.9 });
       cam.shot(wy3(-0.2, 1.35, 0.6), wy3(-1.7, 1.65, 4), 2, { lens: innerWidth < innerHeight ? 1.1 : 0.9 });
       await d.wait(1.5);
     }
     const SGT = sgt,
       [HALE, BRANN] = pair;
+    for (const e of pair) apart.add(e); // (on their knees, and then on their way out)
+    for (const e of G.extras) if (!apart.has(e)) e.watch = P;
     // (on marks of their own at the cut, or whoever the fight left near the lens has his back in it)
     P.place(...wy(1.5, -3.5), 0);
     P.calm = true;
@@ -909,9 +1018,9 @@ stage('muster', {
     SGT.rig.wTip.parent.visible = true;
     sgtHilt.removeFromParent();
     if (innerWidth < innerHeight) {
-      // (an upright phone: in depth, over the yard hand's shoulder)
-      cam.shot(wy3(2.35, 1.62, -5.5), wy3(1.25, 1.25, -1.4));
-      cam.shot(wy3(2.25, 1.6, -5.2), wy3(1.25, 1.25, -1.4), 5);
+      // (an upright phone: in depth, past the yard hand on his sword's side: on the other his shield hid the man on his knees)
+      cam.shot(wy3(0.45, 1.66, -5.7), wy3(1.14, 1.2, -1.4));
+      cam.shot(wy3(0.5, 1.64, -5.4), wy3(1.14, 1.2, -1.4), 5);
     } else {
       cam.shot(wy3(4.9, 1.5, -2.5), wy3(1.5, 1.1, -2.3));
       cam.shot(wy3(4.5, 1.4, -2.5), wy3(1.5, 1.1, -2.3), 5);
@@ -922,6 +1031,7 @@ stage('muster', {
         SGT.watch = off; // (the second half of it is for the lieutenant)
       })
       .catch(() => {});
+    hushed(); // (at his word)
     await pass(d, 'Sergeant', 'Enough. I yield. ...He never once looked for the gate, sir.');
     // Then on the officer for his answer: from the ring's side of him, picked clear of the fighters and the company,
     // since the fight can end anywhere in the ring.
@@ -944,8 +1054,7 @@ stage('muster', {
     await d.wait(0.3);
     await pass(d, 'Lieutenant', 'Then he is a soldier. Put him on the roll.');
     // ---- The posting (owner, 2 Jan 2027: "the last line might be better if the SR initiates his posting ... Sir, if I may. We can use a man like
-    // him out past the wells"). The clerk asks the lieutenant, and the sergeant answers. What it costs is standing behind him: he was given six,
-    // and there are two. Nobody tells the yard hand anything. The gate has stood open behind every round of it, and nobody saw him look at it;
+    // him out past the wells"). The clerk asks the lieutenant, and the sergeant answers. Nobody tells the yard hand anything. The gate has stood open behind every round of it, and nobody saw him look at it;
     // now the three of them walk out through it, and he goes after them. The swords knock on the shields again, slowly, and this time for him.
     // (In place of "With us. The Third Company, on the wells.", "...Poor devil.", his nod, and the camera drawing back.)
     for (const e of G.extras) e.work = null;
@@ -969,27 +1078,22 @@ stage('muster', {
         cam.shot(...C1, 7, { lens: upright ? 0.84 : 0.72 });
       },
       // (from the same side of the line between the two of them, so that he looks back the way he is looked at)
-      onLt = (k = 0) => {
+      onLt = () => {
         const at = upright ? wy3(5.15, 1.5, -6.15) : wy3(5.2, 1.48, -6.0);
-        cam.shot(wy3(2.75 + k, 1.6, -5.95), at, 0, { lens: 0.62 });
-        cam.shot(wy3(2.95 + k, 1.6, -5.9), at, 6, { lens: 0.62 });
+        cam.shot(wy3(3.0, 1.6, -5.95), at, 0, { lens: 0.62 });
+        cam.shot(wy3(3.2, 1.6, -5.9), at, 6, { lens: 0.62 });
       };
     SGT.go(...wy(3.6, -4.7), 1.4);
     off.watch = SGT;
     await pass(d, 'Sergeant', 'Sir, if I may. We could use a man like him, out past the wells.', onSgt);
-    await pass(d, 'Lieutenant', 'I gave you six for the wells, Sergeant.', () => onLt());
-    await pass(d, 'Sergeant', 'There are two left, sir.', () => {
-      cam.shot(...C1, 0, { lens: upright ? 0.84 : 0.72 });
-      cam.shot(...C1, 4, { lens: upright ? 0.8 : 0.66 });
-    });
-    // He looks at the two of them, and past them at the man on the roll.
+    // He looks at the man on the roll.
     off.watch = null;
-    onLt(0.25);
-    await d.wait(0.5);
-    await d.tween(0.7, (u) => {
+    onLt();
+    await d.wait(0.35);
+    await d.tween(0.6, (u) => {
       off.lookY = wrap(off.angleTo(P) - off.face) * 0.9 * u * u * (3 - 2 * u);
     });
-    await d.wait(0.5);
+    await d.wait(0.35);
     await pass(d, 'Lieutenant', 'Take him.');
     off.lookY = 0;
     // The gate. From behind him, low: the three of them on their way out, and the white of the desert in the arch.
@@ -1009,10 +1113,10 @@ stage('muster', {
       BRANN.go(...wy(-0.8, 14), 1.75);
       // the rest of them stand back to either side of the way
       [
-        [two[0], 3.7, 2.4],
-        [two[1], -3.5, 1.0],
-        [two[2], 4.3, 4.6],
-        [lad, -3.3, 4.0],
+        [two[0], ...(upright ? [2.55, 3.6] : [3.7, 2.4])],
+        [two[1], ...(upright ? [-2.2, 3.4] : [-3.5, 1.0])],
+        [two[2], ...(upright ? [2.75, 5.3] : [4.3, 4.6])],
+        [lad, ...(upright ? [-2.45, 5.2] : [-3.3, 4.0])],
         [guards[0], 3.5, 7.0],
         [guards[1], -3.4, 7.0],
       ].forEach(([e, x, z]) => {
@@ -1023,6 +1127,7 @@ stage('muster', {
       const from = upright ? wy3(0.75, 1.5, -6.2) : wy3(0.5, 1.45, -5.6);
       cam.shot(from, wy3(0.3, 1.55, 4), 0, { lens: upright ? 0.8 : 0.72 });
       cam.shot([from[0], from[1] - 0.05, from[2] + 0.5], wy3(0.4, 1.6, 4), 7, { lens: upright ? 0.8 : 0.72 });
+      for (const e of [...two, lad]) draw(e); // (their swords out for it: the one thing they do together)
       beats(4, 1.15, 1.1);
       await d.wait(1.0);
       P.walk = { x: wy(1.1, 9.5)[0], z: wy(1.1, 9.5)[1], sp: 1.85 };

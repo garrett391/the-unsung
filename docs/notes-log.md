@@ -2293,3 +2293,22 @@ The owner: the lieutenant should say "who are you", the sergeant "let me find ou
 **Put right on the way.** The camera over a beaten man never asked whether it was inside the yard (`WAY[0]`, where it is `WAY.x`). A listener of the chapter's outlived a restart from the pause menu.
 
 **Checked.** Lint, no errors. The playtest of the chapter, both screens, no page errors; `test/beaten.mjs` (all three rounds lost and begun again), `test/quit.mjs`, `test/moves.mjs` (nothing in the cutscenes). On a phone: 138 draw calls usual and 160 worst (139 and 165 before). `rules-reviewer`: the listener, the head lift coming back in round three, the soldier cutting at air from eight metres, a playtest step that could not end; all put right. `shot-reviewer`: the charge hidden on a desktop, the yard hand not in the picture at the yield on a phone, Hale hidden in the last shot, the cheering hardly seen; all put right. Left: the sergeant's offer is over the lieutenant's shoulder, as the owner approved it. Stills and a simulated player only; the sounds unheard, and how hard the bout feels is for the owner's hands.
+
+## 2 Jan 2027, eighty-third batch: the muster's crowd, and two lines fewer
+
+The owner, of the batch before: cut "I gave you six for the wells, Sergeant." and "There are two left, sir." ("its just not true. at the camp there are many more men and they get used later in a stealth mission. We can end on \"Take him\""); and of the company's knocks and shouts together: "I was imagining more unsynchronized raising of fists, shouting, etc. Like a brawl." Push `main` after.
+
+**The end.** "Sir, if I may. We could use a man like him, out past the wells." Then the lieutenant looks at him, and "Take him."
+
+**The crowd** (`muster.js`, from "The company takes sides"). In place of everybody starting one thing together (`stir`, gone):
+- Each man is at something by himself, for as long as he likes, with a pace of his own (`rowdy`, `up`): a fist pumped over his head (`fist`), a fist thrown out at the two in the ring (`jab`), his sword waved (`cheer`) or knocked on his shield (`beat`; one sound for each knock that is seen). At a blow they don't like, `wince`, or an arm flung away (`scoff`); not oftener than every 1.6 s. The three new ones are chores in `extra.js`.
+- `heat` (0 to 1.2) is how roused they are: up at every blow for their side, down again by itself, never quite down while a round lasts, and higher each round. It says how long a man stands idle between two things and how loud the bed of shouting is (`SFX.amb('brawl')`). They are quiet for the lines.
+- Half the company have their swords put up, and so have fists to shake (`putUp`; `draw` before the last shot).
+- They have come up to the edge of the ring, behind the cut to the high shot, in two knots with the open gate between them; the two guards join them from the second round on. Back at the walls an upright phone showed one of them at a time.
+- The shot of them cheering has six men, none beginning with another. They stop at the sergeant's "Enough."
+- Only the last shot is in time: four slow knocks as he goes out after the three.
+- The soldier's charge comes out of the din and no longer after three knocks; its timing is the same.
+
+**The sergeant getting up, on an upright phone,** is seen past the yard hand's sword side: on the other his shield hid the man on his knees.
+
+**Checked.** Lint, no errors; the playtest of the chapter, both screens, no page errors; `beaten.mjs` (all three rounds lost and begun again), `quit.mjs`, `moves.mjs` (nothing in the cutscenes). On a phone: 149 draw calls usual and 168 worst (139 and 165 before the two batches), since more of the company are in the picture. `rules-reviewer`: Hale and Brann could have begun to cheer on their knees; put right (`apart`). `shot-reviewer`: the sergeant hidden as he kneels, put right; left: he still has his point up as he yields, as before. Stills only, the sounds unheard.

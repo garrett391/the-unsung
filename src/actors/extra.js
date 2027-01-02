@@ -43,7 +43,7 @@ function alive(o, { k = 1, seed = 0 }) {
 // Chores (owner, 6 Dec 2026: at the waystation's opening the yard's people stood about; they should look busy). `work = { kind, t0 }`
 // lays one over standing or walking; a change of kind crossfades. Kinds: crank (a windlass handle at shoulder height, the other
 // hand on the post), lift (bend and gather an armful up off the ground, once), carry (an armful held against the chest), load (a heavy thing across both forearms), take and put (off a cart's bed into his arms, as `load` has it; down again, `deep` how far), toss
-// (heave it forward and let go, once), reach (lean over a table and set things straight, over and over), press (kneeling, both hands on a wound: see below), cheer (his sword arm thrown up, once), beat (the flat of his sword on his shield), wince (somebody near him is struck), shake (kneeling, shoving at someone who has stopped, fading out), doze (on his feet: the head
+// (heave it forward and let go, once), reach (lean over a table and set things straight, over and over), press (kneeling, both hands on a wound: see below), cheer (his sword arm thrown up, once), beat (the flat of his sword on his shield), fist (bare-handed: pumped over his head, `deep` seconds a pump), jab (bare-handed: thrown out at the two in the ring, over and over), scoff (an arm flung away: no!), wince (somebody near him is struck), shake (kneeling, shoving at someone who has stopped, fading out), doze (on his feet: the head
 // sinks, and jerks up), haul (a rope over his right shoulder, both hands on it, leaning into the pull, walking or standing).
 const bump = (s, a, b, c, e) =>
     s < a
@@ -243,6 +243,52 @@ function chore(o, kind, s, k, hy, deep = 1) {
     add(o, 'chest', 0.04 * hit * k, (0.09 - 0.16 * off) * k);
     add(o, 'neck', 0.05 * hit * k, (0.1 * off - 0.05) * k);
     add(o, 'shL', 0.05 * hit * k);
+  } else if (kind === 'fist') {
+    // (a brawl's onlookers, owner, 2 Jan 2027: "raising of fists, shouting, etc.") his fist over his head, and he goes up and down with it
+    const p = 0.5 - 0.5 * Math.cos((s / deep) * 2 * PI),
+      w = Math.sin((s / deep) * PI + deep * 9); // (from one foot to the other, slower)
+    lay(o, 'shR', -2.5 - 0.45 * p, 0, -0.3 - 0.12 * w, k);
+    lay(o, 'elR', -1.55 + 1.4 * p, 0, 0, k);
+    lay(o, 'haR', 0, 0, 0, k);
+    add(o, 'shL', -0.3 * k, 0, (0.1 + 0.08 * p) * k);
+    add(o, 'elL', -0.45 * k);
+    add(o, 'spine', 0.07 * k - 0.08 * p * k, 0.12 * k, 0.05 * w * k);
+    add(o, 'chest', -0.06 * p * k, 0.08 * p * k, 0.04 * w * k);
+    add(o, 'neck', -0.14 * k + 0.08 * p * k, -0.1 * k);
+    for (const S of ['L', 'R']) {
+      add(o, 'th' + S, -0.16 * (1 - p) * k);
+      add(o, 'kn' + S, 0.32 * (1 - p) * k);
+      add(o, 'an' + S, -0.16 * (1 - p) * k);
+    }
+    o[hy] += (0.02 * p - 0.02 * (1 - p)) * k;
+  } else if (kind === 'jab') {
+    // leaning in at the two in the ring, his fist thrown out at them as he shouts: drawn back slowly, out fast
+    const u = (s % deep) / deep,
+      out = u < 0.25 ? Math.sin((u / 0.25) * (PI / 2)) : 1 - ((u - 0.25) / 0.75) ** 1.5;
+    lay(o, 'shR', -0.95 - 0.8 * out, -0.1, -0.4 + 0.35 * out, k);
+    lay(o, 'elR', -1.75 + 1.5 * out, 0, 0, k);
+    lay(o, 'haR', 0, 0, 0, k);
+    add(o, 'shL', 0.15 * k, 0, 0.15 * k);
+    add(o, 'spine', (0.14 + 0.1 * out) * k, (-0.1 + 0.26 * out) * k);
+    add(o, 'chest', 0.06 * out * k, 0.12 * out * k);
+    add(o, 'neck', (-0.16 - 0.1 * out) * k, -0.24 * out * k);
+    for (const S of ['L', 'R']) {
+      add(o, 'th' + S, -0.14 * k);
+      add(o, 'kn' + S, 0.28 * k);
+      add(o, 'an' + S, -0.14 * k);
+    }
+    o[hy] -= 0.015 * k;
+  } else if (kind === 'scoff') {
+    // no! his arm up and flung down and away from him, his head after it
+    const up = bump(s, 0, 0.2, 0.3, 0.55) * k,
+      off = bump(s, 0.3, 0.5, 0.8, 1.3) * k;
+    lay(o, 'shR', -1.9, 0, -0.35, up);
+    lay(o, 'elR', -1.3, 0, 0, up);
+    lay(o, 'shR', -0.35, 0, -0.95, off);
+    lay(o, 'elR', -0.25, 0, 0, off);
+    add(o, 'spine', -0.08 * up + 0.06 * off, -0.18 * off);
+    add(o, 'chest', -0.06 * up, -0.14 * off);
+    add(o, 'neck', -0.14 * up + 0.2 * off, -0.4 * off);
   } else if (kind === 'wince') {
     // somebody of theirs is struck: his head goes back and aside, his shoulders come up, and he looks again
     const u = bump(s, 0, 0.14, 0.4, 1.1) * k;
